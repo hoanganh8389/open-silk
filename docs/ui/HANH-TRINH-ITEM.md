@@ -1,10 +1,12 @@
-# Màn Hành trình mặt hàng (Item Journey) — mockup chờ chủ duyệt
+# Màn Hành trình mặt hàng (Item Journey) — mockup CHỦ ĐÃ DUYỆT
 
 <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI — tài liệu giao diện trước: mockup j0…j11 chờ chủ duyệt; chưa có mã giao diện -->
 
-**Mockup (CHỜ CHỦ DUYỆT):** [`mockup-src/hanh-trinh-item.html`](mockup-src/hanh-trinh-item.html). Mở `#j0` … `#j11` để xem từng khung. Chụp lại: `node docs/ui/mockup-src/chup-hanh-trinh-item.mjs`.
+<!-- [2026-12-06 12:33 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI — chủ duyệt mockup j0…j11 và Q-UIF-14…17 theo đề xuất -->
 
-**Người đọc:** chủ (duyệt mockup, trả lời Q-UIF-14…) và lane I (làm giao diện sau khi duyệt). Chưa có dòng mã giao diện nào.
+**Mockup (CHỦ DUYỆT 2026-12-06, kèm đồng ý Q-UIF-14…17 như đề xuất):** [`mockup-src/hanh-trinh-item.html`](mockup-src/hanh-trinh-item.html). Mở `#j0` … `#j11` để xem từng khung. Chụp lại: `node docs/ui/mockup-src/chup-hanh-trinh-item.mjs`.
+
+**Người đọc:** chủ (duyệt mockup, trả lời Q-UIF-14…) và lane I (làm giao diện sau khi duyệt). Mockup đã duyệt; mã giao diện do lane I làm sau.
 
 ## 1. Màn này để làm gì
 Một mặt hàng đã đi qua những bước nào, theo thứ tự thời gian thật, ở trạng thái nào bây giờ, mỗi bước dựa vào chứng từ nào. Dữ liệu đọc từ action `core.item.journey` (cổng `ITEM_JOURNEY` tuỳ chọn của app). Màn **chỉ đọc**: không nút Thêm / Sửa / Xoá; bước mới do app tạo qua cổng ghi `recordItemStep`.
@@ -52,7 +54,7 @@ Một mặt hàng đã đi qua những bước nào, theo thứ tự thời gian
 
 Mọi ô "chưa có" trong mockup vẽ khung nét đứt, nhãn "CHƯA CÓ", không giả làm dữ liệu thật.
 
-## 5. Câu hỏi chờ chủ (đề xuất)
+## 5. Quyết định của chủ (2026-12-06: đồng ý đúng phương án đề xuất)
 - **Q-UIF-14** — thêm `state_labels` (nhãn tiếng Việt) vào hồ sơ vàng? Đề xuất: **có**, trường tuỳ chọn, lane T làm ở bizcity-platform.
 - **Q-UIF-15** — trả thêm `actor` (người thực hiện) và `stateVerified` trong entry của cổng? Đề xuất: **có**, cả hai tuỳ chọn; không phải tiền nên không vi phạm UIF-R07.
 - **Q-UIF-16** — cờ `partial` từ cổng khi đã lọc theo chi nhánh? Đề xuất: **có**, để màn khỏi đoán.
@@ -76,7 +78,7 @@ Mọi ô "chưa có" trong mockup vẽ khung nét đứt, nhãn "CHƯA CÓ", kh�
 - [ ] B2 suy vai liên kết và chuỗi đứt ở máy khách từ `from`/`to` + hồ sơ vàng
 - [ ] B3 lỗi theo R-UX-6 (mã, thông điệp, cách sửa, mã trợ giúp)
 - [ ] B4 test giao diện: mỗi khung j1…j10 có trường hợp; mutation "bỏ nhãn coverage" phải đỏ
-- [ ] B5 chờ trả lời Q-UIF-14…17 trước khi gắn các trường mới
+- [ ] B5 gắn trường mới theo Q-UIF-14…17 (đã chốt): `state_labels` ở bizcity-platform; `actor`, `stateVerified`, `partial` tuỳ chọn ở `ITEM_JOURNEY` (open-silk); so sánh v2→v3 ở màn quản lý loại
 
 ## 8. Evidence
 - Ảnh trong [`mockup-shots/`](mockup-shots/) (`ij0` … `ij11`), chụp bằng Edge headless: `node docs/ui/mockup-src/chup-hanh-trinh-item.mjs`.
