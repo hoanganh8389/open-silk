@@ -54,6 +54,9 @@ export const TRUST_CSS = `
 .bz-ev-counts{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
 .bz-ev-counts li{display:inline-flex;align-items:center;gap:6px}
 .bz-ev-note{margin:0;color:${v('muted-foreground')};font-size:13px}
+.bz-ev-h{margin:16px 0 4px;font-size:15px}
+.bz-ev-h + p,.bz-ev-h + dl,.bz-ev-h + ul{margin-top:4px}
+.bz-ev-list-plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
 .bz-ev-error{color:${v('destructive')};margin:0}
 @media (max-width:640px){.bz-trust-more{display:none}.bz-trust-table th:nth-child(3),.bz-trust-table td:nth-child(3){display:none}}
 `;

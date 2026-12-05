@@ -46,6 +46,13 @@
       "them": 1,
       "doi": 0,
       "mat": 0
+    },
+    {
+      "date": "2026-12-06",
+      "reason": "[2026-12-06 12:15 AM Johnny Chu - Chu Hoàng Anh] DT-UI-5 — THÊM platform/core/setup-receipt#SETUP_ACTIONS (action chỉ đọc core.setup.receipt, D-DT-10) và platform/core/setup-receipt#registerSetupSources (app khai nơi đọc approval.json / modules.lock.json / khoá khuôn); personal-assets import. Không đổi, không bớt mục nào. Thêm tay: --ghi trên máy thiếu nguồn open-ketoan / open-cake sẽ làm MẤT hàng trăm mục.",
+      "them": 2,
+      "doi": 0,
+      "mat": 0
     }
   ],
   "entries": [
@@ -2767,6 +2774,22 @@
       ],
       "sig": "(trx: Db, tenantId: string, section: string, value: unknown): Promise<void>",
       "fp": "984ac22f400a"
+    },
+    {
+      "key": "platform/core/setup-receipt#registerSetupSources",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(s: SetupSources): void",
+      "fp": "74d06f8ea8f8"
+    },
+    {
+      "key": "platform/core/setup-receipt#SETUP_ACTIONS",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "ActionDef<ZodObject<{}, $strip>, ZodObject<{ approval: ZodObject<{ state: ZodEnum<{ none: \"none\"; unavailable: \"unavailable\"; recorded: \"recorded\"; }>; count: ZodNumber; revision: ZodOptional<ZodNumber>; approvedBy: ZodOptional<ZodString>; approvedAt: ZodOptional<ZodString>; specHash: ZodOptional<ZodString>; note: ZodOptional<ZodString>; }, $strip>; modules: ZodObject<{ state: ZodEnum<{ none: \"none\"; unavailable: \"unavailable\"; recorded: \"recorded\"; }>; items: ZodArray<ZodObject<{ key: ZodString; id: ZodOptional<ZodString>; version: ZodOptional<ZodString>; hash: ZodOptional<ZodString>; installedBy: ZodOptional<ZodString>; installedAt: ZodOptional<ZodString>; }, $strip>>; }, $strip>; template: ZodObject<{ state: ZodEnum<{ none: \"none\"; unavailable: \"unavailable\"; recorded: \"recorded\"; }>; template: ZodOptional<ZodString>; version: ZodOptional<ZodString>; digest: ZodOptional<ZodString>; core: ZodOptional<ZodString>; source: ZodOptional<ZodString>; createdAt: ZodOptional<ZodString>; createdBy: ZodOptional<ZodString>; }, $strip>; }, $strip>>[]",
+      "fp": "e44b7c226a52"
     },
     {
       "key": "platform/core/sync-inbound#registerPeerSource",

@@ -223,3 +223,16 @@ test('DT-UI-4 running app: core.trust.summary có phép kiểm nghiệp vụ per
   assert.equal(od.checks.find((c) => c.id === TOTALS_CHECK).outcome, 'pass', 'workspace trống: 0 khớp 0');
   assert.notEqual(od.run.id, d.run.id);
 });
+
+// [2026-12-06 12:15 AM Johnny Chu - Chu Hoàng Anh] DT-UI-5 — core.setup.receipt trên app thật: đọc approval.json + modules.lock.json thật của app, không lộ nội dung đặc tả; cần khoá API.
+test('DT-UI-5 running app: core.setup.receipt reports the recorded approval and locked modules, never the approved spec; no key is refused', { skip }, async () => {
+  const owner = H(built.key);
+  assert.equal((await built.app.inject({ method: 'GET', url: '/api/v1/setup/receipt' })).statusCode, 401);
+  const r = await owner('GET', '/api/v1/setup/receipt');
+  assert.equal(r.statusCode, 200, r.body);
+  const d = r.json().data;
+  assert.equal(d.approval.state, 'recorded');
+  assert.ok(d.approval.approvedBy && d.approval.specHash);
+  assert.ok(d.modules.items.some((m) => m.key === 'insurance'), JSON.stringify(d.modules));
+  assert.ok(!r.body.includes('"spec"') && !r.body.includes('"screens"'), 'không trả nội dung đặc tả');
+});

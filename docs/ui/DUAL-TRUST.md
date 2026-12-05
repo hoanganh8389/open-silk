@@ -144,3 +144,17 @@ Kết quả ở §7 cho thấy hai lý do thật khiến lớp kỹ thuật khô
 2. **Nút "Tin cậy: Đã kiểm chứng" nói về phạm vi hẹp.** Nó có nghĩa: các phép kiểm BẮT BUỘC đang đăng ký (năm phép của lõi, một phép nghiệp vụ) đều đạt và có biên nhận còn hạn. Nó không nói app "an toàn" hay "đúng" nói chung; phép không có gì để xét và phân hệ không khai sức khoẻ vẫn nằm trong danh sách ở trạng thái "Chưa kiểm chứng". Nhãn nút chưa nêu phạm vi và giờ; việc đó để đợt sau.
 
 **Chưa làm**: biên nhận thiết lập (t05); xem trước thao tác (t04); một phép kiểm "app có hỏng thật thì thấy hỏng" ở mức app thật (hiện chỉ ở hàm so khớp thuần: dữ liệu trong cùng một bảng không thể lệch nhau nếu không sửa tay CSDL); nhãn nút nêu phạm vi và giờ.
+
+## 11. DT-UI-5 (2026-12-06): biên nhận thiết lập (t05)
+
+<!-- [2026-12-06 12:15 AM Johnny Chu - Chu Hoàng Anh] DT-UI-5 — action chỉ đọc core.setup.receipt; màn biên nhận thiết lập; chủ xác nhận kế toán "không áp dụng" cho personal-assets (2026-12-06). -->
+
+**Chủ đã xác nhận** (2026-12-06): personal-assets khai `ACCOUNTING = "not_applicable"`. Nhãn nút "Tin cậy: …" giữ nguyên, không thêm phạm vi / giờ.
+
+**Cơ chế (D-DT-10).** App khai ba hàm đọc bằng `registerSetupSources({ approval, modules, template })`; `core.setup.receipt` chuẩn hoá và chỉ trả: lần duyệt gần nhất (người, thời điểm, bản, mã đặc tả, ghi chú), thành phần đã khoá (mã, phiên bản, băm), khuôn nguồn (tên, phiên bản, lõi, băm). Không trả nội dung đặc tả, đường dẫn, tham số khuôn. Không có tệp duyệt ⇒ "chưa có lần duyệt nào": hệ thống không bao giờ tự sinh mã duyệt.
+
+**Màn hình.** `SetupReceiptDrawer` mở từ Trung tâm tin cậy ("Xem biên nhận thiết lập") hoặc `?setup=1`. Phần "Điều kiện trước khi dùng thật" chỉ nói điều tệp ghi: "Đã ghi" / "Chưa có" / "Không có nguồn"; test nghiệm thu và diễn tập khôi phục luôn "Chưa có nguồn đo" vì chưa có nơi đo. Không có dấu xanh trong màn này: đã ghi không phải đã kiểm chứng.
+
+**Ảnh thật**: [that-dt5-bien-nhan-thiet-lap.png](mockup-shots/that-dt5-bien-nhan-thiet-lap.png) (app chạy trên PostgreSQL, tệp duyệt và khoá module thật của app; app mẫu không sinh từ khuôn nên mục "Khuôn đã dùng" nói thẳng là không có tệp khoá).
+
+**Chưa làm**: xem trước thao tác (t04); điều kiện "test nghiệm thu" và "diễn tập khôi phục" chưa có nguồn đo; khoá khuôn của app sinh từ `templates/minimal-app` chưa nối (app đó chưa gọi `registerSetupSources`).
