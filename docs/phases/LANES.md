@@ -234,7 +234,7 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
-### 2026-12-06 02:00 AM · lane T · UIF — màn Hành trình mặt hàng: mockup chủ ĐÃ DUYỆT, lane I làm giao diện <!-- [2026-12-06 02:00 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI — bàn giao màn Hành trình mặt hàng cho lane I -->
+### 2026-12-06 01:08 AM · lane T · UIF — màn Hành trình mặt hàng: mockup chủ ĐÃ DUYỆT, lane I làm giao diện <!-- [2026-12-06 01:08 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI — bàn giao màn Hành trình mặt hàng cho lane I -->
 - Tài liệu + mockup (chủ duyệt 2026-12-06, kèm Q-UIF-14…17): `docs/ui/HANH-TRINH-ITEM.md`, `docs/ui/mockup-src/hanh-trinh-item.html` (`#j0`…`#j11`), ảnh `docs/ui/mockup-shots/ij*.png`. Checklist A (11 mục giao diện) và B (giải pháp mã) nằm trong tài liệu — **lane I làm A, lane T hỗ trợ B khi cần**. Chưa có dòng mã giao diện nào; chưa giữ chỗ ở CLAIMS (lane I giữ khi bắt đầu).
 - **Lõi đã xong, đã merge (lane I chỉ gọi):** `GET /api/v1/item-journey?item_id&cursor&limit` (action `core.item.journey`, quyền `documents:read`, chỉ đọc, MCP + trợ lý chỉ đọc; mặc định 50, tối đa 200).
   - Trả `{item_id, coverage, entries[], nextCursor, partial?, note?}`. `coverage` = `by-item` | `docs-only`: `docs-only` ⇒ entries rỗng + `note` — **vẽ khung j5, không vẽ dòng thời gian**.
