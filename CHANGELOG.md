@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF-OS-T — `tools/kiem-uif.mjs`, evidence for the Trust Engine; lane T)
+- 2026-12-05 — <!-- [2026-12-05 08:05 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-T --> New check for the **core** part of the Universal Item Framework (`bizcity_item_lifecycle@1`): `UIF-C1` golden parity with the open-platform master (sha256; no master ⇒ **SKIP**, never PASS), `UIF-C2` six golden profiles + an Nth type register from config, `UIF-C3` 13 negative cases (service+stock, unknown/conflicting capability, missing required, SQL/table/handler in a definition, extra transition without link, missing trace keys), `UIF-C4` server guard error codes, `UIF-C5` versioning and ≤ 3-level inheritance, `UIF-C6` no per-type table (migrations scanned; `0912` only ALTERs `cc_items`). `--json` prints a `bizcity_conformance_report@1`. Wired into `pnpm test`. Mutation-tested: drifted golden, a `gold_items` migration, and a disabled capability guard each turn it red. It does **not** touch `docs/trust/trust-rubric.json` (weights are owner-approved) and it does not prove the six real lifecycles — those are app tests (open-ketoan, UIF-L1).
+
 ### Sửa (Trust Engine TE-1 đợt 12 — đóng blocker T02.lean-v0; lane I làm việc lane T theo chỉ đạo chủ)
 - 2026-12-05 — <!-- [2026-12-05 07:40 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 12 --> **Migration lõi 0023**: 14 chỉ mục phủ 16 khoá ngoại thiếu chỉ mục (xoá / sửa dòng cha không còn quét cả bảng con). Chỉ thêm chỉ mục; `kiem-lean --strict` về 0 phát hiện, sổ nợ về 0 (**L-164** đã sửa).
   - **Hành vi đổi cho site:** `CREATE INDEX` giữ khoá ghi các bảng `user_sessions`, `user_tokens`, `notifications`… tới khi xong — site lớn chạy migration giờ thấp điểm.
