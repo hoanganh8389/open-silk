@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Tests (UAR-AT-25 — the outbox does not lose or duplicate work when a process stops; lane R)
+- 2026-12-06 — <!-- [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 --> `packages/server/test/at25-outbox.test.mjs` runs **real child processes** on a real PostgreSQL. It covers three cases:
+  - Two processes run the dispatcher at the same time on 30 events. Each event has exactly one effect (measured contention: 16 / 14).
+  - A process is killed (SIGKILL) inside a handler. The uncommitted effect is rolled back, the delivery stays pending with its attempt count unchanged, and another instance delivers it exactly once.
+  - `close()` during a running handler waits for it, then commits exactly once.
+- Checked by mutation: dropping `FOR UPDATE SKIP LOCKED` fails case 1, and writing outside `ctx.tx` fails cases 2 and 3a. Not caught: `close()` without awaiting the event runtime still passes, because `pool.end()` already waits for checked-out connections. This is an equivalent mutant here, and the test proves the outcome but not the order inside `close()`.
+- The scope is effects written through `ctx.tx`. Effects outside the database (HTTP, messages) remain at-least-once. The sync inbox (`sync_inbox`) is not covered yet, so UAR-AT-25 stays PARTIAL.
+
 ### Thêm (DT-UI-4 — phép kiểm nghiệp vụ của app cho Trung tâm tin cậy; lane I / T)
 - 2026-12-06 — <!-- [2026-12-06 08:00 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 --> **Lõi.** `registerTrustProbes(probes)` (`@bizcity/platform/core/trust-summary`): app đăng ký phép kiểm của mình (`{ id, label, layer, required?, source, run(ctx) }`); chạy CUỐI trong giao dịch chỉ đọc, đã giới hạn đơn vị, của `core.trust.summary`, có giới hạn 5 giây, và nhận biên nhận `trust-run:<id>` như phép kiểm của lõi. Mã sai khuôn hoặc mượn tiền tố `diag.` / `module.` bị từ chối; kết quả lạ, ném lỗi, quá giờ ⇒ `unavailable` (không bao giờ "đạt"); lỗi hệ thống không chép ra chữ trả về. **web-shell.** Lớp nghiệp vụ chỉ "Đã kiểm chứng" khi phạm vi kế toán là "không áp dụng" (chưa xác định / cần / có điều kiện ⇒ tối đa "Chưa kiểm chứng"; thất bại vẫn hiện). Thẻ số khai `evidence.check` lấy trạng thái và mã bằng chứng TỪ phép kiểm đó (`DashboardScreen` thêm `trustChecks`, `trustAt`); `trust` tự khai không thắng phép kiểm đã khai. **personal-assets.** `trust.mjs`: phép kiểm `personal.totals-reconcile` so số tài sản và tổng giá mua trên màn hình với tổng từng bản ghi (cộng số nguyên BigInt trong app, kết quả không có số tiền); app khai kế toán "không áp dụng" theo `scope.json` (chủ xác nhận). Mục bề mặt `core/trust-summary#registerTrustProbes` thêm tay. Test: `trust-summary.test.mjs` (+3), `evidence.test.mjs` (+2, 12 tổng), `personal-assets.test.mjs` (+2). Ảnh thật `docs/ui/mockup-shots/that-dt4-*.png`.
 
