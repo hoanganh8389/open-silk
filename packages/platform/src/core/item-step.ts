@@ -20,6 +20,8 @@ export interface ItemStepCheck {
   input?: ItemStepInput;
   /** Q-UIF-9: bước yêu cầu cổng ITEM_STATE (lớp nghiệp vụ bật chặt); 4b dùng. */
   requireState: boolean;
+  /** [UIF-OS-4b] chuyển đi từ trạng thái ĐẦU của hồ sơ (`new`): chưa có số lượng ở trạng thái nào để đối chiếu với ITEM_STATE. */
+  fromInitial?: boolean;
 }
 
 const OPTIONAL_KEYS = ['location', 'acceptance_ref', 'lot', 'serial', 'holder', 'asset_id', 'production_order'] as const;
@@ -83,7 +85,7 @@ export function validateItemStep(raw: unknown): ItemStepCheck {
   if (!tr.link && s.prev) add('VALIDATION_ERROR', 'LINK_UNEXPECTED', `Chuyển ${tr.id} là bước đầu: không có chứng từ bước trước`, 'prev');
   if (s.prev && s.prev === s.doc) add('VALIDATION_ERROR', 'LINK_SELF', 'Chứng từ không nối với chính nó', 'prev');
 
-  return { ok: !issues.length, issues, transition: tr, to: tr.to, ...(tr.link ? { link: tr.link } : {}), input: s, requireState };
+  return { ok: !issues.length, issues, transition: tr, to: tr.to, ...(tr.link ? { link: tr.link } : {}), input: s, requireState, fromInitial: tr.from === profile.initial };
 }
 
 /** Ném lỗi đầu tiên theo Errors.* của lõi (kèm `details.reason`, `details.issues`); hợp lệ thì trả kết quả kiểm. */
