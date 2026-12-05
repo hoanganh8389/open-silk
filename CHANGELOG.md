@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (DT-UI-5 — biên nhận thiết lập, mockup t05; lane I / T)
+- 2026-12-06 — <!-- [2026-12-06 12:15 AM Johnny Chu - Chu Hoàng Anh] DT-UI-5 --> **Lõi.** Action chỉ đọc `core.setup.receipt` (`@bizcity/platform/core/setup-receipt`, `SETUP_ACTIONS`, `registerSetupSources`): app khai nơi đọc `approval.json`, `modules.lock.json`, `bizcity.template.lock.json`; lõi chuẩn hoá và chỉ trả trường an toàn (lần duyệt gần nhất, thành phần đã khoá, khuôn nguồn). KHÔNG trả nội dung đặc tả đã duyệt, đường dẫn, tham số khuôn; không có tệp duyệt ⇒ "chưa có lần duyệt nào" (không tự sinh); nguồn lỗi / sai khuôn ⇒ `unavailable`, không chép lỗi. `ai: read`, `mcp: true`. **web-shell.** `SetupReceiptDrawer` + `setupReceiptView`: thành phần, khuôn, lần duyệt, phạm vi kế toán, điều kiện trước khi dùng thật; "đã ghi" không bao giờ thành "đã kiểm chứng", test nghiệm thu và diễn tập khôi phục hiện "chưa có nguồn đo". `TrustPanel` / `TrustCenter` nhận `onOpenSetup` (liên kết "Xem biên nhận thiết lập"). **personal-assets.** nối action và mở bằng `?setup=1`. Hai mục bề mặt `core/setup-receipt#SETUP_ACTIONS`, `#registerSetupSources` thêm tay. Test: `setup-receipt.test.mjs` (platform 3, web-shell 4), `personal-assets.test.mjs` (+1). Ảnh thật `docs/ui/mockup-shots/that-dt5-bien-nhan-thiet-lap.png`.
+
 ### Added (UIF-OS-4c-UI — Item Journey mockup; lane T)
 - 2026-12-06 — <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI --> `docs/ui/HANH-TRINH-ITEM.md` + `docs/ui/mockup-src/hanh-trinh-item.html` (12 frames j0–j11, screenshots in `docs/ui/mockup-shots/ij*.png`): the Item Journey screen designed part by part (anatomy, timeline, serial grouping, chain drawer, step detail, docs-only mode, filters/URL, four states, type map, branch scope, phone, symbols). Every field the API does not provide is drawn dashed "chưa có". Questions Q-UIF-14…17 await the owner. **No UI code until the mockup is approved.**
 
