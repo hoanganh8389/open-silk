@@ -28,7 +28,7 @@
 | AT-16 | R2 | hai site / tenant song song không lẫn | `tenantPool`, RLS, `TENANT_ISOLATION` | test `context-isolation` | PARTIAL |
 | AT-17 | R2 | vai runtime không DDL / BYPASSRLS / CREATEROLE | template tự kiểm ở `/ready` | test `db-roles` | PARTIAL |
 | AT-18 | R2 | start không migrate; checksum lệch / còn chờ ⇒ không ready | `pendingMigrations`, `MIGRATION_CHECKSUM_MISMATCH`; open-cake `/ready` | test `schema-gate` | VERIFIED — start không migrate; migration chờ ⇒ readiness 503 `UAR_SCHEMA_PENDING` (#319) |
-| AT-19 | R2 | hai thao tác nâng cấp cùng DB bị tuần tự hoá | `pg_advisory_lock(727001)` | test `upgrade-concurrency` | PARTIAL |
+| AT-19 | R2 | hai thao tác nâng cấp cùng DB bị tuần tự hoá | `pg_advisory_lock(727001)` | test `upgrade-concurrency` | VERIFIED — thao tác migrate, tiến trình thật (`at19-migrate.test.mjs`): 3 job cùng lúc trên CSDL có lõi và trên CSDL TRỐNG ⇒ mỗi tệp áp một lần; SIGKILL giữa tệp ⇒ chưa ghi sổ, job chạy lại chờ rồi áp một lần. Sửa kèm L-172 (khoá trước DDL sổ migration). Chưa kiểm: cài module đồng thời (`installModules`) |
 | AT-20 | R2 | backup → restore DB cô lập → đối soát; đo RPO / RTO | `db/site-backup.ts` | runbook + `tools/dien-tap` | UNKNOWN |
 | AT-21 | R2 | staging không gửi hoá đơn / thanh toán / tin thật | — | runbook trung hoà | NOT_STARTED |
 | AT-22 | R2 | check bắt buộc FAIL / BLOCKED / UNKNOWN / SKIPPED ⇒ không deploy | TE-1 trust scoreboard | `node tools/trust-scoreboard.mjs --gate` | PARTIAL |
@@ -54,10 +54,10 @@ Trọng số theo đặc tả §18. Điểm chỉ tính ca `VERIFIED` trở lên
 |---|---:|---|---:|---:|
 | Runtime / Composer / Dependency | 25 | AT-01…07 | 3 | 10,7 |
 | API / Registry / Module lifecycle | 20 | AT-08…15 | 3 | 7,5 |
-| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 3 | 8,2 |
+| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 4 | 10,9 |
 | Distribution / Cross-app | 15 | AT-26, 27, 29…31 | 0 | 0 |
 | Portability / Release / Agent | 10 | AT-32…35 | 0 | 0 |
-| **Tổng** | **100** | | **9** | **26,4** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 09:10 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 sổ nhận --> |
+| **Tổng** | **100** | | **10** | **29,1** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 02:30 PM Johnny Chu - Chu Hoàng Anh] UAR — điểm sau khi gộp AT-25 (#361) + AT-19 --> |
 
 Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 
@@ -83,3 +83,4 @@ Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 | 2026-12-06 <!-- [2026-12-06 04:20 AM Johnny Chu - Chu Hoàng Anh] UAR-01c --> | nhánh `feat/uar-01c-jobs` | AT-25 (một phần) | `node --test packages/server/test/*.test.mjs packages/testing/test/*.test.mjs` (Postgres 16 `oc-test-pg`) | 33/33; ép lease luôn thành công ⇒ 3/5 ca của `server-loops` đỏ | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 --> | nhánh `feat/uar-at25-outbox` | AT-25 | `node --test packages/server/test/at25-outbox.test.mjs` (tiến trình con thật, Postgres 16 `oc-test-pg`) | 5/5; tranh chấp thật 16 / 14 sự kiện giữa hai tiến trình; đột biến: bỏ SKIP LOCKED ⇒ đỏ, ghi ngoài `ctx.tx` ⇒ đỏ, close() không chờ runtime ⇒ **vẫn xanh** (tương đương, `pool.end()` tự chờ) | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 09:10 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 sổ nhận --> | nhánh `feat/uar-at25-inbox` | AT-25 (sổ nhận) | `node --test packages/server/test/at25-inbox.test.mjs` (tiến trình con thật) | 4/4; tranh chấp thật 15 / 15 gói; đột biến: bỏ SKIP LOCKED ở sync-inbox ⇒ đỏ, ghi ngoài `ctx.tx` ⇒ đỏ | cục bộ, không CI |
+| 2026-12-06 <!-- [2026-12-06 12:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-172 --> | nhánh `feat/uar-at19-migrate` | AT-19 | `node --test packages/server/test/at19-migrate.test.mjs` (3 tiến trình migrate thật) | 3/3; trước khi sửa L-172 ca 2 đỏ 3/3 lần; bỏ khoá ⇒ ca 1 đỏ | cục bộ, không CI |
