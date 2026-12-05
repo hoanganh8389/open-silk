@@ -153,7 +153,14 @@ test('bộ hãm forgot.email: lần thứ 4 / giờ ⇒ 429 AUTH_THROTTLED + Ret
   const has = await forgot('dv-a', 't1@a.vn');
   const none = await forgot('dv-a', 'khong-t1@a.vn');
   assert.deepEqual(errOf(has), { status: 429, code: 'RATE_LIMITED', reason: 'AUTH_THROTTLED', message: 'Thử quá nhiều lần — thử lại sau' });
-  assert.deepEqual(shape(none), shape(has));
+  // [2026-12-06 02:10 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST (LOI-DA-GAP L-174) — retryAfter là số giây CÒN LẠI của cửa sổ: hai lời gọi cách nhau vài ms có thể rơi
+  //   vào hai giây khác nhau (gặp 2026-12-06: 256 ≠ 257) ⇒ so hình dạng phản hồi KHÔNG kèm retryAfter, retryAfter chỉ được lệch ≤ 1 giây. Ý của ca không đổi:
+  //   email có / không có cho cùng phản hồi (không lộ email nào tồn tại).
+  const [sn, sh] = [shape(none), shape(has)];
+  const [ran, rah] = [sn.body.error?.details?.retryAfter, sh.body.error?.details?.retryAfter];
+  assert.ok(Number.isInteger(ran) && Number.isInteger(rah) && Math.abs(ran - rah) <= 1, `retryAfter lệch quá 1 giây: ${ran} / ${rah}`);
+  delete sn.body.error.details.retryAfter; delete sh.body.error.details.retryAfter;
+  assert.deepEqual(sn, sh);
   const ra = Number(has.headers['retry-after']);
   assert.ok(ra >= 1 && ra <= 3600, String(ra));
 });
