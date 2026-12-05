@@ -234,6 +234,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-06 01:30 AM · lane R · 0.8.0-beta.4 — xoá đợt B (S004-W2-8) <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — bàn giao beta.4 -->
+- PR: `feat/0-8-beta-4-xoa-ctx-ledger` (trạng thái: mở)
+- Tệp chung đã chạm: `package.json` + `packages/*/package.json` (0.8.0-beta.4); `CHANGELOG.md`; `docs/scoreboard/ranh-gioi.json` (R-SO 19 → 3; lane T chạy `--check`, không sửa); `packages/contracts/src/{documents,index}.ts` (bỏ `IngestResult`, `ledger-query`)
+- Số đã giữ / nhả: không
+- Kiểm: xem PR
+- Lane kia cần biết / cần làm: `ctx.ledger` không còn; kiểu `LedgerQuery`, `IngestResult` không còn ở `@bizcity/contracts`. App cần sổ thì tự cấp cổng (`providePort`) và gọi `ctx.port(KHOÁ)`. `registerLedger*` còn như no-op tới beta.5.
+- Việc kế tiếp của lane: open-ketoan bước 3b (bỏ ba lời gọi `registerLedger*` ở `app.ts` — chờ dòng PHASE-045 B3a) → beta.5 xoá no-op → đợt C (vai / quyền kế toán + migration 0012; diễn tập CSDL thật).
+
 ### 2026-12-06 01:08 AM · lane T · UIF — màn Hành trình mặt hàng: mockup chủ ĐÃ DUYỆT, lane I làm giao diện <!-- [2026-12-06 01:08 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI — bàn giao màn Hành trình mặt hàng cho lane I -->
 - Tài liệu + mockup (chủ duyệt 2026-12-06, kèm Q-UIF-14…17): `docs/ui/HANH-TRINH-ITEM.md`, `docs/ui/mockup-src/hanh-trinh-item.html` (`#j0`…`#j11`), ảnh `docs/ui/mockup-shots/ij*.png`. Checklist A (11 mục giao diện) và B (giải pháp mã) nằm trong tài liệu — **lane I làm A, lane T hỗ trợ B khi cần**. Chưa có dòng mã giao diện nào; chưa giữ chỗ ở CLAIMS (lane I giữ khi bắt đầu).
 - **Lõi đã xong, đã merge (lane I chỉ gọi):** `GET /api/v1/item-journey?item_id&cursor&limit` (action `core.item.journey`, quyền `documents:read`, chỉ đọc, MCP + trợ lý chỉ đọc; mặc định 50, tối đa 200).

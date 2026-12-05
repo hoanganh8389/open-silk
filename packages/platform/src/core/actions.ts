@@ -32,7 +32,7 @@ import { sql, type Transaction } from 'kysely';
 import { asModuleRole } from '../db/module-db.js';
 import { sendNotification, type NotifyInput } from './notify.js';
 import { z } from 'zod';
-import { ERROR_CODES, docRefModule, type IngestResult, type AttachmentRef, type DocLinkRole, type DocRef, type DocumentLink, type DocumentSignature, type DocumentVersion, type ErrorCode, type FileInput, type LedgerQuery, type LedgerQueryRow } from '@bizcity/contracts';
+import { ERROR_CODES, docRefModule, type AttachmentRef, type DocLinkRole, type DocRef, type DocumentLink, type DocumentSignature, type DocumentVersion, type ErrorCode, type FileInput } from '@bizcity/contracts';
 import { db, type Db } from '../db/client.js';
 import type { Database } from '../db/types.js';
 import { env } from '../config/env.js';
@@ -46,7 +46,7 @@ import { withSpan } from './tracing.js';
 import { documents } from './documents.js';
 import { documentSpine, type DocumentHeader, type DocumentHeaderInput } from './document-spine.js';
 import { workflowActor } from './workflow.js';
-import { findPort, resolvePort, type PortCall, type PortKey } from './ports.js';
+import { resolvePort, type PortCall, type PortKey } from './ports.js';
 import { readSetting } from './settings.js';
 import { moduleSecretDecls, secretsFor, type SecretsApi } from './secrets.js';
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — chặn action của module đã tắt
@@ -132,31 +132,12 @@ export interface ActionContext {
    * Loại phải mang tiền tố module của action (`<module>.`, STD-EVT-3); `bizcity.*` chỉ Core phát.
    */
   events: { emit(type: string, data: Record<string, unknown>, opts: { subject: string; version?: number; dedupeKey?: string }): Promise<string | null> };
-  // [2026-11-02 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — ctx.ledger.submit (ADR-0011 D5): nộp chứng từ trong giao dịch của action; ctx.settings.get theo registry
-  /**
-   * Sổ trong giao dịch của action. query: đọc theo mã (ledger.query, BIZCITY-DATA §7) — module không đọc bảng ledger_*.
-   * submit: nộp chứng từ bizcity_ledger_intake@1 (ledger.submit, ADR-0011 D5) — chỉ action ghi; docKey phải mang tiền tố
-   * `<module>:`, sourceSystem = mã module (module không ghi đè / huỷ chứng từ của nguồn khác). Không số tài khoản: luật định khoản
-   * của Kernel + cấu hình đơn vị quyết. Lỗi định khoản ném ra → cả action huỷ (dữ liệu module và sổ cùng commit hoặc cùng huỷ).
-   */
   /**
    * [2026-11-28 09:41 PM Johnny Chu - Chu Hoàng Anh] S004-W2-3 — cổng của app có kiểu (Q-P4-1): `ctx.port(LEDGER)` … Lõi chỉ truyền giao dịch + người gọi + mã action + effect; bên cấp tự kiểm luật của nó.
    * Chưa có nhà cung cấp ⇒ CAPABILITY_MISSING.
    */
   port<T>(key: PortKey<T>): T;
-  /** @deprecated PHASE-004: dùng `ctx.port(LEDGER)` của @bizcity/ledger-port (kế toán). Còn tới 0.8; nếu app đã `providePort` cổng tên `ledger` thì các hàm dưới chuyển thẳng sang cổng đó. */
-  ledger: {
-    query(q: LedgerQuery): Promise<LedgerQueryRow[]>;
-    submit(doc: Record<string, unknown> & { docKey: string; docType: string }): Promise<IngestResult>;
-    // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.1: ctx.ledger.cancel / get (API.md §3.2) — chỉ chứng từ của chính module
-    /** Báo huỷ chứng từ của module (`<module>:…`): chế độ ghi ngay → đảo bút toán + huỷ; chế độ chờ → Chờ huỷ ở ACC14. Chỉ action ghi. */
-    cancel(docKey: string, reason: string): Promise<{ requested: boolean; reversed: number; cancelled?: boolean }>;
-    /** Trạng thái chứng từ của module theo docKey (không trả nội dung); không có → null. */
-    get(docKey: string): Promise<LedgerDocStatus | null>;
-    // [2026-11-02 05:55 PM Johnny Chu - Chu Hoàng Anh] ADR-0015 — Q2: chữ ký v1 ctx.ledger.allocateDebt; năng lực ledger.allocate-debt còn planned → CAPABILITY_MISSING (API.md nguyên tắc 2)
-    /** Đối trừ hai khoản công nợ cùng đối tượng, cùng tài khoản của chính module (PHASES 3.16). Khác tài khoản: nộp chứng từ qua submit. */
-    allocateDebt(input: { partnerCode: string; from: string; to: string; amount: number }): Promise<{ allocated: number }>;
-  };
+  // [2026-12-06 01:27 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.4: bí danh ctx.ledger đã xoá — gọi sổ qua cổng của app: ctx.port(LEDGER) (open-ketoan: @ketoan/ledger-port).
   /** Cấu hình đơn vị theo registry (settings.registry, core/settings.ts): chỉ khoá module sở hữu, khoá lạ là lỗi. */
   settings: { get<T = unknown>(key: string): Promise<T> };
   // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: ctx.secrets (BIZCITY-SECRETS-v1 §3) (đóng góp)
@@ -274,36 +255,17 @@ export interface ActionHttp {
 /** Action bất kỳ (đã xoá kiểu input / output) — cho registry và danh sách action của một module. */
 export type AnyActionDef = ActionDef<any, any>;
 
-/**
- * Bộ đọc sổ cho ctx.ledger.query. Platform không import Kernel (SC-LAYER-2) nên Kernel đăng ký lúc lắp ráp (app.ts), như
- * tự chẩn đoán và số đo sổ. Chưa đăng ký mà action gọi → lỗi rõ, không trả rỗng (rỗng trông như "sổ không có số").
- */
-export type LedgerReader = (tx: Transaction<Database>, tenantId: string, q: LedgerQuery) => Promise<LedgerQueryRow[]>;
-let ledgerReader: LedgerReader | null = null;
-export function registerLedgerReader(fn: LedgerReader): void {
-  ledgerReader = fn;
-}
-
-// [2026-11-02 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — cửa nộp chứng từ cho ctx.ledger.submit; Kernel đăng ký ở app.ts (Platform không import Kernel)
-/** Cửa nộp chứng từ cho ctx.ledger.submit (Kernel: submitDocumentIn). Đăng ký lúc lắp ráp như bộ đọc sổ. */
-export type LedgerSubmitter = (tx: Transaction<Database>, auth: AuthContext, doc: unknown) => Promise<IngestResult>;
-let ledgerSubmitter: LedgerSubmitter | null = null;
-export function registerLedgerSubmitter(fn: LedgerSubmitter): void {
-  ledgerSubmitter = fn;
-}
-
-// [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.1: cửa huỷ / đọc trạng thái chứng từ cho ctx.ledger.cancel / get; Kernel đăng ký ở app.ts
-export interface LedgerDocStatus { docKey: string; version: number; status: string; postedVersion: number | null; cancelRequested: boolean; errorMessage: string | null }
-export interface LedgerCancelGate {
-  cancel(tx: Transaction<Database>, auth: AuthContext, docKey: string, reason: string): Promise<{ requested: boolean; reversed: number; cancelled?: boolean }>;
-  get(tx: Transaction<Database>, tenantId: string, docKey: string): Promise<LedgerDocStatus | null>;
-  // [2026-11-02 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.16: đối trừ theo docKey (Kernel allocateByDocKeysIn)
-  allocate(tx: Transaction<Database>, tenantId: string, input: { partnerCode: string; from: string; to: string; amount: number }, actor: string): Promise<{ allocated: number }>;
-}
-let ledgerCancelGate: LedgerCancelGate | null = null;
-export function registerLedgerCancelGate(g: LedgerCancelGate): void {
-  ledgerCancelGate = g;
-}
+// [2026-12-06 01:27 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.4 — cổng sổ cứng (ctx.ledger) đã xoá ở lõi: ba hàm đăng ký dưới đây KHÔNG còn tác dụng (nhận và bỏ qua).
+//   Giữ để app đang gọi chúng lúc khởi động (open-ketoan apps/api/src/app.ts) lên được 0.8.0-beta.4 mà chưa phải sửa ngay; xoá hẳn ở 0.8.0-beta.5.
+/** @deprecated 0.8.0-beta.4: không còn tác dụng — cấp cổng của app bằng `providePort(LEDGER, …)`. Xoá ở 0.8.0-beta.5. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- chữ ký rộng có chủ đích: app cũ truyền hàm có tham số kiểu cũ, vẫn biên dịch được
+export function registerLedgerReader(_fn: (...args: any[]) => unknown): void {}
+/** @deprecated 0.8.0-beta.4: không còn tác dụng — cấp cổng của app bằng `providePort(LEDGER, …)`. Xoá ở 0.8.0-beta.5. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- như trên
+export function registerLedgerSubmitter(_fn: (...args: any[]) => unknown): void {}
+/** @deprecated 0.8.0-beta.4: không còn tác dụng — cấp cổng của app bằng `providePort(LEDGER, …)`. Xoá ở 0.8.0-beta.5. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- như trên
+export function registerLedgerCancelGate(_gate: { cancel(...args: any[]): unknown; get(...args: any[]): unknown; allocate(...args: any[]): unknown }): void {}
 
 /** Action khai quyền không có trong Core lẫn manifest module (gõ sai / module chưa khai) — app.ts dừng khởi động. */
 export function unknownActionPermissions(): { action: string; permission: string }[] {
@@ -602,48 +564,6 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
           },
         },
         port: (key) => resolvePort(key, portCall),
-        ledger: {
-          query: (q) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.query(q); // [2026-11-28 09:41 PM Johnny Chu - Chu Hoàng Anh] S004-W2-3 — cổng đã cấp ⇒ chuyển thẳng
-            if (!ledgerReader) throw new Error('Chưa đăng ký bộ đọc sổ (registerLedgerReader ở app.ts)');
-            return ledgerReader(trx, tenantId, q);
-          },
-          submit: async (doc) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.submit(doc);
-            const mod = def.id.split('.')[0]!;
-            if (def.effect !== 'write') throw new Error(`Action đọc ${def.id} không được nộp chứng từ (ctx.ledger.submit chỉ trong action ghi)`);
-            if (!ledgerSubmitter) throw new Error('Chưa đăng ký cửa nộp chứng từ (registerLedgerSubmitter ở app.ts)');
-            if (!auth) throw Errors.unauthorized();
-            return ledgerSubmitter(trx, auth, ownDocument(mod, doc, 'module'));
-          },
-          cancel: async (docKey, reason) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.cancel(docKey, reason);
-            const mod = def.id.split('.')[0]!;
-            if (def.effect !== 'write') throw new Error(`Action đọc ${def.id} không được huỷ chứng từ (ctx.ledger.cancel chỉ trong action ghi)`);
-            if (!ledgerCancelGate) throw new Error('Chưa đăng ký cửa huỷ chứng từ (registerLedgerCancelGate ở app.ts)');
-            if (!auth) throw Errors.unauthorized();
-            ownDocument(mod, { docKey }, 'module');
-            return ledgerCancelGate.cancel(trx, auth, docKey, reason);
-          },
-          // [2026-11-02 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.16: allocateDebt chạy thật (ledger.allocate-debt available)
-          allocateDebt: async (input) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.allocateDebt(input);
-            const mod = def.id.split('.')[0]!;
-            if (def.effect !== 'write') throw new Error(`Action đọc ${def.id} không được đối trừ công nợ (ctx.ledger.allocateDebt chỉ trong action ghi)`);
-            if (!ledgerCancelGate) throw new Error('Chưa đăng ký cửa sổ của Kernel (registerLedgerCancelGate ở app.ts)');
-            if (!auth) throw Errors.unauthorized();
-            ownDocument(mod, { docKey: input.from }, 'module');
-            ownDocument(mod, { docKey: input.to }, 'module');
-            return ledgerCancelGate.allocate(trx, tenantId, input, auth.actor);
-          },
-          get: async (docKey) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.get(docKey);
-            const mod = def.id.split('.')[0]!;
-            if (!ledgerCancelGate) throw new Error('Chưa đăng ký cửa đọc chứng từ (registerLedgerCancelGate ở app.ts)');
-            ownDocument(mod, { docKey }, 'module');
-            return ledgerCancelGate.get(trx, tenantId, docKey);
-          },
-        },
         settings: { get: (key) => readSetting(trx, tenantId, def.id.split('.')[0]!, key) },
         // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: ctx.secrets — module = tiền tố id action, chỉ tên đã khai, action đọc không ghi được (đóng góp)
         secrets: secretsFor(trx, { tenantId, module: def.id.split('.')[0]!, actor: auth?.actor ?? 'public', declared: moduleSecretDecls(def.id.split('.')[0]!), readOnly: def.effect !== 'write' }),

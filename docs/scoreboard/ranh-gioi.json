@@ -11,16 +11,10 @@
     "R-TEP": "tệp chuyển tiếp *-ketoan-* (xoá sau B4)",
     "R-CACH-LY": "khu cách ly ketoan-legacy / import vào khu (xoá ở 0.8)"
   },
-  "total": 43,
+  "total": 27,
   "files": {
-    "packages/contracts/src/documents.ts": {
-      "R-SO": 1
-    },
-    "packages/contracts/src/ledger-query.ts": {
-      "R-SO": 1
-    },
     "packages/platform/src/core/actions.ts": {
-      "R-SO": 17
+      "R-SO": 3
     },
     "packages/platform/src/core/authz-ketoan-legacy.ts": {
       "R-VAI": 22,

@@ -2,6 +2,24 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.4] — 2026-12-06
+<!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.4 — lane R; PHASE-004 · 50 §2 đợt B: XOÁ bí danh ctx.ledger và kiểu sổ khỏi @bizcity/contracts. Điều kiện: open-ketoan đã chuyển module sang ctx.port(LEDGER) (open-ketoan #937) và đưa kiểu sổ về @ketoan/ledger-port (bước 3a). -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn dùng `ctx.ledger`.** open-ketoan dùng cổng riêng `ctx.port(LEDGER)` (`@ketoan/ledger-port`) nên không bị ảnh hưởng. Nâng từ beta.3: không migration, không đổi phụ thuộc.
+>
+> **Đã xoá (đợt B, S004-W2-8):**
+> - `ctx.ledger.{query, submit, cancel, get, allocateDebt}` của `ActionContext` và cầu nối sang cổng tên `ledger`. App tự cấp cổng bằng `providePort(definePort(<tên>), …)` và module gọi `ctx.port(KHOÁ)`.
+> - kiểu `LedgerQuery`, `LedgerQueryRow`, `LedgerQueryGroup`, `ledgerQuerySchema` (`@bizcity/contracts`) và `IngestResult`: app kế toán giữ riêng.
+> - kiểu `LedgerReader`, `LedgerSubmitter`, `LedgerCancelGate`, `LedgerDocStatus`.
+>
+> **Còn một bản nữa:** `registerLedgerReader / Submitter / CancelGate` nay là **no-op** (@deprecated) để app còn gọi chúng lúc khởi động lên được beta.4 mà chưa sửa — xoá hẳn ở 0.8.0-beta.5.
+> Chữ ký của ba hàm no-op nhận hàm / đối tượng có tham số kiểu bất kỳ (`(...args: any[]) => unknown`) để mã cũ không báo `implicit any`; có test kiểu `packages/platform/test/types/ledger-noop.ts`.
+>
+> **Còn lại tới đợt C:** `core/authz-ketoan-legacy.ts`, `db/migrate-ketoan-legacy.ts` (vai / quyền kế toán, hook migration).
+
+### Đổi (S004-W2-8 — đợt B xoá; lane R)
+- 2026-12-06 — <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> Sổ nợ ranh giới `docs/scoreboard/ranh-gioi.json`: R-SO **19 → 3** (ba hàm no-op), tổng 43 → 27; còn R-VAI 22, R-TEP 2. Test `ports.test.mjs`: phép thử cầu nối `ctx.ledger` đổi thành "ctx.ledger không còn, cổng `ledger` của app chạy qua `ctx.port`, `registerLedger*` là no-op".
+
 ### Changed (UIF-OS-4c3 — golden profiles synced to 1.1.0; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c3 --> `item-lifecycle-golden.ts` regenerated from bizcity-platform `golden-profiles.json` 1.1.0 (`tools/uif-sync-golden.mjs`): every profile now carries `state_labels` (vi/en) for all states; `UifProfile` type gains `state_labels`. `kiem-uif` 9 PASS · 0 FAIL · 0 SKIP (C1 golden match now proven against the 1.1.0 source, C8 12/12, C9 8/8).
 
