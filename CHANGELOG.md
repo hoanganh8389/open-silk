@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-AT-19 — concurrent migrate jobs on an empty database; L-172; lane R)
+- 2026-12-06 — <!-- [2026-12-06 12:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-172 --> `runMigrations` (`@bizcity/platform/db/migrate`) now takes `pg_advisory_lock(727001)` **before** it creates or alters `schema_migrations`. Before, `CREATE TABLE IF NOT EXISTS` and three `ALTER … ADD COLUMN IF NOT EXISTS` ran outside the lock. With two jobs on an empty database (a first deploy where two instances run the migrate job), one job failed with "duplicate key value violates unique constraint pg_type_typname_nsp_index". `IF NOT EXISTS` does not protect against concurrent creation.
+- New test `packages/server/test/at19-migrate.test.mjs` runs real child processes, each a migrate job:
+  - Three jobs at once on a database that already has the core: each file is applied once.
+  - Three jobs at once on an **empty** database: before the fix this case failed 3 times out of 3.
+  - A job killed in the middle of a file: the file is not recorded, and a job started right away waits, then applies the file exactly once. Removing the lock makes case 1 fail.
+- 2026-12-06 — <!-- [2026-12-06 01:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-173 --> **Also fixed (L-173):** PostgreSQL does not notice a dead client while a statement is still running (`client_connection_check_interval` is 0 by default), so a crashed migrate job kept the lock until its statement ended (about 30 s in the test). `runMigrations` now sets `client_connection_check_interval = '2s'` on its own session; it is ignored on PostgreSQL < 14 or where unsupported. The re-run job now finishes in about 3 s; without the setting the test fails at 29.7 s.
+
 ### Added (UIF-OS-4d — dev guide, runnable examples, step-event registry; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:24 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d --> `docs/guides/ITEM-LIFECYCLE.md` (four steps, the write-action template, three samples, error table, optional ports) with the three samples running for real on PostgreSQL (`item-guide.test.mjs`, `kiem-uif` **UIF-C10**: goods with a customer-return reversal, tool with serial + holder, quantity conservation). `@bizcity/platform/core/item-events`: `registerItemStepEvent(module)` / `listItemStepEventTypes()` — Q-UIF-10 = C, so shared receivers (reconciliation, Trust) can subscribe to the exact `<module>.item.stepped` strings; in-process, no table; module name is validated. 3 pure tests. `kiem-uif` 10 PASS · 0 FAIL · 0 SKIP. This closes UIF-OS-4; the screen is lane I (handoff in LANES.md).
 ### Tests (HOTFIX-TEST — flaky throttle test; L-174; lane R for lane T)
