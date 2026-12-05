@@ -186,7 +186,7 @@ Bốn lát, mỗi lát một PR, mỗi lát tự kiểm:
 | 4a | `validateItemStep` thuần + kiểu (contracts) + `assertQtyConserved` + `UIF-C7` | **xong** (open-silk#355): unit không CSDL, mutation đỏ |
 | 4b | `recordItemStep(s)` trên `ActionContext` + module giả `uifdemo` + test PostgreSQL (AT04, 05, 06, 07, 08, 10, 11, 12, 15, dry-run, huỷ giao dịch, tách lô) + `UIF-C8` | **xong:** 12/12 test PostgreSQL thật; 6 lần phá mã đều đỏ; `UIF-C8` trong `kiem-uif` (SKIP nếu không có CSDL) |
 | 4c | `ITEM_JOURNEY` + `core.item.journey` (`UIF-C9`) | **xong:** 7/7 test PostgreSQL thật đầu-cuối với cổng ghi 4b; 7 lần phá mã đều đỏ (một lần lộ lỗ hổng test về thứ tự — đã bổ sung ca cổng trả lộn xộn) |
-| 4d | tài liệu cho dev app (khuôn ghi một bước, 3 ví dụ), đăng `item-type` ở registry (lane R duyệt) | `kiem-lien-ket` đạt, ví dụ chạy được |
+| 4d | tài liệu cho dev app (khuôn ghi một bước, 3 ví dụ), đăng loại sự kiện bước | **xong:** [`docs/guides/ITEM-LIFECYCLE.md`](../../guides/ITEM-LIFECYCLE.md), 3 ví dụ chạy thật (`UIF-C10`), `registerItemStepEvent` / `listItemStepEventTypes` (`core/item-events`, 3 test); `kiem-lien-ket` đạt. Còn: đăng ký loại vào registry chung do lane R duyệt (đề xuất kèm khi lane R mở registry) <!-- [2026-12-06 01:24 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d --> |
 
 **Câu hỏi chờ chủ:** đã chốt hết ở §15.
 
