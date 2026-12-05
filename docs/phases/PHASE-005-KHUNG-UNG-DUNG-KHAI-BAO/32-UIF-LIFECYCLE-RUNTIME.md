@@ -2,7 +2,7 @@
 
 <!-- [2026-12-05 10:20 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 — tài liệu thiết kế (chủ yêu cầu 2026-12-05: "việc tiếp theo cần làm tài liệu, thiết kế kỹ"). Chưa có dòng mã nào của tài liệu này. -->
 
-> **Trạng thái: ĐÃ CHỐT Q-UIF-9…13 (chủ, 2026-12-05) — §15.** Tên, chữ ký, mã lỗi dưới đây vẫn là thiết kế (chưa mã trừ lát 4a); chỗ ghi "đã có" là đã đọc trong mã `main` (open-core `175ef67` + #344). <!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 — chủ chốt Q-UIF-9…13 --> **Đã làm:** lát 4a (open-silk#355) và 4b (cổng ghi `recordItemStep(s)`, test PostgreSQL thật) <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4b — cập nhật theo kết quả chạy thật -->; chưa: 4c (`ITEM_JOURNEY`), 4d.
+> **Trạng thái: ĐÃ CHỐT Q-UIF-9…13 (chủ, 2026-12-05) — §15.** Tên, chữ ký, mã lỗi dưới đây vẫn là thiết kế (chưa mã trừ lát 4a); chỗ ghi "đã có" là đã đọc trong mã `main` (open-core `175ef67` + #344). <!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 — chủ chốt Q-UIF-9…13 --> **Đã làm:** lát 4a (open-silk#355), 4b (cổng ghi `recordItemStep(s)`, #357) và 4c (`core.item.journey`) <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4b — cập nhật theo kết quả chạy thật -->; chưa: 4d.
 > **Chuẩn gốc:** open-platform [`bizcity_item_lifecycle@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-ITEM-LIFECYCLE-v1.md) 1.0.0 (§2b bốn nguyên tắc master, R-STD-UIF-6, 8, 12, 13…16) · **Việc trước:** [31 · audit](31-UNIVERSAL-ITEM-FRAMEWORK.md) · **Lane:** T (catalog / registry) — hai chỗ chạm lane R ghi ở §12.
 > **Phân vai (chủ chốt 2026-12-05):** open-ketoan = nghiệp vụ kế toán · **OpenSilk = khung vận hành (tài liệu này)** · Trust Engine = kiểm chứng · Open-Setup = triển khai.
 
@@ -125,13 +125,17 @@ Cái lõi **không** bảo đảm được và app **phải** giữ ở bảng c
 - **Người nhận:** mặc định **không ai** — app hoặc đối soát tự đăng ký (`defineSubscriber`, đã có) khi cần (lean); gửi sang bản cài khác dùng đường SYNC sẵn có, không đường riêng.
 - **Hành trình dài hạn không dựa vào sự kiện** (hết hạn 90 ngày) mà dựa vào bản ghi app + `document_links`.
 
-## 9. Hành trình Item (đọc)
+## 9. Hành trình Item (đọc) — **đã làm ở 4c** <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c — cập nhật theo bản đã làm -->
 
-Hai nguồn, ghép lúc đọc (không lưu bản sao):
-- **Chuỗi chứng từ:** `core.trace.lookup(docRef)` — đã có, hai chiều, giao phạm vi vai (nút ngoài phạm vi chỉ hiện "Không xem được").
-- **Bản ghi theo mặt hàng:** cổng `ITEM_JOURNEY` (`definePort`, app cấp): `byItem(item_id, { cursor, limit }) → [{ doc_ref, transition, qty, at, … }]` đọc từ **dòng của app**. Lõi gộp + gắn nhãn loại / phiên bản; mặt hàng thuộc app khác ⇒ `external` + gợi ý `nextApp` (cơ chế `trace-lookup` đã có).
-- **Tuỳ chọn nhưng công bố trung thực (Q-UIF-12 = C):** app không cấp `ITEM_JOURNEY` thì màn Hành trình ghi rõ "chỉ tra được theo chứng từ", và tệp khai `bizcity.item-lifecycle.json` nên khai `journey: "by-item" | "docs-only"` (**cần PR mở rộng chuẩn ở bizcity-platform trước — R-PLAT-6; chưa làm**). Trust Engine không ghi "đạt" phần hành trình theo mặt hàng khi thiếu cổng (SKIP ≠ PASS). Mức bắt buộc với từng app là việc lớp nghiệp vụ / hồ sơ Trust quyết, không phải lõi.
-- Màn "Hành trình Item" (UI) là bước sau, mockup trước.
+Action `core.item.journey` (`GET /api/v1/item-journey`, quyền `documents:read`, **chỉ đọc**, MCP + trợ lý `read`; app gắn bằng `mountActions(app, ITEM_JOURNEY_ACTIONS)`). Lõi **không giữ bản sao** hành trình (không bảng mới; sự kiện chỉ 90 ngày): nguồn bền là **dòng của app**, đọc qua cổng **tuỳ chọn** `ITEM_JOURNEY` (`byItem({ item_id, cursor?, limit, branchScope }) → { entries, nextCursor }`).
+
+- **Công bố trung thực (Q-UIF-12 = C):** trả `coverage` THẬT — `by-item` khi app có cổng; **`docs-only`** + `note` ("chỉ tra được theo chứng từ…") khi không có, `entries` rỗng. Không giả vờ đầy đủ. Trust Engine không ghi "đạt" phần theo-mặt-hàng khi `docs-only` (SKIP ≠ PASS).
+- **Khuôn mục `.strict()`:** `doc_ref`, `transition`, `qty`, `uom`, `at`, và tuỳ chọn `from`/`to`/`purpose`/`typeKey`/`typeVersion`/`location`/`lot`/`serial`/`holder`/`asset_id`. **Khoá lạ (giá, tài khoản…) ⇒ cổng bị coi là hỏng** (lỗi của app, không lọt ra người gọi; UIF-R07).
+- **`known`:** `true` nếu `transition` thuộc loại + phiên bản đã ghim; `false` nếu không (hoặc loại chưa đăng ký); `null` nếu mục không nêu loại.
+- **Thứ tự do lõi bảo đảm:** cũ → mới theo `at` (so theo **thời điểm thật**, không so chuỗi — lệch múi giờ không làm sai), hoà thì theo `doc_ref`. Phân trang: mặc định 50, trần 200, `cursor` chuyển nguyên; cổng trả vượt `limit` ⇒ lỗi.
+- **Phạm vi:** `branchScope` của người gọi được **chuyển** cho cổng, app phải lọc theo nó (như `core.document.list`); đơn vị khác không thấy (cổng nhận `tenantId` qua `PortCall`).
+- **Khác thiết kế ban đầu (nói rõ):** lõi **không** gộp sẵn `core.trace.lookup` cho từng mục (nhân N truy vấn) — mỗi mục có `doc_ref`, người dùng / UI gọi `core.trace.lookup` khi cần (test đầu-cuối xác nhận chuỗi tới chứng từ mua). Mặt hàng thuộc app khác ⇒ `external` + `nextApp` **chưa làm**.
+- **Chưa làm:** khai `journey: "by-item" | "docs-only"` trong tệp khai app (cần PR mở rộng chuẩn ở bizcity-platform trước — R-PLAT-6); màn hình "Hành trình Item" (mockup trước).
 
 ## 10. Quyền và cô lập
 
@@ -181,7 +185,7 @@ Bốn lát, mỗi lát một PR, mỗi lát tự kiểm:
 |---|---|---|
 | 4a | `validateItemStep` thuần + kiểu (contracts) + `assertQtyConserved` + `UIF-C7` | **xong** (open-silk#355): unit không CSDL, mutation đỏ |
 | 4b | `recordItemStep(s)` trên `ActionContext` + module giả `uifdemo` + test PostgreSQL (AT04, 05, 06, 07, 08, 10, 11, 12, 15, dry-run, huỷ giao dịch, tách lô) + `UIF-C8` | **xong:** 12/12 test PostgreSQL thật; 6 lần phá mã đều đỏ; `UIF-C8` trong `kiem-uif` (SKIP nếu không có CSDL) |
-| 4c | `ITEM_JOURNEY` + ghép `trace.lookup` (hành trình theo mặt hàng); (`ITEM_STATE` + `core.trace.lookup` đã làm ở 4b) | chạy thật; thiếu cổng ⇒ hành trình chỉ theo chứng từ và nói rõ (Q-UIF-12) |
+| 4c | `ITEM_JOURNEY` + `core.item.journey` (`UIF-C9`) | **xong:** 7/7 test PostgreSQL thật đầu-cuối với cổng ghi 4b; 7 lần phá mã đều đỏ (một lần lộ lỗ hổng test về thứ tự — đã bổ sung ca cổng trả lộn xộn) |
 | 4d | tài liệu cho dev app (khuôn ghi một bước, 3 ví dụ), đăng `item-type` ở registry (lane R duyệt) | `kiem-lien-ket` đạt, ví dụ chạy được |
 
 **Câu hỏi chờ chủ:** đã chốt hết ở §15.
