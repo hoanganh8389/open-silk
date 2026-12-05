@@ -2,7 +2,7 @@
 
 <!-- [2026-12-05 10:20 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 — tài liệu thiết kế (chủ yêu cầu 2026-12-05: "việc tiếp theo cần làm tài liệu, thiết kế kỹ"). Chưa có dòng mã nào của tài liệu này. -->
 
-> **Trạng thái: ĐÃ CHỐT Q-UIF-9…13 (chủ, 2026-12-05) — §15.** Tên, chữ ký, mã lỗi dưới đây vẫn là thiết kế (chưa mã trừ lát 4a); chỗ ghi "đã có" là đã đọc trong mã `main` (open-core `175ef67` + #344). <!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 — chủ chốt Q-UIF-9…13 -->
+> **Trạng thái: ĐÃ CHỐT Q-UIF-9…13 (chủ, 2026-12-05) — §15.** Tên, chữ ký, mã lỗi dưới đây vẫn là thiết kế (chưa mã trừ lát 4a); chỗ ghi "đã có" là đã đọc trong mã `main` (open-core `175ef67` + #344). <!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 — chủ chốt Q-UIF-9…13 --> **Đã làm:** lát 4a (open-silk#355) và 4b (cổng ghi `recordItemStep(s)`, test PostgreSQL thật) <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4b — cập nhật theo kết quả chạy thật -->; chưa: 4c (`ITEM_JOURNEY`), 4d.
 > **Chuẩn gốc:** open-platform [`bizcity_item_lifecycle@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-ITEM-LIFECYCLE-v1.md) 1.0.0 (§2b bốn nguyên tắc master, R-STD-UIF-6, 8, 12, 13…16) · **Việc trước:** [31 · audit](31-UNIVERSAL-ITEM-FRAMEWORK.md) · **Lane:** T (catalog / registry) — hai chỗ chạm lane R ghi ở §12.
 > **Phân vai (chủ chốt 2026-12-05):** open-ketoan = nghiệp vụ kế toán · **OpenSilk = khung vận hành (tài liệu này)** · Trust Engine = kiểm chứng · Open-Setup = triển khai.
 
@@ -63,10 +63,12 @@ recordItemStep(ctx: ActionCtx, step: ItemStepInput): Promise<ItemStepResult>
 recordItemSteps(ctx: ActionCtx, steps: ItemStepInput[]): Promise<ItemStepResult[]>   // dòng chứng từ nhiều mặt hàng; ≤ 200 dòng / lần
 
 /** Cổng app cấp — TUỲ CHỌN (Q-UIF-9); `qtyInMany` để kiểm cả chứng từ nhiều dòng một lượt (tránh mỗi dòng một truy vấn). */
-const ITEM_STATE = definePort<{ qtyIn(q: { item_id: string; state: string; location?: string; lot?: string; serial?: string; holder?: string }): Promise<string> }>('item.state');
+const ITEM_STATE = definePort<{ qtyIn(q: { item_id: string; state: string; location?: string; lot?: string; serial?: string; holder?: string }): Promise<string | null> }>('item.state');
 ```
 
-`ctx` là `ActionCtx` của action app gọi; hàm không tự mở giao dịch và không tự ghi bảng của app — **app ghi bản ghi của mình sau khi cổng cho qua** (thứ tự §5 bước 7).
+**`qtyIn` trả `null` = app KHÔNG theo dõi ô này** (ví dụ trạng thái chứng từ như `ordered`): bước vẫn chạy, `stateVerified:false`, không chặn — chọn ô nào kiểm là quyết định của lớp nghiệp vụ (Q-UIF-9). *Phát hiện khi chạy thật 4b:* nếu cổng bắt buộc trả số cho mọi trạng thái thì app cắm cổng sẽ bị chặn oan ở các ô nó không theo dõi. <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4b — cập nhật theo kết quả chạy thật -->
+
+`ctx` là `ActionContext` của action app gọi; hàm không tự mở giao dịch và không tự ghi bảng của app — **app ghi bản ghi của mình sau khi cổng cho qua** (thứ tự §5 bước 7).
 
 ## 5. Thuật toán một bước
 
@@ -74,8 +76,8 @@ const ITEM_STATE = definePort<{ qtyIn(q: { item_id: string; state: string; locat
 2. **Loại + phiên bản:** `getItemType(typeKey, typeVersion)` — không có ⇒ `NOT_FOUND`. Dùng **đúng phiên bản đã ghim**, không dùng bản mới nhất (R-STD-UIF-8).
 3. **Năng lực + chuyển:** `itemTransition(typeKey, fromState, transition, typeVersion)` (đã có) ⇒ `CONFLICT` nếu không hợp lệ từ `fromState`; `assertItemCapability` ngầm trong đó.
 4. **Định danh (R-STD-UIF-13/15):** luôn có `tenant` (ngầm), `type_version` (= bước 2), `doc_ref` (= `doc`) và trong `keys` bốn khoá nền `item_id`, `qty`, `uom`, `purpose`; khoá theo dõi (`lot` / `serial` / `asset_id`) **phải có** khi `tracking` nêu, các khoá còn lại (`location`, `acceptance_ref`, `holder`, `production_order`) tuỳ chọn nhưng **nếu có phải thuộc `type.keys`** và đúng bản chất (dịch vụ không có `location`; vật lý không có `acceptance_ref`). Thiếu ⇒ `VALIDATION_ERROR` `KEYS_MISSING`; thừa / lạc loại ⇒ `KEYS_UNEXPECTED`. *Vì sao không đòi mọi khoá của loại ở mọi bước:* một đơn mua (`mua`) chưa có `holder` hay `serial`; hồ sơ vàng hôm nay khai `keys` cho cả hồ sơ, chưa theo từng chuyển (xem §15 "Còn mở").
-5. **Liên kết (R-STD-UIF-14/16):** chuyển có `link` ⇒ `prev` bắt buộc; `prev` phải *tồn tại trong đơn vị* — có đầu phiếu `business_documents`, hoặc đã xuất hiện ở `document_links` / `document_versions` của đơn vị (chứng từ chỉ do app giữ mà lõi chưa biết thì app phải `mirror()` đầu phiếu trước; **đề xuất, cần xác nhận khi làm 4b**) ⇒ không thì `NOT_FOUND`; `ctx.documents.link(doc, prev, link)`. Chuyển bước đầu (`from = initial`) ⇒ **không** có `prev` (có ⇒ `VALIDATION_ERROR`).
-6. **Đối chiếu trạng thái (tuỳ chọn, Q-UIF-9):** có cổng `ITEM_STATE` ⇒ `qtyIn({ item_id, state: fromState, … }) ≥ qty` (so thập phân chính xác, không `Number`); thiếu ⇒ `CONFLICT` mã `STATE_INSUFFICIENT` nêu số hiện có / số yêu cầu. Không có cổng ⇒ `stateVerified: false`, trừ khi bước đặt `requireState: true` ⇒ `CONFLICT` `STATE_PORT_MISSING`.
+5. **Liên kết (R-STD-UIF-14/16):** chuyển có `link` ⇒ `prev` bắt buộc; `prev` phải *tồn tại trong đơn vị* — có đầu phiếu `business_documents`, hoặc đã xuất hiện ở `document_links` / `document_versions` của đơn vị (chứng từ chỉ do app giữ mà lõi chưa biết thì app phải `mirror()` đầu phiếu trước; **đã xác nhận ở 4b:** kiểm theo thứ tự `ctx.documents.get` → `versions` → `links`; chứng từ của đơn vị khác không thấy được) ⇒ không thì `NOT_FOUND`; `ctx.documents.link(doc, prev, link)`. Chuyển bước đầu (`from = initial`) ⇒ **không** có `prev` (có ⇒ `VALIDATION_ERROR`).
+6. **Đối chiếu trạng thái (tuỳ chọn, Q-UIF-9):** có cổng `ITEM_STATE` ⇒ `qtyIn({ item_id, state: fromState, … }) ≥ qty` (so thập phân chính xác, không `Number`); thiếu ⇒ `CONFLICT` mã `STATE_INSUFFICIENT` nêu số hiện có / số yêu cầu. Không có cổng ⇒ `stateVerified: false`, trừ khi bước đặt `requireState: true` ⇒ `CONFLICT` `STATE_PORT_MISSING`. Các dòng cùng ô (cùng `item_id`, trạng thái, vị trí, lô, serial, người giữ) trong một lần gọi được **cộng dồn** rồi so một lần (60 + 60 > 100 bị chặn, 60 + 40 vừa đủ); `qtyInMany` gọi đúng một lần cho cả lô. Bước đầu (`from` = trạng thái đầu của hồ sơ) không đối chiếu. `qtyIn` = `null` ⇒ bỏ qua ô đó. <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4b — cập nhật theo kết quả chạy thật -->
 7. **Ảnh chụp + sự kiện:** `ctx.documents.saveVersion(doc, snapshot)` với `snapshot` có `{ steps: [{ typeKey, typeVersion, transition, keys }] }` (app gộp thêm dòng của nó) — *chỉ khi* app chưa lưu bản này; phát `ctx.events.emit('<module>.item.stepped', data, { subject: doc, dedupeKey })` (§8). **Sau đó** app ghi bản ghi của mình trong cùng giao dịch (kho, thẻ, người giữ…).
 8. **Trả** `ItemStepResult`. Dry-run: chạy hết nhưng huỷ giao dịch ⇒ không liên kết, không sự kiện (hành vi sẵn có của runtime).
 
@@ -90,7 +92,7 @@ Mọi lỗi đều đi qua `Errors.*` (có `code`, `details.reason` ổn định
 | thiếu `prev` khi chuyển có `link` | `VALIDATION_ERROR` | `LINK_REQUIRED` |
 | `prev` không có trong đơn vị | `NOT_FOUND` | `PREV_UNKNOWN` |
 | số lượng vượt số đang ở `fromState` | `CONFLICT` | `STATE_INSUFFICIENT` |
-| `doc` không thuộc module của action | (theo runtime hiện có) | `ctx.documents` chỉ ghi trên `docRef` của chính module — mã lỗi cụ thể đọc lại khi làm 4b |
+| `doc` không thuộc module của action | `VALIDATION_ERROR` | **đã xác nhận bằng chạy thật:** `ctx.documents` ném `Errors.validation` ("chỉ ghi chứng từ của module …"); không ghi gì |
 
 ## 6. Nơi lưu từng thứ (không bảng mới)
 
@@ -119,7 +121,7 @@ Cái lõi **không** bảo đảm được và app **phải** giữ ở bảng c
 ## 8. Sự kiện
 
 - **Loại (Q-UIF-10 = C):** `<module>.item.stepped` (module = module của action gọi; STD-EVT-3 bắt buộc tiền tố này — lõi *không* phát `bizcity.item.*` thay app vì `bizcity.*` chỉ Core phát và bước là việc của app). Vì người nhận chỉ đăng ký theo **đúng chuỗi loại** (`on: string[]`, không ký tự đại diện), mỗi app dùng UIF **đăng ký loại sự kiện của mình** vào sổ chung (registry `item-type`, lát 4d); người nhận chung (đối soát, hành trình, Trust) đọc danh sách đó lúc khởi động.
-- **`subject`:** `doc` của bước. **`dedupeKey`:** như §7. **`data` (chỉ mã và số, không PII, không tài khoản):** `{ transition, typeKey, typeVersion, from, to, stateVerified, items: [{ item_id, qty, uom, purpose }] }` — **một sự kiện / chứng từ / bước** (Q-UIF-11 = B); `items` ≤ 200 dòng, vượt ⇒ tách nhiều sự kiện cùng `subject` và `dedupeKey` có số lô. Con số 200 **chưa đo** (kích thước thật của một sự kiện) — đo ở lát 4b rồi chốt.
+- **`subject`:** `doc` của bước. **`dedupeKey`:** như §7. **`data` (chỉ mã và số, không PII, không tài khoản):** `{ transition, typeKey, typeVersion, from, to, stateVerified, items: [{ item_id, qty, uom, purpose }] }` — **một sự kiện / chứng từ / bước** (Q-UIF-11 = B); `items` ≤ 200 dòng, vượt ⇒ tách nhiều sự kiện cùng `subject` và `dedupeKey` có số lô. **Đã đo ở 4b (PostgreSQL thật):** một sự kiện 200 mục = **29 098 byte** (≈ 28,4 KiB, ≈ 145 byte / mục, mỗi mục gồm `item_id`, `qty`, `uom`, `purpose`, `typeKey`, `typeVersion`) ⇒ con số 200 **giữ nguyên**; 450 dòng ⇒ 3 sự kiện 200 / 200 / 50, `dedupeKey` `item-step:<doc>:<chuyển>:<lô>`.
 - **Người nhận:** mặc định **không ai** — app hoặc đối soát tự đăng ký (`defineSubscriber`, đã có) khi cần (lean); gửi sang bản cài khác dùng đường SYNC sẵn có, không đường riêng.
 - **Hành trình dài hạn không dựa vào sự kiện** (hết hạn 90 ngày) mà dựa vào bản ghi app + `document_links`.
 
@@ -177,9 +179,9 @@ Bốn lát, mỗi lát một PR, mỗi lát tự kiểm:
 
 | Lát | Nội dung | Điều kiện đạt |
 |---|---|---|
-| 4a | `validateItemStep` thuần + kiểu (contracts) + `assertQtyConserved` + `UIF-C7` | unit không CSDL, 8 ca âm, mutation đỏ |
-| 4b | `recordItemStep(s)` trên `ActionCtx` + module giả `uifdemo` + test PostgreSQL (AT04, 06, 07, 10, 11, 12, dry-run) | chạy thật, mutation đỏ |
-| 4c | `ITEM_STATE` (AT05, 08) + `ITEM_JOURNEY` + ghép `trace.lookup` (AT15) + `UIF-C8` | chạy thật; thiếu CSDL ⇒ SKIP |
+| 4a | `validateItemStep` thuần + kiểu (contracts) + `assertQtyConserved` + `UIF-C7` | **xong** (open-silk#355): unit không CSDL, mutation đỏ |
+| 4b | `recordItemStep(s)` trên `ActionContext` + module giả `uifdemo` + test PostgreSQL (AT04, 05, 06, 07, 08, 10, 11, 12, 15, dry-run, huỷ giao dịch, tách lô) + `UIF-C8` | **xong:** 12/12 test PostgreSQL thật; 6 lần phá mã đều đỏ; `UIF-C8` trong `kiem-uif` (SKIP nếu không có CSDL) |
+| 4c | `ITEM_JOURNEY` + ghép `trace.lookup` (hành trình theo mặt hàng); (`ITEM_STATE` + `core.trace.lookup` đã làm ở 4b) | chạy thật; thiếu cổng ⇒ hành trình chỉ theo chứng từ và nói rõ (Q-UIF-12) |
 | 4d | tài liệu cho dev app (khuôn ghi một bước, 3 ví dụ), đăng `item-type` ở registry (lane R duyệt) | `kiem-lien-ket` đạt, ví dụ chạy được |
 
 **Câu hỏi chờ chủ:** đã chốt hết ở §15.
