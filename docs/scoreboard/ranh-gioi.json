@@ -47,17 +47,8 @@
       "rules": [
         "R-SO"
       ],
-      "xoa_o": "0.8",
-      "ly_do": "bí danh ctx.ledger → cổng ledger (deprecated, Q-P4-1); codemod 49 chỗ ở open-ketoan"
-    },
-    {
-      "path": "packages/contracts/src/*",
-      "rules": [
-        "R-VAI",
-        "R-SO"
-      ],
-      "xoa_o": "0.8 (S004-W2-8 phần 2)",
-      "ly_do": "phần kế toán còn lại trong @bizcity/contracts (enums ROLES, errors, remedy RemedyRole, documents IngestResult, ledger-query) — lõi còn dùng qua bí danh ctx.ledger / authz-ketoan-legacy; dời cùng 0.8"
+      "xoa_o": "0.8.0-beta.5",
+      "ly_do": "ba hàm registerLedger* no-op (deprecated, beta.4); xoá khi open-ketoan bỏ lời gọi ở app.ts (PHASE-045 B3a)"
     }
   ]
 }
