@@ -16,7 +16,7 @@
 | AT-04 | R1 | cùng đầu vào ⇒ cùng digest; sửa lock ⇒ chặn | — | test `lock-digest` | VERIFIED — lock tất định, đảo thứ tự module không đổi digest, sửa lock / mã / migration ⇒ lệch (#329, `lock.test.mjs`) |
 | AT-05 | R1 | không nạp mã ngoài artifact; symlink / path traversal bị chặn | dev-loader từ chối production | test `load-policy` | PARTIAL |
 | AT-06 | R1 | thiếu `DATABASE_URL` / cờ dev ở prod ⇒ không ready, không mở DB mặc định | `loadEnv` ném `EnvError` lúc import | test `config-preflight` | VERIFIED — `UAR_CONFIG_MISSING`, không rơi về CSDL mặc định (#319) |
-| AT-07 | R1 | lỗi ở mỗi bước ⇒ dọn dẹp; restart không chạy lại hook / migration | — | test `bootstrap-fault-injection` | NOT_STARTED |
+| AT-07 | R1 | lỗi ở mỗi bước ⇒ dọn dẹp; restart không chạy lại hook / migration | — | test `bootstrap-fault-injection` | VERIFIED — tiến trình thật (`at07-boot.test.mjs`): lỗi ở config / kế hoạch / chưa cài / lệch lock / lệch registry / lắp ráp / extend ⇒ đúng mã, tiến trình tự thoát, pool về 0; listen lỗi ⇒ START_FAILED, close() ⇒ STOPPED; khởi động lại hai lần ⇒ hook cài đặt không chạy lại, sổ migration không thêm dòng. Đột biến bỏ closeDb() khi extend lỗi ⇒ đỏ (bắt bằng CONN = 0) |
 | AT-08 | R2 | trùng action / menu / port / check bị phát hiện | mỗi registry tự xử lý | test `registry-collision` | UNKNOWN |
 | AT-09 | R2 | khai một lần ⇒ meta / API / UI / MCP / docs nhất quán | `core.meta.*`, `defineScreen` | test `registry-snapshot` | PARTIAL |
 | AT-10 | R2 | snapshot / diff API nhận ra breaking change | — | `opensilk release check --api` | NOT_STARTED |
@@ -52,12 +52,12 @@ Trọng số theo đặc tả §18. Điểm chỉ tính ca `VERIFIED` trở lên
 
 | Nhóm | Tối đa | Ca | VERIFIED | Điểm hôm nay |
 |---|---:|---|---:|---:|
-| Runtime / Composer / Dependency | 25 | AT-01…07 | 3 | 10,7 |
+| Runtime / Composer / Dependency | 25 | AT-01…07 | 4 | 14,3 |
 | API / Registry / Module lifecycle | 20 | AT-08…15 | 3 | 7,5 |
 | Trust / Data / Upgrade | 30 | AT-16…25, 28 | 4 | 10,9 |
 | Distribution / Cross-app | 15 | AT-26, 27, 29…31 | 0 | 0 |
 | Portability / Release / Agent | 10 | AT-32…35 | 0 | 0 |
-| **Tổng** | **100** | | **10** | **29,1** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 02:30 PM Johnny Chu - Chu Hoàng Anh] UAR — điểm sau khi gộp AT-25 (#361) + AT-19 --> |
+| **Tổng** | **100** | | **11** | **32,7** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> |
 
 Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 
@@ -84,3 +84,4 @@ Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 | 2026-12-06 <!-- [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 --> | nhánh `feat/uar-at25-outbox` | AT-25 | `node --test packages/server/test/at25-outbox.test.mjs` (tiến trình con thật, Postgres 16 `oc-test-pg`) | 5/5; tranh chấp thật 16 / 14 sự kiện giữa hai tiến trình; đột biến: bỏ SKIP LOCKED ⇒ đỏ, ghi ngoài `ctx.tx` ⇒ đỏ, close() không chờ runtime ⇒ **vẫn xanh** (tương đương, `pool.end()` tự chờ) | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 09:10 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 sổ nhận --> | nhánh `feat/uar-at25-inbox` | AT-25 (sổ nhận) | `node --test packages/server/test/at25-inbox.test.mjs` (tiến trình con thật) | 4/4; tranh chấp thật 15 / 15 gói; đột biến: bỏ SKIP LOCKED ở sync-inbox ⇒ đỏ, ghi ngoài `ctx.tx` ⇒ đỏ | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 12:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-172 --> | nhánh `feat/uar-at19-migrate` | AT-19 | `node --test packages/server/test/at19-migrate.test.mjs` (3 tiến trình migrate thật) | 3/3; trước khi sửa L-172 ca 2 đỏ 3/3 lần; bỏ khoá ⇒ ca 1 đỏ | cục bộ, không CI |
+| 2026-12-06 <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> | nhánh `feat/uar-at07-boot` | AT-07 | `node --test packages/server/test/at07-boot.test.mjs` (mỗi kịch bản một tiến trình con, không process.exit) | 10/10; bỏ closeDb() khi extend lỗi ⇒ đỏ | cục bộ, không CI |

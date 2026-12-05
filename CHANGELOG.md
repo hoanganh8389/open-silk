@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Tests (UAR-AT-07 — fault injection at each start-up step of `@bizcity/server`; lane R)
+- 2026-12-06 — <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> `packages/server/test/at07-boot.test.mjs` and the `fixtures/at07-boot.mjs` child process. Each scenario runs in its own process that never calls `process.exit`, so it can only end once nothing keeps the event loop alive.
+  - A failure at config, module plan, not-installed module, lock drift, registry drift, assembly (duplicate action id) or `extend` gives the right error code; the process exits on its own and the core pool has 0 connections.
+  - A listen failure (busy port) gives `START_FAILED`, then `close()` gives `STOPPED`.
+  - Two restarts with an installed module do not re-run its install hook and add no migration rows.
+- Mutation: removing `closeDb()` on `extend` failure fails the test. It is caught by the "pool has 0 connections" check, not by "exits on its own": `pg` closes idle clients after 10 s, so the process still ends.
+
 ### Fixed (UAR-AT-19 — concurrent migrate jobs on an empty database; L-172; lane R)
 - 2026-12-06 — <!-- [2026-12-06 12:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-172 --> `runMigrations` (`@bizcity/platform/db/migrate`) now takes `pg_advisory_lock(727001)` **before** it creates or alters `schema_migrations`. Before, `CREATE TABLE IF NOT EXISTS` and three `ALTER … ADD COLUMN IF NOT EXISTS` ran outside the lock. With two jobs on an empty database (a first deploy where two instances run the migrate job), one job failed with "duplicate key value violates unique constraint pg_type_typname_nsp_index". `IF NOT EXISTS` does not protect against concurrent creation.
 - New test `packages/server/test/at19-migrate.test.mjs` runs real child processes, each a migrate job:
