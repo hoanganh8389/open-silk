@@ -1,0 +1,46 @@
+{
+  "contract": "bizcity_template@1",
+  "id": "item-lifecycle-app",
+  "name": "Item lifecycle app",
+  "kind": "app",
+  "version": "0.1.0",
+  "description": "Khung app vòng đời vật phẩm (bizcity_item_lifecycle@1): sáu hồ sơ vàng khai thành DỮ LIỆU (0 mã, 0 DDL), nạp lúc khởi động, khuôn action ghi một bước (cổng trước, bảng của app sau) và bộ nghiệm thu đường vàng trên PostgreSQL thật.",
+  "owner": "OpenSilk core (lane T)",
+  "license": "GPL-2.0-or-later",
+  "provenance": {
+    "source": "hoanganh8389/open-silk",
+    "path": "templates/item-lifecycle-app"
+  },
+  "compat": {
+    "core": "^0.8.0",
+    "tested": "0.8.0-beta.3"
+  },
+  "requires": {
+    "node": ">=22.12",
+    "postgres": ">=15"
+  },
+  "files": [
+    "README.md",
+    "core.mjs",
+    "item-types.mjs",
+    "step.mjs",
+    "bizcity.item-lifecycle.json",
+    "test"
+  ],
+  "params": [
+    {
+      "name": "appName",
+      "label": "Tên app",
+      "pattern": "^[a-z][a-z0-9-]{1,40}$"
+    }
+  ],
+  "render": [
+    "README.md",
+    "bizcity.item-lifecycle.json"
+  ],
+  "acceptance": [
+    "test/*.test.mjs"
+  ],
+  "deploy": "local-dev",
+  "digest": "sha256:477ec2855b432d636534b5713c3523efdb8d08feee827d5a0d67f1c213b77722"
+}
