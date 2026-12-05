@@ -6,7 +6,7 @@
 //   Ca 3: job bị SIGKILL GIỮA tệp 0103 ⇒ tệp đó chưa ghi sổ; phiên mồ côi còn giữ khoá tới khi câu lệnh xong (Postgres chưa biết khách chết); job chạy lại NGAY phải CHỜ rồi áp đúng một lần.
 //   Kiểm (2026-12-06): TRƯỚC khi sửa lõi (khoá sau DDL sổ migration) ca 2 đỏ 3/3 lần — "duplicate key value violates unique constraint pg_type_typname_nsp_index" (L-172);
 //   đột biến bỏ hẳn pg_advisory_lock(727001) ⇒ ca 1 đỏ. Phát hiện kèm: Postgres không biết khách đã chết khi đang chạy câu lệnh dài (client_connection_check_interval = 0)
-//   ⇒ phiên mồ côi giữ khoá tới khi câu lệnh xong; job chạy lại vẫn an toàn (chờ rồi áp một lần), chỉ chậm.
+//   ⇒ phiên mồ côi giữ khoá tới khi câu lệnh xong (~30 s). Sửa L-173: phiên migrate bật client_connection_check_interval = 2s ⇒ ca 3 ≈ 3 s; bỏ câu SET ⇒ ca 3 đỏ (29,7 s).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -75,7 +75,7 @@ test('AT-19 ca 2: CSDL TRỐNG — 3 job migrate cùng lúc từ con số không
   assert.equal(all.length, (await q(urlTrong, 'SELECT count(*)::int AS c FROM schema_migrations'))[0].c, 'mọi tệp đã ghi sổ đều do đúng một job áp');
 });
 
-test('AT-19 ca 3: job bị SIGKILL GIỮA tệp 0103 ⇒ chưa ghi sổ; job chạy lại NGAY phải chờ phiên mồ côi rồi áp đúng một lần', { skip, timeout: 120_000 }, async () => {
+test('AT-19 ca 3: job bị SIGKILL GIỮA tệp 0103 ⇒ chưa ghi sổ; job chạy lại NGAY không phải đợi hết câu lệnh của job đã chết, áp đúng một lần', { skip, timeout: 120_000 }, async () => {
   await q(urlCo, 'CREATE TABLE at19_flag (x int)');
   const j = job(urlCo, dir);
   const t0 = Date.now();
@@ -86,11 +86,9 @@ test('AT-19 ca 3: job bị SIGKILL GIỮA tệp 0103 ⇒ chưa ghi sổ; job ch�
   const r = await j.done;
   assert.equal(r.applied, null, 'job chết, không có RESULT');
   const wait = async (cond) => { const s = Date.now(); while (Date.now() - s < 20_000) { if (await cond()) return true; await new Promise((x) => setTimeout(x, 100)); } return false; };
-  // Postgres KHÔNG phát hiện khách đã chết khi đang chạy pg_sleep (client_connection_check_interval mặc định 0) ⇒ phiên mồ côi vẫn giữ khoá 727001 và giao dịch
-  //   của 0103 tới khi câu lệnh xong (~30 s) rồi mới huỷ. Tính chất cần chứng minh: job chạy lại NGAY sau khi sập phải CHỜ, rồi áp 0103 ĐÚNG MỘT lần.
-  //   (pg_locks là của cả máy chủ ⇒ lọc đúng CSDL này.)
-  const held = await q(urlCo, "SELECT count(*)::int AS c FROM pg_locks WHERE locktype = 'advisory' AND objid = 727001 AND granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())");
-  assert.equal(held[0].c, 1, 'ngay sau khi sập: phiên mồ côi vẫn giữ khoá (Postgres chưa biết khách đã chết)');
+  // Mặc định Postgres KHÔNG dò khách đã chết khi đang chạy câu lệnh (client_connection_check_interval = 0) ⇒ phiên mồ côi giữ khoá 727001 + giao dịch của 0103
+  //   tới khi câu lệnh xong (~30 s, đo trước bản sửa L-173). runMigrations nay bật dò 2 s cho phiên migrate ⇒ phiên mồ côi bị huỷ sau vài giây.
+  //   Tính chất cần chứng minh: job chạy lại NGAY sau khi sập áp 0103 ĐÚNG MỘT lần, và không phải đợi hết câu lệnh của job đã chết.
   assert.deepEqual((await q(urlCo, "SELECT name FROM schema_migrations WHERE name = '0103_at19_sap.sql'")), [], '0103 chưa ghi sổ');
   assert.deepEqual((await q(urlCo, 'SELECT n FROM at19_counter WHERE n = 3')), [], 'thay đổi của 0103 chưa commit nên không thấy');
   await q(urlCo, 'DROP TABLE at19_flag'); // lần chạy lại không ngủ
@@ -99,7 +97,7 @@ test('AT-19 ca 3: job bị SIGKILL GIỮA tệp 0103 ⇒ chưa ghi sổ; job ch�
   const waited = Date.now() - t1;
   assert.equal(again.code, 0, again.out.slice(-600));
   assert.deepEqual(again.applied, ['0103_at19_sap.sql'], 'chạy lại chỉ áp tệp còn thiếu');
-  assert.ok(waited > 5_000, `job chạy lại đã CHỜ phiên mồ côi (${waited} ms), không chạy song song với nó`);
+  assert.ok(waited < 15_000, `job chạy lại KHÔNG phải đợi hết pg_sleep(30) của job đã chết (${waited} ms; trước L-173 ≈ 30 000 ms)`);
   assert.deepEqual((await q(urlCo, 'SELECT n FROM at19_counter ORDER BY n')).map((x) => x.n), [1, 2, 3], 'không nhân đôi: INSERT 3 của phiên mồ côi đã bị huỷ');
   assert.deepEqual((await q(urlCo, "SELECT count(*)::int AS c FROM schema_migrations WHERE name = '0103_at19_sap.sql'"))[0].c, 1);
 });

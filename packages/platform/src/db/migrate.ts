@@ -152,6 +152,10 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
   await client.connect();
   const applied: string[] = [];
   try {
+    // [2026-12-06 01:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 (LOI-DA-GAP L-173) — job migrate chết giữa một câu lệnh dài ⇒ Postgres mặc định KHÔNG dò khách đã chết tới khi
+    //   câu lệnh xong (client_connection_check_interval = 0) ⇒ phiên mồ côi giữ khoá 727001 + giao dịch dở (đo được ~30 s với pg_sleep(30)) ⇒ job chạy lại phải chờ. Bật dò 2 s
+    //   cho RIÊNG phiên migrate. PG < 14 không có cài đặt / nền tảng không hỗ trợ ⇒ bỏ qua (hành vi cũ, vẫn an toàn — chỉ chậm).
+    await client.query("SET client_connection_check_interval = '2s'").catch(() => undefined); // nuot-loi: tuỳ chọn tăng tốc, không bắt buộc
     // [2026-12-06 12:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 (LOI-DA-GAP L-172) — khoá TRƯỚC mọi DDL của sổ migration. Trước đây CREATE TABLE IF NOT EXISTS / ALTER chạy
     //   trước khi khoá ⇒ CSDL trống + hai job migrate cùng lúc (lần triển khai đầu, hai bản cùng chạy job) ⇒ một job hỏng "duplicate key value violates unique
     //   constraint pg_type_typname_nsp_index" (IF NOT EXISTS không chống được tạo đồng thời). DDL dưới đây lỗi ⇒ finally ngoài đóng kết nối ⇒ Postgres tự nhả khoá phiên.
