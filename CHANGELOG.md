@@ -6,6 +6,7 @@
 
 <!-- [2026-12-06 01:01 AM Johnny Chu - Chu Hoàng Anh] S004 / UAR R2 — phát hành 0.8.0-beta.4 (chủ duyệt 2026-12-06) -->
 **Bản thử (pre-release), `@bizcity/server` nhãn experimental (Q-UAR-4).** Chủ dự án duyệt phát hành 2026-12-06 để open-ketoan (UAR-05B, PHASE-045 B3b) dùng được `readinessChecks` / `moduleActions: false` (V1 / V2) từ gói phát hành thay vì bản dựng tại chỗ. Các mục dưới đây (từ UAR-02b tới UIF-OS-4d) là thay đổi kể từ 0.8.0-beta.3. **Chưa** bỏ `ctx.ledger` (đợt B của open-ketoan; dời sang bản sau). Cổng R2 (UAR-AT-08…25) chưa đủ hết — trạng thái từng ca ở `docs/uar/50-NGHIEM-THU.md`.
+
 ### Added (UIF-OS-4d — dev guide, runnable examples, step-event registry; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:24 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d --> `docs/guides/ITEM-LIFECYCLE.md` (four steps, the write-action template, three samples, error table, optional ports) with the three samples running for real on PostgreSQL (`item-guide.test.mjs`, `kiem-uif` **UIF-C10**: goods with a customer-return reversal, tool with serial + holder, quantity conservation). `@bizcity/platform/core/item-events`: `registerItemStepEvent(module)` / `listItemStepEventTypes()` — Q-UIF-10 = C, so shared receivers (reconciliation, Trust) can subscribe to the exact `<module>.item.stepped` strings; in-process, no table; module name is validated. 3 pure tests. `kiem-uif` 10 PASS · 0 FAIL · 0 SKIP. This closes UIF-OS-4; the screen is lane I (handoff in LANES.md).
 ### Tests (HOTFIX-TEST — flaky throttle test; L-174; lane R for lane T)
