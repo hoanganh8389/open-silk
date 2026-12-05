@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Fixed (HOTFIX-TEST — the root `pnpm test` chain; L-171)
+- 2026-12-06 — <!-- [2026-12-06 09:55 AM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST L-171 --> The step `node tools/kiem-uif.mjs --json >/dev/null` (added in `2be1f10`) broke `pnpm test` in two ways:
+  - On Windows, pnpm runs scripts with `cmd.exe`, which has no `/dev/null` ("The system cannot find the path specified.").
+  - On a clean clone, and on CI, which runs only `pnpm install` then `pnpm test`, it ran **before** `pnpm run build`, so it could not load `dist` and exited with 2.
+- The step now runs right after `pnpm run build`, without the redirect: its exit code is what matters.
+- New test `packages/platform/test/chuoi-test.test.mjs`: no step may use `/dev/null`, and any tool that imports from `dist` must run after the build. It is a pure check with negative cases, plus a check of the repo's real chain.
+
 ### Tests (UAR-AT-25, sync inbox part — UAR-AT-25 is now VERIFIED; lane R)
 - 2026-12-06 — <!-- [2026-12-06 09:10 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 sổ nhận --> `packages/server/test/at25-inbox.test.mjs` and the `fixtures/at25-inbox-worker.mjs` child process. Packages enter the inbox through the real signed receive point (`receiveDelivery`).
   - Two processes run the inbox loop on 30 packages: each package has exactly one effect and all 30 end `processed` (measured contention: 15 / 15).
