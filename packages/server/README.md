@@ -100,6 +100,24 @@ At start the runner computes the lock again and compares (`verifyLock`, and the 
 
 `CREATED → STARTING → READY ⇄ DEGRADED → DRAINING → STOPPED`, plus `START_FAILED`. The transition rule is the pure function `decideInstance`. `server.status()` reports the state, the modules and the last checks.
 
+## App readiness checks and module actions <!-- [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 / V2 -->
+
+Found while running open-ketoan through the runner (open-ketoan PHASE-045 B3): an app that already had its own health route and its own `core.module.*` actions could not start, because the names collided.
+
+- **`readinessChecks`** lets the app add its own checks to the core readiness instead of declaring a second `/api/v1/system/health/ready`:
+
+  ```js
+  const server = await createServer({
+    readinessChecks: [
+      { name: 'ketoan.ledger-trigger', run: async () => ({ ok: await ledgerTriggerExists() }) },
+      { name: 'ketoan.mail', level: 'warn', timeoutMs: 1000, run: pingMail },
+    ],
+  });
+  ```
+
+  Each result lands in `checks['app:<name>']`. A `fail` check (the default) that is not ok makes readiness answer 503; a `warn` check only moves the instance to DEGRADED. A check that throws or runs past `timeoutMs` (default 3000) counts as not ok. A name must be lowercase and unique; anything else stops the start with `UAR_READINESS_INVALID`, before the core is loaded. The public answer still shows only the check codes, not the detail.
+- **`moduleActions: false`** stops the runner from mounting the core module-screen actions (`core.module.list / enable / disable`). Use it when the app keeps its own actions with the same ids and its own policy (for example, modules that can never be turned off). Default: `true`.
+
 ## Limits of this version
 
 - One app per process. `close()` closes the core database pool of the process.
