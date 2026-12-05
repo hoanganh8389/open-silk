@@ -99,6 +99,32 @@ test('DX-AT-03 running app: readiness tells the truth (DB, schema, RLS) and the 
   assert.equal(built.seeded, FX.expected.count);
 });
 
+// [2026-12-05 08:50 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 — core.trust.summary trên app thật: có quyền thì đọc được; mỗi phép kiểm mang mã bằng chứng của MỘT lượt đã lưu và đọc lại được bằng runId; không khoá API ⇒ 401; workspace khác không đọc được lượt của workspace này.
+test('DT-UI-2 running app: core.trust.summary returns the core checks with the receipt of one stored run; the run can be read back; another workspace cannot read it; no key is refused', { skip }, async () => {
+  const owner = H(built.key);
+  assert.equal((await built.app.inject({ method: 'GET', url: '/api/v1/trust/summary' })).statusCode, 401, 'không khoá API');
+  const r = (await owner('GET', '/api/v1/trust/summary'));
+  assert.equal(r.statusCode, 200, r.body);
+  const d = r.json().data;
+  assert.ok(d.run && d.checks.length > 0);
+  const ids = d.checks.map((c) => c.id);
+  assert.ok(ids.includes('diag.MIGRATIONS_PENDING') && ids.includes('module.insurance'), ids.join(', '));
+  for (const c of d.checks) { assert.equal(c.evidenceRef, `trust-run:${d.run.id}`); assert.equal(c.layer, 'technical'); }
+  const insurance = d.checks.find((c) => c.id === 'module.insurance');
+  assert.ok(['pass', 'unknown'].includes(insurance.outcome), 'module khoẻ hoặc không khai health — không bao giờ "pass" giả');
+  const back = (await owner('GET', `/api/v1/trust/summary?runId=${d.run.id}`)).json().data;
+  assert.deepEqual(back.checks, d.checks);
+  // workspace khác: lượt của workspace này không đọc được bằng runId (NOT_FOUND), và có lượt riêng
+  const other = H(built.issueKey(A.ownerAuth(built.others.other.tenantId, built.others.other.userId)));
+  const cross = await other('GET', `/api/v1/trust/summary?runId=${d.run.id}`);
+  assert.equal(cross.statusCode, 404, cross.body);
+  const own = (await other('GET', '/api/v1/trust/summary')).json().data;
+  assert.notEqual(own.run.id, d.run.id);
+  // vai chỉ có documents:read (không conformance:read) ⇒ bị từ chối
+  const viewer = H(built.issueKey({ tenantId: built.tenantId, actor: `user:${built.ownerId}`, actorName: 'Viewer', kind: 'user', role: 'viewer', permissions: new Set(['documents:read']) }));
+  assert.equal((await viewer('GET', '/api/v1/trust/summary')).statusCode, 403);
+});
+
 test('DX-AT-04 data is real: create / update / archive persist in PostgreSQL; total is exact and leaves archived out; no duplicate seed or retry', { skip }, async () => {
   const owner = H(built.key);
   const sums = async () => (await owner('GET', '/api/v1/personal/assets?f.archived_at.null=true&sums=1&count=exact&limit=1')).json().data.meta;

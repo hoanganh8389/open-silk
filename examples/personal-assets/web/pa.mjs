@@ -12,11 +12,10 @@ import { DashboardStyles } from '@bizcity/web-shell/dashboard-css.js';
 import { UiKitStyles } from '@bizcity/web-shell/ui-kit.js';
 import { OpenSilkFooter } from '@bizcity/web-shell/footer.js';
 import { CARDS, DASHBOARD } from '/cards.mjs';
-// [2026-12-05 07:04 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — nút Tin cậy + Trung tâm tin cậy dùng chung (web-shell trust); nguồn: /health/ready (quan sát tức thời, chưa có biên nhận ⇒ không xanh). Phạm vi kế toán: chưa xác định.
+// [2026-12-05 07:04 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — nút Tin cậy + Trung tâm tin cậy dùng chung (web-shell trust); nguồn: core.trust.summary (DT-UI-2: máy chủ chạy phép kiểm của lõi và lưu lượt có mã bằng chứng; lưu lỗi ⇒ không mã ⇒ không xanh). Phạm vi kế toán: chưa xác định.
 import { AppTrustEntry, TrustPanel, useTrustChecks } from '@bizcity/web-shell/trust.js';
-import { checksFromReadiness } from '@bizcity/web-shell/trust-model.js';
 import { TrustStyles } from '@bizcity/web-shell/trust-css.js';
-import { ACCOUNTING, READY_LABELS } from '/cards.mjs';
+import { ACCOUNTING } from '/cards.mjs';
 
 const mode = document.querySelector('meta[name="pa-mode"]').content;
 const key = document.querySelector('meta[name="pa-key"]').content;
@@ -78,13 +77,11 @@ function App({ call }) {
     mode === 'app' ? h(OpenSilkFooter, { call }) : null);
 }
 
-/** Nguồn phép kiểm của app: bản xem thử không có máy chủ thật ⇒ ném lỗi ⇒ "Không có nguồn" (không giả xanh). */
+/** Nguồn phép kiểm của app: action core.trust.summary (máy chủ chạy phép kiểm của lõi, LƯU lượt, trả mã bằng chứng). Bản xem thử không có máy chủ thật ⇒ lỗi ⇒ "Không có nguồn" (không giả xanh). */
 async function loadTrust() {
   if (mode === 'preview') throw new Error('bản xem thử (mockup) không có phép kiểm thật');
-  const r = await fetch('/api/v1/system/health/ready');
-  const body = await r.json().catch(() => null);
-  if (!body || typeof body !== 'object') throw new Error(`/health/ready trả ${r.status}, không đọc được thân`);
-  return checksFromReadiness(body, new Date().toISOString(), READY_LABELS);
+  const r = await call('core.trust.summary', {});
+  return r.checks;
 }
 
 const previewCall = async (id, input) => {

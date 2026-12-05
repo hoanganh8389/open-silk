@@ -82,3 +82,18 @@ Mỗi bước: test thành phần + test hợp đồng máy chủ, ảnh chụp 
 - Dải môi trường "APP CHẠY THẬT · DEMO" của personal-assets đổi từ nền xanh sang nền trung tính: xanh chỉ dành cho "Đã kiểm chứng" (DTUI §3).
 
 **Còn lại:** DT-UI-2 (`core.trust.summary` ở máy chủ, lane T, sau UAR-01), DT-UI-3…5 như §4.
+
+## 7. DT-UI-2 đã làm (2026-12-05)
+
+<!-- [2026-12-05 07:36 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 — core.trust.summary (D-DT-5) và kết quả đầu tiên trên app thật. -->
+
+`packages/platform/src/core/trust-summary.ts`: action chỉ đọc `core.trust.summary` cho Trung tâm tin cậy. Nó chạy các phép kiểm kỹ thuật **có sẵn** của lõi (chẩn đoán L1 / L3, sức khoẻ module), **lưu lượt** vào nhật ký vận hành và trả từng phép kiểm kèm mã bằng chứng `trust-run:<id>`. Chi tiết và lý do từng quyết định: CHANGELOG.
+
+**Kết quả đầu tiên trên personal-assets** (ảnh thật [that-dt2-trung-tam-tin-cay](mockup-shots/that-dt2-trung-tam-tin-cay.png), [that-dt2-tong-quan](mockup-shots/that-dt2-tong-quan.png)): ba phép kiểm đạt và có biên nhận lần đầu hiện **Đã kiểm chứng** (CSDL ghi được, chuỗi băm bằng chứng, tách đơn vị bằng RLS); các phép không có dữ liệu để xét hiện **Chưa kiểm chứng**; hai phép kiểm migration hiện **Không có nguồn** nên cả lớp kỹ thuật là **Không có nguồn**, không xanh. Lý do thật: **L-169** (chẩn đoán migration của lõi không biết nguồn migration của app). Màn đang nói đúng điều hệ thống biết, kể cả khi điều đó chưa đẹp.
+
+**Quyết định thêm so với bản chốt:**
+- Phép kiểm "không có gì để xét" (R-DIAG-7: rỗng ≠ đạt) **không bắt buộc**: không tạo xanh, cũng không chặn cả lớp.
+- Mã bằng chứng chỉ có khi lượt lưu được. Lưu lỗi ⇒ trả kết quả nhưng không mã ⇒ web-shell không bao giờ hiện xanh.
+- Chữ trả ra che đường dẫn máy chủ và chuỗi kết nối (một đường dẫn tuyệt đối đã lọt ra ở lần chụp đầu; test khoá lại).
+
+**Chưa có:** lớp **nghiệp vụ** (kế toán) — không thuộc lõi, repo có kế toán gắn thêm phép kiểm lớp `business`; sửa gốc L-169; ngăn bằng chứng đọc `runId` (DT-UI-3); chỉ số "Time to Evidence" chưa đo.

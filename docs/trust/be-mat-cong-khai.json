@@ -25,6 +25,13 @@
         "accounting-contracts/index#ItemCodeKind"
       ],
       "mat": []
+    },
+    {
+      "date": "2026-12-05",
+      "reason": "[2026-12-05 09:05 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 — THÊM một mục bề mặt: platform/core/trust-summary#TRUST_ACTIONS (action chỉ đọc core.trust.summary, docs/ui/DUAL-TRUST.md D-DT-5) mà app mẫu import. Không đổi, không bớt mục nào. Chỉ thêm tay mục này: --ghi trên máy thiếu nguồn open-ketoan / open-cake sẽ làm MẤT hàng trăm mục.",
+      "them": 1,
+      "doi": 0,
+      "mat": 0
     }
   ],
   "entries": [
@@ -2859,6 +2866,14 @@
       ],
       "sig": "<T>(name: string, opts: SpanOptions, fn: (span: Span) => Promise<T>): Promise<T>",
       "fp": "afbbbde83b94"
+    },
+    {
+      "key": "platform/core/trust-summary#TRUST_ACTIONS",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "ActionDef<ZodObject<{ runId: ZodOptional<ZodString>; }, $strip>, ZodObject<{ run: ZodNullable<ZodObject<{ id: ZodString; at: ZodString; hash: ZodString; reused: ZodBoolean; }, $strip>>; freshnessHours: ZodNumber; checks: ZodArray<ZodObject<{ id: ZodString; layer: ZodEnum<{ business: \"business\"; technical: \"technical\"; }>; label: ZodString; required: ZodBoolean; outcome: ZodEnum<{ unknown: \"unknown\"; fail: \"fail\"; pass: \"pass\"; forbidden: \"forbidden\"; unavailable: \"unavailable\"; }>; source: ZodString; reason: ZodOptional<ZodString>; nextAction: ZodOptional<ZodString>; observedAt: ZodOptional<ZodString>; expiresAt: ZodOptional<ZodString>; evidenceRef: ZodOptional<ZodString>; }, $strip>>; }, $strip>>[]",
+      "fp": "c839504be1a8"
     },
     {
       "key": "platform/core/user-meta-actions#USER_META_ACTIONS",

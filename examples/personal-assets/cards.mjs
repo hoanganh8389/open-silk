@@ -8,8 +8,6 @@ const vnd = (n) => `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 
 
 // [2026-12-05 07:04 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — thẻ số khai nghĩa + nguồn (D-DT-6); trạng thái không do app đặt. Phạm vi kế toán của app: chưa xác định (chủ chưa chốt; D-DT-7).
 export const ACCOUNTING = 'undetermined';
-/** Tên người đọc cho các phép kiểm của /health/ready (app.mjs readiness + module). */
-export const READY_LABELS = { database: 'Kết nối CSDL', schema: 'Bảng dữ liệu của app', rls: 'Tách dữ liệu theo không gian (RLS)', 'module.insurance': 'Phân hệ Bảo hiểm' };
 
 export const CARDS = [
   { key: 'so-tai-san', kind: 'kpi', title: 'Số tài sản', action: 'personal.asset.list', input: { ...ACTIVE, count: 'exact', limit: '1' }, value: (_d, m) => String(m?.total ?? 0),

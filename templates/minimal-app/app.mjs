@@ -31,6 +31,8 @@ const { screensMetaAction, menuMetaAction } = await import(P('entity/screen.js')
 const { Item } = await import('./module.mjs');
 // [2026-12-04 07:40 PM Johnny Chu - Chu Hoàng Anh] DX-P1A-6 — drop-in modules (same core lifecycle as personal-assets): only those in modules.lock.json, hash re-checked before import
 const { registerModules, installModules, MODULE_ACTIONS, moduleHealth } = await import(P('core/module-lifecycle.js'));
+// [2026-12-05 08:40 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 — action chỉ đọc core.trust.summary: phép kiểm kỹ thuật của lõi + lượt có mã bằng chứng (Dual Trust UI, docs/ui/DUAL-TRUST.md D-DT-5)
+const { TRUST_ACTIONS } = await import(P('core/trust-summary.js'));
 const { loadLockedModules } = await import('./modules.mjs');
 
 export const APP_ROLE = process.env.DB_SET_ROLE ?? 'mn_app';
@@ -90,7 +92,7 @@ export async function buildApp({ log = () => {}, tenantCode = 'demo', web = fals
   const installed = await installModules(mods.loaded, { by: 'minimal-app dev', log, connectionString: process.env.DATABASE_URL });
   for (const e of installed.errors) { const k = e.split(':')[0]; mods.skipped.push({ key: k, reason: e }); log(`module ${k}: NOT INSTALLED — ${e}`); }
   const okMods = mods.loaded.filter((m) => !installed.errors.some((e) => e.startsWith(`${m.manifest.key}:`)));
-  const actions = [...ACTIONS, ...MODULE_ACTIONS, ...okMods.flatMap((m) => m.actions)];
+  const actions = [...ACTIONS, ...MODULE_ACTIONS, ...TRUST_ACTIONS, ...okMods.flatMap((m) => m.actions)];
   const tenantId = await workspace(tenantCode, 'Workspace demo');
   const ownerId = await user(tenantId, `owner@${tenantCode}.invalid`, 'Chủ workspace (dev)');
   const auth = { tenantId, actor: `user:${ownerId}`, actorName: 'Chủ workspace (dev)', kind: 'user', role: 'owner', permissions: rolePermissions('owner') };
