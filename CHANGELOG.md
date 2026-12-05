@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Tests (UAR-AT-25, sync inbox part — UAR-AT-25 is now VERIFIED; lane R)
+- 2026-12-06 — <!-- [2026-12-06 09:10 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 sổ nhận --> `packages/server/test/at25-inbox.test.mjs` and the `fixtures/at25-inbox-worker.mjs` child process. Packages enter the inbox through the real signed receive point (`receiveDelivery`).
+  - Two processes run the inbox loop on 30 packages: each package has exactly one effect and all 30 end `processed` (measured contention: 15 / 15).
+  - A process killed (SIGKILL) inside a handler: the uncommitted effect is rolled back, the package stays pending, no attempt is counted, and another instance processes it exactly once.
+  - Checked by mutation: dropping `FOR UPDATE SKIP LOCKED` in `sync-inbox` fails case 1, and writing outside `ctx.tx` fails cases 2 and 3.
+- With the outbox part (#358), UAR-AT-25 moves to VERIFIED in docs/uar/50. Remaining limits, written there: graceful shutdown is measured on the outbox only, the order inside `close()` is not proven separately, and effects outside the database stay at-least-once.
+
 ### Added (UAR-05B V1 / V2 — app readiness checks and opt-out of core module actions in `@bizcity/server`; lane R)
 - 2026-12-06 — <!-- [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 / V2 --> `createServer({ readinessChecks })`: the app adds its own checks to the core readiness (`checks['app:<name>']`, level `fail` or `warn`, timeout, `UAR_READINESS_INVALID` on a bad declaration). `createServer({ moduleActions: false })`: the runner does not mount `core.module.list / enable / disable` when the app keeps its own. Both found by running open-ketoan through the runner (open-ketoan PHASE-045 B3: duplicate `/api/v1/system/health` route, duplicate `core.module.enable` action). Test: `packages/server/test/server-app-hooks.test.mjs` (3 cases).
 

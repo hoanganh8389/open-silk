@@ -34,7 +34,7 @@
 | AT-22 | R2 | check bắt buộc FAIL / BLOCKED / UNKNOWN / SKIPPED ⇒ không deploy | TE-1 trust scoreboard | `node tools/trust-scoreboard.mjs --gate` | PARTIAL |
 | AT-23 | R2 | SelfFix low-risk dry-run + recheck; high-risk từ chối | SelfFix ABSENT (TE-0) | — | NOT_STARTED |
 | AT-24 | R2 | liveness ≠ readiness; optional ⇒ DEGRADED | template app (tự viết) | test `health-contract` | VERIFIED — liveness không chạm CSDL; readiness theo trạng thái (#319) |
-| AT-25 | R2 | drain: thôi nhận việc, outbox / inbox không mất / trùng | open-ketoan `startEventRuntime` + thứ tự đóng | test `graceful-drain` | PARTIAL — **outbox đã kiểm** (hiệu ứng trong CSDL qua `ctx.tx`: hai tiến trình 30 sự kiện ⇒ mỗi sự kiện đúng một lần; SIGKILL giữa handler ⇒ huỷ, còn chờ, giao lại đúng một lần; close() chờ việc đang chạy (`at25-outbox.test.mjs`). Hiệu ứng NGOÀI CSDL vẫn "ít nhất một lần" (ngoài phạm vi lõi hứa). Thứ tự bên trong close() chưa được chứng minh riêng (đột biến tương đương); **inbox / sổ nhận đồng bộ (`sync_inbox`) chưa kiểm**) |
+| AT-25 | R2 | drain: thôi nhận việc, outbox / inbox không mất / trùng | open-ketoan `startEventRuntime` + thứ tự đóng | test `graceful-drain` | VERIFIED — tiến trình con thật, hiệu ứng trong CSDL qua `ctx.tx`. **Outbox** (`at25-outbox.test.mjs`, #358): hai tiến trình 30 sự kiện ⇒ mỗi sự kiện đúng một lần; SIGKILL giữa handler ⇒ huỷ, còn chờ, giao lại đúng một lần; close() chờ việc đang chạy. **Sổ nhận** (`at25-inbox.test.mjs`): hai tiến trình 30 gói ⇒ mỗi gói đúng một lần; SIGKILL ⇒ huỷ, gói còn chờ, xử lý lại đúng một lần. Giới hạn: đóng êm chỉ đo ở outbox (vòng sổ nhận dừng bằng cùng cơ chế `startEventRuntime`, không test riêng); thứ tự bên trong close() chưa chứng minh riêng; hiệu ứng NGOÀI CSDL vẫn "ít nhất một lần" |
 | AT-26 | R3 | open-cake qua Runner, parity API / action / quyền / inbox / order | open-cake 209 test (ghi cũ) | `pnpm test` ở open-cake trên tarball | NOT_STARTED |
 | AT-27 | R3 | open-ketoan qua Runner, hồi quy + bất biến sổ / kỳ / chứng từ / kho / giá vốn | ≈449 tệp test, `assertLedgerInvariants`, selfcheck ≈101 SC | `npm test` + `selfcheck.mjs` ở open-ketoan | NOT_STARTED |
 | AT-28 | R3 | nâng lõi / Distribution trên bản sao; không restore đè giao dịch mới | `tools/dien-tap/*` | runbook diễn tập | PARTIAL |
@@ -54,10 +54,10 @@ Trọng số theo đặc tả §18. Điểm chỉ tính ca `VERIFIED` trở lên
 |---|---:|---|---:|---:|
 | Runtime / Composer / Dependency | 25 | AT-01…07 | 3 | 10,7 |
 | API / Registry / Module lifecycle | 20 | AT-08…15 | 3 | 7,5 |
-| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 2 | 5,5 |
+| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 3 | 8,2 |
 | Distribution / Cross-app | 15 | AT-26, 27, 29…31 | 0 | 0 |
 | Portability / Release / Agent | 10 | AT-32…35 | 0 | 0 |
-| **Tổng** | **100** | | **8** | **23,7** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 --> |
+| **Tổng** | **100** | | **9** | **26,4** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 09:10 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 sổ nhận --> |
 
 Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 
@@ -82,3 +82,4 @@ Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 | 2026-12-06 <!-- [2026-12-06 01:50 AM Johnny Chu - Chu Hoàng Anh] UAR-01b --> | nhánh `feat/uar-01b-runtime` | AT-02, AT-25 (một phần) | `node --test packages/server/test/*.test.mjs packages/testing/test/*.test.mjs` (Postgres 16 `oc-test-pg`) | 28/28; ca sự kiện phân biệt được (tắt `events` trong bản dựng ⇒ ca đỏ) | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 04:20 AM Johnny Chu - Chu Hoàng Anh] UAR-01c --> | nhánh `feat/uar-01c-jobs` | AT-25 (một phần) | `node --test packages/server/test/*.test.mjs packages/testing/test/*.test.mjs` (Postgres 16 `oc-test-pg`) | 33/33; ép lease luôn thành công ⇒ 3/5 ca của `server-loops` đỏ | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 --> | nhánh `feat/uar-at25-outbox` | AT-25 | `node --test packages/server/test/at25-outbox.test.mjs` (tiến trình con thật, Postgres 16 `oc-test-pg`) | 5/5; tranh chấp thật 16 / 14 sự kiện giữa hai tiến trình; đột biến: bỏ SKIP LOCKED ⇒ đỏ, ghi ngoài `ctx.tx` ⇒ đỏ, close() không chờ runtime ⇒ **vẫn xanh** (tương đương, `pool.end()` tự chờ) | cục bộ, không CI |
+| 2026-12-06 <!-- [2026-12-06 09:10 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 sổ nhận --> | nhánh `feat/uar-at25-inbox` | AT-25 (sổ nhận) | `node --test packages/server/test/at25-inbox.test.mjs` (tiến trình con thật) | 4/4; tranh chấp thật 15 / 15 gói; đột biến: bỏ SKIP LOCKED ở sync-inbox ⇒ đỏ, ghi ngoài `ctx.tx` ⇒ đỏ | cục bộ, không CI |
