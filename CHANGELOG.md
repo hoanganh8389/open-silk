@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tests (HOTFIX-TEST — flaky throttle test; L-174; lane R for lane T)
+- 2026-12-06 — <!-- [2026-12-06 02:15 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST L-174 --> `packages/platform/test/auth-token-actions.test.mjs`, case "bộ hãm forgot.email". It compared the full error body for a known and an unknown email, including `retryAfter`, which counts the seconds left in the window. Two calls a few milliseconds apart can fall into different seconds (seen 2026-12-06: 256 vs 257). The case now compares the bodies without `retryAfter` and allows `retryAfter` to differ by at most one second. Its intent is unchanged: a known and an unknown email get the same answer.
+
 ### Changed (UIF-OS-4c3 — golden profiles synced to 1.1.0; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c3 --> `item-lifecycle-golden.ts` regenerated from bizcity-platform `golden-profiles.json` 1.1.0 (`tools/uif-sync-golden.mjs`): every profile now carries `state_labels` (vi/en) for all states; `UifProfile` type gains `state_labels`. `kiem-uif` 9 PASS · 0 FAIL · 0 SKIP (C1 golden match now proven against the 1.1.0 source, C8 12/12, C9 8/8).
 
