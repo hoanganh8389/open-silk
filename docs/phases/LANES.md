@@ -234,6 +234,17 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-06 02:00 AM · lane T · UIF — màn Hành trình mặt hàng: mockup chủ ĐÃ DUYỆT, lane I làm giao diện <!-- [2026-12-06 02:00 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI — bàn giao màn Hành trình mặt hàng cho lane I -->
+- Tài liệu + mockup (chủ duyệt 2026-12-06, kèm Q-UIF-14…17): `docs/ui/HANH-TRINH-ITEM.md`, `docs/ui/mockup-src/hanh-trinh-item.html` (`#j0`…`#j11`), ảnh `docs/ui/mockup-shots/ij*.png`. Checklist A (11 mục giao diện) và B (giải pháp mã) nằm trong tài liệu — **lane I làm A, lane T hỗ trợ B khi cần**. Chưa có dòng mã giao diện nào; chưa giữ chỗ ở CLAIMS (lane I giữ khi bắt đầu).
+- **Lõi đã xong, đã merge (lane I chỉ gọi):** `GET /api/v1/item-journey?item_id&cursor&limit` (action `core.item.journey`, quyền `documents:read`, chỉ đọc, MCP + trợ lý chỉ đọc; mặc định 50, tối đa 200).
+  - Trả `{item_id, coverage, entries[], nextCursor, partial?, note?}`. `coverage` = `by-item` | `docs-only`: `docs-only` ⇒ entries rỗng + `note` — **vẽ khung j5, không vẽ dòng thời gian**.
+  - Mỗi entry: `doc_ref, transition, from?, to?, qty, uom, at, purpose?, actor?, stateVerified?, typeKey?, typeVersion?, location? lot? serial? holder? asset_id?, known` (`known` true | false | null: false ⇒ "bước lạ", null ⇒ không nêu loại). **Không có tiền / giá / tài khoản** — đừng vẽ cột này.
+  - `partial` chỉ có khi app báo đã lọc theo chi nhánh; vắng = app không nói ⇒ **đừng suy** thành "đủ" hay "thiếu" (j9: chỉ nói điều nhìn thấy).
+  - Entries đã sắp cũ → mới theo thời điểm thật; `doc_ref` dẫn sang `core.trace.lookup` cho ngăn kéo chuỗi chứng từ (j3): nút ngoài phạm vi chỉ hiện "Không xem được".
+- **Nhãn trạng thái:** dùng `state_labels` (vi/en) của hồ sơ vàng 1.1.0 (`@bizcity/contracts` `item-lifecycle-golden`), không tự đặt nhãn. Vai liên kết (lập từ / đảo / điều chỉnh / ghi sổ) suy từ `link` của chuyển trong hồ sơ vàng.
+- **Lane T còn nợ (không chặn màn):** khai `journey` trong `bizcity.app.json` đã có ở chuẩn 1.1.0 (bizcity-platform #72); app mẫu cấp cổng ITEM_JOURNEY để màn có dữ liệu thử — nếu lane I cần để chạy thử, báo T.
+- Báo: I.
+
 ### 2026-12-06 02:10 AM · lane R · UAR — bàn giao sang open-ketoan <!-- [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] UAR — bàn giao open-ketoan -->
 - Repo nhận: **open-ketoan** · việc đề xuất: mở claim R-FLOW ở repo đó theo thứ tự K0…K7 của [docs/uar/10 §4](../uar/10-KIEN-TRUC.md). open-silk **không** sửa repo này.
 - Đã có ở lõi (main): `@bizcity/server` `createServer` (#319, #340, R1b: observability + sự kiện + thứ tự đóng (#347 `6257b75`, đã merge)), lockfile (#329), facade registry (#326), `@bizcity/testing` (#337, #341), vòng đời module sửa (#317). **Nhãn experimental**, đi trong dãy 0.8 beta (ADR-0012 Q-UAR-4).
