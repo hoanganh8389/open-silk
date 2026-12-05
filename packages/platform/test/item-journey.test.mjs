@@ -136,3 +136,16 @@ test('thứ tự do LÕI bảo đảm: cổng trả lộn xộn ⇒ cũ → mớ
   const r = (await xem({ item_id: ITEM })).data;
   assert.deepEqual(r.entries.map((x) => x.doc_ref), ['uifdemo.step:O1', 'uifdemo.step:O2', 'uifdemo.step:O3']);
 });
+
+test('Q-UIF-15/16: actor + stateVerified đi qua nguyên vẹn; partial chỉ có khi cổng báo (lõi không tự đoán); actor/stateVerified sai khuôn ⇒ cổng hỏng', { skip }, async () => {
+  reg('fixed_asset');
+  let partial; let extra = {};
+  providePort(J.ITEM_JOURNEY, () => ({ byItem: async () => ({ entries: [{ doc_ref: 'uifdemo.doc:D1', transition: 'mua', qty: '1', uom: 'cai', at: '2026-11-03T08:00:00+07:00', actor: 'NV-014', stateVerified: false, ...extra }], nextCursor: null, ...(partial === undefined ? {} : { partial }) }) }));
+  const a = (await xem({ item_id: ITEM }, chu(), { branchScope: ['CN01'] })).data;
+  assert.equal(a.entries[0].actor, 'NV-014'); assert.equal(a.entries[0].stateVerified, false);
+  assert.equal('partial' in a, false, 'cổng không nói ⇒ không có partial, dù branchScope có giá trị');
+  partial = true; assert.equal((await xem({ item_id: ITEM }, chu(), { branchScope: ['CN01'] })).data.partial, true);
+  partial = false; assert.equal((await xem({ item_id: ITEM })).data.partial, false);
+  extra = { stateVerified: 'co' }; await assert.rejects(xem({ item_id: ITEM }), /sai khuôn/);
+  extra = { actor: 'Nguyễn Văn A (0909 123 456)' }; await assert.rejects(xem({ item_id: ITEM }), /sai khuôn/);
+});
