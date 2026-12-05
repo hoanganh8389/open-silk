@@ -144,7 +144,7 @@ function Layer({ title, status, checks, now, children, onOpenReceipt }: { title:
 }
 
 /** Nội dung Trung tâm tin cậy: hai lớp, kiểm kê từng phép kiểm, phạm vi kế toán. Đặt trong Sheet (TrustPanel) hoặc một trang riêng. */
-export function TrustCenter({ trust, applicability = 'undetermined', now, onOpenReceipt }: { trust: Omit<TrustState, 'reload'> & { reload?: () => void }; applicability?: AccountingApplicability; now?: number; onOpenReceipt?: (runId: string) => void }): ReactElement {
+export function TrustCenter({ trust, applicability = 'undetermined', now, onOpenReceipt, onOpenSetup }: { trust: Omit<TrustState, 'reload'> & { reload?: () => void }; applicability?: AccountingApplicability; now?: number; onOpenReceipt?: (runId: string) => void; onOpenSetup?: () => void }): ReactElement {
   const { t } = useT();
   const at = now ?? trust.at ?? Date.now();
   const tech = trust.checks.filter((c) => c.layer === 'technical');
@@ -162,12 +162,13 @@ export function TrustCenter({ trust, applicability = 'undetermined', now, onOpen
           <small>{t(`trust.acc.${applicability}_hint` as never)}</small>
         </div>
       </Layer>
+      {onOpenSetup ? <button type="button" className="bz-ev-link" onClick={onOpenSetup}>{t('setup.open')}</button> : null}
     </div>
   );
 }
 
 /** Trung tâm tin cậy trong Sheet trượt phải của ui-kit. */
-export function TrustPanel({ open, onClose, trust, applicability, onOpenReceipt }: { open: boolean; onClose: () => void; trust: TrustState; applicability?: AccountingApplicability; onOpenReceipt?: (runId: string) => void }): ReactElement | null {
+export function TrustPanel({ open, onClose, trust, applicability, onOpenReceipt, onOpenSetup }: { open: boolean; onClose: () => void; trust: TrustState; applicability?: AccountingApplicability; onOpenReceipt?: (runId: string) => void; onOpenSetup?: () => void }): ReactElement | null {
   const { t } = useT();
-  return <Sheet open={open} title={t('trust.center.title')} onClose={onClose}><TrustCenter trust={trust} applicability={applicability} onOpenReceipt={onOpenReceipt} /></Sheet>;
+  return <Sheet open={open} title={t('trust.center.title')} onClose={onClose}><TrustCenter trust={trust} applicability={applicability} onOpenReceipt={onOpenReceipt} onOpenSetup={onOpenSetup} /></Sheet>;
 }

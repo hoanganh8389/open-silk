@@ -18,3 +18,6 @@ export * from './trust.js';
 // [2026-12-06 04:40 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — ngăn bằng chứng: mô hình thuần + thành phần
 export * from './evidence-model.js';
 export * from './evidence.js';
+// [2026-12-06 12:15 AM Johnny Chu - Chu Hoàng Anh] DT-UI-5 — biên nhận thiết lập: mô hình thuần + thành phần
+export * from './setup-model.js';
+export * from './setup-receipt.js';
