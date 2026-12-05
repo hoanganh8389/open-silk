@@ -39,6 +39,13 @@
       "them": 1,
       "doi": 1,
       "mat": 0
+    },
+    {
+      "date": "2026-12-06",
+      "reason": "[2026-12-06 07:50 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — THÊM platform/core/trust-summary#registerTrustProbes (app đăng ký phép kiểm của mình cho core.trust.summary; personal-assets import). Không đổi, không bớt mục nào. Thêm tay: --ghi trên máy thiếu nguồn open-ketoan / open-cake sẽ làm MẤT hàng trăm mục.",
+      "them": 1,
+      "doi": 0,
+      "mat": 0
     }
   ],
   "entries": [
@@ -2873,6 +2880,14 @@
       ],
       "sig": "<T>(name: string, opts: SpanOptions, fn: (span: Span) => Promise<T>): Promise<T>",
       "fp": "afbbbde83b94"
+    },
+    {
+      "key": "platform/core/trust-summary#registerTrustProbes",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(list: readonly TrustProbe[]): void",
+      "fp": "2d07e36cb973"
     },
     {
       "key": "platform/core/trust-summary#TRUST_ACTIONS",

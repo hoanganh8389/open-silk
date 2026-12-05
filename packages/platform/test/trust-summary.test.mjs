@@ -174,3 +174,50 @@ test('serverTime: có ở cả lượt mới, lượt dùng lại, đọc theo r
     assert.equal(noStore.run, null); assert.match(noStore.serverTime, /^\d{4}-/);
   } finally { process.env.DATA_DIR = keep; }
 });
+
+// [2026-12-06 07:10 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — phép kiểm CỦA APP (TrustProbe): đăng ký kiểm mã, chạy trong action và nhận biên nhận như phép kiểm của lõi; kết quả sai khuôn / lỗi / quá giờ ⇒ unavailable (không bao giờ "đạt");
+//   lỗi hệ thống không chép ra chữ trả về; mã mượn tiền tố của lõi bị từ chối.
+test('registerTrustProbes: mã sai khuôn hoặc mượn tiền tố của lõi (diag. / module.) bị từ chối; thiếu label / source bị từ chối', () => {
+  const ok = { id: 'app.demo-check', layer: 'business', label: 'L', source: 's', run: async () => ({ outcome: 'pass' }) };
+  for (const id of ['diag.X', 'module.x', 'Ab', 'a', 'UPPER.case', 'có dấu', 'a b', '1abc', 'x'.repeat(90)]) assert.throws(() => T.registerTrustProbes([{ ...ok, id }]), /không hợp lệ/, id);
+  assert.throws(() => T.registerTrustProbes([{ ...ok, label: ' ' }]), /thiếu label/);
+  assert.throws(() => T.registerTrustProbes([{ ...ok, source: '' }]), /thiếu label \/ source/);
+  T.resetTrustProbes();
+  T.registerTrustProbes([ok]); T.registerTrustProbes([{ ...ok, label: 'L2' }]);
+  assert.deepEqual(T.listTrustProbes().map((p) => [p.id, p.label]), [['app.demo-check', 'L2']], 'cùng mã ⇒ thay, không nhân đôi');
+  T.resetTrustProbes();
+});
+
+test('runProbe: pass / fail / unknown giữ nguyên; kết quả sai khuôn, ném lỗi, quá giờ ⇒ unavailable; lỗi hệ thống không chép ra chữ; reason che đường dẫn', async () => {
+  const mk = (run, extra = {}) => ({ id: 'app.t', layer: 'business', label: 'T', source: 's', run, ...extra });
+  const ctx = {};
+  assert.deepEqual(await T.runProbe(mk(async () => ({ outcome: 'pass' })), ctx), { id: 'app.t', layer: 'business', label: 'T', required: true, source: 's', outcome: 'pass' });
+  const f = await T.runProbe(mk(async () => ({ outcome: 'fail', reason: 'lệch ở D:\\data\\a.csv', nextAction: 'sửa' }), { required: false }), ctx);
+  assert.deepEqual([f.outcome, f.required, f.nextAction], ['fail', false, 'sửa']);
+  assert.ok(!f.reason.includes('data') && f.reason.includes('<đã che>'));
+  assert.equal((await T.runProbe(mk(async () => ({ outcome: 'unknown', reason: 'chưa đủ dữ liệu' })), ctx)).outcome, 'unknown');
+  assert.equal((await T.runProbe(mk(async () => ({ outcome: 'ok' })), ctx)).outcome, 'unavailable', 'kết quả lạ ⇒ không bao giờ đạt');
+  assert.equal((await T.runProbe(mk(async () => ({})), ctx)).outcome, 'unavailable');
+  const boom = await T.runProbe(mk(async () => { throw new Error('connection to postgres://u:p@10.0.0.1/db refused'); }), ctx);
+  assert.equal(boom.outcome, 'unavailable'); assert.ok(!JSON.stringify(boom).includes('postgres') && !JSON.stringify(boom).includes('10.0.0.1'), JSON.stringify(boom));
+  const slow = await T.runProbe(mk(() => new Promise(() => {})), ctx, 30);
+  assert.deepEqual([slow.outcome, slow.reason], ['unavailable', 'Phép kiểm quá 30 ms']);
+});
+
+test('action: phép kiểm của app chạy trong action, nhận ctx của chính action, có mã bằng chứng như phép kiểm của lõi; một phép kiểm hỏng không làm hỏng cả lượt', { skip }, async () => {
+  const c = await themDonVi(url, 'trust-probe');
+  let seenTenant = null;
+  T.registerTrustProbes([
+    { id: 'app.good', layer: 'business', label: 'Tốt', source: 'test', run: async (ctx) => { seenTenant = String(ctx.tenant.id); return { outcome: 'pass' }; } },
+    { id: 'app.bad', layer: 'business', label: 'Hỏng', source: 'test', required: false, run: async () => { throw new Error('nổ'); } },
+  ]);
+  try {
+    const r = await call({}, nguoi(c, 11, 'conformance:read'), 'p1');
+    const by = Object.fromEntries(r.checks.map((k) => [k.id, k]));
+    assert.equal(by['app.good'].outcome, 'pass'); assert.equal(by['app.good'].layer, 'business');
+    assert.equal(by['app.good'].evidenceRef, `trust-run:${r.run.id}`, 'biên nhận như phép kiểm của lõi');
+    assert.equal(by['app.bad'].outcome, 'unavailable'); assert.equal(by['app.bad'].required, false);
+    assert.ok(by['diag.MIGRATIONS_PENDING'], 'phép kiểm của lõi vẫn có');
+    assert.equal(seenTenant, String(c), 'phép kiểm chạy với đơn vị của người gọi');
+  } finally { T.resetTrustProbes(); }
+});

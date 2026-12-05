@@ -73,7 +73,7 @@ function App({ call }) {
         : menu.map((g) => h('div', { key: g.group }, g.items.map((it) => h('a', { key: it.screen, href: hashOf(it.screen, { view: 'list' }), className: it.screen === screen ? 'vd-on' : undefined }, it.label))))),
     h('main', { className: 'vd-main' },
       err ? h('div', { className: 'bz-state bz-error', role: 'alert' }, `${err.message}${err.code ? ` (${err.code})` : ''}`)
-        : screen === DASHBOARD ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call, accounting: ACCOUNTING, onOpenTrust: () => setTrustOpen(true), onOpenReceipt: setReceiptId, openEvidence: new URLSearchParams(location.search).get('evidence') ?? undefined })
+        : screen === DASHBOARD ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call, accounting: ACCOUNTING, onOpenTrust: () => setTrustOpen(true), onOpenReceipt: setReceiptId, openEvidence: new URLSearchParams(location.search).get('evidence') ?? undefined, trustChecks: trust.checks, trustAt: trust.at })
         : meta === undefined ? h('div', { className: 'bz-state bz-loading', role: 'status' }, 'Đang tải màn…')
         : meta === null ? h('div', { className: 'bz-state bz-forbidden', role: 'alert' }, 'Bạn chưa có quyền xem màn này.')
         : meta.offModule ? h('div', { className: 'bz-state bz-empty', role: 'status' }, `Phân hệ "${meta.offModule}" đang tắt cho workspace này — dữ liệu vẫn được giữ. Bật lại: node examples/personal-assets/run.mjs modules enable ${meta.offModule} --note "<lý do>"`)

@@ -39,7 +39,9 @@ const { mountWeb } = await import('./serve.mjs');
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — drop-in modules: only those in modules.lock.json, hash re-checked before import (modules.mjs); core lifecycle installs / gates them
 const { registerModules, installModules, MODULE_ACTIONS, moduleHealth } = await import(P('core/module-lifecycle.js'));
 // [2026-12-05 08:40 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 — action chỉ đọc core.trust.summary: phép kiểm kỹ thuật của lõi + lượt có mã bằng chứng (Dual Trust UI, docs/ui/DUAL-TRUST.md D-DT-5)
-const { TRUST_ACTIONS } = await import(P('core/trust-summary.js'));
+const { TRUST_ACTIONS, registerTrustProbes } = await import(P('core/trust-summary.js'));
+// [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — phép kiểm NGHIỆP VỤ của app cho Trung tâm tin cậy: số tài sản và tổng giá mua khớp tổng từng bản ghi
+const { totalsProbe } = await import('./trust.mjs');
 const { loadLockedModules } = await import('./modules.mjs');
 
 export const MIGRATIONS_DIR = path.join(here, 'migrations');
@@ -106,6 +108,7 @@ export async function buildPersonalAssetsApp({ log = () => {}, seed = true, tena
   for (const e of installed.errors) { const k = e.split(':')[0]; mods.skipped.push({ key: k, reason: e }); log(`module ${k}: NOT INSTALLED — ${e}`); }
   const okMods = mods.loaded.filter((m) => !installed.errors.some((e) => e.startsWith(`${m.manifest.key}:`)));
   const actions = [...ACTIONS, ...MODULE_ACTIONS, ...TRUST_ACTIONS, ...okMods.flatMap((m) => m.actions)];
+  registerTrustProbes([totalsProbe]);
   const tenantId = await workspace(tenantCode, 'Workspace demo');
   const ownerId = await user(tenantId, `owner@${tenantCode}.invalid`, 'Chủ workspace (dev)', 'owner');
   const auth = ownerAuth(tenantId, ownerId);

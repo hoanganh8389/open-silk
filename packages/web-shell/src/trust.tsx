@@ -96,7 +96,9 @@ export function summarize(checks: readonly TrustCheck[], applicability: Accounti
   const tech = checks.filter((c) => c.layer === 'technical');
   const biz = checks.filter((c) => c.layer === 'business');
   const technical = layerStatus(tech, now);
-  const business = biz.length ? layerStatus(biz, now) : applicabilityStatus(applicability);
+  // [2026-12-06 06:25 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 (DTUI-06): lớp nghiệp vụ chỉ "Đã kiểm chứng" khi phạm vi kế toán là "không áp dụng". Chưa xác định / cần / có điều kiện mà chưa có bằng chứng kế toán ⇒ tối đa "Chưa kiểm chứng" (thất bại vẫn hiện).
+  const bizRaw = biz.length ? layerStatus(biz, now) : applicabilityStatus(applicability);
+  const business: TrustStatus = bizRaw === 'verified' && applicability !== 'not_applicable' ? 'not_verified' : bizRaw;
   return { technical, business, overall: overallStatus(technical, business) };
 }
 

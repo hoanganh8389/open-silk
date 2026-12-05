@@ -128,3 +128,19 @@ Kết quả ở §7 cho thấy hai lý do thật khiến lớp kỹ thuật khô
 **Lệch so với mockup t02**: mockup có nút "Chạy phép kiểm chỉ đọc" trong ngăn; chưa làm (chưa có phép kiểm cho con số). Dòng "Dữ liệu tính đến" đổi thành "Lấy lúc" (giờ trình duyệt lúc tải thẻ, chỉ để tham khảo, không phải mốc bằng chứng).
 
 **Chưa làm**: biên nhận thiết lập (t05) — cần action đọc `approval.json`, `modules.lock.json`, `bizcity.template.lock.json` của TỪNG app, nên làm riêng; xem trước thao tác (t04); phép kiểm cho con số kinh doanh.
+
+## 10. DT-UI-4 (2026-12-06): phép kiểm nghiệp vụ của app, con số xanh thật
+
+<!-- [2026-12-06 08:00 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — lớp nghiệp vụ nhận phép kiểm của app; thẻ số lấy trạng thái từ phép kiểm sau nó. -->
+
+**Cơ chế.** App đăng ký phép kiểm bằng `registerTrustProbes`; `core.trust.summary` chạy chúng sau phép kiểm của lõi, trong giao dịch chỉ đọc của đơn vị, và đưa biên nhận như mọi phép kiểm khác. Thẻ số khai `evidence.check: "<id phép kiểm>"`; trạng thái và mã bằng chứng của thẻ lấy từ phép kiểm đó, không do app tự đặt.
+
+**personal-assets.** `examples/personal-assets/trust.mjs`: phép kiểm `personal.totals-reconcile` lấy hai con số mà màn hình đang hiện (số tài sản, tổng giá mua, cộng ở PostgreSQL), đọc lại từng bản ghi của cùng workspace, cộng giá mua bằng số nguyên (BigInt) trong app rồi so. Lệch ⇒ thất bại, nêu đúng mục lệch, không in số tiền. Giá không phải số đồng nguyên hoặc quá `MAX_ROWS` bản ghi ⇒ "chưa kiểm chứng", không đoán.
+
+**Ảnh thật** ([tổng quan](mockup-shots/that-dt4-tong-quan.png), [ngăn bằng chứng](mockup-shots/that-dt4-ngan-bang-chung.png), [Trung tâm tin cậy](mockup-shots/that-dt4-trung-tam-tin-cay.png)): hai thẻ số và nút Tin cậy hiện **Đã kiểm chứng**; ngăn bằng chứng của "Tổng giá mua" có mã `trust-run:<id>` và nút "Xem biên nhận".
+
+**Hai điều phải nói rõ.**
+1. **Kế toán "không áp dụng" là cách đọc của lane I.** `scope.json` (chủ duyệt mockup 2026-12-03) đặt "accounting entries" ngoài phạm vi và ghi "posts nothing to a ledger". Từ đó app khai `ACCOUNTING = "not_applicable"`. Nếu chủ muốn app này có sổ, đổi giá trị đó và lớp nghiệp vụ sẽ lập tức trở về "Chưa kiểm chứng" (quy tắc mới ở web-shell).
+2. **Nút "Tin cậy: Đã kiểm chứng" nói về phạm vi hẹp.** Nó có nghĩa: các phép kiểm BẮT BUỘC đang đăng ký (năm phép của lõi, một phép nghiệp vụ) đều đạt và có biên nhận còn hạn. Nó không nói app "an toàn" hay "đúng" nói chung; phép không có gì để xét và phân hệ không khai sức khoẻ vẫn nằm trong danh sách ở trạng thái "Chưa kiểm chứng". Nhãn nút chưa nêu phạm vi và giờ; việc đó để đợt sau.
+
+**Chưa làm**: biên nhận thiết lập (t05); xem trước thao tác (t04); một phép kiểm "app có hỏng thật thì thấy hỏng" ở mức app thật (hiện chỉ ở hàm so khớp thuần: dữ liệu trong cùng một bảng không thể lệch nhau nếu không sửa tay CSDL); nhãn nút nêu phạm vi và giờ.

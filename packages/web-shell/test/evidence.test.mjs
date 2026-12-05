@@ -112,3 +112,38 @@ test('thẻ số: nút Xem nguồn mở ngăn bằng chứng (không còn liên 
   const withRef = renderToStaticMarkup(h(DashboardScreen, { title: 'T', cards: [{ ...cards[0], evidence: { ...cards[0].evidence, evidenceRef: REF } }], call: async () => ({}), initial: { g: { data: {} } }, trust: { g: 'verified' } }));
   assert.ok(withRef.includes('bz-trust-ok'), 'có mã bằng chứng + trạng thái từ nguồn phép kiểm ⇒ xanh');
 });
+
+// [2026-12-06 07:40 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — (1) lớp nghiệp vụ chỉ "Đã kiểm chứng" khi phạm vi kế toán là "không áp dụng" (DTUI-06); (2) thẻ số khai evidence.check lấy trạng thái + mã bằng chứng TỪ PHÉP KIỂM đó,
+//   không từ `trust` tự khai; phép kiểm thiếu / chưa mã / quá hạn / hỏng ⇒ không xanh.
+test('summarize: lớp nghiệp vụ có phép kiểm đã kiểm chứng chỉ xanh khi kế toán "không áp dụng"; chưa xác định / cần / có điều kiện ⇒ tối đa Chưa kiểm chứng; thất bại vẫn hiện', () => {
+  const now = Date.parse('2026-12-05T13:00:10.000Z');
+  const good = (o) => ({ id: 'b', layer: 'business', label: 'B', outcome: 'pass', evidenceRef: REF, observedAt: '2026-12-05T13:00:00.000Z', expiresAt: '2026-12-06T13:00:00.000Z', ...o });
+  const tech = { id: 't', layer: 'technical', label: 'T', outcome: 'pass', evidenceRef: REF, observedAt: '2026-12-05T13:00:00.000Z', expiresAt: '2026-12-06T13:00:00.000Z' };
+  assert.deepEqual(summarize([tech, good()], 'not_applicable', now), { technical: 'verified', business: 'verified', overall: 'verified' });
+  for (const a of ['undetermined', 'required', 'conditional', undefined]) {
+    const s = summarize([tech, good()], a, now);
+    assert.deepEqual([s.business, s.overall], ['not_verified', 'not_verified'], `kế toán ${a}: phép kiểm nghiệp vụ đạt nhưng chưa có bằng chứng kế toán`);
+  }
+  assert.equal(summarize([tech, good({ outcome: 'fail', evidenceRef: undefined })], 'undetermined', now).business, 'failed', 'thất bại không bị chặn trần che');
+  assert.equal(summarize([tech, good({ expiresAt: '2026-12-05T13:00:05.000Z' })], 'not_applicable', now).business, 'stale');
+});
+
+test('thẻ số khai evidence.check: trạng thái và mã bằng chứng lấy từ phép kiểm; `trust` tự khai không thắng; không tìm thấy / thiếu mã / quá hạn / hỏng ⇒ không xanh', () => {
+  const now = Date.parse('2026-12-05T13:00:10.000Z');
+  const chk = (o) => ({ id: 'personal.totals', layer: 'business', label: 'Khớp', outcome: 'pass', evidenceRef: REF, observedAt: '2026-12-05T13:00:00.000Z', expiresAt: '2026-12-06T13:00:00.000Z', ...o });
+  const cards = [{ key: 'g', title: 'Tổng giá mua', kind: 'kpi', action: 'a', value: () => '1 ₫', evidence: { source: 's', calc: 'c', check: 'personal.totals' } }];
+  const render = (trustChecks, extra = {}) => renderToStaticMarkup(h(DashboardScreen, { title: 'T', cards, call: async () => ({}), initial: { g: { data: {} } }, trustChecks, trustAt: now, accounting: 'not_applicable', openEvidence: 'g', ...extra }));
+  const ok = render([chk()]);
+  assert.ok(ok.includes('bz-trust-ok') && ok.includes(REF) && ok.includes('Xem biên nhận') === false, 'xanh + mã trong ngăn (nút biên nhận cần onOpenReceipt)');
+  assert.ok(render([chk()], { onOpenReceipt() {} }).includes('Xem biên nhận'));
+  assert.ok(!ok.includes('data-missing="no_receipt"'), 'có mã ⇒ không liệt kê thiếu biên nhận');
+  const none = render([]);
+  assert.ok(!none.includes('bz-trust-ok') && none.includes('data-missing="no_receipt"'), 'không có phép kiểm ⇒ Chưa kiểm chứng');
+  assert.ok(!render([chk({ id: 'khac' })]).includes('bz-trust-ok'), 'phép kiểm khác mã không dùng');
+  assert.ok(!render([chk({ evidenceRef: undefined })]).includes('bz-trust-ok'), 'đạt nhưng không có biên nhận');
+  assert.ok(!render([chk({ expiresAt: '2026-12-05T13:00:05.000Z' })]).includes('bz-trust-ok'), 'quá hạn');
+  const failed = render([chk({ outcome: 'fail', evidenceRef: undefined })]);
+  assert.ok(!failed.includes('bz-trust-ok') && failed.includes('data-status="failed"'), 'hỏng hiện thất bại');
+  const spoof = render([], { trust: { g: 'verified' } });
+  assert.ok(!spoof.includes('bz-trust-ok'), '`trust` tự khai không thắng phép kiểm đã khai');
+});
