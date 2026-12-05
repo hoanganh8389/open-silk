@@ -13,7 +13,7 @@
  *   - Login = one dev key generated per start, put into the page served on 127.0.0.1. Not a production login.
  */
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -42,6 +42,8 @@ const { registerModules, installModules, MODULE_ACTIONS, moduleHealth } = await 
 const { TRUST_ACTIONS, registerTrustProbes } = await import(P('core/trust-summary.js'));
 // [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — phép kiểm NGHIỆP VỤ của app cho Trung tâm tin cậy: số tài sản và tổng giá mua khớp tổng từng bản ghi
 const { totalsProbe } = await import('./trust.mjs');
+// [2026-12-06 12:15 AM Johnny Chu - Chu Hoàng Anh] DT-UI-5 — biên nhận thiết lập (t05): action chỉ đọc core.setup.receipt; app khai nơi đọc approval.json / modules.lock.json / bizcity.template.lock.json
+const { SETUP_ACTIONS, registerSetupSources } = await import(P('core/setup-receipt.js'));
 const { loadLockedModules } = await import('./modules.mjs');
 
 export const MIGRATIONS_DIR = path.join(here, 'migrations');
@@ -107,8 +109,10 @@ export async function buildPersonalAssetsApp({ log = () => {}, seed = true, tena
   const installed = await installModules(mods.loaded, { by: 'personal-assets dev', log, connectionString: process.env.DATABASE_URL });
   for (const e of installed.errors) { const k = e.split(':')[0]; mods.skipped.push({ key: k, reason: e }); log(`module ${k}: NOT INSTALLED — ${e}`); }
   const okMods = mods.loaded.filter((m) => !installed.errors.some((e) => e.startsWith(`${m.manifest.key}:`)));
-  const actions = [...ACTIONS, ...MODULE_ACTIONS, ...TRUST_ACTIONS, ...okMods.flatMap((m) => m.actions)];
+  const actions = [...ACTIONS, ...MODULE_ACTIONS, ...TRUST_ACTIONS, ...SETUP_ACTIONS, ...okMods.flatMap((m) => m.actions)];
   registerTrustProbes([totalsProbe]);
+  const jsonOrNull = (f) => () => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
+  registerSetupSources({ approval: jsonOrNull(process.env.PA_APPROVALS ?? path.join(here, 'approval.json')), modules: jsonOrNull(process.env.PA_MODULES_LOCK ?? path.join(here, 'modules.lock.json')), template: jsonOrNull(path.join(here, 'bizcity.template.lock.json')) });
   const tenantId = await workspace(tenantCode, 'Workspace demo');
   const ownerId = await user(tenantId, `owner@${tenantCode}.invalid`, 'Chủ workspace (dev)', 'owner');
   const auth = ownerAuth(tenantId, ownerId);
