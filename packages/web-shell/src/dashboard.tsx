@@ -22,7 +22,9 @@ import { viewState, type ViewState } from './model.js';
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — chữ của màn Tổng quan (bốn trạng thái, nút Nạp lại) qua useT (khoá `dash.*`, `state.*`)
 import { useT } from './i18n.js';
 import { TrustBadge } from './trust.js';
-import type { TrustStatus } from './trust-model.js';
+import { EvidenceDrawer } from './evidence.js';
+import { kpiStatus, metricEvidenceView } from './evidence-model.js';
+import { checkStatus, type AccountingApplicability, type TrustCheck, type TrustStatus } from './trust-model.js';
 
 type Data = any;
 type Tone = 'up' | 'down' | 'flat';
@@ -37,8 +39,15 @@ export interface KpiEvidence {
   semantic?: string;
   /** Nguồn dữ liệu, người đọc hiểu được (vd "danh sách tài sản đang theo dõi"). */
   source: string;
-  /** Liên kết tới nguồn / ngăn bằng chứng. */
+  /** Liên kết tới nguồn; hiện trong ngăn bằng chứng (nút "Xem nguồn" của thẻ mở ngăn đó). */
   href?: string;
+  // [2026-12-06 04:35 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — ngăn bằng chứng (mockup t02): cách tính, và mã bằng chứng của con số (chỉ khi có biên nhận thật; không có ⇒ không bao giờ Đã kiểm chứng, kpiStatus)
+  /** Cách tính: gồm / loại trừ gì, tiền tệ, làm tròn. */
+  calc?: string;
+  /** Mã bằng chứng của riêng con số này (vd `trust-run:<id>`). Thiếu ⇒ thẻ không thể "Đã kiểm chứng". */
+  evidenceRef?: string;
+  // [2026-12-06 06:25 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — mã của PHÉP KIỂM sau con số này (id trong `trustChecks` của DashboardScreen). Có ⇒ trạng thái và mã bằng chứng của thẻ lấy từ phép kiểm đó; không tìm thấy ⇒ Chưa kiểm chứng.
+  check?: string;
 }
 export interface ListCard extends CardBase { kind: 'list'; rows: (d: Data) => { label: string; tag?: string; tone?: 'ok' | 'warn' | 'bad'; meta?: string; href?: string }[]; empty?: string }
 export interface BarsCard extends CardBase { kind: 'bars'; bars: (d: Data) => { label: string; value: number }[]; empty?: string }
@@ -108,48 +117,69 @@ function Body({ card, data, meta }: { card: DashboardCard; data: Data; meta?: Da
 }
 
 /** Một thẻ: tự tải qua `call`, giữ lỗi của riêng nó. */
-/** Dòng nguồn của thẻ số: nghĩa của số, nhãn trạng thái (từ nguồn phép kiểm, mặc định Chưa kiểm chứng), liên kết nguồn. */
-function KpiEvidenceLine({ ev, status }: { ev: KpiEvidence; status?: TrustStatus }): ReactElement {
+/** Dòng nguồn của thẻ số: nghĩa của số, nhãn trạng thái (từ nguồn phép kiểm; thiếu mã bằng chứng ⇒ không bao giờ xanh), nút mở ngăn bằng chứng. */
+function KpiEvidenceLine({ ev, status, onOpen }: { ev: KpiEvidence; status?: TrustStatus; onOpen: () => void }): ReactElement {
   const { t } = useT();
   return (
     <div className="bz-kpi-evidence-wrap">
       {ev.semantic ? <small className="bz-kpi-semantic">{ev.semantic}</small> : null}
       <div className="bz-kpi-evidence">
-        <TrustBadge status={status ?? 'not_verified'} />
-        {ev.href ? <a href={ev.href}>{t('trust.kpi.view')}</a> : <span>{t('trust.kpi.source', { source: ev.source })}</span>}
+        <TrustBadge status={kpiStatus(ev, status)} />
+        <button type="button" className="bz-ev-link" aria-haspopup="dialog" onClick={onOpen}>{t('trust.kpi.view')}</button>
       </div>
     </div>
   );
 }
 
-export function DashboardCardView({ card, call, initial, reloadKey = 0, trust }: { card: DashboardCard; call: Call; initial?: CardResult; reloadKey?: number; trust?: TrustStatus }): ReactElement {
+export function DashboardCardView({ card, call, initial, reloadKey = 0, trust, accounting, onOpenTrust, onOpenReceipt, startOpen = false, check, trustAt }: { card: DashboardCard; call: Call; initial?: CardResult; reloadKey?: number; trust?: TrustStatus; check?: TrustCheck; trustAt?: number; accounting?: AccountingApplicability; onOpenTrust?: () => void; onOpenReceipt?: (runId: string) => void; startOpen?: boolean }): ReactElement {
   const [res, setRes] = useState<CardResult | undefined>(initial);
+  const [drawer, setDrawer] = useState(startOpen);
+  const [fetchedAt, setFetchedAt] = useState<string | undefined>(undefined);
   useEffect(() => {
     if (initial && reloadKey === 0) return;
     let live = true;
     setRes(undefined);
     call(card.action, card.input ?? {})
-      .then((r) => { if (live) setRes({ data: r?.data ?? r, ...(r?.meta ? { meta: r.meta } : {}) }); })
+      .then((r) => { if (live) { setRes({ data: r?.data ?? r, ...(r?.meta ? { meta: r.meta } : {}) }); setFetchedAt(new Date().toLocaleTimeString()); } })
       .catch((e) => { if (live) setRes({ error: (e?.error ?? e) as Err }); });
     return () => { live = false; };
   }, [card.action, JSON.stringify(card.input ?? {}), call, reloadKey]);
   const state = cardState(card, res);
+  // [2026-12-06 06:25 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4: thẻ khai `evidence.check` ⇒ trạng thái và mã bằng chứng lấy từ phép kiểm đó (không do app đặt). Không có phép kiểm / chưa chạy ⇒ Chưa kiểm chứng.
+  const ev = card.kind === 'kpi' && card.evidence ? (card.evidence.check ? { ...card.evidence, ...(check?.evidenceRef ? { evidenceRef: check.evidenceRef } : {}) } : card.evidence) : undefined;
+  const status: TrustStatus | undefined = card.kind === 'kpi' && card.evidence?.check ? (check ? checkStatus(check, trustAt ?? Date.now()) : 'not_verified') : trust;
   return (
     <section className={`bz-card bz-dash-card bz-${card.kind}-card`} data-card={card.key} data-state={state}>
       <header><h3>{card.title}</h3>{card.note ? <small>{card.note}</small> : null}</header>
       {state === 'ready' && res && 'data' in res ? <Body card={card} data={res.data} meta={res.meta} /> : <CardState state={state} card={card} error={res && 'error' in res ? res.error : undefined} />}
-      {card.kind === 'kpi' && card.evidence && state === 'ready' ? <KpiEvidenceLine ev={card.evidence} status={trust} /> : null}
+      {card.kind === 'kpi' && card.evidence && state === 'ready' ? <KpiEvidenceLine ev={ev!} status={status} onOpen={() => setDrawer(true)} /> : null}
+      {card.kind === 'kpi' && card.evidence && state === 'ready' && res && 'data' in res ? (
+        <EvidenceDrawer open={drawer} onClose={() => setDrawer(false)} title={card.title} value={card.value(res.data, res.meta)} fetchedAt={fetchedAt}
+          view={metricEvidenceView({ evidence: ev!, status, accounting })}
+          onOpenTrust={onOpenTrust ? () => { setDrawer(false); onOpenTrust(); } : undefined} onOpenReceipt={onOpenReceipt} />
+      ) : null}
     </section>
   );
 }
 
-export function DashboardScreen({ title, cards, call, initial, toolbar, trust }: {
+export function DashboardScreen({ title, cards, call, initial, toolbar, trust, accounting, onOpenTrust, onOpenReceipt, openEvidence, trustChecks, trustAt }: {
   title: string; cards: DashboardCard[]; call: Call;
   /** Kết quả sẵn theo `key` (render máy chủ / test); có thì thẻ đó không gọi action ở lần đầu. */
   initial?: Record<string, CardResult>;
   toolbar?: ReactElement;
   /** DT-UI-1: trạng thái tin cậy theo `key` của thẻ, lấy từ nguồn phép kiểm (không do app tự đặt). Thẻ có `evidence` mà không có mục ở đây ⇒ Chưa kiểm chứng. */
   trust?: Record<string, TrustStatus>;
+  /** [2026-12-06 04:35 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — phạm vi kế toán của app (hiện trong ngăn bằng chứng); thiếu ⇒ chưa xác định. */
+  accounting?: AccountingApplicability;
+  /** Mở Trung tâm tin cậy từ ngăn bằng chứng. */
+  onOpenTrust?: () => void;
+  /** Mở biên nhận của một lượt kiểm (mã lượt đã kiểm khuôn). */
+  onOpenReceipt?: (runId: string) => void;
+  /** [2026-12-06 05:20 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — mở sẵn ngăn bằng chứng của thẻ có `key` này (liên kết chia sẻ, ảnh chụp thật). */
+  openEvidence?: string;
+  /** [2026-12-06 06:25 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — kết quả phép kiểm (từ nguồn tin cậy) để thẻ có `evidence.check` lấy trạng thái + mã bằng chứng; `trustAt` là mốc giờ máy chủ (L-170). */
+  trustChecks?: readonly TrustCheck[];
+  trustAt?: number;
 }): ReactElement {
   const { t } = useT();
   const [reloadKey, setReloadKey] = useState(0);
@@ -158,7 +188,7 @@ export function DashboardScreen({ title, cards, call, initial, toolbar, trust }:
   return (
     <main className="bz-dashboard">
       <div className="bz-head"><h1>{title}</h1>{toolbar}<button type="button" className="bz-btn" onClick={() => setReloadKey((k) => k + 1)}>{t('dash.reload')}</button></div>
-      {kpis.length ? <div className="bz-kpis">{kpis.map((c) => <DashboardCardView key={c.key} card={c} call={call} initial={initial?.[c.key]} reloadKey={reloadKey} trust={trust?.[c.key]} />)}</div> : null}
+      {kpis.length ? <div className="bz-kpis">{kpis.map((c) => <DashboardCardView key={c.key} card={c} call={call} initial={initial?.[c.key]} reloadKey={reloadKey} trust={trust?.[c.key]} accounting={accounting} onOpenTrust={onOpenTrust} onOpenReceipt={onOpenReceipt} startOpen={openEvidence === c.key} check={c.kind === 'kpi' && c.evidence?.check ? trustChecks?.find((k) => k.id === c.evidence!.check) : undefined} trustAt={trustAt} />)}</div> : null}
       {rest.length ? <div className="bz-dash-grid">{rest.map((c) => <DashboardCardView key={c.key} card={c} call={call} initial={initial?.[c.key]} reloadKey={reloadKey} />)}</div> : null}
     </main>
   );

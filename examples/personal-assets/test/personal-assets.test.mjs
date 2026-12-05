@@ -109,7 +109,7 @@ test('DT-UI-2 running app: core.trust.summary returns the core checks with the r
   assert.ok(d.run && d.checks.length > 0);
   const ids = d.checks.map((c) => c.id);
   assert.ok(ids.includes('diag.MIGRATIONS_PENDING') && ids.includes('module.insurance'), ids.join(', '));
-  for (const c of d.checks) { assert.equal(c.evidenceRef, `trust-run:${d.run.id}`); assert.equal(c.layer, 'technical'); }
+  for (const c of d.checks) { assert.equal(c.evidenceRef, `trust-run:${d.run.id}`); assert.ok(['technical', 'business'].includes(c.layer)); } // DT-UI-4: có thêm phép kiểm nghiệp vụ của app
   const insurance = d.checks.find((c) => c.id === 'module.insurance');
   assert.ok(['pass', 'unknown'].includes(insurance.outcome), 'module khoẻ hoặc không khai health — không bao giờ "pass" giả');
   const back = (await owner('GET', `/api/v1/trust/summary?runId=${d.run.id}`)).json().data;
@@ -183,4 +183,43 @@ test('DX-AT-05 isolation and permissions are enforced by the server, not by hidi
   assert.equal(anon.statusCode, 401);
   const wrong = await built.app.inject({ method: 'GET', url: '/api/v1/personal/assets', headers: { 'x-api-key': 'pa_not-a-real-key' } });
   assert.equal(wrong.statusCode, 401);
+});
+
+// [2026-12-06 07:20 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — phép kiểm nghiệp vụ của app (trust.mjs): hàm so khớp thuần (không CSDL) và phép kiểm đạt trên app thật qua core.trust.summary.
+import { reconcileTotals, MAX_ROWS, TOTALS_CHECK } from '../trust.mjs';
+test('DT-UI-4 reconcileTotals: khớp ⇒ pass; lệch số lượng hoặc tổng ⇒ fail nêu ĐÚNG mục lệch, không lộ số tiền; giá lạ / quá nhiều ⇒ unknown, không đoán', () => {
+  const rows = ['1000000', '2500000', null, '0'];
+  assert.deepEqual(reconcileTotals({ total: 4, sum: 3500000 }, rows), { outcome: 'pass' });
+  assert.deepEqual(reconcileTotals({ total: 0, sum: 0 }, []), { outcome: 'pass' }, 'không có tài sản: 0 = 0');
+  assert.deepEqual(reconcileTotals({ total: 4, sum: '3500000' }, rows), { outcome: 'pass' }, 'tổng dạng chuỗi số nguyên');
+  const count = reconcileTotals({ total: 3, sum: 3500000 }, rows);
+  assert.equal(count.outcome, 'fail'); assert.match(count.reason, /số tài sản/); assert.doesNotMatch(count.reason, /tổng giá mua/);
+  const sum = reconcileTotals({ total: 4, sum: 3500001 }, rows);
+  assert.equal(sum.outcome, 'fail'); assert.match(sum.reason, /tổng giá mua/); assert.doesNotMatch(sum.reason, /số tài sản/);
+  const both = reconcileTotals({ total: 9, sum: 1 }, rows);
+  assert.match(both.reason, /số tài sản, tổng giá mua/);
+  for (const r of [count, sum, both]) assert.doesNotMatch(JSON.stringify(r), /3500000|3500001|1000000|2500000/, 'không số tiền trong chữ trả ra');
+  assert.equal(reconcileTotals({ total: 1, sum: 1 }, ['1.5']).outcome, 'unknown', 'không phải số đồng nguyên ⇒ không đoán');
+  assert.equal(reconcileTotals({ total: 1, sum: 1 }, ['-5']).outcome, 'unknown');
+  assert.equal(reconcileTotals({ total: 1, sum: 1 }, ['1e3']).outcome, 'unknown');
+  assert.equal(reconcileTotals({ total: 1, sum: 1.5 }, ['1']).outcome, 'fail', 'tổng trên màn hình không nguyên');
+  assert.equal(reconcileTotals({ total: 1, sum: 1 }, Array(MAX_ROWS + 1).fill('1')).outcome, 'unknown');
+  const big = ['9007199254740993', '9007199254740993']; // vượt số nguyên an toàn của JS: cộng bằng BigInt, so bằng chuỗi
+  assert.equal(reconcileTotals({ total: 2, sum: '18014398509481986' }, big).outcome, 'pass');
+  assert.equal(reconcileTotals({ total: 2, sum: 18014398509481984 }, big).outcome, 'fail', 'số JS đã mất độ chính xác ⇒ không coi là khớp');
+});
+
+test('DT-UI-4 running app: core.trust.summary có phép kiểm nghiệp vụ personal.totals-reconcile ĐẠT trên dữ liệu thật, lớp business, có mã bằng chứng; vẫn tách theo workspace', { skip }, async () => {
+  const owner = H(built.key);
+  const d = (await owner('GET', '/api/v1/trust/summary')).json().data;
+  const biz = d.checks.filter((c) => c.layer === 'business');
+  assert.deepEqual(biz.map((c) => c.id), [TOTALS_CHECK]);
+  assert.equal(biz[0].outcome, 'pass', JSON.stringify(biz[0]));
+  assert.equal(biz[0].evidenceRef, `trust-run:${d.run.id}`);
+  assert.ok(!JSON.stringify({ l: biz[0].label, r: biz[0].reason, n: biz[0].nextAction }).match(/\d{4,}/), 'không số tiền trong chữ của phép kiểm (mã lượt nằm ở evidenceRef, không tính)');
+  // workspace khác (không có tài sản) cũng đối chiếu được và có lượt riêng
+  const other = H(built.issueKey(A.ownerAuth(built.others.other.tenantId, built.others.other.userId)));
+  const od = (await other('GET', '/api/v1/trust/summary')).json().data;
+  assert.equal(od.checks.find((c) => c.id === TOTALS_CHECK).outcome, 'pass', 'workspace trống: 0 khớp 0');
+  assert.notEqual(od.run.id, d.run.id);
 });

@@ -93,6 +93,29 @@ test('registry: status().registry là digest; khoá vào lock ⇒ lắp lại kh
   assert.match((await s3.readiness()).checks.lock, /^warn: UAR_LOCK_DRIFT registry sha256:0000/);
 });
 
+// [2026-12-06 02:40 AM Johnny Chu - Chu Hoàng Anh] L-169 — createServer đăng ký nguồn migration của app cho chẩn đoán L1: phép kiểm MIGRATIONS_PENDING phải THẤY migration của app (trước khi sửa: đọc thư mục mặc định của lõi ⇒ ENOENT, "không chạy được").
+test('L-169: createServer đăng ký nguồn migration ⇒ chẩn đoán L1 MIGRATIONS_PENDING chạy được và thấy đúng migration của app (1 chưa áp → 0 sau migrate())', { skip }, async () => {
+  const { runDiagnostics } = await import('../../platform/dist/system/diagnostics.js');
+  const M = await import('../../platform/dist/db/migrate.js');
+  const dir = mkdtempSync(path.join(tmpdir(), 'srv-l169-'));
+  writeFileSync(path.join(dir, '0001_l169.sql'), 'CREATE TABLE srv_l169 (id int);');
+  try {
+    const s = await S.createServer({ profile: 'dev', migrations: [{ name: 'srv-l169', dir }] });
+    handles.push(s);
+    const pick = async () => (await runDiagnostics({ tenantId: '1' }, { layer: 'L1', codes: ['MIGRATIONS_PENDING', 'MIGRATION_CHECKSUM'] })).checks;
+    const before = Object.fromEntries((await pick()).map((c) => [c.code, c]));
+    assert.equal(before.MIGRATIONS_PENDING.ran, true, JSON.stringify(before.MIGRATIONS_PENDING));
+    assert.deepEqual([before.MIGRATIONS_PENDING.count, before.MIGRATIONS_PENDING.sample], [1, ['0001_l169.sql']], 'thấy migration của app chưa áp');
+    assert.equal(before.MIGRATION_CHECKSUM.ran, true, JSON.stringify(before.MIGRATION_CHECKSUM));
+    await S.migrate({ migrations: [{ name: 'srv-l169', dir }] });
+    const after = Object.fromEntries((await pick()).map((c) => [c.code, c]));
+    assert.equal(after.MIGRATIONS_PENDING.count, 0);
+    assert.equal(after.MIGRATIONS_PENDING.level, 'pass');
+    assert.equal(after.MIGRATION_CHECKSUM.ran, true);
+  } finally { M.resetMigrationDefaults(); }
+});
+// (đặt TRƯỚC ca close(): close() đóng pool CSDL dùng chung của lõi, chẩn đoán sau đó không chạy được vì lý do không liên quan)
+
 test('start → READY / DEGRADED → close → STOPPED; readiness công khai chỉ trả mã; close lần hai vô hại', { skip }, async () => {
   const s = await S.createServer({ profile: 'dev', extend: (app) => { app.get('/app/ping', { config: { public: true } }, async () => ({ pong: true })); } });
   handles.push(s);

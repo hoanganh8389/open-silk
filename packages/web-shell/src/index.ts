@@ -15,3 +15,6 @@ export * from './i18n.js';
 // [2026-12-05 06:52 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — Dual Trust UI: mô hình trạng thái + thành phần dùng chung
 export * from './trust-model.js';
 export * from './trust.js';
+// [2026-12-06 04:40 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — ngăn bằng chứng: mô hình thuần + thành phần
+export * from './evidence-model.js';
+export * from './evidence.js';

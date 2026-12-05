@@ -9,6 +9,7 @@
 //   UIF-C3 negatives    ca âm: dịch vụ bật tồn kho, năng lực lạ, xung đột, thiếu bắt buộc, SQL / bảng / mã trong khai báo, chuyển thêm không link, thiếu keys bắt buộc (UIF-AT03, R-STD-UIF-4, 13…16).
 //   UIF-C4 guard        cổng server: năng lực không bật ⇒ FORBIDDEN; đi tắt chuyển ⇒ CONFLICT; loại không có ⇒ NOT_FOUND (R-STD-UIF-12, 6).
 //   UIF-C5 version      phiên bản loại: không đăng ký lại cùng version, bản cũ còn đọc được, kế thừa ≤ 3 tầng và không bỏ bớt của cha (R-STD-UIF-8, Q-UIF-2).
+//   UIF-C7 step         [UIF-OS-4a] kiểm MỘT bước vòng đời (validateItemStep, thuần): cả 40 chuyển bắt buộc của sáu hồ sơ qua khi khai đúng; 14 ca âm bị chặn đúng `reason` (BAD_TRANSITION, CAPABILITY_OFF, KEYS_MISSING / UNEXPECTED, LINK_*, tiền / tài khoản lọt vào khoá…); số thập phân chính xác + bảo toàn số lượng (UIF-AT06).
 //   UIF-C6 no-type-table  không bảng nào theo loại: migration của lõi + catalog không tạo bảng danh mục theo loại; 0912 chỉ ALTER cc_items (R-STD-UIF-4, chủ chốt 2026-12-05).
 // Cần `pnpm run build` trước (đọc dist). Mã thoát 1 nếu có FAIL; SKIP không làm đỏ nhưng được in rõ (R-ECP-SCORE).
 import { createHash } from 'node:crypto';
@@ -20,8 +21,8 @@ const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const asJson = process.argv.includes('--json');
 const dist = (p) => pathToFileURL(path.join(CORE, p)).href;
 const clone = (x) => JSON.parse(JSON.stringify(x));
-let C; let T;
-try { C = await import(dist('packages/contracts/dist/index.js')); T = await import(dist('packages/platform/dist/core/item-types.js')); } catch (e) { console.error(`Chưa build: ${e.message}\nChạy: pnpm run build`); process.exit(2); }
+let C; let T; let S;
+try { C = await import(dist('packages/contracts/dist/index.js')); T = await import(dist('packages/platform/dist/core/item-types.js')); S = await import(dist('packages/platform/dist/core/item-step.js')); } catch (e) { console.error(`Chưa build: ${e.message}\nChạy: pnpm run build`); process.exit(2); }
 
 const results = [];
 const add = (id, status, summary, findings = []) => results.push({ id, status, summary, findings });
@@ -106,6 +107,40 @@ const rejected = (fn) => { try { fn(); return null; } catch (e) { return e; } };
   if (!rejected(() => T.defineItemType({ ...T.getItemType('ver.cc').def, key: 'ver.dd', extends: 'ver.cc' }))) f.push('kế thừa tầng thứ 4 lọt (Q-UIF-2)');
   if (!rejected(() => T.defineItemType({ ...a, key: 'ver.ee', extends: 'ver.aa', version: 1, capabilities: a.capabilities.filter((x) => x !== 'transfer') }))) f.push('loại con bỏ bớt năng lực của cha lọt');
   add('UIF-C5.version', f.length ? 'FAIL' : 'PASS', f.length ? `${f.length} lỗi` : 'phiên bản bất biến, bản cũ đọc được, kế thừa ≤ 3 tầng và không bỏ bớt', f);
+}
+
+/* UIF-C7 [UIF-OS-4a] */
+{
+  fresh(); const f = [];
+  const ITEM = '01JD8K2Q4F3M9R7X5T1V0W6Y8Z';
+  for (const p of T.listItemProfiles()) T.defineItemType(fromProfile(p));
+  const mk = (typeKey, tr, over = {}, keys = {}) => ({ typeKey, typeVersion: 1, transition: tr.id, fromState: tr.from, doc: 'kiem.step:2', ...(tr.link ? { prev: 'kiem.step:1' } : {}), keys: { item_id: ITEM, qty: '2', uom: 'cai', purpose: 'noi-bo', ...keys }, ...over });
+  let ok = 0;
+  for (const p of T.listItemProfiles()) for (const tr of p.transitions.filter((x) => !x.optional)) { const r = S.validateItemStep(mk(`std.${p.id}`, tr)); if (r.ok) ok += 1; else f.push(`${p.id}.${tr.id} khai đúng mà bị chặn: ${r.issues.map((i) => i.reason).join(',')}`); }
+  const goods = prof('goods'); const svc = prof('service'); const tool = prof('tool');
+  const ban = goods.transitions.find((x) => x.id === 'ban'); const nhap = goods.transitions.find((x) => x.id === 'nhap_kho'); const mua = goods.transitions.find((x) => x.id === 'mua');
+  const noPrev = mk('std.goods', nhap); delete noPrev.prev;
+  const noPurpose = mk('std.goods', ban); delete noPurpose.keys.purpose;
+  const must = (name, input, reason) => { const r = S.validateItemStep(input); if (r.ok) f.push(`${name}: lọt`); else if (!r.issues.some((i) => i.reason === reason)) f.push(`${name}: bị chặn sai lý do (${r.issues.map((i) => i.reason).join(',')}, cần ${reason})`); };
+  must('loại không có', mk('khong.co', ban), 'TYPE_UNKNOWN');
+  must('phiên bản không có', mk('std.goods', ban, { typeVersion: 9 }), 'TYPE_VERSION_UNKNOWN');
+  must('đi tắt received → sold', mk('std.goods', ban, { fromState: 'received' }), 'BAD_TRANSITION');
+  must('năng lực tắt', mk('std.goods', goods.transitions.find((x) => x.id === 'xuat_huy')), 'CAPABILITY_OFF');
+  must('thiếu purpose', noPurpose, 'KEYS_MISSING');
+  must('có giá tiền', mk('std.goods', ban, {}, { price: '100' }), 'KEYS_UNEXPECTED');
+  must('có tài khoản', mk('std.goods', ban, {}, { account_code: '1561' }), 'KEYS_UNEXPECTED');
+  must('hàng hoá có người giữ', mk('std.goods', ban, {}, { holder: 'NV01' }), 'KEYS_UNEXPECTED');
+  must('dịch vụ có vị trí kho', mk('std.service', svc.transitions.find((x) => x.id === 'nghiem_thu'), {}, { location: 'KHO1' }), 'KEYS_UNEXPECTED');
+  must('theo dõi serial mà thiếu serial', mk('std.goods', ban, { tracking: ['serial'] }), 'KEYS_MISSING');
+  must('thiếu chứng từ bước trước', noPrev, 'LINK_REQUIRED');
+  must('bước đầu có prev', mk('std.goods', mua, { prev: 'kiem.step:1' }), 'LINK_UNEXPECTED');
+  must('tự nối chính nó', mk('std.goods', nhap, { prev: 'kiem.step:2' }), 'LINK_SELF');
+  must('số lượng 0', mk('std.goods', ban, {}, { qty: '0' }), 'STEP_INVALID');
+  void tool;
+  if (C.qtyAdd('0.1', '0.2') !== '0.3') f.push('qtyAdd 0.1 + 0.2 ≠ 0.3 (sai số nhị phân)');
+  if (C.assertQtyConserved('1', ['0.3333', '0.3333', '0.3333']).ok) f.push('assertQtyConserved cho qua tổng lệch 0.0001');
+  if (!C.assertQtyConserved('3', ['1', '1', '1']).ok) f.push('assertQtyConserved chặn tổng đúng');
+  add('UIF-C7.step', f.length ? 'FAIL' : 'PASS', f.length ? `${f.length} lỗi` : `${ok}/40 chuyển bắt buộc qua; 14 ca âm bị chặn đúng lý do; số thập phân chính xác`, f);
 }
 
 /* UIF-C6 */

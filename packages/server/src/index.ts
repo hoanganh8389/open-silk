@@ -114,7 +114,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     if (e instanceof Error && e.name === 'EnvError') throw new UarError('UAR_CONFIG_MISSING', 'core configuration is invalid', [e.message], 'Fix the environment variables listed above.');
     throw e;
   }
-  const { Fastify, validatorCompiler, serializerCompiler, sql, db, closeDb, pendingMigrations, PLATFORM_MIGRATIONS_DIR,
+  const { Fastify, validatorCompiler, serializerCompiler, sql, db, closeDb, pendingMigrations, registerMigrationSources, PLATFORM_MIGRATIONS_DIR,
     registerRequestContext, registerErrorHandler, authPlugin, mountActions, aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction,
     planModules, registerModules, MODULE_ACTIONS, moduleHealth, readRegistry, decideLoad, hashModuleDir } = core;
 
@@ -177,6 +177,8 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   } catch (e) { await app.close().catch(() => {}); await closeDb().catch(() => {}); throw e; }
 
   const sources = [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, ...(opts.migrations ?? [])];
+  // [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] L-169 — chẩn đoán L1 của lõi (core.trust.summary…) phải kiểm ĐÚNG nguồn migration mà app này chạy, không phải thư mục mặc định của lõi
+  registerMigrationSources(sources);
   let lastChecks: Record<string, string> = {};
   async function readiness(): Promise<{ ok: boolean; checks: Record<string, string> }> {
     const checks: Record<string, string> = {};
@@ -299,7 +301,7 @@ async function loadCore() {
   ]);
   return {
     Fastify, validatorCompiler: zp.validatorCompiler, serializerCompiler: zp.serializerCompiler, sql: kysely.sql,
-    db: client.db, closeDb: client.closeDb, pendingMigrations: migrate.pendingMigrations, PLATFORM_MIGRATIONS_DIR: paths.PLATFORM_MIGRATIONS_DIR,
+    db: client.db, closeDb: client.closeDb, pendingMigrations: migrate.pendingMigrations, registerMigrationSources: migrate.registerMigrationSources, PLATFORM_MIGRATIONS_DIR: paths.PLATFORM_MIGRATIONS_DIR,
     registerRequestContext: rc.registerRequestContext, registerErrorHandler: http.registerErrorHandler, authPlugin: auth.authPlugin,
     mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
     entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,

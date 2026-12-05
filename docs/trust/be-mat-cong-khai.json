@@ -32,6 +32,20 @@
       "them": 1,
       "doi": 0,
       "mat": 0
+    },
+    {
+      "date": "2026-12-06",
+      "reason": "[2026-12-06 03:20 AM Johnny Chu - Chu Hoàng Anh] L-169 — (1) THÊM platform/db/migrate#registerMigrationSources (đăng ký nguồn migration cho chẩn đoán; app mẫu import); (2) ĐỔI chữ ký platform/core/trust-summary#TRUST_ACTIONS: đầu ra thêm trường serverTime (mốc giờ máy chủ để máy khách suy mới / quá hạn không phụ thuộc đồng hồ máy khách). Cả hai là thay đổi có chủ ý, mục khác không đổi. Cập nhật tay hai mục này: --ghi trên máy thiếu nguồn open-ketoan / open-cake sẽ làm MẤT hàng trăm mục.",
+      "them": 1,
+      "doi": 1,
+      "mat": 0
+    },
+    {
+      "date": "2026-12-06",
+      "reason": "[2026-12-06 07:50 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — THÊM platform/core/trust-summary#registerTrustProbes (app đăng ký phép kiểm của mình cho core.trust.summary; personal-assets import). Không đổi, không bớt mục nào. Thêm tay: --ghi trên máy thiếu nguồn open-ketoan / open-cake sẽ làm MẤT hàng trăm mục.",
+      "them": 1,
+      "doi": 0,
+      "mat": 0
     }
   ],
   "entries": [
@@ -2868,12 +2882,20 @@
       "fp": "afbbbde83b94"
     },
     {
+      "key": "platform/core/trust-summary#registerTrustProbes",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(list: readonly TrustProbe[]): void",
+      "fp": "2d07e36cb973"
+    },
+    {
       "key": "platform/core/trust-summary#TRUST_ACTIONS",
       "usedBy": [
         "examples"
       ],
-      "sig": "ActionDef<ZodObject<{ runId: ZodOptional<ZodString>; }, $strip>, ZodObject<{ run: ZodNullable<ZodObject<{ id: ZodString; at: ZodString; hash: ZodString; reused: ZodBoolean; }, $strip>>; freshnessHours: ZodNumber; checks: ZodArray<ZodObject<{ id: ZodString; layer: ZodEnum<{ business: \"business\"; technical: \"technical\"; }>; label: ZodString; required: ZodBoolean; outcome: ZodEnum<{ unknown: \"unknown\"; fail: \"fail\"; pass: \"pass\"; forbidden: \"forbidden\"; unavailable: \"unavailable\"; }>; source: ZodString; reason: ZodOptional<ZodString>; nextAction: ZodOptional<ZodString>; observedAt: ZodOptional<ZodString>; expiresAt: ZodOptional<ZodString>; evidenceRef: ZodOptional<ZodString>; }, $strip>>; }, $strip>>[]",
-      "fp": "c839504be1a8"
+      "sig": "ActionDef<ZodObject<{ runId: ZodOptional<ZodString>; }, $strip>, ZodObject<{ run: ZodNullable<ZodObject<{ id: ZodString; at: ZodString; hash: ZodString; reused: ZodBoolean; }, $strip>>; freshnessHours: ZodNumber; serverTime: ZodString; checks: ZodArray<ZodObject<{ id: ZodString; layer: ZodEnum<{ business: \"business\"; technical: \"technical\"; }>; label: ZodString; required: ZodBoolean; outcome: ZodEnum<{ unknown: \"unknown\"; fail: \"fail\"; pass: \"pass\"; forbidden: \"forbidden\"; unavailable: \"unavailable\"; }>; source: ZodString; reason: ZodOptional<ZodString>; nextAction: ZodOptional<ZodString>; observedAt: ZodOptional<ZodString>; expiresAt: ZodOptional<ZodString>; evidenceRef: ZodOptional<ZodString>; }, $strip>>; }, $strip>>[]",
+      "fp": "94b690b26e55"
     },
     {
       "key": "platform/core/user-meta-actions#USER_META_ACTIONS",
@@ -2974,6 +2996,14 @@
       ],
       "sig": "(q?: MigrationClient, given?: MigrationSet & { hooks?: MigrationHooks; connectionString?: string; }): Promise<string[]>",
       "fp": "7a6f71d66560"
+    },
+    {
+      "key": "platform/db/migrate#registerMigrationSources",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(sources: readonly MigrationSource[]): void",
+      "fp": "4e13731e0bab"
     },
     {
       "key": "platform/db/migrate#runMigrations",

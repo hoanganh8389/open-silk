@@ -46,3 +46,5 @@ export * from './handover-offer.js'; // [2026-12-01 05:52 PM Johnny Chu - Chu Ho
 // [2026-12-05 07:30 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2 — Universal Item Framework: loại vật phẩm, sổ năng lực, sáu hồ sơ vòng đời vàng (bizcity_item_lifecycle@1)
 export * from './item-lifecycle.js';
 export * from './item-lifecycle-golden.js';
+// [2026-12-05 10:50 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4a — một bước vòng đời vật phẩm: kiểu, số thập phân chính xác, lô sự kiện (PHASE-005 · 32)
+export * from './item-step.js';

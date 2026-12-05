@@ -9,11 +9,55 @@
 //   Lớp nghiệp vụ (kế toán) KHÔNG nằm ở lõi: app có kế toán gắn thêm phép kiểm lớp `business` ở repo của nó. Không đọc dữ liệu nghiệp vụ, không số tiền, không tên khách (R-DIAG-6).
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { defineAction } from './actions.js';
+import { defineAction, type ActionContext } from './actions.js';
 import { Errors } from './errors.js';
 import { moduleHealth, registeredModules } from './module-lifecycle.js';
 import { appendRunLog, readRunLog, type RunLogEntry } from './run-log.js';
 import { listDiagnostics, runDiagnostics, type DiagReport, type DiagResult } from '../system/diagnostics.js';
+
+// [2026-12-06 06:10 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 (D-DT-5, DTUI-04/06) — PHÉP KIỂM CỦA APP: lớp `business` không nằm ở lõi, nhưng app cần một chỗ để khai phép kiểm của mình (vd đối chiếu một con số tổng hợp với từng bản ghi) và nhận biên nhận như phép kiểm của lõi.
+//   Phép kiểm của app chạy TRONG giao dịch của chính action này (đã giới hạn đơn vị, chỉ đọc), có giới hạn thời gian; lỗi / quá giờ ⇒ unavailable, không bao giờ "đạt". Một lỗi SQL làm hỏng giao dịch ⇒ các phép kiểm chạy SAU nó cũng unavailable (chạy cuối, sau phép kiểm của lõi).
+export interface TrustProbeResult { outcome: 'pass' | 'fail' | 'unknown'; reason?: string; nextAction?: string }
+export interface TrustProbe {
+  /** Mã ổn định của app, ví dụ `personal.totals-reconcile`. Không dùng tiền tố `diag.` / `module.` (của lõi). */
+  id: string;
+  label: string;
+  /** Lớp hiển thị. Phép kiểm nghiệp vụ dùng `business`. */
+  layer: 'technical' | 'business';
+  /** Cổng bắt buộc (mặc định true): thất bại / thiếu thì cả lớp không đạt. */
+  required?: boolean;
+  /** Nguồn dữ liệu của phép kiểm, người đọc hiểu được. */
+  source: string;
+  /** Chỉ ĐỌC. KHÔNG đưa số tiền, tên khách, đường dẫn vào `reason` / `nextAction` (R-DIAG-6; chữ bị che đường dẫn nhưng không che số liệu). */
+  run(ctx: ActionContext): Promise<TrustProbeResult>;
+}
+const PROBE_ID = /^[a-z][a-z0-9._-]{2,80}$/;
+const PROBE_MS = 5000;
+const probes = new Map<string, TrustProbe>();
+/** App đăng ký phép kiểm của mình (lúc lắp app). Cùng mã ⇒ thay (buildApp chạy nhiều lần trong test). Mã sai khuôn hoặc mượn tiền tố của lõi ⇒ ném lỗi ngay. */
+export function registerTrustProbes(list: readonly TrustProbe[]): void {
+  for (const p of list) {
+    if (!PROBE_ID.test(p.id) || /^(diag|module)./.test(p.id)) throw new Error(`trust probe: mã "${p.id}" không hợp lệ (chữ thường, số, . _ -, 3-81 ký tự; không dùng diag. / module.)`);
+    if (!p.label.trim() || !p.source.trim()) throw new Error(`trust probe ${p.id}: thiếu label / source`);
+    probes.set(p.id, p);
+  }
+}
+/** Cho test. */
+export function resetTrustProbes(): void { probes.clear(); }
+export function listTrustProbes(): TrustProbe[] { return [...probes.values()]; }
+
+/** Chạy một phép kiểm của app: kết quả → phép kiểm; ném lỗi / quá giờ ⇒ unavailable (chữ chung, không chép lỗi hệ thống). */
+export async function runProbe(p: TrustProbe, ctx: ActionContext, ms = PROBE_MS): Promise<TrustCheckBase> {
+  const base = { id: p.id, layer: p.layer, label: p.label, required: p.required !== false, source: p.source };
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const r = await Promise.race([p.run(ctx), new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), ms); })]);
+    if (r.outcome !== 'pass' && r.outcome !== 'fail' && r.outcome !== 'unknown') return { ...base, outcome: 'unavailable', reason: 'Phép kiểm trả kết quả không hợp lệ' };
+    return { ...base, outcome: r.outcome, ...(r.reason ? { reason: clip(r.reason) } : {}), ...(r.nextAction ? { nextAction: clip(r.nextAction) } : {}) };
+  } catch (e) {
+    return { ...base, outcome: 'unavailable', reason: e instanceof Error && e.message === 'timeout' ? `Phép kiểm quá ${ms} ms` : 'Phép kiểm lỗi khi chạy', nextAction: 'Xem nhật ký máy chủ (Bàn soi) để biết vì sao phép kiểm không chạy được' };
+  } finally { if (timer) clearTimeout(timer); }
+}
 
 /** Luồng nhật ký lưu các lượt (một dòng = một lượt, theo đơn vị). */
 export const TRUST_STREAM = 'trust-summary';
@@ -65,7 +109,8 @@ export function checksFromModuleHealth(
   return mods.map((m) => {
     const h = health[m.manifest.key];
     const base = { id: `module.${m.manifest.key}`, layer: 'technical' as const, label: `Phân hệ ${m.manifest.label ?? m.manifest.key}`, required: true, source: 'core.module.list' };
-    if (!h) return { ...base, outcome: 'unknown' as const, reason: 'Phân hệ không khai phép kiểm sức khoẻ' };
+    // Phân hệ không khai health ⇒ không có phép kiểm nào để bắt buộc (giống "không có gì để xét"): vẫn hiện "Chưa kiểm chứng", không tạo xanh, không chặn lớp.
+    if (!h) return { ...base, required: false, outcome: 'unknown' as const, reason: 'Phân hệ không khai phép kiểm sức khoẻ' };
     return h.ok ? { ...base, outcome: 'pass' as const } : { ...base, outcome: 'fail' as const, reason: clip(h.detail ?? 'không khoẻ') };
   });
 }
@@ -95,11 +140,13 @@ const Output = z.object({
   /** Lượt đã lưu; null khi không lưu được (khi đó phép kiểm không mang mã bằng chứng). */
   run: z.object({ id: z.string(), at: z.string(), hash: z.string(), reused: z.boolean() }).nullable(),
   freshnessHours: z.number(),
+  /** Giờ máy chủ lúc trả lời. Máy khách PHẢI so thời điểm quan sát / hạn với mốc này, không với đồng hồ của chính nó (đồng hồ máy khách lệch vài giây tới vài phút là thường; [2026-12-06 03:05 AM Johnny Chu - Chu Hoàng Anh] L-169). */
+  serverTime: z.string(),
   checks: z.array(TrustCheckSchema),
 });
 
 function shape(e: RunLogEntry<Stored>, reused: boolean) {
-  return { run: { id: e.id, at: e.at, hash: e.data.hash, reused }, freshnessHours: TRUST_FRESH_MS / 3600000, checks: withEvidence(e.data.checks, e) };
+  return { run: { id: e.id, at: e.at, hash: e.data.hash, reused }, freshnessHours: TRUST_FRESH_MS / 3600000, serverTime: new Date().toISOString(), checks: withEvidence(e.data.checks, e) };
 }
 
 /**
@@ -130,6 +177,7 @@ export const trustSummaryAction = defineAction({
     }
     const mods = registeredModules();
     checks.push(...checksFromModuleHealth(mods, await moduleHealth(mods)));
+    for (const p of listTrustProbes()) checks.push(await runProbe(p, ctx)); // phép kiểm của app chạy CUỐI (xem ghi chú ở TrustProbe)
     checks.sort((a, b) => a.id.localeCompare(b.id));
 
     const stored: Stored = { checks, hash: checksHash(checks) };
@@ -137,7 +185,7 @@ export const trustSummaryAction = defineAction({
     // nuot-loi: không lưu được lượt (ổ đĩa chỉ đọc…) thì vẫn trả kết quả, nhưng KHÔNG mã bằng chứng ⇒ không bao giờ hiện "Đã kiểm chứng"
     try { entry = await appendRunLog<Stored>(TRUST_STREAM, tenantId, stored); } catch { entry = null; }
     if (entry) return shape(entry, false);
-    return { run: null, freshnessHours: TRUST_FRESH_MS / 3600000, checks: withEvidence(checks, null) };
+    return { run: null, freshnessHours: TRUST_FRESH_MS / 3600000, serverTime: new Date().toISOString(), checks: withEvidence(checks, null) };
   },
 });
 

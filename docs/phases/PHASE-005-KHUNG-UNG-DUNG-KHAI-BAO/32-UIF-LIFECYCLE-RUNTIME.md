@@ -2,7 +2,7 @@
 
 <!-- [2026-12-05 10:20 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 — tài liệu thiết kế (chủ yêu cầu 2026-12-05: "việc tiếp theo cần làm tài liệu, thiết kế kỹ"). Chưa có dòng mã nào của tài liệu này. -->
 
-> **Trạng thái: ĐỀ XUẤT thiết kế — chưa duyệt, chưa mã.** Mọi tên, chữ ký, mã lỗi dưới đây là đề xuất; chỗ ghi "đã có" là đã đọc trong mã `main` (open-core `175ef67` + #344). Chờ chủ chốt Q-UIF-9…13 (§13).
+> **Trạng thái: ĐÃ CHỐT Q-UIF-9…13 (chủ, 2026-12-05) — §15.** Tên, chữ ký, mã lỗi dưới đây vẫn là thiết kế (chưa mã trừ lát 4a); chỗ ghi "đã có" là đã đọc trong mã `main` (open-core `175ef67` + #344). <!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 — chủ chốt Q-UIF-9…13 -->
 > **Chuẩn gốc:** open-platform [`bizcity_item_lifecycle@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-ITEM-LIFECYCLE-v1.md) 1.0.0 (§2b bốn nguyên tắc master, R-STD-UIF-6, 8, 12, 13…16) · **Việc trước:** [31 · audit](31-UNIVERSAL-ITEM-FRAMEWORK.md) · **Lane:** T (catalog / registry) — hai chỗ chạm lane R ghi ở §12.
 > **Phân vai (chủ chốt 2026-12-05):** open-ketoan = nghiệp vụ kế toán · **OpenSilk = khung vận hành (tài liệu này)** · Trust Engine = kiểm chứng · Open-Setup = triển khai.
 
@@ -20,7 +20,7 @@
 1. **Lõi là cổng, app là nguồn sự thật.** Lõi không giữ trạng thái vật phẩm. Trạng thái / số lượng nằm ở bảng của app (kho, thẻ tài sản…); lõi *hỏi* app qua cổng có kiểu (`ctx.port`) khi cần đối chiếu.
 2. **Không bảng mới, không cột mới ở lõi** cho phần này. Dấu vết dùng: `document_links`, `document_versions` (ảnh chụp), `event_outbox`, `audit_logs` — đều **có sẵn**.
 3. **Một đường ghi.** Hàm cổng chạy *trong giao dịch của action* của app (R-STD-UIF-12): UI, API, MCP, import, POS, agent cùng đi qua action.
-4. **Không tin lời người gọi khi kiểm được.** `fromState` do app khai; nếu app cắm cổng `ITEM_STATE` thì lõi đối chiếu, không thì ghi cờ `stateVerified: false` (không im lặng coi là đúng).
+4. **Lõi cung cấp cơ chế, lớp nghiệp vụ quyết định độ chặt** (Q-UIF-9). `fromState` do app khai; nếu app cắm cổng `ITEM_STATE` thì lõi đối chiếu, không thì ghi cờ `stateVerified: false` (không im lặng coi là đúng). Lõi **không** ép cổng: app muốn chặt thì đặt `requireState: true` ở bước (thiếu cổng ⇒ `CONFLICT` `STATE_PORT_MISSING`), hoặc gọi mà không đặt.
 5. **Chỉ thêm, đảo bằng bước mới.** Bước sai không sửa / xoá; đảo bằng bước có `link = reverses | adjusts` (UIF-R06).
 
 ## 3. Đã có — dùng lại (đã đọc trong mã)
@@ -54,13 +54,15 @@ interface ItemStepInput {
     location?: string; acceptance_ref?: string; lot?: string; serial?: string; holder?: string; asset_id?: string; production_order?: string;
   };
   tracking?: Array<'lot' | 'serial' | 'asset'>;   // mặt hàng này theo dõi gì (app lấy từ master) ⇒ khoá tương ứng bắt buộc có giá trị
+  requireState?: boolean;                         // Q-UIF-9: lớp nghiệp vụ quyết định; true ⇒ thiếu cổng ITEM_STATE là lỗi, false/vắng ⇒ stateVerified:false
+  snapshot?: unknown;                             // Q-UIF-13: nội dung app SẮP ghi (dòng…), để chụp phiên bản — lõi không đọc bảng của app
 }
 interface ItemStepResult { transition: UifTransition; to: string; linked: boolean; stateVerified: boolean; eventId: string | null }
 
 recordItemStep(ctx: ActionCtx, step: ItemStepInput): Promise<ItemStepResult>
 recordItemSteps(ctx: ActionCtx, steps: ItemStepInput[]): Promise<ItemStepResult[]>   // dòng chứng từ nhiều mặt hàng; ≤ 200 dòng / lần
 
-/** Cổng app cấp (tuỳ chọn ở mức UIF-L1, bắt buộc ở UIF-L2). */
+/** Cổng app cấp — TUỲ CHỌN (Q-UIF-9); `qtyInMany` để kiểm cả chứng từ nhiều dòng một lượt (tránh mỗi dòng một truy vấn). */
 const ITEM_STATE = definePort<{ qtyIn(q: { item_id: string; state: string; location?: string; lot?: string; serial?: string; holder?: string }): Promise<string> }>('item.state');
 ```
 
@@ -71,9 +73,9 @@ const ITEM_STATE = definePort<{ qtyIn(q: { item_id: string; state: string; locat
 1. **Kiểu:** `ItemStepInput` qua zod (`.strict()`): `item_id` ULID, `qty` chuỗi thập phân > 0 (đảo dùng `link`, không dùng số âm), `doc` / `prev` khớp `SPINE_DOC_REF_RE`. Sai ⇒ `VALIDATION_ERROR`.
 2. **Loại + phiên bản:** `getItemType(typeKey, typeVersion)` — không có ⇒ `NOT_FOUND`. Dùng **đúng phiên bản đã ghim**, không dùng bản mới nhất (R-STD-UIF-8).
 3. **Năng lực + chuyển:** `itemTransition(typeKey, fromState, transition, typeVersion)` (đã có) ⇒ `CONFLICT` nếu không hợp lệ từ `fromState`; `assertItemCapability` ngầm trong đó.
-4. **Định danh (R-STD-UIF-13/15):** tập `keys` phải gồm mọi khoá bắt buộc: luôn có `tenant` (ngầm), `item_id`, `type_version` (= bước 2), `purpose`, `doc_ref` (= `doc`), `qty`, `uom`, và `location` *hoặc* `acceptance_ref` theo bản chất; `lot` / `serial` / `asset_id` / `holder` / `production_order` **phải có giá trị** khi `tracking` hoặc năng lực của loại đòi (hàm `uifTraceKeys` đã có), ngược lại phải **vắng** (không điền bừa). Thiếu ⇒ `VALIDATION_ERROR` nêu khoá. Khoá nằm ngoài `type.keys` ⇒ `VALIDATION_ERROR`.
+4. **Định danh (R-STD-UIF-13/15):** luôn có `tenant` (ngầm), `type_version` (= bước 2), `doc_ref` (= `doc`) và trong `keys` bốn khoá nền `item_id`, `qty`, `uom`, `purpose`; khoá theo dõi (`lot` / `serial` / `asset_id`) **phải có** khi `tracking` nêu, các khoá còn lại (`location`, `acceptance_ref`, `holder`, `production_order`) tuỳ chọn nhưng **nếu có phải thuộc `type.keys`** và đúng bản chất (dịch vụ không có `location`; vật lý không có `acceptance_ref`). Thiếu ⇒ `VALIDATION_ERROR` `KEYS_MISSING`; thừa / lạc loại ⇒ `KEYS_UNEXPECTED`. *Vì sao không đòi mọi khoá của loại ở mọi bước:* một đơn mua (`mua`) chưa có `holder` hay `serial`; hồ sơ vàng hôm nay khai `keys` cho cả hồ sơ, chưa theo từng chuyển (xem §15 "Còn mở").
 5. **Liên kết (R-STD-UIF-14/16):** chuyển có `link` ⇒ `prev` bắt buộc; `prev` phải *tồn tại trong đơn vị* — có đầu phiếu `business_documents`, hoặc đã xuất hiện ở `document_links` / `document_versions` của đơn vị (chứng từ chỉ do app giữ mà lõi chưa biết thì app phải `mirror()` đầu phiếu trước; **đề xuất, cần xác nhận khi làm 4b**) ⇒ không thì `NOT_FOUND`; `ctx.documents.link(doc, prev, link)`. Chuyển bước đầu (`from = initial`) ⇒ **không** có `prev` (có ⇒ `VALIDATION_ERROR`).
-6. **Đối chiếu trạng thái:** có cổng `ITEM_STATE` ⇒ `qtyIn({ item_id, state: fromState, … }) ≥ qty` (so thập phân chính xác, không `Number`); thiếu ⇒ `CONFLICT` mã `STATE_INSUFFICIENT` nêu số hiện có / số yêu cầu. Không có cổng ⇒ `stateVerified: false`.
+6. **Đối chiếu trạng thái (tuỳ chọn, Q-UIF-9):** có cổng `ITEM_STATE` ⇒ `qtyIn({ item_id, state: fromState, … }) ≥ qty` (so thập phân chính xác, không `Number`); thiếu ⇒ `CONFLICT` mã `STATE_INSUFFICIENT` nêu số hiện có / số yêu cầu. Không có cổng ⇒ `stateVerified: false`, trừ khi bước đặt `requireState: true` ⇒ `CONFLICT` `STATE_PORT_MISSING`.
 7. **Ảnh chụp + sự kiện:** `ctx.documents.saveVersion(doc, snapshot)` với `snapshot` có `{ steps: [{ typeKey, typeVersion, transition, keys }] }` (app gộp thêm dòng của nó) — *chỉ khi* app chưa lưu bản này; phát `ctx.events.emit('<module>.item.stepped', data, { subject: doc, dedupeKey })` (§8). **Sau đó** app ghi bản ghi của mình trong cùng giao dịch (kho, thẻ, người giữ…).
 8. **Trả** `ItemStepResult`. Dry-run: chạy hết nhưng huỷ giao dịch ⇒ không liên kết, không sự kiện (hành vi sẵn có của runtime).
 
@@ -116,8 +118,8 @@ Cái lõi **không** bảo đảm được và app **phải** giữ ở bảng c
 
 ## 8. Sự kiện
 
-- **Loại:** `<module>.item.stepped` (module = module của action gọi; STD-EVT-3 bắt buộc tiền tố này — lõi *không* phát `bizcity.item.*` thay app vì `bizcity.*` chỉ Core phát và bước là việc của app).
-- **`subject`:** `doc` của bước. **`dedupeKey`:** như §7. **`data` (chỉ mã và số, không PII, không tài khoản):** `{ transition, typeKey, typeVersion, from, to, stateVerified, items: [{ item_id, qty, uom, purpose }] }` — `items` ≤ 200 dòng; vượt ⇒ tách nhiều sự kiện cùng `subject`.
+- **Loại (Q-UIF-10 = C):** `<module>.item.stepped` (module = module của action gọi; STD-EVT-3 bắt buộc tiền tố này — lõi *không* phát `bizcity.item.*` thay app vì `bizcity.*` chỉ Core phát và bước là việc của app). Vì người nhận chỉ đăng ký theo **đúng chuỗi loại** (`on: string[]`, không ký tự đại diện), mỗi app dùng UIF **đăng ký loại sự kiện của mình** vào sổ chung (registry `item-type`, lát 4d); người nhận chung (đối soát, hành trình, Trust) đọc danh sách đó lúc khởi động.
+- **`subject`:** `doc` của bước. **`dedupeKey`:** như §7. **`data` (chỉ mã và số, không PII, không tài khoản):** `{ transition, typeKey, typeVersion, from, to, stateVerified, items: [{ item_id, qty, uom, purpose }] }` — **một sự kiện / chứng từ / bước** (Q-UIF-11 = B); `items` ≤ 200 dòng, vượt ⇒ tách nhiều sự kiện cùng `subject` và `dedupeKey` có số lô. Con số 200 **chưa đo** (kích thước thật của một sự kiện) — đo ở lát 4b rồi chốt.
 - **Người nhận:** mặc định **không ai** — app hoặc đối soát tự đăng ký (`defineSubscriber`, đã có) khi cần (lean); gửi sang bản cài khác dùng đường SYNC sẵn có, không đường riêng.
 - **Hành trình dài hạn không dựa vào sự kiện** (hết hạn 90 ngày) mà dựa vào bản ghi app + `document_links`.
 
@@ -126,6 +128,7 @@ Cái lõi **không** bảo đảm được và app **phải** giữ ở bảng c
 Hai nguồn, ghép lúc đọc (không lưu bản sao):
 - **Chuỗi chứng từ:** `core.trace.lookup(docRef)` — đã có, hai chiều, giao phạm vi vai (nút ngoài phạm vi chỉ hiện "Không xem được").
 - **Bản ghi theo mặt hàng:** cổng `ITEM_JOURNEY` (`definePort`, app cấp): `byItem(item_id, { cursor, limit }) → [{ doc_ref, transition, qty, at, … }]` đọc từ **dòng của app**. Lõi gộp + gắn nhãn loại / phiên bản; mặt hàng thuộc app khác ⇒ `external` + gợi ý `nextApp` (cơ chế `trace-lookup` đã có).
+- **Tuỳ chọn nhưng công bố trung thực (Q-UIF-12 = C):** app không cấp `ITEM_JOURNEY` thì màn Hành trình ghi rõ "chỉ tra được theo chứng từ", và tệp khai `bizcity.item-lifecycle.json` nên khai `journey: "by-item" | "docs-only"` (**cần PR mở rộng chuẩn ở bizcity-platform trước — R-PLAT-6; chưa làm**). Trust Engine không ghi "đạt" phần hành trình theo mặt hàng khi thiếu cổng (SKIP ≠ PASS). Mức bắt buộc với từng app là việc lớp nghiệp vụ / hồ sơ Trust quyết, không phải lõi.
 - Màn "Hành trình Item" (UI) là bước sau, mockup trước.
 
 ## 10. Quyền và cô lập
@@ -163,7 +166,8 @@ Hai nguồn, ghép lúc đọc (không lưu bản sao):
 | Tự dựng workflow engine cho vật phẩm | đã có `workflow.ts` cho *chứng từ*; trạng thái vật lý đi theo hồ sơ vàng, không phải duyệt chứng từ — dùng lại `itemTransition`, không engine thứ hai (UIF-R11) |
 | Lõi phát `bizcity.item.*` | trái STD-EVT-3 (`bizcity.*` chỉ Core) và bước là việc của app |
 | Sự kiện làm sổ hành trình | hết hạn 90 ngày; chỉ để liên thông |
-| Tin hẳn `fromState` người gọi | chính là lỗ hổng cần chặn; cổng `ITEM_STATE` + cờ `stateVerified` thay thế |
+| Tin hẳn `fromState` người gọi, không dấu vết | im lặng coi là đúng là điều tệ nhất; thay bằng cổng **tuỳ chọn** `ITEM_STATE` + cờ `stateVerified` + `requireState` cho lớp nghiệp vụ chọn chặt (Q-UIF-9) |
+| Lõi ép `ITEM_STATE` bắt buộc ở L2 (đề xuất đầu) | chủ chốt: độ chặt là phạm trù nghiệp vụ; lõi chỉ cung cấp cơ chế |
 
 **Chạm lane R:** (a) thêm `'item-type'` vào `REGISTRY_KINDS` của `registry-index.ts` (UAR-02b) — *yêu cầu*, không tự sửa; (b) nếu muốn module khai `ITEM_STATE` / `ITEM_JOURNEY` trong manifest app — hợp đồng UAR · 20.
 
@@ -178,15 +182,7 @@ Bốn lát, mỗi lát một PR, mỗi lát tự kiểm:
 | 4c | `ITEM_STATE` (AT05, 08) + `ITEM_JOURNEY` + ghép `trace.lookup` (AT15) + `UIF-C8` | chạy thật; thiếu CSDL ⇒ SKIP |
 | 4d | tài liệu cho dev app (khuôn ghi một bước, 3 ví dụ), đăng `item-type` ở registry (lane R duyệt) | `kiem-lien-ket` đạt, ví dụ chạy được |
 
-**Câu hỏi chờ chủ (đề xuất kèm):**
-
-| Mã | Câu hỏi | Đề xuất |
-|---|---|---|
-| Q-UIF-9 | Cổng `ITEM_STATE` bắt buộc từ mức nào? | tuỳ chọn ở UIF-L1 (có cờ `stateVerified:false`), **bắt buộc ở UIF-L2** |
-| Q-UIF-10 | Loại sự kiện bước: app-prefixed (`<module>.item.stepped`) hay xin Core cấp `bizcity.item.stepped`? | app-prefixed — đúng STD-EVT-3, không đổi luật |
-| Q-UIF-11 | Một sự kiện / chứng từ (mảng `items` ≤ 200) hay một sự kiện / mặt hàng? | một / chứng từ, tách khi vượt 200 (đỡ outbox) |
-| Q-UIF-12 | `ITEM_JOURNEY` có bắt buộc cho app không? | không; thiếu ⇒ hành trình chỉ hiện chuỗi chứng từ (đã có `trace.lookup`) và nói rõ "chưa có bản ghi theo mặt hàng" |
-| Q-UIF-13 | Thứ tự ghi: cổng trước rồi app ghi bản ghi, hay app ghi rồi cổng kiểm? | **cổng trước** (§5 bước 7) — sai thì không ghi; cùng giao dịch nên huỷ cùng nhau |
+**Câu hỏi chờ chủ:** đã chốt hết ở §15.
 
 ## 14. Phụ lục — ví dụ `fixed_asset` bảy bước (open-ketoan sẽ có dạng tương tự)
 
@@ -201,3 +197,16 @@ Bốn lát, mỗi lát một PR, mỗi lát tự kiểm:
 | 7 | `thanh_ly` | `recalled` → `disposed` | `ketoan.asset_dispose:…` | thu hồi · `source` | — |
 
 \* vai theo `golden-profiles.json` (`ghi_tang` mang `ledger`); tên loại chứng từ `ketoan.*` là **minh hoạ**, do open-ketoan đặt. Khấu hao / bút toán là của open-ketoan qua cổng sổ (`ctx.port(LEDGER)`), **không** nằm trong luồng này (UIF-R07).
+
+## 15. Quyết định của chủ (2026-12-05)
+<!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 — chủ chốt Q-UIF-9…13 -->
+
+| Mã | Quyết định | Hệ quả cho thiết kế |
+|---|---|---|
+| Q-UIF-9 | `ITEM_STATE` **tuỳ chọn** (phương án B). *"Việc chặt hay không do lớp nghiệp vụ quyết định. Đây là phạm trù core."* | lõi chỉ có cơ chế: cổng tuỳ chọn, cờ `stateVerified`, `requireState` (app tự bật chặt); **bỏ** "bắt buộc ở UIF-L2" và "14 chuyển bắt buộc" của gợi ý trước; mức L2 của chuẩn **không** đòi cổng này |
+| Q-UIF-10 | Phương án **C**: tiền tố app + đăng ký loại sự kiện vào sổ chung | lát 4d: mỗi app UIF đăng ký loại `<module>.item.stepped`; người nhận chung đọc danh sách; không đổi STD-EVT-3, không cần lane R cho phần này |
+| Q-UIF-11 | Phương án **B**: một sự kiện / chứng từ | `items[]` ≤ 200, tách lô; `dedupeKey` có số lô; con số 200 đo ở 4b |
+| Q-UIF-12 | **C**: tuỳ chọn, công bố trung thực | khai `journey` trong tệp khai (cần PR chuẩn trước); Trust không ghi đạt khi thiếu cổng; **không** quy định bắt buộc riêng cho app nào |
+| Q-UIF-13 | **Cổng trước**, rồi app ghi | cổng nhận `snapshot` do app dựng sẵn (chi tiết kèm theo kỹ thuật, chưa hỏi riêng): `ITEM_STATE` phải đọc *trước* khi app trừ số lượng, nếu không đếm hai lần |
+
+**Còn mở (không thuộc 5 câu):** yêu cầu khoá *theo từng chuyển* (ví dụ `holder` chỉ bắt buộc ở cấp phát) — hôm nay hồ sơ vàng chỉ khai `keys` cho cả hồ sơ, nên lát 4a chỉ đòi bốn khoá nền (`item_id`, `qty`, `uom`, `purpose`) + khoá theo `tracking`; các khoá còn lại tuỳ chọn nhưng nếu có phải thuộc `type.keys`. Muốn chặt hơn phải sửa chuẩn ở bizcity-platform (R-PLAT-6) — chưa đề xuất.

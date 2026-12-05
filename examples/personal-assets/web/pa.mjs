@@ -15,6 +15,8 @@ import { CARDS, DASHBOARD } from '/cards.mjs';
 // [2026-12-05 07:04 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — nút Tin cậy + Trung tâm tin cậy dùng chung (web-shell trust); nguồn: core.trust.summary (DT-UI-2: máy chủ chạy phép kiểm của lõi và lưu lượt có mã bằng chứng; lưu lỗi ⇒ không mã ⇒ không xanh). Phạm vi kế toán: chưa xác định.
 import { AppTrustEntry, TrustPanel, useTrustChecks } from '@bizcity/web-shell/trust.js';
 import { TrustStyles } from '@bizcity/web-shell/trust-css.js';
+// [2026-12-06 04:50 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — ngăn bằng chứng của thẻ số + biên nhận của một lượt kiểm (đọc lại bằng runId)
+import { RunReceiptDrawer } from '@bizcity/web-shell/evidence.js';
 import { ACCOUNTING } from '/cards.mjs';
 
 const mode = document.querySelector('meta[name="pa-mode"]').content;
@@ -41,6 +43,7 @@ function App({ call }) {
   const trust = useTrustChecks(loadTrust, ACCOUNTING);
   // ?trust=1 mở thẳng Trung tâm tin cậy (liên kết chia sẻ, ảnh chụp thật)
   const [trustOpen, setTrustOpen] = useState(() => new URLSearchParams(location.search).has("trust"));
+  const [receiptId, setReceiptId] = useState(() => new URLSearchParams(location.search).get('receipt')); // ?receipt=<mã lượt> mở thẳng biên nhận (ảnh chụp thật)
   const [menu, setMenu] = useState(null);
   const [err, setErr] = useState(null);
   const [loc, setLoc] = useState(parseHash());
@@ -62,14 +65,15 @@ function App({ call }) {
   return h('div', { className: 'vd-app' }, h(UiKitStyles), h(ScreenStyles), h(DashboardStyles), h(TrustStyles), h(Banner),
     h('header', { className: 'vd-top' }, h('b', null, 'Tài sản cá nhân'), h('span', { className: 'vd-sub' }, 'một yêu cầu → một app · OpenSilk'),
       h('span', { className: 'vd-trust' }, h(AppTrustEntry, { status: trust.overall, onOpen: () => setTrustOpen(true) }))),
-    h(TrustPanel, { open: trustOpen, onClose: () => setTrustOpen(false), trust, applicability: ACCOUNTING }),
+    h(TrustPanel, { open: trustOpen, onClose: () => setTrustOpen(false), trust, applicability: ACCOUNTING, onOpenReceipt: setReceiptId }),
+    h(RunReceiptDrawer, { runId: receiptId, onClose: () => setReceiptId(null), load: loadRun }),
     h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
       h('a', { href: `#/${DASHBOARD}`, className: screen === DASHBOARD ? 'vd-on' : undefined }, 'Tổng quan'),
       menu === null ? h('span', { className: 'bz-hint' }, 'Đang tải…')
         : menu.map((g) => h('div', { key: g.group }, g.items.map((it) => h('a', { key: it.screen, href: hashOf(it.screen, { view: 'list' }), className: it.screen === screen ? 'vd-on' : undefined }, it.label))))),
     h('main', { className: 'vd-main' },
       err ? h('div', { className: 'bz-state bz-error', role: 'alert' }, `${err.message}${err.code ? ` (${err.code})` : ''}`)
-        : screen === DASHBOARD ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call })
+        : screen === DASHBOARD ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call, accounting: ACCOUNTING, onOpenTrust: () => setTrustOpen(true), onOpenReceipt: setReceiptId, openEvidence: new URLSearchParams(location.search).get('evidence') ?? undefined, trustChecks: trust.checks, trustAt: trust.at })
         : meta === undefined ? h('div', { className: 'bz-state bz-loading', role: 'status' }, 'Đang tải màn…')
         : meta === null ? h('div', { className: 'bz-state bz-forbidden', role: 'alert' }, 'Bạn chưa có quyền xem màn này.')
         : meta.offModule ? h('div', { className: 'bz-state bz-empty', role: 'status' }, `Phân hệ "${meta.offModule}" đang tắt cho workspace này — dữ liệu vẫn được giữ. Bật lại: node examples/personal-assets/run.mjs modules enable ${meta.offModule} --note "<lý do>"`)
@@ -77,11 +81,17 @@ function App({ call }) {
     mode === 'app' ? h(OpenSilkFooter, { call }) : null);
 }
 
+/** Đọc lại một lượt kiểm đã lưu (biên nhận): cùng action, tham số runId. Bản xem thử không có máy chủ thật ⇒ lỗi. */
+async function loadRun(runId) {
+  if (mode === 'preview') throw new Error('bản xem thử (mockup) không có biên nhận thật');
+  return call('core.trust.summary', { runId });
+}
+
 /** Nguồn phép kiểm của app: action core.trust.summary (máy chủ chạy phép kiểm của lõi, LƯU lượt, trả mã bằng chứng). Bản xem thử không có máy chủ thật ⇒ lỗi ⇒ "Không có nguồn" (không giả xanh). */
 async function loadTrust() {
   if (mode === 'preview') throw new Error('bản xem thử (mockup) không có phép kiểm thật');
   const r = await call('core.trust.summary', {});
-  return r.checks;
+  return { checks: r.checks, serverTime: r.serverTime }; // mốc thời gian của MÁY CHỦ (L-169): không so với đồng hồ trình duyệt
 }
 
 const previewCall = async (id, input) => {

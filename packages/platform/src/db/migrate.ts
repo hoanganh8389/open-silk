@@ -93,6 +93,10 @@ export async function checkMigrationChecksums(q: MigrationClient, given: Migrati
 let defaults: { sources?: MigrationSource[]; hooks?: MigrationHooks } = {};
 /** App đăng ký nguồn + hook dùng khi lời gọi không truyền `sources` / `dir` / `hooks`. Gọi lại ⇒ thay. */
 export function registerMigrationDefaults(d: { sources?: MigrationSource[]; hooks?: MigrationHooks }): void { defaults = { ...d }; }
+// [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] L-169 — chẩn đoán L1 (MIGRATIONS_PENDING, MIGRATION_CHECKSUM) gọi pendingMigrations / checkMigrationChecksums KHÔNG truyền nguồn ⇒ dùng nguồn mặc định; app UAR (createServer, personal-assets, minimal-app) truyền nguồn trực tiếp cho runMigrations mà không đăng ký ⇒ hai phép kiểm đọc thư mục không tồn tại (ENOENT) và "không chạy được".
+//   Hàm này chỉ đăng ký NGUỒN (giữ nguyên hook đã đăng ký, khác registerMigrationDefaults thay cả hai). Gọi lại ⇒ thay nguồn.
+/** App đăng ký nguồn migration mà nó chạy, để chẩn đoán và lời gọi không tham số dùng ĐÚNG nguồn đó. Không đổi hook đã đăng ký. */
+export function registerMigrationSources(sources: readonly MigrationSource[]): void { defaults = { ...defaults, sources: sources.map((s) => ({ ...s })) }; }
 /** Cho test. */
 export function resetMigrationDefaults(): void { defaults = {}; }
 const withDefaults = <T extends MigrationSet & { hooks?: MigrationHooks }>(o: T): T => ({

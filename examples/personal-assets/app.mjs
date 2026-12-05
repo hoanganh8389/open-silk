@@ -25,7 +25,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const P = (f) => core(`platform/dist/${f}`);
 const { Fastify, serializerCompiler, validatorCompiler, sql } = await import('./deps.mjs');
 const pg = (await fromCore('pg')).default;
-const { runMigrations } = await import(P('db/migrate.js'));
+const { runMigrations, registerMigrationSources } = await import(P('db/migrate.js'));
 const { PLATFORM_MIGRATIONS_DIR } = await import(P('db/paths.js'));
 const { db } = await import(P('db/client.js'));
 const { registerRequestContext } = await import(P('core/request-context.js'));
@@ -39,7 +39,9 @@ const { mountWeb } = await import('./serve.mjs');
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — drop-in modules: only those in modules.lock.json, hash re-checked before import (modules.mjs); core lifecycle installs / gates them
 const { registerModules, installModules, MODULE_ACTIONS, moduleHealth } = await import(P('core/module-lifecycle.js'));
 // [2026-12-05 08:40 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 — action chỉ đọc core.trust.summary: phép kiểm kỹ thuật của lõi + lượt có mã bằng chứng (Dual Trust UI, docs/ui/DUAL-TRUST.md D-DT-5)
-const { TRUST_ACTIONS } = await import(P('core/trust-summary.js'));
+const { TRUST_ACTIONS, registerTrustProbes } = await import(P('core/trust-summary.js'));
+// [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — phép kiểm NGHIỆP VỤ của app cho Trung tâm tin cậy: số tài sản và tổng giá mua khớp tổng từng bản ghi
+const { totalsProbe } = await import('./trust.mjs');
 const { loadLockedModules } = await import('./modules.mjs');
 
 export const MIGRATIONS_DIR = path.join(here, 'migrations');
@@ -50,7 +52,9 @@ export const fixtures = () => JSON.parse(readFileSync(path.join(here, 'fixtures.
 
 /** Schema: core + this app (additive). Then the app role (NOLOGIN, no RLS bypass) gets DML on the tables it needs. */
 export async function migrate(log = () => {}) {
-  await runMigrations(log, { sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'personal-assets', dir: MIGRATIONS_DIR }] });
+  const sources = [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'personal-assets', dir: MIGRATIONS_DIR }];
+  registerMigrationSources(sources); // [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] L-169 — chẩn đoán L1 kiểm đúng nguồn này
+  await runMigrations(log, { sources });
   const c = new pg.Client({ connectionString: process.env.DATABASE_URL }); await c.connect();
   try {
     await c.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${APP_ROLE}') THEN EXECUTE format('CREATE ROLE %I NOLOGIN NOSUPERUSER NOBYPASSRLS', '${APP_ROLE}'); END IF; END $$`)
@@ -104,6 +108,7 @@ export async function buildPersonalAssetsApp({ log = () => {}, seed = true, tena
   for (const e of installed.errors) { const k = e.split(':')[0]; mods.skipped.push({ key: k, reason: e }); log(`module ${k}: NOT INSTALLED — ${e}`); }
   const okMods = mods.loaded.filter((m) => !installed.errors.some((e) => e.startsWith(`${m.manifest.key}:`)));
   const actions = [...ACTIONS, ...MODULE_ACTIONS, ...TRUST_ACTIONS, ...okMods.flatMap((m) => m.actions)];
+  registerTrustProbes([totalsProbe]);
   const tenantId = await workspace(tenantCode, 'Workspace demo');
   const ownerId = await user(tenantId, `owner@${tenantCode}.invalid`, 'Chủ workspace (dev)', 'owner');
   const auth = ownerAuth(tenantId, ownerId);

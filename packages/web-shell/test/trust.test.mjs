@@ -113,9 +113,34 @@ test('thẻ số có nguồn: nghĩa của số + "Chưa kiểm chứng" mặc �
   const html = renderToStaticMarkup(h(DashboardScreen, { title: 'Tổng quan', cards, call: async () => ({}), initial }));
   const gia = /data-card="gia"[^]*?<\/section>/.exec(html)[0];
   const so = /data-card="so"[^]*?<\/section>/.exec(html)[0];
-  assert.ok(gia.includes('Giá mua đã nhập — không phải giá trị hiện tại') && gia.includes('Chưa kiểm chứng') && gia.includes('href="#/nguon"'));
+  assert.ok(gia.includes('Giá mua đã nhập — không phải giá trị hiện tại') && gia.includes('Chưa kiểm chứng') && gia.includes('Xem nguồn')); // DT-UI-3: liên kết nguồn nằm trong ngăn bằng chứng, nút mở ngăn ở thẻ
   assert.ok(!gia.includes('bz-trust-ok'));
   assert.ok(!so.includes('bz-kpi-evidence'), 'thẻ không khai nguồn không đổi');
   const failed = renderToStaticMarkup(h(DashboardScreen, { title: 'T', cards, call: async () => ({}), initial, trust: { gia: 'failed' } }));
   assert.match(/data-card="gia"[^]*?<\/section>/.exec(failed)[0], /data-status="failed"[^]*Thất bại/);
+});
+
+// [2026-12-06 03:10 AM Johnny Chu - Chu Hoàng Anh] L-169 — lệch đồng hồ giữa máy chủ và máy khách: lượt vừa tạo KHÔNG được bị coi là "quan sát ở tương lai" chỉ vì đồng hồ trình duyệt chạy chậm hơn máy chủ.
+//   Mốc thời gian lấy từ serverTime của phản hồi; không có serverTime ⇒ rơi về đồng hồ máy khách (hành vi cũ).
+const { resolveTrustLoad } = await import('../dist/trust.js');
+test('resolveTrustLoad: có serverTime ⇒ mốc là giờ máy chủ; không có / sai ⇒ giờ máy khách; mảng trần giữ nguyên', () => {
+  const checks = [c({ outcome: 'pass', evidenceRef: 'trust-run:1', observedAt: '2026-12-05T13:00:00.000Z', expiresAt: '2026-12-06T13:00:00.000Z' })];
+  const server = Date.parse('2026-12-05T13:00:00.500Z');
+  assert.deepEqual(resolveTrustLoad({ checks, serverTime: '2026-12-05T13:00:00.500Z' }, 1), { checks, at: server });
+  assert.equal(resolveTrustLoad({ checks, serverTime: 'rác' }, 77).at, 77);
+  assert.equal(resolveTrustLoad({ checks }, 78).at, 78);
+  assert.deepEqual(resolveTrustLoad(checks, 79), { checks, at: 79 });
+});
+
+test('lệch đồng hồ: máy khách chậm 10 phút ⇒ dùng giờ máy chủ thì Đã kiểm chứng; chỉ dùng giờ máy khách thì Chưa kiểm chứng (đây là lỗi đã gặp)', () => {
+  const observedAt = '2026-12-05T13:00:00.000Z';
+  const checks = [c({ id: 'a', outcome: 'pass', evidenceRef: 'trust-run:1', observedAt, expiresAt: '2026-12-06T13:00:00.000Z' })];
+  const slowClient = Date.parse(observedAt) - 10 * 60000;
+  const useServer = resolveTrustLoad({ checks, serverTime: '2026-12-05T13:00:01.000Z' }, slowClient);
+  assert.equal(summarize(useServer.checks, 'not_applicable', useServer.at).technical, 'verified');
+  const useClient = resolveTrustLoad(checks, slowClient);
+  assert.equal(summarize(useClient.checks, 'not_applicable', useClient.at).technical, 'not_verified', 'không có serverTime: giữ luật "quan sát ở tương lai không được tin"');
+  // quá hạn vẫn tính theo giờ máy chủ, không theo máy khách chạy nhanh
+  const stale = resolveTrustLoad({ checks, serverTime: '2026-12-06T13:00:01.000Z' }, Date.parse(observedAt));
+  assert.equal(summarize(stale.checks, 'not_applicable', stale.at).technical, 'stale');
 });

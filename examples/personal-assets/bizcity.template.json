@@ -30,6 +30,7 @@
     "deps.mjs",
     "app.mjs",
     "cards.mjs",
+    "trust.mjs",
     "doctor.mjs",
     "module.mjs",
     "modules.mjs",
@@ -50,5 +51,5 @@
   ],
   "seed": "fixtures.json",
   "deploy": "local-dev",
-  "digest": "sha256:aefd4da6376c12f5aa056d430c658e3cb8c046cdbd808e12a72b89782c3918dc"
+  "digest": "sha256:3c650186ce46bacb3e2f2cce1e936e6ede95131e05ab3307154e2f7ff8c833be"
 }

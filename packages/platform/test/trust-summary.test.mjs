@@ -52,6 +52,8 @@ test('checksFromModuleHealth: ok ⇒ pass; không khoẻ ⇒ fail kèm lý do; m
   assert.deepEqual(r['module.a'], ['pass', undefined, 'Phân hệ Tài sản']);
   assert.deepEqual(r['module.b'], ['fail', 'bảng thiếu', 'Phân hệ b']);
   assert.equal(r['module.c'][0], 'unknown');
+  assert.equal(T.checksFromModuleHealth(mods, {}).find((c) => c.id === 'module.c').required, false, 'không khai health ⇒ không bắt buộc');
+  assert.equal(T.checksFromModuleHealth(mods, { b: { ok: false } }).find((c) => c.id === 'module.b').required, true, 'khai health mà hỏng ⇒ vẫn bắt buộc và fail');
 });
 
 test('withEvidence: có lượt đã lưu ⇒ mã trust-run:<id>, thời điểm, hạn; không có lượt ⇒ KHÔNG gắn gì; băm ổn định theo nội dung, không theo thứ tự khoá', () => {
@@ -118,4 +120,104 @@ test('lưu lượt lỗi ⇒ vẫn trả kết quả nhưng KHÔNG mã bằng ch
     assert.ok(r.checks.length > 0);
     for (const c of r.checks) assert.ok(!('evidenceRef' in c) && !('observedAt' in c) && !('expiresAt' in c), c.id);
   } finally { process.env.DATA_DIR = keep; }
+});
+
+// [2026-12-06 02:30 AM Johnny Chu - Chu Hoàng Anh] L-169 — gốc: chẩn đoán L1 không biết nguồn migration của app (đọc thư mục mặc định không tồn tại ⇒ "không chạy được").
+//   Sửa: app / createServer đăng ký nguồn bằng registerMigrationSources. Test khoá: (1) đăng ký đúng nguồn ⇒ MIGRATIONS_PENDING và MIGRATION_CHECKSUM CHẠY ĐƯỢC và đạt trên CSDL đã áp migration lõi;
+//   (2) chỉ đăng ký NGUỒN, hook đã đăng ký còn nguyên (khác registerMigrationDefaults thay cả hai).
+test('L-169: sau registerMigrationSources, hai phép kiểm migration L1 chạy được và đạt (không còn unavailable ENOENT)', { skip }, async () => {
+  const M = await import('../dist/db/migrate.js');
+  const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
+  const c = await themDonVi(url, 'trust-l169');
+  try {
+    M.registerMigrationSources([{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }]);
+    const r = await call({}, nguoi(c, 7, 'conformance:read'), 'l169');
+    const by = Object.fromEntries(r.checks.map((k) => [k.id, k.outcome]));
+    assert.equal(by['diag.MIGRATIONS_PENDING'], 'pass', JSON.stringify(by));
+    assert.notEqual(by['diag.MIGRATION_CHECKSUM'], 'unavailable', 'phép kiểm phải chạy được (đạt hoặc "chưa có gì để xét"), không phải ENOENT');
+    assert.ok(['pass', 'unknown'].includes(by['diag.MIGRATION_CHECKSUM']), JSON.stringify(by));
+  } finally { M.resetMigrationDefaults(); }
+});
+
+test('L-169: registerMigrationSources chỉ đổi NGUỒN — hook đã đăng ký còn nguyên; gọi lại thay nguồn; không giữ tham chiếu tới mảng của người gọi', async () => {
+  const M = await import('../dist/db/migrate.js');
+  const d = mkdtempSync(path.join(tmpdir(), 'l169-'));
+  writeFileSync(path.join(d, '0101_a.sql'), 'SELECT 1;'); writeFileSync(path.join(d, '0102_b.sql'), 'SELECT 1;');
+  const fakeNoSchema = { query: async () => ({ rows: [{ ok: false }] }) }; // schema_migrations chưa có ⇒ trả toàn bộ kế hoạch
+  try {
+    M.registerMigrationDefaults({ hooks: { deferred: (file) => file === '0102_b.sql' } });
+    const src = [{ name: 'app', dir: d }];
+    M.registerMigrationSources(src);
+    assert.deepEqual(await M.pendingMigrations(fakeNoSchema), ['0101_a.sql'], 'nguồn mới có hiệu lực VÀ hook deferred còn nguyên');
+    src.length = 0; // người gọi sửa mảng của họ ⇒ không ảnh hưởng thứ đã đăng ký
+    assert.deepEqual(await M.pendingMigrations(fakeNoSchema), ['0101_a.sql']);
+    const e = mkdtempSync(path.join(tmpdir(), 'l169b-')); writeFileSync(path.join(e, '0201_c.sql'), 'SELECT 1;');
+    M.registerMigrationSources([{ name: 'app2', dir: e }]);
+    assert.deepEqual(await M.pendingMigrations(fakeNoSchema), ['0201_c.sql'], 'gọi lại thay nguồn');
+  } finally { M.resetMigrationDefaults(); }
+});
+
+// [2026-12-06 03:10 AM Johnny Chu - Chu Hoàng Anh] L-169 — phản hồi mang serverTime (giờ máy chủ lúc trả lời): mốc để máy khách suy mới / quá hạn, không phụ thuộc đồng hồ máy khách.
+test('serverTime: có ở cả lượt mới, lượt dùng lại, đọc theo runId và khi lưu lỗi; không trước thời điểm quan sát', { skip }, async () => {
+  const c = await themDonVi(url, 'trust-time');
+  const auth = nguoi(c, 9, 'conformance:read');
+  const first = await call({}, auth, 't1');
+  const again = await call({}, auth, 't2');
+  const byId = await call({ runId: first.run.id }, auth, 't3');
+  for (const r of [first, again, byId]) {
+    assert.match(r.serverTime, /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+    assert.ok(Date.parse(r.serverTime) >= Date.parse(r.run.at), 'giờ máy chủ không thể trước lúc quan sát');
+  }
+  const keep = process.env.DATA_DIR; const file = path.join(tmpdir(), `trust-time-${Date.now()}`); writeFileSync(file, 'x'); process.env.DATA_DIR = file;
+  try {
+    const noStore = await call({}, nguoi(c, 10, 'conformance:read'), 't4');
+    assert.equal(noStore.run, null); assert.match(noStore.serverTime, /^\d{4}-/);
+  } finally { process.env.DATA_DIR = keep; }
+});
+
+// [2026-12-06 07:10 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — phép kiểm CỦA APP (TrustProbe): đăng ký kiểm mã, chạy trong action và nhận biên nhận như phép kiểm của lõi; kết quả sai khuôn / lỗi / quá giờ ⇒ unavailable (không bao giờ "đạt");
+//   lỗi hệ thống không chép ra chữ trả về; mã mượn tiền tố của lõi bị từ chối.
+test('registerTrustProbes: mã sai khuôn hoặc mượn tiền tố của lõi (diag. / module.) bị từ chối; thiếu label / source bị từ chối', () => {
+  const ok = { id: 'app.demo-check', layer: 'business', label: 'L', source: 's', run: async () => ({ outcome: 'pass' }) };
+  for (const id of ['diag.X', 'module.x', 'Ab', 'a', 'UPPER.case', 'có dấu', 'a b', '1abc', 'x'.repeat(90)]) assert.throws(() => T.registerTrustProbes([{ ...ok, id }]), /không hợp lệ/, id);
+  assert.throws(() => T.registerTrustProbes([{ ...ok, label: ' ' }]), /thiếu label/);
+  assert.throws(() => T.registerTrustProbes([{ ...ok, source: '' }]), /thiếu label \/ source/);
+  T.resetTrustProbes();
+  T.registerTrustProbes([ok]); T.registerTrustProbes([{ ...ok, label: 'L2' }]);
+  assert.deepEqual(T.listTrustProbes().map((p) => [p.id, p.label]), [['app.demo-check', 'L2']], 'cùng mã ⇒ thay, không nhân đôi');
+  T.resetTrustProbes();
+});
+
+test('runProbe: pass / fail / unknown giữ nguyên; kết quả sai khuôn, ném lỗi, quá giờ ⇒ unavailable; lỗi hệ thống không chép ra chữ; reason che đường dẫn', async () => {
+  const mk = (run, extra = {}) => ({ id: 'app.t', layer: 'business', label: 'T', source: 's', run, ...extra });
+  const ctx = {};
+  assert.deepEqual(await T.runProbe(mk(async () => ({ outcome: 'pass' })), ctx), { id: 'app.t', layer: 'business', label: 'T', required: true, source: 's', outcome: 'pass' });
+  const f = await T.runProbe(mk(async () => ({ outcome: 'fail', reason: 'lệch ở D:\\data\\a.csv', nextAction: 'sửa' }), { required: false }), ctx);
+  assert.deepEqual([f.outcome, f.required, f.nextAction], ['fail', false, 'sửa']);
+  assert.ok(!f.reason.includes('data') && f.reason.includes('<đã che>'));
+  assert.equal((await T.runProbe(mk(async () => ({ outcome: 'unknown', reason: 'chưa đủ dữ liệu' })), ctx)).outcome, 'unknown');
+  assert.equal((await T.runProbe(mk(async () => ({ outcome: 'ok' })), ctx)).outcome, 'unavailable', 'kết quả lạ ⇒ không bao giờ đạt');
+  assert.equal((await T.runProbe(mk(async () => ({})), ctx)).outcome, 'unavailable');
+  const boom = await T.runProbe(mk(async () => { throw new Error('connection to postgres://u:p@10.0.0.1/db refused'); }), ctx);
+  assert.equal(boom.outcome, 'unavailable'); assert.ok(!JSON.stringify(boom).includes('postgres') && !JSON.stringify(boom).includes('10.0.0.1'), JSON.stringify(boom));
+  const slow = await T.runProbe(mk(() => new Promise(() => {})), ctx, 30);
+  assert.deepEqual([slow.outcome, slow.reason], ['unavailable', 'Phép kiểm quá 30 ms']);
+});
+
+test('action: phép kiểm của app chạy trong action, nhận ctx của chính action, có mã bằng chứng như phép kiểm của lõi; một phép kiểm hỏng không làm hỏng cả lượt', { skip }, async () => {
+  const c = await themDonVi(url, 'trust-probe');
+  let seenTenant = null;
+  T.registerTrustProbes([
+    { id: 'app.good', layer: 'business', label: 'Tốt', source: 'test', run: async (ctx) => { seenTenant = String(ctx.tenant.id); return { outcome: 'pass' }; } },
+    { id: 'app.bad', layer: 'business', label: 'Hỏng', source: 'test', required: false, run: async () => { throw new Error('nổ'); } },
+  ]);
+  try {
+    const r = await call({}, nguoi(c, 11, 'conformance:read'), 'p1');
+    const by = Object.fromEntries(r.checks.map((k) => [k.id, k]));
+    assert.equal(by['app.good'].outcome, 'pass'); assert.equal(by['app.good'].layer, 'business');
+    assert.equal(by['app.good'].evidenceRef, `trust-run:${r.run.id}`, 'biên nhận như phép kiểm của lõi');
+    assert.equal(by['app.bad'].outcome, 'unavailable'); assert.equal(by['app.bad'].required, false);
+    assert.ok(by['diag.MIGRATIONS_PENDING'], 'phép kiểm của lõi vẫn có');
+    assert.equal(seenTenant, String(c), 'phép kiểm chạy với đơn vị của người gọi');
+  } finally { T.resetTrustProbes(); }
 });

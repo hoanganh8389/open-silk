@@ -97,3 +97,50 @@ Mỗi bước: test thành phần + test hợp đồng máy chủ, ảnh chụp 
 - Chữ trả ra che đường dẫn máy chủ và chuỗi kết nối (một đường dẫn tuyệt đối đã lọt ra ở lần chụp đầu; test khoá lại).
 
 **Chưa có:** lớp **nghiệp vụ** (kế toán) — không thuộc lõi, repo có kế toán gắn thêm phép kiểm lớp `business`; sửa gốc L-169; ngăn bằng chứng đọc `runId` (DT-UI-3); chỉ số "Time to Evidence" chưa đo.
+
+## 8. L-169 và L-170: để lớp kỹ thuật xanh thật (2026-12-06)
+
+<!-- [2026-12-06 03:25 AM Johnny Chu - Chu Hoàng Anh] L-169 — sửa gốc hai điều khiến Trung tâm tin cậy không thể xanh trên app thật. -->
+
+Kết quả ở §7 cho thấy hai lý do thật khiến lớp kỹ thuật không đạt, cả hai đã sửa; ảnh thật sau khi sửa: [that-l169-trung-tam-tin-cay](mockup-shots/that-l169-trung-tam-tin-cay.png), [that-l169-tong-quan](mockup-shots/that-l169-tong-quan.png).
+
+- **L-169** — chẩn đoán migration của lõi không biết nguồn migration của app. App tự viết (không dùng `createServer`) **phải gọi `registerMigrationSources(sources)`** với đúng danh sách nguồn mà nó đưa cho `runMigrations`, nếu không hai phép kiểm L1 sẽ báo "không chạy được".
+- **L-170** — web-shell so giờ quan sát (máy chủ) với đồng hồ máy khách nên lệch giờ làm lượt vừa tạo không xanh. Phản hồi nay có `serverTime`; app đưa nó cho `useTrustChecks` (xem `examples/personal-assets/web/pa.mjs`).
+
+**Hiện trạng trên personal-assets:** lớp **Kỹ thuật = Đã kiểm chứng** (năm phép kiểm bắt buộc có biên nhận: CSDL ghi được, chuỗi băm bằng chứng, hai phép migration, tách đơn vị bằng RLS). Các phép không có gì để xét và phân hệ Bảo hiểm (không khai phép kiểm sức khoẻ) hiện **Chưa kiểm chứng**, không bắt buộc. Lớp **Nghiệp vụ** vẫn **Chưa kiểm chứng** (phạm vi kế toán chưa xác định) nên nút chung **vẫn "Chưa kiểm chứng"**: đúng, vì đây mới là một nửa của Dual Trust.
+
+## 9. DT-UI-3 đã làm (2026-12-06): ngăn bằng chứng và biên nhận
+
+<!-- [2026-12-06 05:40 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — mockup t02 chủ duyệt 2026-12-05, dựng trên dữ liệu thật của personal-assets. -->
+
+| Phần | Tệp |
+|---|---|
+| Mô hình thuần: khuôn mã bằng chứng, trạng thái thẻ số, dữ kiện ngăn bằng chứng, biên nhận | `packages/web-shell/src/evidence-model.ts` |
+| `EvidenceDrawer` (một thẻ số), `RunReceiptDrawer` / `RunReceiptBody` (một lượt kiểm) | `packages/web-shell/src/evidence.tsx` |
+| Nối vào thẻ số và Trung tâm tin cậy | `dashboard.tsx`, `trust.tsx`, `trust-css.tsx`, `shell-messages.ts` |
+| App tham chiếu: cách tính của hai thẻ, nối hai ngăn | `examples/personal-assets/{cards.mjs,web/pa.mjs}` |
+| Test (không CSDL) | `packages/web-shell/test/evidence.test.mjs` |
+
+**Ảnh chụp thật**: [that-dt3-ngan-bang-chung](mockup-shots/that-dt3-ngan-bang-chung.png) (Tổng giá mua: nghĩa, nguồn, cách tính, "Mã bằng chứng: Chưa có", và hai lý do chưa kiểm chứng), [that-dt3-bien-nhan](mockup-shots/that-dt3-bien-nhan.png) (một lượt kiểm đọc lại bằng mã lượt: 9 phép kiểm, 5 đã kiểm chứng, 4 chưa).
+
+**Điều nó nói thẳng**: con số "Tổng giá mua" vẫn **Chưa kiểm chứng**, vì không có biên nhận nào cho phép cộng tổng hợp. Biên nhận hiện có là của các **phép kiểm kỹ thuật** của lõi, không phải của con số kinh doanh. Muốn con số xanh thì cần một phép kiểm đối chiếu tổng với từng bản ghi, có biên nhận riêng; ngăn bằng chứng sẽ hiện nó khi app khai `evidenceRef`.
+
+**Lệch so với mockup t02**: mockup có nút "Chạy phép kiểm chỉ đọc" trong ngăn; chưa làm (chưa có phép kiểm cho con số). Dòng "Dữ liệu tính đến" đổi thành "Lấy lúc" (giờ trình duyệt lúc tải thẻ, chỉ để tham khảo, không phải mốc bằng chứng).
+
+**Chưa làm**: biên nhận thiết lập (t05) — cần action đọc `approval.json`, `modules.lock.json`, `bizcity.template.lock.json` của TỪNG app, nên làm riêng; xem trước thao tác (t04); phép kiểm cho con số kinh doanh.
+
+## 10. DT-UI-4 (2026-12-06): phép kiểm nghiệp vụ của app, con số xanh thật
+
+<!-- [2026-12-06 08:00 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — lớp nghiệp vụ nhận phép kiểm của app; thẻ số lấy trạng thái từ phép kiểm sau nó. -->
+
+**Cơ chế.** App đăng ký phép kiểm bằng `registerTrustProbes`; `core.trust.summary` chạy chúng sau phép kiểm của lõi, trong giao dịch chỉ đọc của đơn vị, và đưa biên nhận như mọi phép kiểm khác. Thẻ số khai `evidence.check: "<id phép kiểm>"`; trạng thái và mã bằng chứng của thẻ lấy từ phép kiểm đó, không do app tự đặt.
+
+**personal-assets.** `examples/personal-assets/trust.mjs`: phép kiểm `personal.totals-reconcile` lấy hai con số mà màn hình đang hiện (số tài sản, tổng giá mua, cộng ở PostgreSQL), đọc lại từng bản ghi của cùng workspace, cộng giá mua bằng số nguyên (BigInt) trong app rồi so. Lệch ⇒ thất bại, nêu đúng mục lệch, không in số tiền. Giá không phải số đồng nguyên hoặc quá `MAX_ROWS` bản ghi ⇒ "chưa kiểm chứng", không đoán.
+
+**Ảnh thật** ([tổng quan](mockup-shots/that-dt4-tong-quan.png), [ngăn bằng chứng](mockup-shots/that-dt4-ngan-bang-chung.png), [Trung tâm tin cậy](mockup-shots/that-dt4-trung-tam-tin-cay.png)): hai thẻ số và nút Tin cậy hiện **Đã kiểm chứng**; ngăn bằng chứng của "Tổng giá mua" có mã `trust-run:<id>` và nút "Xem biên nhận".
+
+**Hai điều phải nói rõ.**
+1. **Kế toán "không áp dụng" là cách đọc của lane I.** `scope.json` (chủ duyệt mockup 2026-12-03) đặt "accounting entries" ngoài phạm vi và ghi "posts nothing to a ledger". Từ đó app khai `ACCOUNTING = "not_applicable"`. Nếu chủ muốn app này có sổ, đổi giá trị đó và lớp nghiệp vụ sẽ lập tức trở về "Chưa kiểm chứng" (quy tắc mới ở web-shell).
+2. **Nút "Tin cậy: Đã kiểm chứng" nói về phạm vi hẹp.** Nó có nghĩa: các phép kiểm BẮT BUỘC đang đăng ký (năm phép của lõi, một phép nghiệp vụ) đều đạt và có biên nhận còn hạn. Nó không nói app "an toàn" hay "đúng" nói chung; phép không có gì để xét và phân hệ không khai sức khoẻ vẫn nằm trong danh sách ở trạng thái "Chưa kiểm chứng". Nhãn nút chưa nêu phạm vi và giờ; việc đó để đợt sau.
+
+**Chưa làm**: biên nhận thiết lập (t05); xem trước thao tác (t04); một phép kiểm "app có hỏng thật thì thấy hỏng" ở mức app thật (hiện chỉ ở hàm so khớp thuần: dữ liệu trong cùng một bảng không thể lệch nhau nếu không sửa tay CSDL); nhãn nút nêu phạm vi và giờ.
