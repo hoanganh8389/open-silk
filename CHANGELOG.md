@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.4] — 2026-12-06
+
+<!-- [2026-12-06 01:01 AM Johnny Chu - Chu Hoàng Anh] S004 / UAR R2 — phát hành 0.8.0-beta.4 (chủ duyệt 2026-12-06) -->
+**Bản thử (pre-release), `@bizcity/server` nhãn experimental (Q-UAR-4).** Chủ dự án duyệt phát hành 2026-12-06 để open-ketoan (UAR-05B, PHASE-045 B3b) dùng được `readinessChecks` / `moduleActions: false` (V1 / V2) từ gói phát hành thay vì bản dựng tại chỗ. Các mục dưới đây (từ UAR-02b tới UAR-AT-19) là thay đổi kể từ 0.8.0-beta.3. **Chưa** bỏ `ctx.ledger` (đợt B của open-ketoan; dời sang bản sau). Cổng R2 (UAR-AT-08…25) chưa đủ hết — trạng thái từng ca ở `docs/uar/50-NGHIEM-THU.md`.
+
 ### Fixed (UAR-AT-19 — concurrent migrate jobs on an empty database; L-172; lane R)
 - 2026-12-06 — <!-- [2026-12-06 12:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-172 --> `runMigrations` (`@bizcity/platform/db/migrate`) now takes `pg_advisory_lock(727001)` **before** it creates or alters `schema_migrations`. Before, `CREATE TABLE IF NOT EXISTS` and three `ALTER … ADD COLUMN IF NOT EXISTS` ran outside the lock. With two jobs on an empty database (a first deploy where two instances run the migrate job), one job failed with "duplicate key value violates unique constraint pg_type_typname_nsp_index". `IF NOT EXISTS` does not protect against concurrent creation.
 - New test `packages/server/test/at19-migrate.test.mjs` runs real child processes, each a migrate job:
@@ -12,6 +17,7 @@
 
 ### Added (UIF-OS-4d — dev guide, runnable examples, step-event registry; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:24 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d --> `docs/guides/ITEM-LIFECYCLE.md` (four steps, the write-action template, three samples, error table, optional ports) with the three samples running for real on PostgreSQL (`item-guide.test.mjs`, `kiem-uif` **UIF-C10**: goods with a customer-return reversal, tool with serial + holder, quantity conservation). `@bizcity/platform/core/item-events`: `registerItemStepEvent(module)` / `listItemStepEventTypes()` — Q-UIF-10 = C, so shared receivers (reconciliation, Trust) can subscribe to the exact `<module>.item.stepped` strings; in-process, no table; module name is validated. 3 pure tests. `kiem-uif` 10 PASS · 0 FAIL · 0 SKIP. This closes UIF-OS-4; the screen is lane I (handoff in LANES.md).
+
 ### Tests (HOTFIX-TEST — flaky throttle test; L-174; lane R for lane T)
 - 2026-12-06 — <!-- [2026-12-06 02:15 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST L-174 --> `packages/platform/test/auth-token-actions.test.mjs`, case "bộ hãm forgot.email". It compared the full error body for a known and an unknown email, including `retryAfter`, which counts the seconds left in the window. Two calls a few milliseconds apart can fall into different seconds (seen 2026-12-06: 256 vs 257). The case now compares the bodies without `retryAfter` and allows `retryAfter` to differ by at most one second. Its intent is unchanged: a known and an unknown email get the same answer.
 
