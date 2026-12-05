@@ -1,0 +1,286 @@
+<!doctype html>
+<!-- [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] UIF-UI-0 — mockup màn HÀNH TRÌNH ITEM (chủ 2026-12-06: "hành trình item rất quan trọng, mockup shots cần kỹ, chi tiết từng phần"). CHỜ CHỦ DUYỆT — chưa có dòng mã giao diện nào.
+     Khung 1800 × 1100 (j10: ba điện thoại 390 × 844), mở #j0 … #j11 để chụp từng khung (body.one). Cùng khuôn, token và lớp ds- của chu-du-lieu.html; lớp mới tiền tố ij-.
+     NGUỒN DỮ LIỆU THẬT: core.item.journey (packages/platform/src/core/item-journey.ts) — mục { doc_ref, transition, from?, to?, qty, uom, at, purpose?, typeKey?, typeVersion?, location?, lot?, serial?,
+     holder?, asset_id?, known }, coverage by-item | docs-only, nextCursor; core.trace.lookup (core/trace-lookup.ts) — nút visible | hidden | external, cạnh { from, to, role }; hồ sơ vàng bizcity_item_lifecycle@1.
+     QUY ƯỚC TRUNG THỰC: ô viền NÉT ĐỨT + nhãn "chưa có ở API" = trường mà API hôm nay CHƯA trả (đề xuất, chờ chủ chốt); KHÔNG vẽ số tiền / giá / tài khoản ở bất kỳ khung nào (UIF-R07).
+     Mọi tên, mã, ngày, số liệu là MINH HOẠ. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hành trình Item — mockup j0…j11</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
+  .ds-frame { width: 1800px; height: var(--fh, 1100px); margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 56px 1fr 24px; }
+  body.one .ds-frame { margin: 0; } body.one .ds-frame:not(:target) { display: none; }
+  .mono { font-family: "IBM Plex Mono", Consolas, monospace; }
+  .titlebar { display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .titlebar .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; } .titlebar .logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); }
+  .ds-pick { height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .ds-search { flex: 1; max-width: 520px; margin: 0 auto; height: 38px; border: 1px solid var(--input); border-radius: 8px; display: flex; align-items: center; padding: 0 12px; color: var(--subtle-foreground); font-size: 14px; }
+  .ds-av { width: 32px; height: 32px; border-radius: 16px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-weight: 700; }
+  .ds-body { display: grid; grid-template-columns: 248px 1fr; min-height: 0; }
+  .ds-nav { background: var(--sidebar); border-right: 1px solid var(--border); padding: 14px 10px; }
+  .ds-nav h6 { margin: 14px 10px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--subtle-foreground); }
+  .ds-nav a { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 8px; color: var(--sidebar-foreground); font-size: 15px; }
+  .ds-nav a.on { background: var(--card); color: var(--primary); font-weight: 700; border: 1px solid var(--border); }
+  .ds-main { padding: 46px 28px 14px; display: grid; gap: 14px; align-content: start; overflow: hidden; position: relative; }
+  .ds-foot { display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12px; color: var(--muted-foreground); background: var(--background); }
+  .ds-demo { position: absolute; right: 16px; top: 66px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 9; }
+  .ds-cap { position: absolute; left: 270px; top: 64px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 9; max-width: 1250px; }
+  .ds-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .ds-btn { height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+  .ds-btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; } .ds-btn.sm { height: 28px; font-size: 13px; padding: 0 9px; } .ds-btn.off { opacity: .45; }
+  .ds-tag { height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; background: var(--muted); color: var(--muted-foreground); white-space: nowrap; }
+  .ds-tag.w { background: var(--warning-soft); color: var(--warning); } .ds-tag.ok { background: var(--success-soft); color: var(--success); } .ds-tag.r { background: var(--destructive-soft); color: var(--destructive); } .ds-tag.p { background: var(--primary-soft); color: var(--primary); }
+
+  /* ===== ij- : Hành trình Item ===== */
+  .ij-crumb { font-size: 14px; color: var(--muted-foreground); display: flex; gap: 8px; align-items: center; }
+  .ij-head { display: flex; align-items: center; gap: 12px; } .ij-head h1 { margin: 0; font-size: 26px; } .ij-head .sp { flex: 1; }
+  .ij-top { display: grid; grid-template-columns: 1fr 440px; gap: 14px; }
+  .ij-id { padding: 14px 18px; display: grid; gap: 8px; }
+  .ij-id .nm { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ij-id .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted-foreground); }
+  .ij-cov { padding: 14px 18px; display: grid; gap: 6px; border-left: 4px solid var(--success); }
+  .ij-cov.docs { border-left-color: var(--warning); } .ij-cov b { font-size: 15px; display: flex; gap: 8px; align-items: center; } .ij-cov small { color: var(--muted-foreground); font-size: 13px; line-height: 1.45; }
+  .ij-sum { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .ij-sum > div { padding: 10px 14px; } .ij-sum small { display: block; font-size: 12px; color: var(--muted-foreground); } .ij-sum .v { font-size: 18px; font-weight: 800; margin-top: 2px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .ij-sum .n { font-size: 12px; color: var(--subtle-foreground); font-weight: 500; }
+  .ij-map { padding: 12px 18px 10px; } .ij-map h3 { margin: 0 0 8px; font-size: 15px; display: flex; gap: 8px; align-items: center; } .ij-map h3 small { margin-left: auto; font-weight: 500; color: var(--muted-foreground); font-size: 13px; }
+  .ij-states { display: flex; align-items: center; gap: 0; }
+  .ij-st { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 120px; position: relative; }
+  .ij-st .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--card); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; z-index: 1; }
+  .ij-st.done .dot { background: var(--primary); border-color: var(--primary); } .ij-st.cur .dot { background: var(--card); border: 3px solid var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+  .ij-st.cur.warn .dot { border-color: var(--warning); box-shadow: 0 0 0 4px var(--warning-soft); } .ij-st span { font-size: 13px; font-weight: 600; text-align: center; } .ij-st em { font-style: normal; font-size: 11px; color: var(--subtle-foreground); }
+  .ij-st.todo span { color: var(--subtle-foreground); font-weight: 500; }
+  .ij-ln { flex: 1; height: 3px; background: var(--border); margin-top: -22px; min-width: 24px; } .ij-ln.done { background: var(--primary); } .ij-ln.dash { background: none; border-top: 3px dashed var(--border-strong); height: 0; }
+  .ij-cols { display: grid; grid-template-columns: 1fr 460px; gap: 14px; align-items: start; }
+  .ij-tl { padding: 0; } .ij-tl-head { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .ij-fi { height: 30px; padding: 0 10px; border: 1px solid var(--input); border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--card); color: var(--foreground); }
+  .ij-fi.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 700; } .ij-fi.search { min-width: 250px; color: var(--subtle-foreground); }
+  .ij-list { padding: 4px 16px 10px; display: grid; }
+  .ij-day { font-size: 12px; font-weight: 700; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .06em; padding: 10px 0 2px 112px; }
+  .ij-row { display: grid; grid-template-columns: 96px 22px 1fr; gap: 0 10px; position: relative; }
+  .ij-row .tm { text-align: right; font-size: 12px; color: var(--muted-foreground); padding-top: 12px; line-height: 1.3; } .ij-row .tm b { display: block; font-size: 14px; color: var(--foreground); }
+  .ij-row .rl { position: relative; display: flex; justify-content: center; } .ij-row .rl::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--border); } .ij-row:first-child .rl::before { top: 18px; } .ij-row.last .rl::before { bottom: calc(100% - 28px); }
+  .ij-row .rl i { position: relative; margin-top: 12px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 3px solid var(--card); box-shadow: 0 0 0 2px var(--primary); z-index: 1; height: 14px; }
+  .ij-row .rl i.rev { background: var(--warning); box-shadow: 0 0 0 2px var(--warning); } .ij-row .rl i.unk { background: var(--card); box-shadow: 0 0 0 2px var(--destructive); border: 3px dashed var(--destructive); width: 16px; height: 16px; margin-top: 11px; }
+  .ij-card { margin: 6px 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); display: grid; gap: 6px; }
+  .ij-row.sel .ij-card { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); } .ij-row.foc .ij-card { outline: 3px solid #0f1f3d; outline-offset: 2px; }
+  .ij-card .t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ij-card .t b { font-size: 15px; } .ij-card .t .q { margin-left: auto; font-weight: 800; font-size: 15px; white-space: nowrap; }
+  .ij-card .m { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted-foreground); }
+  .ij-doc { font-family: "IBM Plex Mono", Consolas, monospace; font-size: 12.5px; color: var(--primary); background: var(--primary-soft); border-radius: 6px; padding: 1px 7px; }
+  .ij-k { font-size: 12px; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--muted); color: var(--foreground); display: inline-flex; gap: 4px; align-items: center; } .ij-k i { font-style: normal; color: var(--muted-foreground); }
+  .ij-arrow { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; } .ij-arrow .a { color: var(--subtle-foreground); }
+  .ij-sc { height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; background: var(--muted); color: var(--muted-foreground); } .ij-sc.hold { background: var(--primary-soft); color: var(--primary); } .ij-sc.wait { background: var(--warning-soft); color: var(--warning); } .ij-sc.end { background: #e3e6ec; color: var(--foreground); }
+  .ij-warn { display: flex; gap: 8px; align-items: flex-start; background: var(--destructive-soft); border: 1px solid #f1bcbc; border-radius: 8px; padding: 6px 10px; font-size: 13px; color: var(--destructive); }
+  .ij-miss { border: 1.5px dashed var(--border-strong); border-radius: 8px; padding: 4px 9px; font-size: 12.5px; color: var(--muted-foreground); background: repeating-linear-gradient(135deg, #fff, #fff 6px, #f6f7fa 6px, #f6f7fa 12px); display: inline-flex; gap: 6px; align-items: center; } .ij-miss em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--warning); text-transform: uppercase; letter-spacing: .04em; }
+  .ij-more { text-align: center; padding: 10px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted-foreground); display: flex; justify-content: center; gap: 10px; align-items: center; }
+  .ij-rail { padding: 0; position: sticky; top: 0; } .ij-rail h3 { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 15px; display: flex; align-items: center; gap: 8px; } .ij-rail h3 small { margin-left: auto; color: var(--muted-foreground); font-weight: 500; font-size: 13px; }
+  .ij-kv { display: grid; grid-template-columns: 138px 1fr; gap: 8px 12px; padding: 12px 16px; font-size: 14px; } .ij-kv dt { color: var(--muted-foreground); font-size: 13px; padding-top: 2px; } .ij-kv dd { margin: 0; }
+  .ij-sec { padding: 0 16px 12px; display: grid; gap: 8px; } .ij-sec h4 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--subtle-foreground); }
+  .ij-drawer { position: absolute; top: 56px; right: 0; bottom: 24px; width: 640px; background: var(--card); border-left: 1px solid var(--border-strong); box-shadow: -12px 0 32px rgba(15,31,61,.14); z-index: 7; display: grid; grid-template-rows: auto 1fr auto; }
+  .ij-drawer > header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: grid; gap: 4px; } .ij-drawer > header b { font-size: 17px; } .ij-drawer > header small { color: var(--muted-foreground); font-size: 13px; }
+  .ij-scrim { position: absolute; inset: 56px 0 24px 0; background: rgba(15,31,61,.28); z-index: 6; }
+  .ij-chain { padding: 14px 18px; display: grid; gap: 0; overflow: hidden; align-content: start; }
+  .ij-node { display: grid; grid-template-columns: 26px 1fr; gap: 10px; position: relative; padding-bottom: 12px; } .ij-node::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 2px; background: var(--border-strong); } .ij-node:last-child::before { display: none; }
+  .ij-node > i { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800; background: var(--primary-soft); color: var(--primary); z-index: 1; }
+  .ij-node.hid > i { background: var(--muted); color: var(--subtle-foreground); } .ij-node.ext > i { background: var(--warning-soft); color: var(--warning); }
+  .ij-nc { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; background: var(--card); } .ij-node.cur .ij-nc { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  .ij-node.hid .ij-nc { background: var(--muted); border-style: dashed; color: var(--muted-foreground); } .ij-node.ext .ij-nc { border-style: dashed; border-color: #e0c77a; background: #fffdf5; }
+  .ij-edge { font-size: 12px; color: var(--muted-foreground); display: flex; align-items: center; gap: 6px; padding: 0 0 6px 36px; margin-top: -4px; } .ij-edge b { color: var(--foreground); }
+  .ij-state { display: grid; place-items: center; text-align: center; gap: 10px; padding: 26px 22px; min-height: 200px; } .ij-state h4 { margin: 0; font-size: 17px; } .ij-state p { margin: 0; color: var(--muted-foreground); font-size: 14px; max-width: 520px; line-height: 1.5; }
+  .ij-sk { display: grid; gap: 10px; padding: 12px 16px; } .ij-sk i { display: block; border-radius: 8px; background: linear-gradient(90deg, #eceef3 25%, #f6f7fa 50%, #eceef3 75%); height: 64px; } .ij-sk i.s { height: 14px; width: 40%; }
+  .ij-err { border: 1px solid #f1bcbc; background: var(--destructive-soft); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; text-align: left; width: 100%; } .ij-err .cd { display: grid; grid-template-columns: 92px 1fr; gap: 4px 10px; font-size: 13.5px; } .ij-err dt { color: var(--muted-foreground); } .ij-err dd { margin: 0; }
+  .ij-grid4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .ij-pin { position: absolute; z-index: 8; width: 24px; height: 24px; border-radius: 50%; background: var(--foreground); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .ij-legend { position: absolute; right: 20px; top: 112px; bottom: 36px; width: 520px; background: var(--card); border: 1px solid var(--border-strong); border-radius: 12px; z-index: 8; padding: 14px 18px; overflow: hidden; box-shadow: var(--shadow); }
+  .ij-legend h3 { margin: 0 0 8px; font-size: 15px; } .ij-legend ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 13px; line-height: 1.38; } .ij-legend li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; } .ij-legend li i { width: 22px; height: 22px; border-radius: 50%; background: var(--foreground); color: #fff; font-style: normal; font-weight: 800; font-size: 12px; display: grid; place-items: center; } .ij-legend code { font-size: 12px; background: var(--muted); padding: 0 4px; border-radius: 4px; }
+  table.ij-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } table.ij-t th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted-foreground); padding: 6px 10px; border-bottom: 1px solid var(--border); } table.ij-t td { padding: 7px 10px; border-bottom: 1px solid var(--muted); vertical-align: top; }
+  .ij-ph { width: 390px; height: 844px; background: var(--background); border: 10px solid #1b2430; border-radius: 34px; position: relative; overflow: hidden; display: grid; grid-template-rows: 48px 1fr; } .ij-ph .tb { background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 14px; gap: 8px; font-weight: 800; font-size: 15px; }
+  .ij-ph .bd { padding: 10px 12px; overflow: hidden; display: grid; gap: 10px; align-content: start; } .ij-ph .ij-row { grid-template-columns: 66px 16px 1fr; gap: 0 6px; } .ij-ph .ij-row .tm { font-size: 10.5px; white-space: nowrap; } .ij-ph .ij-row .tm b { font-size: 12px; } .ij-ph .ij-card { padding: 8px 10px; } .ij-ph .ij-card .t b { font-size: 14px; }
+  .ij-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(15,31,61,.2); padding: 10px 14px 14px; display: grid; gap: 8px; z-index: 5; } .ij-sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border-strong); margin: 0 auto 2px; }
+  .ij-lg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .ij-lg .ds-card { padding: 14px 16px; display: grid; gap: 8px; align-content: start; } .ij-lg h3 { margin: 0; font-size: 15px; } .ij-lg p { margin: 0; font-size: 13px; color: var(--muted-foreground); line-height: 1.45; } .ij-rowflex { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .ij-url { font-family: "IBM Plex Mono", Consolas, monospace; font-size: 12.5px; background: var(--foreground); color: #dbe6ff; border-radius: 8px; padding: 8px 12px; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<script>if (location.hash) document.body.classList.add('one');</script>
+
+<!-- ============ DỮ LIỆU MINH HOẠ + HÀM VẼ (dùng chung mọi khung, để số liệu không lệch giữa các khung) ============ -->
+<script>
+const VI = {
+  new: ['Mới', 'wait'], ordered: ['Đã đặt mua', 'wait'], accepted: ['Đã nghiệm thu', 'wait'], recognized: ['Đã ghi tăng', 'hold'], in_use: ['Đang sử dụng', 'hold'], recalled: ['Đã thu hồi', 'wait'], in_repair: ['Đang sửa chữa', 'wait'], disposed: ['Đã thanh lý', 'end'], written_off: ['Đã ghi giảm', 'end'],
+  received: ['Đã nhận', 'wait'], in_stock: ['Trong kho', 'hold'], sold: ['Đã bán', 'end'], returned_inspect: ['Hàng trả — chờ kiểm', 'wait'], returned_supplier: ['Đã trả nhà cung cấp', 'end'],
+};
+// nhãn bước = nhãn NĂNG LỰC trong hồ sơ vàng (golden-profiles.json); id chuyển giữ nguyên làm mã
+const CAP = { mua: 'Mua', nghiem_thu: 'Nhận / nghiệm thu vật lý', ghi_tang: 'Ghi tăng tài sản', su_dung: 'Đưa vào sử dụng', dieu_chuyen: 'Điều chuyển vật lý', thu_hoi: 'Thu hồi', thanh_ly: 'Hủy / thanh lý', nhap_kho: 'Nhận / nhập kho', ton_kho: 'Tồn kho', ban: 'Bán cho khách', khach_tra: 'Khách trả hàng', nhap_lai: 'Nhập lại kho', ban_giao: 'Bàn giao người giữ' };
+const ROLE = { source: ['↳', 'lập từ'], reverses: ['↺', 'đảo'], adjusts: ['±', 'điều chỉnh'], ledger: ['▤', 'ghi sổ'] };
+const DOCT = { po: 'Đơn mua', receipt: 'Phiếu nhận', asset_add: 'Ghi tăng TS', asset_use: 'Đưa vào dùng', asset_move: 'Điều chuyển', asset_recall: 'Thu hồi TS', asset_dispose: 'Thanh lý TS', inv: 'Hóa đơn bán', ret: 'Trả hàng', recv: 'Nhập kho' };
+const sc = (s) => `<span class="ij-sc ${VI[s][1]}">${VI[s][0]}</span>`;
+const dt = (t) => { const d = new Date(t); const p = (n) => String(n).padStart(2, '0'); return { d: `${p(d.getDate())}/${p(d.getMonth() + 1)}`, y: d.getFullYear(), h: `${p(d.getHours())}:${p(d.getMinutes())}` }; };
+const kchip = (k, v) => `<span class="ij-k"><i>${k}</i> ${v}</span>`;
+const keys = (e) => [['location', 'Nơi'], ['lot', 'Lô'], ['serial', 'Serial'], ['holder', 'Người giữ'], ['asset_id', 'Mã TS']].filter(([k]) => e[k]).map(([k, l]) => kchip(l, e[k])).join('');
+// Item A — TSCĐ có serial (6 bước, chưa thanh lý)
+const A = [
+  { doc: 'ketoan.po:PO-2026-0412', tr: 'mua', from: 'new', to: 'ordered', qty: '1', uom: 'cái', at: '2026-11-03T09:12', purpose: 'mua-tscd', tk: 'ketoan.tai_san', tv: 2, known: true },
+  { doc: 'ketoan.receipt:NH-2026-0388', tr: 'nghiem_thu', from: 'ordered', to: 'accepted', qty: '1', uom: 'cái', at: '2026-11-10T14:30', purpose: 'mua-tscd', location: 'KHO-TONG', tk: 'ketoan.tai_san', tv: 2, known: true, link: 'source' },
+  { doc: 'ketoan.asset_add:GT-2026-0051', tr: 'ghi_tang', from: 'accepted', to: 'recognized', qty: '1', uom: 'cái', at: '2026-11-10T16:05', purpose: 'mua-tscd', serial: 'SN-TTP247-00391', asset_id: 'TS-000051', tk: 'ketoan.tai_san', tv: 2, known: true, link: 'ledger' },
+  { doc: 'ketoan.asset_use:SD-2026-0090', tr: 'su_dung', from: 'recognized', to: 'in_use', qty: '1', uom: 'cái', at: '2026-11-12T08:40', purpose: 'su-dung', location: 'CN01', holder: 'NV-014', serial: 'SN-TTP247-00391', asset_id: 'TS-000051', tk: 'ketoan.tai_san', tv: 2, known: true, link: 'source' },
+  { doc: 'ketoan.asset_move:DC-2026-0033', tr: 'dieu_chuyen', from: 'in_use', to: 'in_use', qty: '1', uom: 'cái', at: '2026-11-28T10:15', purpose: 'dieu-chuyen', location: 'CN02', holder: 'NV-014', serial: 'SN-TTP247-00391', asset_id: 'TS-000051', tk: 'ketoan.tai_san', tv: 2, known: true, link: 'source' },
+  { doc: 'ketoan.asset_recall:TH-2026-0012', tr: 'thu_hoi', from: 'in_use', to: 'recalled', qty: '1', uom: 'cái', at: '2026-12-02T17:20', purpose: 'thu-hoi', location: 'CN02', holder: 'NV-014', serial: 'SN-TTP247-00391', asset_id: 'TS-000051', tk: 'ketoan.tai_san', tv: 2, known: true, link: 'source' },
+];
+// Item B — hàng hoá theo serial: nhập 12 máy cùng một chứng từ, bán 2, khách trả 1 (đảo), nhập lại; có một bước LẠ
+const BSN = (n) => `SN-DL5440-${String(n).padStart(4, '0')}`;
+const B = [
+  { doc: 'ketoan.po:PO-2026-0377', tr: 'mua', from: 'new', to: 'ordered', qty: '12', uom: 'cái', at: '2026-10-20T10:00', purpose: 'mua-de-ban', tk: 'ketoan.hang_ban', tv: 1, known: true },
+  ...Array.from({ length: 12 }, (_, i) => ({ doc: 'ketoan.recv:NK-2026-0541', tr: 'nhap_kho', from: 'ordered', to: 'received', qty: '1', uom: 'cái', at: '2026-10-27T15:10', purpose: 'mua-de-ban', location: 'KHO-TONG', lot: 'LOT-2610', serial: BSN(101 + i), tk: 'ketoan.hang_ban', tv: 1, known: true, link: 'source' })),
+  { doc: 'ketoan.inv:HD-2026-1180', tr: 'ban', from: 'in_stock', to: 'sold', qty: '1', uom: 'cái', at: '2026-11-18T11:42', purpose: 'ban-le', location: 'CN01', serial: BSN(101), tk: 'ketoan.hang_ban', tv: 1, known: true, link: 'source' },
+  { doc: 'ketoan.inv:HD-2026-1180', tr: 'ban', from: 'in_stock', to: 'sold', qty: '1', uom: 'cái', at: '2026-11-18T11:42', purpose: 'ban-le', location: 'CN01', serial: BSN(102), tk: 'ketoan.hang_ban', tv: 1, known: true, link: 'source' },
+  { doc: 'ketoan.ret:TL-2026-0044', tr: 'khach_tra', from: 'sold', to: 'returned_inspect', qty: '1', uom: 'cái', at: '2026-11-25T09:30', purpose: 'khach-tra', location: 'CN01', serial: BSN(102), tk: 'ketoan.hang_ban', tv: 1, known: true, link: 'reverses' },
+  { doc: 'ketoan.ret:TL-2026-0046', tr: 'ban_giao', from: 'in_stock', to: 'in_stock', qty: '1', uom: 'cái', at: '2026-11-26T08:05', purpose: 'noi-bo', location: 'CN01', holder: 'NV-021', serial: BSN(103), tk: 'ketoan.hang_ban', tv: 1, known: false },
+];
+const ITEMS = {
+  A: { name: 'Máy in nhãn TSC TTP-247', code: 'TS-MIN-0007', id: '01JD8K2Q4F3M9R7X5T1V0W6Y8Z', st: 'Đang dùng', tk: 'ketoan.tai_san', tv: 2, tvNew: 3, profile: 'fixed_asset', unit: 'cái' },
+  B: { name: 'Laptop Dell Latitude 5440 (i5 / 16 GB)', code: 'LT-DELL-5440', id: '01JD8M7R2P4N8C6X5T1V0W6Y9A', st: 'Đang bán', tk: 'ketoan.hang_ban', tv: 1, tvNew: 1, profile: 'goods', unit: 'cái' },
+};
+function stepCard(e, o = {}) {
+  const d = dt(e.at); const role = e.link ? ROLE[e.link] : null; const rev = e.link === 'reverses';
+  const dtype = (e.doc.split('.')[1] || '').split(':')[0]; const no = e.doc.split(':')[1];
+  return `<div class="ij-row ${o.sel ? 'sel' : ''} ${o.foc ? 'foc' : ''} ${o.last ? 'last' : ''}">
+    <div class="tm"><b>${d.d}/${d.y}</b>${d.h}</div><div class="rl"><i class="${e.known === false ? 'unk' : rev ? 'rev' : ''}"></i></div>
+    <div class="ij-card" tabindex="0" aria-label="${CAP[e.tr] || e.tr}, ${VI[e.to][0]}">
+      <div class="t"><b>${CAP[e.tr] || e.tr}</b><span class="ij-k mono">${e.tr}</span>${rev ? '<span class="ds-tag w">↺ đảo bước trước</span>' : ''}${e.known === false ? '<span class="ds-tag r">Bước lạ</span>' : ''}<span class="q">${e.qty} ${e.uom}</span></div>
+      <div class="m"><span class="ij-arrow">${sc(e.from)}<span class="a">→</span>${sc(e.to)}</span><span class="ij-doc">${e.doc}</span>${role ? `<span class="ij-k" title="Vai liên kết tới chứng từ bước trước">${role[0]} ${role[1]}</span>` : ''}</div>
+      ${e.known === false ? `<div class="ij-warn"><b>!</b><span>Bước <b class="mono">${e.tr}</b> không có trong loại <b>${e.tk}</b> v${e.tv}. Có thể loại đã đổi hoặc app ghi ngoài khuôn — kiểm lại với người phụ trách app.</span></div>` : ''}
+      <div class="m">${keys(e)}${e.purpose ? kchip('Mục đích', e.purpose) : ''}</div>
+    </div></div>`;
+}
+function stateMap(profile, cur, doneStates, o = {}) {
+  const P = { fixed_asset: ['new', 'ordered', 'accepted', 'recognized', 'in_use', 'recalled', 'disposed'], goods: ['new', 'ordered', 'received', 'in_stock', 'sold'] }[profile];
+  return `<div class="ij-states">${P.map((s, i) => {
+    const done = doneStates.includes(s) && s !== cur; const isCur = s === cur; const warn = VI[s][1] === 'wait' && isCur;
+    return `${i ? `<div class="ij-ln ${doneStates.includes(s) ? 'done' : ''}"></div>` : ''}<div class="ij-st ${done ? 'done' : ''} ${isCur ? 'cur' : ''} ${warn ? 'warn' : ''} ${!doneStates.includes(s) ? 'todo' : ''}"><div class="dot">${done ? '✓' : ''}</div><span>${VI[s][0]}</span><em>${o.dates?.[s] || (doneStates.includes(s) ? '' : 'chưa tới')}</em></div>`;
+  }).join('')}</div>`;
+}
+const DATES_A = { new: '03/11', ordered: '03/11', accepted: '10/11', recognized: '10/11', in_use: '12/11 · 28/11', recalled: '02/12' };
+function summary(items, last, extra = {}) {
+  const docs = new Set(items.map((e) => e.doc)).size; const f = dt(items[0].at); const l = dt(items.at(-1).at);
+  return `<div class="ij-sum">
+    <div class="ds-card"><small>Số bước</small><div class="v">${items.length}<span class="n">${docs} chứng từ</span></div></div>
+    <div class="ds-card"><small>Khoảng thời gian</small><div class="v">${f.d} → ${l.d}<span class="n">${f.y}</span></div></div>
+    <div class="ds-card"><small>Trạng thái hiện tại</small><div class="v">${sc(last.to)}</div><span class="n" style="padding:0 0 0 0">suy từ bước cuối — không phải bản ghi trạng thái</span></div>
+    <div class="ds-card"><small>Nơi gần nhất</small><div class="v">${extra.loc || last.location || '—'}</div></div>
+    <div class="ds-card"><small>Người giữ gần nhất</small><div class="v">${extra.holder || last.holder || '—'}</div></div>
+    <div class="ds-card"><small>Đọc lúc</small><div class="v" style="font-size:15px">06/12/2026 21:04</div><span class="n">không tự làm mới</span></div>
+  </div>`;
+}
+</script>
+
+<!-- ============ TEMPLATE KHUNG CHUNG ============ -->
+<template id="t-top"><div class="titlebar"><div class="logo"><i></i>Open Kế Toán</div><div class="ds-pick">Công ty Demo ▾</div><div class="ds-pick">Tất cả chi nhánh ▾</div><div class="ds-search">🔍 Tìm mặt hàng, chứng từ, serial…  <span style="margin-left:auto" class="mono">Ctrl K</span></div><div class="ds-av">TN</div></div></template>
+<template id="t-nav"><nav class="ds-nav"><a>🏠 Tổng quan</a><h6>Danh mục</h6><a class="on">📦 Mặt hàng</a><a>👥 Đối tác</a><a>🏬 Kho</a><h6>Chứng từ</h6><a>🧾 Mua hàng</a><a>💳 Bán hàng</a><a>📄 Sổ chứng từ</a><h6>Tài sản</h6><a>🖨 CCDC / TSCĐ</a><h6>Hệ thống</h6><a>🔎 Truy nguồn</a></nav></template>
+<template id="t-foot"><footer class="ds-foot"><small>Open Silk phiên bản 0.8.0</small></footer></template>
+
+<!-- ===================== j0 · GIẢI PHẪU ===================== -->
+<section class="ds-frame" id="j0" style="--fh:1420px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m0"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j0 · giải phẫu — mỗi số là một phần của màn; bên phải: phần ấy lấy dữ liệu ở đâu và luật nào áp</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+  <aside class="ij-legend" id="lg0"></aside>
+</section>
+
+<!-- ===================== j1 · TỔNG QUAN (by-item) ===================== -->
+<section class="ds-frame" id="j1" style="--fh:1420px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m1"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j1 · Hành trình của một mặt hàng — app có cổng ITEM_JOURNEY (coverage "by-item"); đang chọn bước cuối</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j2 · DÒNG THỜI GIAN CHI TIẾT ===================== -->
+<section class="ds-frame" id="j2" style="--fh:1640px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m2"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j2 · hàng theo serial: 12 dòng cùng một chứng từ gộp lại, bước đảo (khách trả), bước lạ (known = false), tải thêm</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j3 · NGĂN CHUỖI CHỨNG TỪ ===================== -->
+<section class="ds-frame" id="j3" style="--fh:1180px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m3"></main></div>
+  <div data-slot="t-foot"></div>
+  <div class="ij-scrim"></div><aside class="ij-drawer" id="dr3" role="dialog" aria-label="Chuỗi chứng từ"></aside>
+  <span class="ds-cap">j3 · ngăn "Chuỗi chứng từ" — core.trace.lookup từ doc_ref của bước đang chọn: thấy được · ngoài phạm vi · ở app khác</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j4 · CHI TIẾT MỘT BƯỚC ===================== -->
+<section class="ds-frame" id="j4" style="--fh:1340px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m4"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j4 · cột phải "Chi tiết bước": từng trường thật của mục hành trình + ô viền nét đứt là trường API CHƯA có (đề xuất)</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j5 · DOCS-ONLY ===================== -->
+<section class="ds-frame" id="j5" style="--fh:1000px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m5"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j5 · app KHÔNG cấp cổng ITEM_JOURNEY (coverage "docs-only"): nói thẳng, không vẽ dòng thời gian giả; vẫn tra được theo chứng từ</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j6 · BỘ LỌC + URL ===================== -->
+<section class="ds-frame" id="j6" style="--fh:1320px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m6"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j6 · bộ lọc đứng trên URL (F5 giữ nguyên) · "Tất cả bộ lọc" · lọc nào chạy ở máy chủ, lọc nào chỉ lọc trang đã tải</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j7 · BỐN TRẠNG THÁI + LỖI ===================== -->
+<section class="ds-frame" id="j7" style="--fh:1180px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m7"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j7 · đang tải · trống · lỗi (bốn trường: mã, câu, cách sửa, mã trợ giúp) · không có quyền — cộng cổng của app trả sai khuôn</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j8 · LOẠI + PHIÊN BẢN + BẢN ĐỒ ===================== -->
+<section class="ds-frame" id="j8" style="--fh:1260px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m8"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j8 · loại vật phẩm và phiên bản đã ghim · bản đồ vòng đời của hồ sơ: đã đi / đang ở / chưa tới / nhánh tuỳ chọn</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j9 · PHẠM VI + QUYỀN ===================== -->
+<section class="ds-frame" id="j9" style="--fh:1380px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m9"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j9 · phạm vi chi nhánh: lõi biết phạm vi của người gọi nhưng KHÔNG biết đã ẩn bao nhiêu bước — màn chỉ nói điều đó</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j10 · ĐIỆN THOẠI ===================== -->
+<section class="ds-frame" id="j10" style="--fh:1100px;background:#dfe3ea">
+  <div style="grid-row:1/4;display:flex;gap:56px;justify-content:center;align-items:center;padding-top:40px" id="m10"></div>
+  <span class="ds-cap" style="left:24px">j10 · điện thoại 390 × 844 — dòng thời gian một cột; chuỗi chứng từ và bộ lọc thành sheet đáy toàn bề ngang, nút cao 44 px</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- ===================== j11 · KÝ HIỆU ===================== -->
+<section class="ds-frame" id="j11" style="--fh:1280px;">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><main class="ds-main" id="m11"></main></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">j11 · ký hiệu và thành phần dùng trong màn: trạng thái, vai liên kết, chip khoá, nhãn trung thực, phím tắt</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<script src="hanh-trinh-item.frames.js"></script>
+<script>
+  document.querySelectorAll('[data-slot]').forEach((el) => { el.replaceWith(document.getElementById(el.dataset.slot).content.cloneNode(true)); });
+</script>
+</body>
+</html>
