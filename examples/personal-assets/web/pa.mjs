@@ -13,6 +13,7 @@ import { UiKitStyles } from '@bizcity/web-shell/ui-kit.js';
 import { OpenSilkFooter } from '@bizcity/web-shell/footer.js';
 import { CARDS, DASHBOARD } from '/cards.mjs';
 // [2026-12-05 07:04 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — nút Tin cậy + Trung tâm tin cậy dùng chung (web-shell trust); nguồn: core.trust.summary (DT-UI-2: máy chủ chạy phép kiểm của lõi và lưu lượt có mã bằng chứng; lưu lỗi ⇒ không mã ⇒ không xanh). Phạm vi kế toán: chưa xác định.
+import { SetupReceiptDrawer } from '@bizcity/web-shell/setup-receipt.js';
 import { AppTrustEntry, TrustPanel, useTrustChecks } from '@bizcity/web-shell/trust.js';
 import { TrustStyles } from '@bizcity/web-shell/trust-css.js';
 // [2026-12-06 04:50 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — ngăn bằng chứng của thẻ số + biên nhận của một lượt kiểm (đọc lại bằng runId)
@@ -44,6 +45,7 @@ function App({ call }) {
   // ?trust=1 mở thẳng Trung tâm tin cậy (liên kết chia sẻ, ảnh chụp thật)
   const [trustOpen, setTrustOpen] = useState(() => new URLSearchParams(location.search).has("trust"));
   const [receiptId, setReceiptId] = useState(() => new URLSearchParams(location.search).get('receipt')); // ?receipt=<mã lượt> mở thẳng biên nhận (ảnh chụp thật)
+  const [setupOpen, setSetupOpen] = useState(() => new URLSearchParams(location.search).has('setup')); // ?setup=1 mở thẳng biên nhận thiết lập (ảnh chụp thật)
   const [menu, setMenu] = useState(null);
   const [err, setErr] = useState(null);
   const [loc, setLoc] = useState(parseHash());
@@ -65,7 +67,8 @@ function App({ call }) {
   return h('div', { className: 'vd-app' }, h(UiKitStyles), h(ScreenStyles), h(DashboardStyles), h(TrustStyles), h(Banner),
     h('header', { className: 'vd-top' }, h('b', null, 'Tài sản cá nhân'), h('span', { className: 'vd-sub' }, 'một yêu cầu → một app · OpenSilk'),
       h('span', { className: 'vd-trust' }, h(AppTrustEntry, { status: trust.overall, onOpen: () => setTrustOpen(true) }))),
-    h(TrustPanel, { open: trustOpen, onClose: () => setTrustOpen(false), trust, applicability: ACCOUNTING, onOpenReceipt: setReceiptId }),
+    h(TrustPanel, { open: trustOpen, onClose: () => setTrustOpen(false), trust, applicability: ACCOUNTING, onOpenReceipt: setReceiptId, onOpenSetup: () => setSetupOpen(true) }),
+    h(SetupReceiptDrawer, { open: setupOpen, onClose: () => setSetupOpen(false), load: loadSetup, accounting: ACCOUNTING }),
     h(RunReceiptDrawer, { runId: receiptId, onClose: () => setReceiptId(null), load: loadRun }),
     h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
       h('a', { href: `#/${DASHBOARD}`, className: screen === DASHBOARD ? 'vd-on' : undefined }, 'Tổng quan'),
@@ -85,6 +88,12 @@ function App({ call }) {
 async function loadRun(runId) {
   if (mode === 'preview') throw new Error('bản xem thử (mockup) không có biên nhận thật');
   return call('core.trust.summary', { runId });
+}
+
+/** Biên nhận thiết lập: action chỉ đọc core.setup.receipt (máy chủ đọc approval.json, modules.lock.json, khoá khuôn). Bản xem thử không có máy chủ thật ⇒ lỗi. */
+async function loadSetup() {
+  if (mode === 'preview') throw new Error('bản xem thử (mockup) không có biên nhận thiết lập thật');
+  return call('core.setup.receipt', {});
 }
 
 /** Nguồn phép kiểm của app: action core.trust.summary (máy chủ chạy phép kiểm của lõi, LƯU lượt, trả mã bằng chứng). Bản xem thử không có máy chủ thật ⇒ lỗi ⇒ "Không có nguồn" (không giả xanh). */

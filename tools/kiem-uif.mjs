@@ -11,6 +11,7 @@
 //   UIF-C5 version      phiên bản loại: không đăng ký lại cùng version, bản cũ còn đọc được, kế thừa ≤ 3 tầng và không bỏ bớt của cha (R-STD-UIF-8, Q-UIF-2).
 //   UIF-C7 step         [UIF-OS-4a] kiểm MỘT bước vòng đời (validateItemStep, thuần): cả 40 chuyển bắt buộc của sáu hồ sơ qua khi khai đúng; 14 ca âm bị chặn đúng `reason` (BAD_TRANSITION, CAPABILITY_OFF, KEYS_MISSING / UNEXPECTED, LINK_*, tiền / tài khoản lọt vào khoá…); số thập phân chính xác + bảo toàn số lượng (UIF-AT06).
 //   UIF-C8 record       [UIF-OS-4b] cổng ghi `recordItemStep(s)` chạy THẬT trên PostgreSQL: chạy `packages/platform/test/item-record.test.mjs` (chuỗi TSCĐ bảy bước + trace.lookup, idempotency, ITEM_STATE tuỳ chọn, dry-run, huỷ cả giao dịch, tách lô sự kiện). Không có TEST_DATABASE_URL ⇒ **SKIP**, không PASS.
+//   UIF-C9 journey      [UIF-OS-4c] `core.item.journey` chạy THẬT trên PostgreSQL (cùng cách C8): không có cổng ITEM_JOURNEY ⇒ coverage "docs-only" trung thực (Q-UIF-12), khuôn mục không tiền / tài khoản, thứ tự cũ → mới, phân trang, cô lập đơn vị, branchScope chuyển cho cổng. **SKIP** không CSDL.
 //   UIF-C6 no-type-table  không bảng nào theo loại: migration của lõi + catalog không tạo bảng danh mục theo loại; 0912 chỉ ALTER cc_items (R-STD-UIF-4, chủ chốt 2026-12-05).
 // Cần `pnpm run build` trước (đọc dist). Mã thoát 1 nếu có FAIL; SKIP không làm đỏ nhưng được in rõ (R-ECP-SCORE).
 import { createHash } from 'node:crypto';
@@ -145,21 +146,20 @@ const rejected = (fn) => { try { fn(); return null; } catch (e) { return e; } };
   add('UIF-C7.step', f.length ? 'FAIL' : 'PASS', f.length ? `${f.length} lỗi` : `${ok}/40 chuyển bắt buộc qua; 14 ca âm bị chặn đúng lý do; số thập phân chính xác`, f);
 }
 
-/* UIF-C8 [UIF-OS-4b] — cần CSDL: chạy bộ test thật, không tự dựng lại */
-{
-  if (!process.env.TEST_DATABASE_URL) add('UIF-C8.record', 'SKIP', 'không có TEST_DATABASE_URL — chưa chứng minh cổng ghi chạy thật trên PostgreSQL');
-  else {
-    const file = path.join(CORE, 'packages/platform/test/item-record.test.mjs');
-    const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', file], { env: process.env, encoding: 'utf8', timeout: 240000 });
-    const n = (k) => Number(new RegExp('^# ' + k + ' ([0-9]+)', 'm').exec(r.stdout ?? '')?.[1] ?? NaN);
-    const pass = n('pass'), fail = n('fail'), skip = n('skipped'), tests = n('tests');
-    const f = [];
-    if (r.status !== 0 || fail !== 0) f.push(`bộ test thoát ${r.status}, fail=${fail}`);
-    if (!(tests >= 12)) f.push(`chỉ chạy ${tests} test (cần ≥ 12)`);
-    if (skip) f.push(`${skip} test bị bỏ qua — không tính là PASS`);
-    add('UIF-C8.record', f.length ? 'FAIL' : 'PASS', f.length ? f.join('; ') : `${pass}/${tests} test PostgreSQL thật qua (AT04/05/06/07/08/10/11/12/15, dry-run, huỷ giao dịch, tách lô)`, f);
-  }
+/* UIF-C8 [UIF-OS-4b], UIF-C9 [UIF-OS-4c] — cần CSDL: chạy bộ test thật, không tự dựng lại */
+function runDbSuite(id, file, minTests, what) {
+  if (!process.env.TEST_DATABASE_URL) { add(id, 'SKIP', `không có TEST_DATABASE_URL — chưa chứng minh ${what} chạy thật trên PostgreSQL`); return; }
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.join(CORE, file)], { env: process.env, encoding: 'utf8', timeout: 240000 });
+  const n = (k) => Number(new RegExp('^# ' + k + ' ([0-9]+)', 'm').exec(r.stdout ?? '')?.[1] ?? NaN);
+  const pass = n('pass'), fail = n('fail'), skip = n('skipped'), tests = n('tests');
+  const f = [];
+  if (r.status !== 0 || fail !== 0) f.push(`bộ test thoát ${r.status}, fail=${fail}`);
+  if (!(tests >= minTests)) f.push(`chỉ chạy ${tests} test (cần ≥ ${minTests})`);
+  if (skip) f.push(`${skip} test bị bỏ qua — không tính là PASS`);
+  add(id, f.length ? 'FAIL' : 'PASS', f.length ? f.join('; ') : `${pass}/${tests} test PostgreSQL thật qua — ${what}`, f);
 }
+runDbSuite('UIF-C8.record', 'packages/platform/test/item-record.test.mjs', 12, 'cổng ghi: AT04/05/06/07/08/10/11/12/15, dry-run, huỷ giao dịch, tách lô');
+runDbSuite('UIF-C9.journey', 'packages/platform/test/item-journey.test.mjs', 7, 'hành trình theo mặt hàng: docs-only trung thực, khuôn không tiền, thứ tự, phân trang, cô lập, branchScope');
 
 /* UIF-C6 */
 {
