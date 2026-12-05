@@ -40,6 +40,8 @@ export interface UifProfile {
   required: string[];
   optional: string[];
   states: string[];
+  /** 1.1.0 (Q-UIF-14): nhãn vi/en cho MỌI trạng thái — màn hình dùng nhãn này. */
+  state_labels: Record<string, { vi: string; en: string }>;
   initial: string;
   terminal: string[];
   transitions: UifTransition[];

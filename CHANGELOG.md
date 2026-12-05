@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Changed (UIF-OS-4c3 — golden profiles synced to 1.1.0; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c3 --> `item-lifecycle-golden.ts` regenerated from bizcity-platform `golden-profiles.json` 1.1.0 (`tools/uif-sync-golden.mjs`): every profile now carries `state_labels` (vi/en) for all states; `UifProfile` type gains `state_labels`. `kiem-uif` 9 PASS · 0 FAIL · 0 SKIP (C1 golden match now proven against the 1.1.0 source, C8 12/12, C9 8/8).
+
 ### Added (UIF-OS-4c2 — journey fields `actor`, `stateVerified`, `partial`; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:00 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c2 --> Owner-approved Q-UIF-15/16. `ITEM_JOURNEY` entries may carry optional `actor` (app user code, not a name/contact) and `stateVerified` (passed the ITEM_STATE gate or not); the result may carry `partial` that the port reports when it filtered by `branchScope`. The core passes `partial` through and never infers it. Still `.strict()` (no money). 1 new PostgreSQL test (8/8), mutation "infer partial from branchScope" turns it red. Additive and optional, so existing ports keep working.
 ### Fixed (HOTFIX-TEST — the root `pnpm test` chain; L-171)
