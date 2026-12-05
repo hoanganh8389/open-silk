@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-05B V1 / V2 — app readiness checks and opt-out of core module actions in `@bizcity/server`; lane R)
+- 2026-12-06 — <!-- [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 / V2 --> `createServer({ readinessChecks })`: the app adds its own checks to the core readiness (`checks['app:<name>']`, level `fail` or `warn`, timeout, `UAR_READINESS_INVALID` on a bad declaration). `createServer({ moduleActions: false })`: the runner does not mount `core.module.list / enable / disable` when the app keeps its own. Both found by running open-ketoan through the runner (open-ketoan PHASE-045 B3: duplicate `/api/v1/system/health` route, duplicate `core.module.enable` action). Test: `packages/server/test/server-app-hooks.test.mjs` (3 cases).
+
 ### Added (UIF-OS-4c-UI — Item Journey mockup; lane T)
 - 2026-12-06 — <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI --> `docs/ui/HANH-TRINH-ITEM.md` + `docs/ui/mockup-src/hanh-trinh-item.html` (12 frames j0–j11, screenshots in `docs/ui/mockup-shots/ij*.png`): the Item Journey screen designed part by part (anatomy, timeline, serial grouping, chain drawer, step detail, docs-only mode, filters/URL, four states, type map, branch scope, phone, symbols). Every field the API does not provide is drawn dashed "chưa có". Questions Q-UIF-14…17 await the owner. **No UI code until the mockup is approved.**
 
