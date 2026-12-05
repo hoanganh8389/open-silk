@@ -1,4 +1,5 @@
 | T | UIF-OS-4c2 trường hành trình `actor` / `stateVerified` / `partial` <!-- [2026-12-06 01:00 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c2 --> | `packages/platform/src/core/item-journey.ts`, `packages/platform/test/item-journey.test.mjs`, `CHANGELOG.md` | `feat/uif-os-4c2-journey-fields` | mở PR | 2026-12-06 |
+| T | UIF-OS-4c3 đồng bộ hồ sơ vàng 1.1.0 (`state_labels`) <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c3 --> | `packages/contracts/src/item-lifecycle-golden.ts`, `packages/contracts/src/item-lifecycle.ts`, `CHANGELOG.md` | `feat/uif-os-4c3-sync-golden-1-1` | mở PR | 2026-12-06 |
 # CLAIMS — giữ chỗ việc trên open-core (R-FLOW)
 
 <!-- [2026-11-29 12:29 AM Johnny Chu - Chu Hoàng Anh] LANES — bảng giữ chỗ: mỗi việc một dòng trước khi code; lane theo LANES.md. -->

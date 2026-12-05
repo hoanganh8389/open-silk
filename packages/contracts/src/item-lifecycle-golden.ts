@@ -1,14 +1,14 @@
 // @bizcity-layer P module-sdk
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// TỆP SINH RA bởi tools/uif-sync-golden.mjs từ open-platform schema/item-lifecycle/golden-profiles.json (bizcity_item_lifecycle@1 1.0.0) — KHÔNG sửa tay.
+// TỆP SINH RA bởi tools/uif-sync-golden.mjs từ open-platform schema/item-lifecycle/golden-profiles.json (bizcity_item_lifecycle@1 1.1.0) — KHÔNG sửa tay.
 // [2026-12-05 07:26 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2 — sáu hồ sơ vòng đời vàng + sổ năng lực: nguồn chủ là open-platform.
 import type { GoldenProfiles } from './item-lifecycle.js';
 
 /** sha256 của JSON chuẩn hoá của bản chủ (bỏ $comment): test đối chiếu với open-platform khi có. */
-export const GOLDEN_SHA256 = 'e54617589272da500aa0c069bbd3592fc9cf2d902d6592622dbbb2bc2b808d82';
+export const GOLDEN_SHA256 = '117b2db8185b71fb42ebe8a4e561b8b614441875102d5b646d23ee1d997adbe4';
 export const GOLDEN_PROFILES: GoldenProfiles = {
   "schema": "bizcity_item_lifecycle_golden@1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "capabilities": [
     {
       "id": "purchase",
@@ -289,6 +289,40 @@ export const GOLDEN_PROFILES: GoldenProfiles = {
         "returned_supplier",
         "disposed"
       ],
+      "state_labels": {
+        "new": {
+          "vi": "Mới",
+          "en": "New"
+        },
+        "ordered": {
+          "vi": "Đã đặt mua",
+          "en": "Ordered"
+        },
+        "received": {
+          "vi": "Đã nhận",
+          "en": "Received"
+        },
+        "in_stock": {
+          "vi": "Trong kho",
+          "en": "In stock"
+        },
+        "sold": {
+          "vi": "Đã bán",
+          "en": "Sold"
+        },
+        "returned_inspect": {
+          "vi": "Hàng trả — chờ kiểm",
+          "en": "Returned — inspecting"
+        },
+        "returned_supplier": {
+          "vi": "Đã trả nhà cung cấp",
+          "en": "Returned to supplier"
+        },
+        "disposed": {
+          "vi": "Đã thanh lý",
+          "en": "Disposed"
+        }
+      },
       "initial": "new",
       "terminal": [
         "returned_supplier",
@@ -433,6 +467,36 @@ export const GOLDEN_PROFILES: GoldenProfiles = {
         "delivered",
         "cancelled"
       ],
+      "state_labels": {
+        "new": {
+          "vi": "Mới",
+          "en": "New"
+        },
+        "ordered": {
+          "vi": "Đã đặt mua",
+          "en": "Ordered"
+        },
+        "accepted": {
+          "vi": "Đã nghiệm thu",
+          "en": "Accepted"
+        },
+        "used": {
+          "vi": "Đã sử dụng",
+          "en": "Used"
+        },
+        "sold": {
+          "vi": "Đã bán",
+          "en": "Sold"
+        },
+        "delivered": {
+          "vi": "Đã cung ứng",
+          "en": "Delivered"
+        },
+        "cancelled": {
+          "vi": "Đã huỷ",
+          "en": "Cancelled"
+        }
+      },
       "initial": "new",
       "terminal": [
         "used",
@@ -561,6 +625,36 @@ export const GOLDEN_PROFILES: GoldenProfiles = {
         "consumed",
         "disposed"
       ],
+      "state_labels": {
+        "new": {
+          "vi": "Mới",
+          "en": "New"
+        },
+        "ordered": {
+          "vi": "Đã đặt mua",
+          "en": "Ordered"
+        },
+        "received": {
+          "vi": "Đã nhận",
+          "en": "Received"
+        },
+        "in_stock": {
+          "vi": "Trong kho",
+          "en": "In stock"
+        },
+        "in_use": {
+          "vi": "Đang sử dụng",
+          "en": "In use"
+        },
+        "consumed": {
+          "vi": "Đã tiêu hao",
+          "en": "Consumed"
+        },
+        "disposed": {
+          "vi": "Đã thanh lý",
+          "en": "Disposed"
+        }
+      },
       "initial": "new",
       "terminal": [
         "consumed",
@@ -702,6 +796,36 @@ export const GOLDEN_PROFILES: GoldenProfiles = {
         "produced",
         "written_off"
       ],
+      "state_labels": {
+        "new": {
+          "vi": "Mới",
+          "en": "New"
+        },
+        "ordered": {
+          "vi": "Đã đặt mua",
+          "en": "Ordered"
+        },
+        "received": {
+          "vi": "Đã nhận",
+          "en": "Received"
+        },
+        "in_stock": {
+          "vi": "Trong kho",
+          "en": "In stock"
+        },
+        "in_production": {
+          "vi": "Trong sản xuất",
+          "en": "In production"
+        },
+        "produced": {
+          "vi": "Đã thành phẩm",
+          "en": "Produced"
+        },
+        "written_off": {
+          "vi": "Đã ghi giảm",
+          "en": "Written off"
+        }
+      },
       "initial": "new",
       "terminal": [
         "produced",
@@ -843,6 +967,40 @@ export const GOLDEN_PROFILES: GoldenProfiles = {
         "in_repair",
         "disposed"
       ],
+      "state_labels": {
+        "new": {
+          "vi": "Mới",
+          "en": "New"
+        },
+        "ordered": {
+          "vi": "Đã đặt mua",
+          "en": "Ordered"
+        },
+        "received": {
+          "vi": "Đã nhận",
+          "en": "Received"
+        },
+        "in_stock": {
+          "vi": "Trong kho",
+          "en": "In stock"
+        },
+        "in_use": {
+          "vi": "Đang sử dụng",
+          "en": "In use"
+        },
+        "recalled": {
+          "vi": "Đã thu hồi",
+          "en": "Recalled"
+        },
+        "in_repair": {
+          "vi": "Đang sửa chữa",
+          "en": "In repair"
+        },
+        "disposed": {
+          "vi": "Đã thanh lý",
+          "en": "Disposed"
+        }
+      },
       "initial": "new",
       "terminal": [
         "disposed"
@@ -1030,6 +1188,44 @@ export const GOLDEN_PROFILES: GoldenProfiles = {
         "disposed",
         "written_off"
       ],
+      "state_labels": {
+        "new": {
+          "vi": "Mới",
+          "en": "New"
+        },
+        "ordered": {
+          "vi": "Đã đặt mua",
+          "en": "Ordered"
+        },
+        "accepted": {
+          "vi": "Đã nghiệm thu",
+          "en": "Accepted"
+        },
+        "recognized": {
+          "vi": "Đã ghi tăng",
+          "en": "Recognized"
+        },
+        "in_use": {
+          "vi": "Đang sử dụng",
+          "en": "In use"
+        },
+        "recalled": {
+          "vi": "Đã thu hồi",
+          "en": "Recalled"
+        },
+        "in_repair": {
+          "vi": "Đang sửa chữa",
+          "en": "In repair"
+        },
+        "disposed": {
+          "vi": "Đã thanh lý",
+          "en": "Disposed"
+        },
+        "written_off": {
+          "vi": "Đã ghi giảm",
+          "en": "Written off"
+        }
+      },
       "initial": "new",
       "terminal": [
         "disposed",
