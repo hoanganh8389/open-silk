@@ -91,7 +91,8 @@ test('AT-25 sổ nhận ca 2: tiến trình chết GIỮA handler (SIGKILL) ⇒ 
   try {
     await w.ready;
     crashedId = await nhan(goi());
-    const ex = await Promise.race([w.exited, new Promise((r) => setTimeout(() => r(null), 30_000))]);
+    // [2026-12-06 11:20 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 — huỷ bộ hẹn giờ khi con đã thoát: trước đây bộ hẹn 30 giây giữ tiến trình test sống thêm (tệp 67 s, ca con 22 s)
+    let timer; const ex = await Promise.race([w.exited, new Promise((r) => { timer = setTimeout(() => r(null), 30_000); })]).finally(() => clearTimeout(timer));
     assert.ok(ex, `tiến trình con phải tự chết trong handler: ${w.log().slice(-300)}`);
     assert.match(w.log(), /CRASHING/);
   } finally { w.child.kill('SIGKILL'); }
