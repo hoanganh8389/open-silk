@@ -61,6 +61,22 @@ export interface CreateServerOptions {
   loops?: readonly AppLoop[];
   // [2026-12-05 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — lockfile đã khoá (nội dung bizcity.lock.json). Có ⇒ tính lại và so: lệch ở production ⇒ UAR_LOCK_DRIFT (không chạy), ở dev ⇒ cảnh báo trong readiness.
   lock?: AppLock;
+  // [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 — app góp kiểm vào readiness của lõi (vd open-ketoan: trigger bảo vệ sổ còn, CSDL ghi được) thay vì tự gắn route health thứ hai
+  /** Kiểm sẵn sàng riêng của app, chạy mỗi lần readiness. Kết quả nằm ở `checks['app:<name>']`; `level: 'fail'` (mặc định) ⇒ 503. */
+  readinessChecks?: readonly AppReadinessCheck[];
+  // [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V2 — app tự giữ `core.module.*` (chính sách riêng, vd module bắt buộc không tắt được) ⇒ `false`: lõi không gắn MODULE_ACTIONS
+  /** Gắn action màn Phân hệ của lõi (`core.module.list / enable / disable`). Mặc định `true`; `false` khi app có bản riêng cùng mã. */
+  moduleActions?: boolean;
+}
+
+/** Một kiểm sẵn sàng của app. `run` lỗi hoặc quá `timeoutMs` (mặc định 3000) ⇒ coi như không đạt. */
+export interface AppReadinessCheck {
+  /** Tên dạng `<module>.<tên>` hoặc một chữ thường, duy nhất. */
+  name: string;
+  /** `fail` (mặc định): không đạt ⇒ readiness 503. `warn`: chỉ cảnh báo, instance DEGRADED. */
+  level?: 'fail' | 'warn';
+  timeoutMs?: number;
+  run: () => Promise<{ ok: boolean; detail?: string }> | { ok: boolean; detail?: string };
 }
 
 export interface ServerStatus {
@@ -108,6 +124,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   preflightConfig();
   // [2026-12-06 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01c — vòng nền hợp lệ: tên duy nhất dạng <module>.<tên>, chu kỳ ≥ 100 ms, có `events: true`. Kiểm trước khi nạp lõi.
   validateLoops(opts);
+  validateReadinessChecks(opts); // [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 — kiểm khai báo trước khi nạp lõi
   // Bước 2b — từ đây mới nạp lõi (env + pool tạo lúc import). Lỗi cấu hình của lõi (EnvError) ⇒ mã UAR.
   let core: Awaited<ReturnType<typeof loadCore>>;
   try { core = await loadCore(); } catch (e) {
@@ -171,7 +188,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     registerErrorHandler(app);
     if (opts.observability !== false) registerObservability(app, core as never, { metricsRoute: typeof opts.observability === 'object' ? opts.observability.metricsRoute : undefined });
     await app.register(authPlugin);
-    const actions = [aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction, core.registryMetaAction, ...MODULE_ACTIONS,
+    const actions = [aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction, core.registryMetaAction, ...(opts.moduleActions === false ? [] : MODULE_ACTIONS),
       ...(opts.actions ?? []), ...okMods.flatMap((m) => m.actions ?? [])];
     mountActions(app, actions as never);
   } catch (e) { await app.close().catch(() => {}); await closeDb().catch(() => {}); throw e; }
@@ -199,6 +216,18 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     checks.modules = refused.length ? `warn: ${refused.join('; ')}` : 'pass';
     const health = await moduleHealth(okMods as never);
     for (const [k, h] of Object.entries(health as Record<string, { ok: boolean; detail?: string }>)) if (!h.ok) checks[`module:${k}`] = `warn: unhealthy ${h.detail ?? ''}`.trim();
+    // [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 — kiểm của app chạy song song, có hạn giờ; lỗi / quá hạn = không đạt
+    await Promise.all((opts.readinessChecks ?? []).map(async (c) => {
+      let t: NodeJS.Timeout | undefined;
+      let r: { ok: boolean; detail?: string };
+      try {
+        r = await Promise.race([
+          Promise.resolve(c.run()),
+          new Promise<never>((_, rej) => { t = setTimeout(() => rej(new Error(`timeout ${c.timeoutMs ?? 3000} ms`)), c.timeoutMs ?? 3000); }),
+        ]);
+      } catch (e) { r = { ok: false, detail: e instanceof Error ? e.message : String(e) }; } finally { if (t) clearTimeout(t); }
+      checks[`app:${c.name}`] = r.ok ? 'pass' : `${c.level ?? 'fail'}: ${r.detail ?? 'not ready'}`.trim();
+    }));
     lastChecks = checks;
     return { ok: Object.values(checks).every((v) => !v.startsWith('fail')), checks };
   }
@@ -257,6 +286,21 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     },
   };
   return handle;
+}
+
+// [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 — kiểm sẵn sàng của app: tên hợp lệ, duy nhất, có run, level / timeoutMs đúng kiểu.
+function validateReadinessChecks(opts: CreateServerOptions): void {
+  const bad: string[] = [];
+  const seen = new Set<string>();
+  for (const c of opts.readinessChecks ?? []) {
+    if (!c || typeof c.name !== 'string' || !/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(c.name)) bad.push(`readiness check name ${JSON.stringify(c?.name)} must be lowercase, like <module>.<name>`);
+    else if (seen.has(c.name)) bad.push(`readiness check ${c.name} is declared twice`);
+    else seen.add(c.name);
+    if (typeof c?.run !== 'function') bad.push(`readiness check ${c?.name}: run must be a function`);
+    if (c?.level !== undefined && c.level !== 'fail' && c.level !== 'warn') bad.push(`readiness check ${c?.name}: level must be 'fail' or 'warn'`);
+    if (c?.timeoutMs !== undefined && (!Number.isInteger(c.timeoutMs) || c.timeoutMs < 1)) bad.push(`readiness check ${c?.name}: timeoutMs must be a positive integer`);
+  }
+  if (bad.length) throw new UarError('UAR_READINESS_INVALID', 'invalid readiness checks', bad, 'Give each check a unique lowercase name and a run function; level is fail or warn.');
 }
 
 // [2026-12-06 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01c — kiểm vòng nền của app trước khi nạp lõi (tên, chu kỳ, `events: true`).
