@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Fixed (HOTFIX-TEST — the root `pnpm test` chain; L-171)
+- 2026-12-06 — <!-- [2026-12-06 09:55 AM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST L-171 --> The step `node tools/kiem-uif.mjs --json >/dev/null` (added in `2be1f10`) broke `pnpm test` in two ways:
+  - On Windows, pnpm runs scripts with `cmd.exe`, which has no `/dev/null` ("The system cannot find the path specified.").
+  - On a clean clone, and on CI, which runs only `pnpm install` then `pnpm test`, it ran **before** `pnpm run build`, so it could not load `dist` and exited with 2.
+- The step now runs right after `pnpm run build`, without the redirect: its exit code is what matters.
+- New test `packages/platform/test/chuoi-test.test.mjs`: no step may use `/dev/null`, and any tool that imports from `dist` must run after the build. It is a pure check with negative cases, plus a check of the repo's real chain.
+
 ### Added (UIF-OS-4b — `recordItemStep(s)`, the lifecycle write gate; lane T)
 - 2026-12-06 — <!-- [2026-12-06 12:25 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4b --> `@bizcity/platform/core/item-record`: `recordItemSteps(ctx, steps)` / `recordItemStep` run **inside the app action's transaction, gate first, app writes after** (Q-UIF-13). It validates every step purely first (nothing written on any error), checks the previous document exists in the tenant, optionally cross-checks `fromState` through the app-provided `ITEM_STATE` port (Q-UIF-9: optional; `qtyIn` returning `null` = the app does not track that cell; lines hitting the same cell are summed; `qtyInMany` once per call; `requireState` is the business layer's switch → `STATE_PORT_MISSING`), links to the previous step with the role from the golden profile (`ctx.documents.link`, `ON CONFLICT DO NOTHING`), snapshots the document version (type + pinned version + keys), and emits **one** `<module>.item.stepped` event per document and transition with a batch-numbered `dedupeKey` (Q-UIF-11). **No new table, no new column.** Verified on real PostgreSQL with a fake `uifdemo` module through `runAction`: 12 tests (7-step fixed-asset chain + `core.trace.lookup` walking back to the purchase, idempotency replay, one document → many units, service chain, tenant/module isolation, ITEM_STATE, version pinning, dry-run and rollback after the gate, atomic batch, 450 lines → 3 events). **Measured:** a 200-item event is 29,098 bytes (~145 bytes/item), so the 200 cap stays. Six mutations of the gate each turn a test red. `tools/kiem-uif.mjs` + `UIF-C8.record` (runs that suite; **SKIP** without `TEST_DATABASE_URL`). `validateItemStep` now also returns `fromInitial`. Not yet: `ITEM_JOURNEY` (4c), developer guide + event-type registration (4d).
 
