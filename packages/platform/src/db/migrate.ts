@@ -152,6 +152,11 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
   await client.connect();
   const applied: string[] = [];
   try {
+    // [2026-12-06 12:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 (LOI-DA-GAP L-172) — khoá TRƯỚC mọi DDL của sổ migration. Trước đây CREATE TABLE IF NOT EXISTS / ALTER chạy
+    //   trước khi khoá ⇒ CSDL trống + hai job migrate cùng lúc (lần triển khai đầu, hai bản cùng chạy job) ⇒ một job hỏng "duplicate key value violates unique
+    //   constraint pg_type_typname_nsp_index" (IF NOT EXISTS không chống được tạo đồng thời). DDL dưới đây lỗi ⇒ finally ngoài đóng kết nối ⇒ Postgres tự nhả khoá phiên.
+    // Khoá để hai tiến trình khởi động cùng lúc không chạy migration hai lần.
+    await client.query('SELECT pg_advisory_lock(727001)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     // [2026-11-28 05:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-4 — nguồn của từng migration (core / app / mod_<key>; D-PLAT-5) + cột module (module-db.ts dùng; open-ketoan có từ 0053, app khác chưa có).
     //   Khoá chính GIỮ là name: planMigrations đã chặn trùng tên giữa các nguồn. Chạy lại vô hại; bản cài cũ: dòng cũ nhận source = 'app'.
@@ -159,8 +164,6 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
     await client.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS module text');
     // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (TE-AT-23) — cột dấu vân; chạy lại vô hại, dòng cũ NULL ⇒ ghi lần đầu bên dưới
     await client.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum text');
-    // Khoá để hai tiến trình khởi động cùng lúc không chạy migration hai lần.
-    await client.query('SELECT pg_advisory_lock(727001)');
     try {
       const done = new Set((await client.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
       // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (TE-AT-23) — đối chiếu dấu vân TRƯỚC khi áp bất cứ tệp nào: tệp đã áp bị sửa ⇒ dừng, không đổi gì
