@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.4] — 2026-12-06
+
+<!-- [2026-12-06 01:01 AM Johnny Chu - Chu Hoàng Anh] S004 / UAR R2 — phát hành 0.8.0-beta.4 (chủ duyệt 2026-12-06) -->
+**Bản thử (pre-release), `@bizcity/server` nhãn experimental (Q-UAR-4).** Chủ dự án duyệt phát hành 2026-12-06 để open-ketoan (UAR-05B, PHASE-045 B3b) dùng được `readinessChecks` / `moduleActions: false` (V1 / V2) từ gói phát hành thay vì bản dựng tại chỗ. Các mục dưới đây (từ UAR-02b tới UIF-OS-4c2) là thay đổi kể từ 0.8.0-beta.3. **Chưa** bỏ `ctx.ledger` (đợt B của open-ketoan; dời sang bản sau). Cổng R2 (UAR-AT-08…25) chưa đủ hết — trạng thái từng ca ở `docs/uar/50-NGHIEM-THU.md`.
+
 ### Added (UIF-OS-4c2 — journey fields `actor`, `stateVerified`, `partial`; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:00 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c2 --> Owner-approved Q-UIF-15/16. `ITEM_JOURNEY` entries may carry optional `actor` (app user code, not a name/contact) and `stateVerified` (passed the ITEM_STATE gate or not); the result may carry `partial` that the port reports when it filtered by `branchScope`. The core passes `partial` through and never infers it. Still `.strict()` (no money). 1 new PostgreSQL test (8/8), mutation "infer partial from branchScope" turns it red. Additive and optional, so existing ports keep working.
 ### Fixed (HOTFIX-TEST — the root `pnpm test` chain; L-171)
