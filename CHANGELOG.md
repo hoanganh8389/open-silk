@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF-OS-4c2 — journey fields `actor`, `stateVerified`, `partial`; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:00 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c2 --> Owner-approved Q-UIF-15/16. `ITEM_JOURNEY` entries may carry optional `actor` (app user code, not a name/contact) and `stateVerified` (passed the ITEM_STATE gate or not); the result may carry `partial` that the port reports when it filtered by `branchScope`. The core passes `partial` through and never infers it. Still `.strict()` (no money). 1 new PostgreSQL test (8/8), mutation "infer partial from branchScope" turns it red. Additive and optional, so existing ports keep working.
 ### Fixed (HOTFIX-TEST — the root `pnpm test` chain; L-171)
 - 2026-12-06 — <!-- [2026-12-06 09:55 AM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST L-171 --> The step `node tools/kiem-uif.mjs --json >/dev/null` (added in `2be1f10`) broke `pnpm test` in two ways:
   - On Windows, pnpm runs scripts with `cmd.exe`, which has no `/dev/null` ("The system cannot find the path specified.").
