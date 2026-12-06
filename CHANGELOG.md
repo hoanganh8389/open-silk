@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Docs (CLL-06 — first two Capability Learning cases decided; ADR-0013, ADR-0014; lane R)
+<!-- [2026-12-06 09:20 PM Johnny Chu - Chu Hoàng Anh] CLL-06 -->
+
+- ADR-0013 (case `cll:0001`, owner-approved 2026-12-06): `migrate({ runtimeRole })` of `@bizcity/server` will create the app runtime DB role (NOLOGIN, no BYPASSRLS, data grants only) so open-cake and open-kiot can delete their copied `ensureAppRole`. Not implemented yet.
+- ADR-0014 (case `cll:0002`): the core gets `@bizcity/cli` by extracting the generic commands of open-ketoan's CLI (doctor, `doctor --tim`, `dev link-core`, module, migrate); accounting commands stay in open-ketoan and plug in. Lane R takes S005-ML-3. Not implemented yet.
+- AGENTS.md "Core First" block and PR template updated to the bizcity-platform 1.3 copy (points to `tools/tim-loi.mjs` / `tools/ung-vien-loi.mjs`).
+
 ### Added (S005-BX-1 / BX-2 lookup — core-candidate finder and core lookup; bizcity-platform PHASE-004 CLL-05a; lane T · R)
 <!-- [2026-12-06 08:32 PM Johnny Chu - Chu Hoàng Anh] S005-BX-1 / CLL-05a -->
 
