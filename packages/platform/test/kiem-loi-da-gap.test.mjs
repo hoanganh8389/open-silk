@@ -245,7 +245,11 @@ test('FL-AT17: có cohort confirmed ⇒ FW01 đo thật = verified / confirmed (
   const base = { ...recs[0] };
   const mk = (over) => ({ ...base, ...over });
   const d = T.d0Report([mk({ rootCauseStatus: 'confirmed', learningState: 'verified' }), mk({ rootCauseStatus: 'confirmed', learningState: 'candidate' }), mk({ rootCauseStatus: 'hypothesis', learningState: 'verified' })]);
-  assert.equal(d.metrics.FW01.status, 'measured'); assert.deepEqual([d.metrics.FW01.numerator, d.metrics.FW01.denominator, d.metrics.FW01.value], [1, 2, 50]);
+  assert.equal(d.metrics.FW01.status, 'measured'); assert.deepEqual([d.metrics.FW01.numerator, d.metrics.FW01.denominator], [1, 2]);
+  // [2026-12-06 07:30 PM Johnny Chu - Chu Hoàng Anh] FL-07 — mẫu < 5 KHÔNG in phần trăm; từ 5 trở lên mới in
+  assert.equal(d.metrics.FW01.value, undefined, 'n=2 < 5: không in phần trăm'); assert.equal(d.metrics.FW01.smallSample, true);
+  const five = T.d0Report([...Array(5)].map((_, i) => mk({ rootCauseStatus: 'confirmed', learningState: i < 2 ? 'verified' : 'candidate' })));
+  assert.deepEqual([five.metrics.FW01.numerator, five.metrics.FW01.denominator, five.metrics.FW01.value], [2, 5, 40]); assert.equal(five.metrics.FW01.smallSample, undefined);
 });
 
 test('FL-05: báo cáo D0 sinh tất định; sổ thật không có nguyên nhân confirmed nên FW01 not_measured', async () => {
@@ -366,6 +370,7 @@ test('FL7-01: mục hợp lệ (đối chứng đỏ/xanh) ⇒ rootCauseStatus c
   const d = T.d0Report([r]);
   assert.equal(d.metrics.FW01.status, 'measured'); assert.equal(d.metrics.FW01.denominator, 1);
   assert.equal(d.metrics.FW01.smallSample, true); assert.match(d.metrics.FW01.note, /chưa đủ để kết luận/);
+  assert.equal(d.metrics.FW01.value, undefined, 'n=1: KHÔNG in "100%"');
   assert.equal(d.metrics.FW02.status, 'not_measured'); assert.match(d.metrics.FW02.reason, /thiếu mốc "verified/); // có confirmedAt vẫn chưa đủ cho FW02
 });
 

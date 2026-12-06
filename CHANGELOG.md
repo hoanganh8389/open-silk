@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (FL-07 — first root-cause confirmation: L-82; lane I)
+- 2026-12-06 — <!-- [2026-12-06 07:35 PM Johnny Chu - Chu Hoàng Anh] FL-07 --> `docs/trust/xac-nhan-nguyen-nhan.json`: first entry, `open-silk:L-82` (idempotency key reused by a second actor in the same unit). Proposed by an AI agent session, confirmed by the project owner (human, in the owner's own chat answer, 2026-12-06T12:24Z) on red/green control evidence (`fl-doi-chung.json`, commit 7f9a1304; the comparison is still present in `actions.ts`). `--d0`: FW01 is now `measured` as 1/1 but with `smallSample` and **no percentage printed for n < 5** (1/1 would read "100%" and mean nothing); the number appears from n = 5. FW02, FW03, FW04 and LDT-K22 stay `not_measured`. LOCAL evidence (Actions billing lock).
+
 ### Fixed (FL-03b — doctor-ledger real-ledger test; lane I)
 - 2026-12-07 — <!-- [2026-12-07 05:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> `examples/personal-assets/test/doctor-ledger.test.mjs`: the "real ledger" test (#404) wrongly assumed the real ledger never fails. A stale receipt on a risky operation is a REAL block (doctor `fail` is by design): since `migrate.test.mjs` changed after the last `trust-evidence.json` run, `migrate.apply` is blocked on `main`. The test now requires only that the tool read the ledger (no `unavailable`), and that a `fail` cites a real lesson id and says it cannot be waived. The stale evidence itself is NOT refreshed here.
 
