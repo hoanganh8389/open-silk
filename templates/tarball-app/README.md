@@ -28,6 +28,8 @@ The runner never migrates or installs at start. In production:
 - it refuses to start when a module is not installed, or its code changed since install;
 - it refuses module code that reaches outside the app folder (`root`, UAR-AT-05).
 
+`pnpm-workspace.yaml` sets `blockExoticSubdeps: false`. The core packages on a GitHub Release depend on each other by release URL, and pnpm 11 blocks URL sub-dependencies by default, so without it `pnpm install` fails with `ERR_PNPM_EXOTIC_SUBDEP`. The setting applies to this app folder only. Verify the downloaded tarballs against the release's `SHA256SUMS`, or run `node tools/kiem-ban-phat-hanh.mjs <folder>` from open-silk on a release folder.
+
 Add a module by creating `modules/<key>/`, adding one import line in `modules.mjs`, and running `node ops.mjs install` again.
 
 Test: `node --test templates/tarball-app/test/tarball.test.mjs`. It packs the current core, installs this app outside the repository with `pnpm install --offline`, and runs every step above on an empty Postgres database.
