@@ -9,7 +9,8 @@ const { csdlMoi, themDonVi, nguoi, skip } = await import(core('platform/test/_cs
 const pg = (await fromCore('pg')).default;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-const url = await csdlMoi('oc_t_item_lifecycle_tpl');
+// [2026-12-07 05:10 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-2 — tên CSDL riêng: trùng item-lifecycle-app ⇒ hai bộ chạy song song xoá CSDL của nhau (ten-csdl-duy-nhat)
+const url = await csdlMoi('oc_t_item_business_tpl');
 const { runAction } = await import(core('platform/dist/core/actions.js'));
 const { db } = await import(core('platform/dist/db/client.js'));
 const { listItemProfiles, getItemType } = await import(core('platform/dist/core/item-types.js'));

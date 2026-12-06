@@ -20,6 +20,7 @@ import { listItemTypes } from './item-types.js';
 import { listItemStepEventTypes } from './item-events.js';
 import { listJobDefs } from './jobs.js';
 import { registeredModules } from './module-lifecycle.js';
+import { unloadedModules } from './module-registry.js';
 import { listPorts, portOverrides } from './ports.js';
 import { listRoles } from './roles.js';
 import { settingsRegistry } from './settings.js';
@@ -89,7 +90,10 @@ export function describeRegistry(opts: { kinds?: readonly RegistryKind[] } = {})
   add('item-event', () => listItemStepEventTypes().map((e) => d('item-event', e, { ownerModule: e.slice(0, e.indexOf('.')), visibility: 'public' })));
 
   const rank = new Map(REGISTRY_KINDS.map((k, i) => [k, i]));
-  return out.filter((x) => x.key).sort((a, b) => (rank.get(a.kind)! - rank.get(b.kind)!) || a.key.localeCompare(b.key));
+  // [2026-12-07 12:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 — snapshot mô tả cái ĐANG CHẠY: mục của module có mã nhưng Runner không nạp (thực thể / màn / nguồn khai lúc import) bị bỏ.
+  //   Trước đây snapshot nêu thực thể + màn của module chưa cài mà không có module / action của nó ⇒ digest phụ thuộc thứ được import, không phải thứ được gắn.
+  const skip = unloadedModules();
+  return out.filter((x) => x.key && !skip.has(x.ownerModule)).sort((a, b) => (rank.get(a.kind)! - rank.get(b.kind)!) || a.key.localeCompare(b.key));
 }
 
 /** JSON canonical (khoá đối tượng sắp xếp) — cùng registry ⇒ cùng chuỗi ⇒ cùng digest. */

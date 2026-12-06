@@ -1,0 +1,98 @@
+{
+  "schema": "opensilk_fl_d0@1",
+  "source": "docs/LOI-DA-GAP.md",
+  "baseCommit": "8f5f2f30f02baa38de452101ee3c9b674ab6be2a",
+  "dirtyTree": false,
+  "node": "v24.15.0",
+  "formErrors": 0,
+  "sources": {
+    "trustEvidence": true,
+    "redGreenControls": true
+  },
+  "cohort": "toàn bộ sổ tại commit này (không lọc theo thời gian)",
+  "exclusions": [],
+  "retries": 0,
+  "sampleSize": 155,
+  "metrics": {
+    "FW01": {
+      "status": "not_measured",
+      "reason": "mẫu số = 0: không bản ghi nào có nguyên nhân gốc `confirmed` (không suy từ văn xuôi); chưa có cohort \"confirmed eligible\"",
+      "numerator": 0,
+      "denominator": 0
+    },
+    "FW02": {
+      "status": "not_measured",
+      "reason": "chưa có dấu thời gian \"confirmed\" và \"verified / covered\" trong dữ liệu; không dùng ngày mở dòng thay"
+    },
+    "FW03": {
+      "status": "not_measured",
+      "reason": "chưa có số lượt vận hành đủ điều kiện sau rollout (mẫu số); chuỗi lặp trong sổ là heuristic chữ, không phải FW03",
+      "legacyRepeatPairs": 10
+    },
+    "FW04": {
+      "status": "not_measured",
+      "reason": "0 biên nhận reuse độc lập (đọc / tìm / tải không tính)",
+      "attempted": 0,
+      "successful": 0
+    },
+    "LDT-K22": {
+      "status": "not_measured",
+      "reason": "mẫu số \"confirmed eligible\" = 0; chưa tách tài sản mới đã review khỏi covered_existing",
+      "numerator": 0,
+      "denominator": 0
+    }
+  },
+  "learningDebt": {
+    "confirmedEligibleOverdue": {
+      "status": "not_measured",
+      "reason": "cần cohort confirmed eligible (xem FW01)"
+    },
+    "rawCandidates": {
+      "fixedOrRule": 135,
+      "notVerified": 124,
+      "notVerifiedByCategory": {
+        "CU": 10,
+        "DL": 7,
+        "GD": 19,
+        "HD": 29,
+        "KG": 14,
+        "QB": 6,
+        "QT": 22,
+        "SO": 5,
+        "TG": 12
+      },
+      "staleReceipt": 1,
+      "testMissingOrAmbiguous": 3,
+      "pendingTriage": 19
+    },
+    "note": "đếm thô, KHÔNG phải learning debt theo Canon (chưa có xác nhận nguyên nhân / mức nghiêm trọng / hạn)"
+  },
+  "legacyProxy": {
+    "note": "chỉ để theo dõi; KHÔNG phải FW01",
+    "fixedOrRule": 135,
+    "verified": 11,
+    "verifiedWithRedGreenControl": 1,
+    "learningState": {
+      "candidate": 124,
+      "investigating": 2,
+      "pending": 17,
+      "verified": 12
+    },
+    "controlProof": {
+      "none": 154,
+      "red-green": 1
+    }
+  },
+  "reportingHealth": {
+    "ledgerRowsParsed": 155,
+    "formErrors": 0,
+    "sources": {
+      "trustEvidence": true,
+      "redGreenControls": true
+    },
+    "adapterHealth": {
+      "status": "not_measured",
+      "reason": "chưa có adapter observation; không có số lượt rơi (dropped)"
+    }
+  }
+}

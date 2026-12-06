@@ -14,7 +14,7 @@ import { satisfies, validRange, type ModuleLifecycle, type ModuleRequires } from
 export { satisfies, validRange, planModules, dependentsOf } from '@bizcity/platform/core/module-plan';
 export type { ModuleRequires, LifecycleCtx, ModuleLifecycle, PlannableModule } from '@bizcity/platform/core/module-plan';
 
-const LIFECYCLE_KEYS = ['onInstall', 'onUpgrade', 'onEnable', 'onDisable', 'health'] as const;
+const LIFECYCLE_KEYS = ['onInstall', 'onUpgrade', 'onEnable', 'onDisable', 'onUninstall', 'health'] as const; // [2026-12-07 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7: onUninstall
 
 /** Phần khai báo mở rộng (đặc tả 50 §3). Thực thể / màn nhận đối tượng có `key` (defineEntity / defineScreen của @bizcity/platform/entity). */
 export interface ModuleExtension {
