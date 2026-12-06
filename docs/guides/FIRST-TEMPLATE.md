@@ -12,8 +12,8 @@ node tools/opensilk-template.mjs list
 ```
 
 ```text
-✓ minimal-app        0.1.0    lõi ^0.8.0 — KHỚP lõi 0.8.0-beta.1  (templates\minimal-app)
-✓ personal-assets    0.1.0    lõi ^0.8.0 — KHỚP lõi 0.8.0-beta.1  (examples\personal-assets)
+✓ minimal-app        0.1.0    lõi >=0.8.0-beta.0 <0.9.0 — KHỚP lõi 0.8.0-beta.1  (templates\minimal-app)
+✓ personal-assets    0.1.0    lõi >=0.8.0-beta.0 <0.9.0 — KHỚP lõi 0.8.0-beta.1  (examples\personal-assets)
 ```
 
 The local registry is `templates/` and `examples/` of this checkout. To add more folders, set `OPENSILK_TEMPLATES=<dir>` (separate several with `;` on Windows, `:` elsewhere). A template whose manifest is wrong is listed with its error code and the fix, and the command exits with code 1.

@@ -12,7 +12,7 @@
     "path": "examples/personal-assets"
   },
   "compat": {
-    "core": "^0.8.0",
+    "core": ">=0.8.0-beta.0 <0.9.0",
     "tested": "0.8.0-beta.1"
   },
   "requires": {
@@ -51,5 +51,5 @@
   ],
   "seed": "fixtures.json",
   "deploy": "local-dev",
-  "digest": "sha256:8e40ec4cd24579f6f95ee88aca42ec04c28a2b0d33e83ee200c868dbcb613cad"
+  "digest": "sha256:b19d5d4e19bdfb9b7b375c417089388650a81cb6d2342090a3489b6b287ae921"
 }

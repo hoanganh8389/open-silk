@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Changed (L-188 — module version ranges now honour prerelease tags; owner chose option a; lane R)
+- 2026-12-08 — <!-- [2026-12-08 05:30 PM Johnny Chu - Chu Hoàng Anh] L-188 --> `satisfies` (`@bizcity/module-sdk`, `@bizcity/platform/core/module-plan`) compares prerelease tags per semver §11: `beta.2 < beta.10 < 1.0.0`.
+  - It follows node-semver: a prerelease version satisfies a range only if the same comparator set has a prerelease bound on the same major.minor.patch.
+  - Before, the `-beta.N` part was ignored, so `0.8.0-beta.6` satisfied `>=0.8.0-beta.7`.
+- **Behaviour change:** `requires.core: "^0.8.0"` no longer matches a `0.8.0-beta.N` core. Declare `">=0.8.0-beta.0 <0.9.0"` while the core is in beta. open-ketoan, open-cake and open-kiot-ts declare no `requires.core` (checked).
+- New optional `satisfies(version, range, { includePrerelease })` compares order only. Module discovery uses it to detect upgrades to prerelease versions.
+- Templates (`minimal-app`, `item-business-app`, `item-lifecycle-app`) and `examples/personal-assets` now declare `compat.core: ">=0.8.0-beta.0 <0.9.0"`. The `insurance` module declares `>=0.8.0-beta.0 <1.0.0`, and the `personal-assets` digest was rewritten.
+
+
 ## [0.8.0-beta.8] — 2026-12-06
 <!-- [2026-12-06 11:03 PM Johnny Chu - Chu Hoàng Anh] ADR-0013 (cll:0001) — PHÁT HÀNH 0.8.0-beta.8 — lane R; bản lõi đầu tiên có điểm học từ app (sổ học năng lực, ca cll:0001) -->
 
@@ -18,9 +27,7 @@
 Đến từ app: open-cake, open-kiot.
 
 - `migrate({ runtimeRole })` of `@bizcity/server` (default: env `APP_RUNTIME_ROLE`; the parameter wins). After the migrations it creates the role if missing (`NOLOGIN NOSUPERUSER NOBYPASSRLS`), grants it to the migration login, and grants `USAGE` on schema `public`, DML on all tables, `USAGE, SELECT` on all sequences and `EXECUTE` on all functions. No DDL, no ownership.
-- The name is checked against `^[a-z_][a-z0-9_]{1,62}# Changelog
-
- before any connection (`RUNTIME_ROLE_INVALID`); SQL is built with `format('%I')`. An existing role that is superuser or BYPASSRLS stops the step (`RUNTIME_ROLE_PRIVILEGED`). Running it twice is safe. `createServer()` / `start()` never create roles.
+- The name is checked against `^[a-z_][a-z0-9_]{1,62}$` before any connection (`RUNTIME_ROLE_INVALID`); SQL is built with `format('%I')`. An existing role that is superuser or BYPASSRLS stops the step (`RUNTIME_ROLE_PRIVILEGED`). Running it twice is safe. `createServer()` / `start()` never create roles.
 - New module `@bizcity/platform/db/runtime-role` (`ensureRuntimeRole`, `assertRuntimeRoleName`).
 - Test: `packages/server/test/cll0001-runtime-role.test.mjs` covers ADR-0013 §4 with real processes on a real Postgres. The app runs with `DB_SET_ROLE` set to the new role; `/ready` role check passes, DDL is refused (42501), RLS hides other tenants.
 - open-cake and open-kiot can now delete `ensureAppRole` and pass `runtimeRole` (their `CAKE_APP_ROLE` / `KIOT_APP_ROLE`).

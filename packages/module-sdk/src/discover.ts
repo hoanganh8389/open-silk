@@ -165,7 +165,7 @@ export function inspectModuleDir(dirIn: string, ctx: InspectContext = {}): Inspe
   let action: InspectPlan['action'] = 'install';
   if (same && same.id === id) {
     if (same.version === version) action = 'unchanged';
-    else if (satisfies(version, `>${same.version}`)) action = 'upgrade';
+    else if (satisfies(version, `>${same.version}`, { includePrerelease: true })) action = 'upgrade'; // [2026-12-08 05:00 PM Johnny Chu - Chu Hoàng Anh] L-188 — so thứ tự thuần: 1.1.0-beta.1 vẫn là bản mới hơn 1.0.0
     else errors.push(`hạ cấp ${same.version} → ${version} không được phép (cài bản cao hơn, hoặc gỡ có sao lưu)`);
   }
 

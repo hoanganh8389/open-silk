@@ -120,7 +120,7 @@ export async function checkTemplate(dir) {
   const files = listFiles(dir, m);
   for (const a of m.acceptance) if (!files.some((f) => f.startsWith(a.replace(/\*.*$/, '').replace(/\/$/, '')))) fail('TPL-1', `acceptance: "${a}" không nằm trong files`, 'test nghiệm thu phải được chép cùng app (thêm vào files)', a);
   const { satisfies, validRange } = await sdk();
-  if (!validRange(m.compat.core)) fail('TPL-1', `compat.core "${m.compat.core}" không phải khoảng semver đọc được`, 'vd "^0.8.0" hoặc ">=0.8.0 <0.9.0"', 'compat.core');
+  if (!validRange(m.compat.core)) fail('TPL-1', `compat.core "${m.compat.core}" không phải khoảng semver đọc được`, 'vd ">=0.8.0-beta.0 <0.9.0" (lõi đang là bản beta: "^0.8.0" không nhận 0.8.0-beta.N — L-188)', 'compat.core');
   const core = coreVersion();
   const compatible = satisfies(core, m.compat.core);
   const esc = sourceEscapes(dir, files);
