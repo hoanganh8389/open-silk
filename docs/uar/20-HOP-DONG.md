@@ -98,7 +98,8 @@ Dùng khung `Errors` + `findings` sẵn có (`@bizcity/contracts` findings, `Err
 | `UAR_CONFIG_MISSING` / `_DEV_IN_PROD` | env thiếu, cờ dev ở production | tên biến (không in giá trị) |
 | `UAR_DB_IDENTITY` | DB không phải DB của app / site | `app_id` mong đợi vs thấy |
 | `UAR_SCHEMA_PENDING` / `_CHECKSUM` | còn migration chưa áp / tệp đã áp bị sửa | `opensilk migrate plan` |
-| `UAR_ROLE_PRIVILEGED` | vai runtime là superuser / BYPASSRLS / CREATEROLE | tách vai (§10.1 đặc tả) |
+| `UAR_ROLE_PRIVILEGED` | vai runtime là superuser / BYPASSRLS / CREATEROLE (`fail` ở production); hoặc vai ĐĂNG NHẬP đặc quyền rồi `DB_SET_ROLE` xuống — `RESET ROLE` thoát được (`warn`, chỉ production) <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> | tách vai (§10.1 đặc tả); đăng nhập thẳng bằng vai không đặc quyền |
+| `UAR_ROLE_DDL` | vai runtime đổi được lược đồ: chủ bảng / view / sequence, có CREATE trên một schema, hoặc CREATEDB (`warn` mọi hồ sơ) <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> | chạy migration bằng vai chủ riêng; vai runtime chỉ được cấp DML |
 | `UAR_MODULE_BLOCKED` | module phụ thuộc module lỗi | module gốc lỗi |
 
 ## 4. `createServer` — handle của Runner (`@bizcity/server`, S004-W3-1)

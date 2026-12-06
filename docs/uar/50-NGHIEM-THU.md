@@ -26,7 +26,7 @@
 | AT-14 | R2 | tắt module ⇒ HTTP / MCP / hook / event / job / workflow / port / import-export / search bị chặn; dữ liệu còn | `assertModuleEnabled` (actions), events, hooks, screens, apps, bulk | test `module-disable-matrix` | PARTIAL (port, workflow, search, route ngoài action chưa) |
 | AT-15 | R2 | enable / disable / uninstall thử lại an toàn; purge cấm | `setModuleEnabled` kiểm dependency | test `module-ops-retry` | PARTIAL (uninstall / purge chưa có — TE-0) |
 | AT-16 | R2 | hai site / tenant song song không lẫn | `tenantPool`, RLS, `TENANT_ISOLATION` | test `context-isolation` | PARTIAL |
-| AT-17 | R2 | vai runtime không DDL / BYPASSRLS / CREATEROLE | template tự kiểm ở `/ready` | test `db-roles` | PARTIAL |
+| AT-17 | R2 | vai runtime không DDL / BYPASSRLS / CREATEROLE | `/ready` kiểm `checks.role`: superuser / BYPASSRLS / CREATEROLE ⇒ `fail` ở production (`warn` ở dev); quyền DDL (chủ bảng, CREATE trên schema, CREATEDB) ⇒ `warn: UAR_ROLE_DDL`; vai đăng nhập đặc quyền + `DB_SET_ROLE` ⇒ `warn` ở production (L-175) | test `db-roles` | VERIFIED — `packages/server/test/at17-db-roles.test.mjs`, tiến trình thật, Postgres thật: mỗi kết luận của `/ready` có đối chứng bằng thao tác thật trên kết nối runtime (vai sạch: tạo / xoá / sửa bảng ⇒ 42501, không thấy dòng của đơn vị khác, `RESET ROLE` không thoát; vai có quyền: làm được thật). Mức DDL chỉ `warn` (mặc định cho phép, báo khi sai) — nâng lên `fail` là việc của chủ dự án <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 --> |
 | AT-18 | R2 | start không migrate; checksum lệch / còn chờ ⇒ không ready | `pendingMigrations`, `MIGRATION_CHECKSUM_MISMATCH`; open-cake `/ready` | test `schema-gate` | VERIFIED — start không migrate; migration chờ ⇒ readiness 503 `UAR_SCHEMA_PENDING` (#319) |
 | AT-19 | R2 | hai thao tác nâng cấp cùng DB bị tuần tự hoá | `pg_advisory_lock(727001)` | test `upgrade-concurrency` | VERIFIED — thao tác migrate, tiến trình thật (`at19-migrate.test.mjs`): 3 job cùng lúc trên CSDL có lõi và trên CSDL TRỐNG ⇒ mỗi tệp áp một lần; SIGKILL giữa tệp ⇒ chưa ghi sổ, job chạy lại chờ rồi áp một lần. Sửa kèm L-172 (khoá trước DDL sổ migration). Chưa kiểm: cài module đồng thời (`installModules`) |
 | AT-20 | R2 | backup → restore DB cô lập → đối soát; đo RPO / RTO | `db/site-backup.ts` | runbook + `tools/dien-tap` | UNKNOWN |
@@ -54,10 +54,10 @@ Trọng số theo đặc tả §18. Điểm chỉ tính ca `VERIFIED` trở lên
 |---|---:|---|---:|---:|
 | Runtime / Composer / Dependency | 25 | AT-01…07 | 4 | 14,3 |
 | API / Registry / Module lifecycle | 20 | AT-08…15 | 3 | 7,5 |
-| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 4 | 10,9 |
+| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 5 | 13,6 |
 | Distribution / Cross-app | 15 | AT-26, 27, 29…31 | 0 | 0 |
 | Portability / Release / Agent | 10 | AT-32…35 | 0 | 0 |
-| **Tổng** | **100** | | **11** | **32,7** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> |
+| **Tổng** | **100** | | **12** | **35,4** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 --> |
 
 Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 
@@ -85,3 +85,4 @@ Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 | 2026-12-06 <!-- [2026-12-06 09:10 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 sổ nhận --> | nhánh `feat/uar-at25-inbox` | AT-25 (sổ nhận) | `node --test packages/server/test/at25-inbox.test.mjs` (tiến trình con thật) | 4/4; tranh chấp thật 15 / 15 gói; đột biến: bỏ SKIP LOCKED ở sync-inbox ⇒ đỏ, ghi ngoài `ctx.tx` ⇒ đỏ | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 12:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-172 --> | nhánh `feat/uar-at19-migrate` | AT-19 | `node --test packages/server/test/at19-migrate.test.mjs` (3 tiến trình migrate thật) | 3/3; trước khi sửa L-172 ca 2 đỏ 3/3 lần; bỏ khoá ⇒ ca 1 đỏ | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> | nhánh `feat/uar-at07-boot` | AT-07 | `node --test packages/server/test/at07-boot.test.mjs` (mỗi kịch bản một tiến trình con, không process.exit) | 10/10; bỏ closeDb() khi extend lỗi ⇒ đỏ | cục bộ, không CI |
+| 2026-12-06 <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 --> | nhánh `feat/uar-at17-db-roles` | AT-17 | `node --test packages/server/test/at17-db-roles.test.mjs` (mỗi cấu hình vai một tiến trình con; vai riêng theo worktree) | 8/8; gỡ phần kiểm mới khỏi lõi ⇒ 4 ca đỏ (chủ bảng, CREATE schema, CREATEDB, vai đăng nhập) | cục bộ, không CI |
