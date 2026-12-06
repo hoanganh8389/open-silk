@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (FL-01/02 — Failure Ledger index; lane I)
+- 2026-12-06 — <!-- [2026-12-06 02:45 PM Johnny Chu - Chu Hoàng Anh] FL-01 --> `tools/kiem-loi-da-gap.mjs`: records gain `failureId` (`open-silk:L-xxx`) + `aliases`, `legacyLifecycle` (unchanged heuristic), `rootCauseStatus` (never auto-`confirmed`), `testRefs` (full path; `missing` / `ambiguous` are not evidence), `missingTests`, and `learningState` — `verified` only with a run receipt (`--bien-nhan <json>`: failureId, full path, commit, runId, result PASS); otherwise `candidate`. `--json` keeps stdout pure JSON (errors → stderr). 6 new tests (FL-AT01…04, G11). No ledger rows changed; `lifecycle` field kept for existing consumers.
+
 ### Added (UIF-OS-4e — AT06 value split recipe; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:33 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4e --> Guide sample 4 (`docs/guides/ITEM-LIFECYCLE.md`, test in `item-guide.test.mjs`, `UIF-C10` now 4 tests): one purchase line → N unit cards, **value** split with the single existing `allocate` (R-MONEY-3: largest remainder, the remainder goes to the earlier cards; never a hand-written "last card takes the rest"). The core keeps no money (UIF-R07) and needs no new function: the gate side of AT06 (one document, many units, resend, batch split) was already covered on real PostgreSQL. Found while checking a proposed core helper; no code added to the core.
 ### Added (UIF-OS-2c — wire the app gate; lane T)

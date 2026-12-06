@@ -148,22 +148,62 @@ export function lifecycleOf(r) {
   return /chưa rõ|chưa chứng minh/i.test(r.nguyenNhan) ? 'CANDIDATE' : 'TRIAGED';
 }
 /** Bản ghi tri thức của mọi dòng (gọi sau check()). Mỗi trường lấy THẲNG từ ô của sổ — kiểm round-trip ở test. */
-export function knowledge(rows) {
+// [2026-12-06 02:30 PM Johnny Chu - Chu Hoàng Anh] FL-01/02 — Failure Ledger: id liên repo `open-silk:L-xxx` + alias; `lifecycle` GIỮ NGUYÊN làm `legacyLifecycle` (heuristic chữ + mức P);
+//   `learningState` mới: `verified` CHỈ khi có biên nhận chạy (PASS, commit, runId, đường dẫn đầy đủ khớp test do dòng nêu ở cột Cách phòng); không có ⇒ `candidate` (không tự VERIFIED từ regex).
+//   Test nêu theo tên: tra ra đường dẫn đầy đủ — 0 đường = `missing`, > 1 = `ambiguous` (không nhận làm bằng chứng). Nguyên nhân gốc không bao giờ tự `confirmed` từ văn xuôi.
+export const REPO = 'open-silk';
+/** Chỉ mục tên test → mọi đường dẫn (tương đối gốc repo, dấu `/`), sắp xếp để dựng lại cho cùng kết quả. */
+export function indexTests(root) {
+  const idx = new Map();
+  const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) {
+    if (['node_modules', 'dist', '.git'].includes(e.name)) continue; const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p); else if (/\.(?:test|model)\.mjs$|\.selfcheck\.js$|\.vectors?\.json$/.test(e.name)) {
+      const rel = path.relative(root, p).split(path.sep).join('/'); idx.set(e.name, [...(idx.get(e.name) ?? []), rel].sort());
+    } } };
+  walk(root); return idx;
+}
+const ROOT_UNKNOWN = /chưa rõ|chưa chứng minh/i;
+/** Trạng thái học (Canon FL §4) từ bằng chứng thật, không từ chữ. */
+export function learningStateOf(rec, receipts = []) {
+  const fullPaths = rec.testRefs.filter((t) => t.status === 'found').map((t) => t.paths[0]);
+  const good = receipts.filter((x) => x.failureId === rec.failureId && x.result === 'PASS' && x.commit && x.runId && fullPaths.includes(x.path));
+  if (good.length) return { state: 'verified', note: `biên nhận ${good[0].provenance ?? '?'} · ${good[0].path} · ${String(good[0].commit).slice(0, 8)}` };
+  if (rec.status === 'mở' || rec.status === 'đường vòng') return { state: rec.rootCauseStatus === 'unknown' ? 'investigating' : 'pending', note: 'chưa sửa xong' };
+  if (rec.missingTests?.length) return { state: 'candidate', note: `test nêu trong dòng không còn trong repo: ${rec.missingTests.join(', ')}` };
+  const bad = rec.testRefs.find((t) => t.status === 'missing' || t.status === 'ambiguous');
+  if (bad) return { state: 'candidate', note: `test nêu theo tên ${bad.status}: ${bad.name}` };
+  return { state: 'candidate', note: rec.preventionTests.length || rec.checkers.length ? 'có tên test / máy kiểm nhưng chưa có biên nhận chạy' : 'chưa nêu test / máy kiểm ở cột Cách phòng' };
+}
+/** `opts.resolve(name) → mảng đường dẫn` (từ indexTests), `opts.receipts` = biên nhận chạy. Không truyền ⇒ test `unresolved`, không bản ghi nào thành verified. */
+export function knowledge(rows, opts = {}) {
   const rep = repeats(rows);
   return rows.map((r) => {
     const get = (name) => plain(r.cells[r.head.indexOf(name)] ?? '');
     const all = plain(r.text);
     const scope = SCOPE[/^([A-E])\./.exec(r.sec)?.[1]] ?? 'other';
-    return {
+    const prevText = r.head.includes('Cách phòng') ? get('Cách phòng') : all;
+    const preventionTests = [...new Set(prevText.match(/[\w.-]+\.(?:test|model)\.mjs|[\w.-]+\.selfcheck\.js|[\w.-]+\.vectors?\.json/g) ?? [])];
+    const testRefs = preventionTests.map((name) => {
+      if (!opts.resolve) return { name, paths: [], status: 'unresolved' };
+      const paths = opts.resolve(name) ?? [];
+      return { name, paths, status: paths.length === 0 ? 'missing' : paths.length === 1 ? 'found' : 'ambiguous' };
+    });
+    const rec = {
       id: `${scope}.${r.id}`, legacyId: r.id, scope, line: r.line,
+      failureId: `${REPO}:${r.id}`, aliases: [`${scope}.${r.id}`, r.id],
       category: r.goc ?? null, categoryLabel: r.goc ? GOC[r.goc].split(' — ')[0] : null, prevention: r.p ?? null,
-      status: r.st ?? null, lifecycle: lifecycleOf(r),
+      status: r.st ?? null, lifecycle: lifecycleOf(r), legacyLifecycle: lifecycleOf(r),
+      rootCauseStatus: ROOT_UNKNOWN.test(r.nguyenNhan) ? 'unknown' : 'hypothesis', preventionTests, testRefs,
       symptom: get('Triệu chứng'), rootCause: get('Nguyên nhân'), fix: get('Đã làm'), preventionRule: get('Cách phòng'), statusText: plain(r.trangThai),
       tests: [...new Set(all.match(/[\w.-]+\.(?:test|model)\.mjs|[\w.-]+\.selfcheck\.js|[\w.-]+\.vectors?\.json/g) ?? [])],
       checkers: [...new Set(all.match(/\bkiem-[a-z-]+(?=\.mjs|\s+--check|\b)/g) ?? [])].filter((x) => x !== 'kiem-' && !/-$/.test(x)),
       prs: [...new Set(all.match(/#\d{2,4}\b/g) ?? [])],
       repeatOf: rep.filter(([, b]) => b === r.id).map(([a]) => a), repeatedBy: rep.filter(([a]) => a === r.id).map(([, b]) => b),
     };
+    rec.missingTests = opts.resolve ? rec.tests.filter((n) => !(opts.resolve(n) ?? []).length) : []; // tên test nêu ở BẤT KỲ ô nào mà repo không còn (vd L-107)
+    rec.receipts = (opts.receipts ?? []).filter((x) => x.failureId === rec.failureId);
+    const ls = learningStateOf(rec, opts.receipts ?? []); rec.learningState = ls.state; rec.learningNote = ls.note;
+    return rec;
   });
 }
 /** Tìm tất định: mã (L-119 / core.L-119), mã gốc (HD…), tên test / máy kiểm, rồi từ khoá (không dấu, đủ mọi từ). Đã kiểm chứng xếp trước. */
@@ -209,11 +249,15 @@ if (isMain) {
   const rows = parse(readFileSync(FILE, 'utf8')); const { errors, fixedNoTest } = check(rows);
   const debt = existsSync(NO) ? JSON.parse(readFileSync(NO, 'utf8')).fixedNoTest ?? [] : [];
   const fresh = fixedNoTest.filter((id) => !debt.includes(id)); const gone = debt.filter((id) => !fixedNoTest.includes(id));
-  for (const e of errors) console.log(`LDG-1.khuon ✗ ${e}`);
-  for (const id of fresh) console.log(`LDG-2.da-sua-chua-test ✗ MỚI ${id}: "đã sửa" mà chưa có test — Cách sửa: thêm test chặn tái phát và ghi tên tệp test ở cột Cách phòng (Phép kiểm #9)`);
-  if (gone.length) console.log(`↓ đã có test: ${gone.join(' ')} (chạy --ghi để giảm sổ nợ)`);
+  const note = flag('--json') ? console.error : console.log; // FL-01 G11: --json giữ stdout là JSON thuần
+  for (const e of errors) note(`LDG-1.khuon ✗ ${e}`);
+  for (const id of fresh) note(`LDG-2.da-sua-chua-test ✗ MỚI ${id}: "đã sửa" mà chưa có test — Cách sửa: thêm test chặn tái phát và ghi tên tệp test ở cột Cách phòng (Phép kiểm #9)`);
+  if (gone.length) note(`↓ đã có test: ${gone.join(' ')} (chạy --ghi để giảm sổ nợ)`);
   // [2026-12-03 09:08 PM Johnny Chu - Chu Hoàng Anh] TE-5 — `--json` in bản ghi tri thức; `--tim "<câu>"` tìm tất định (chỉ VERIFIED là gợi ý dùng được, còn lại là tham khảo)
-  if (flag('--json')) { console.log(JSON.stringify(knowledge(rows), null, 2)); process.exit(errors.length ? 1 : 0); }
+  if (flag('--json')) {
+    const idx = indexTests(here); const receipts = argv.includes('--bien-nhan') ? JSON.parse(readFileSync(path.resolve(argv[argv.indexOf('--bien-nhan') + 1]), 'utf8')) : [];
+    console.log(JSON.stringify(knowledge(rows, { resolve: (n) => idx.get(n) ?? [], receipts }), null, 2)); process.exit(errors.length ? 1 : 0);
+  }
   // [2026-12-05 02:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — `--app <tên>`: phép kiểm A09 của bảng điểm Trust (thoát 1 nếu có bài học "đã sửa" mà test không còn)
   if (argv.includes('--app')) {
     const app = argv[argv.indexOf('--app') + 1] ?? '';
@@ -230,7 +274,7 @@ if (isMain) {
     const q = argv[argv.indexOf('--tim') + 1] ?? ''; const hits = search(knowledge(rows), q).slice(0, Number(argv[argv.indexOf('--toi-da') + 1]) || 5);
     if (!hits.length) console.log(`Không có bản ghi nào khớp "${q}".`);
     for (const k of hits) {
-      console.log(`${k.id} · ${k.category} · P${k.prevention} · ${k.lifecycle}${k.lifecycle === 'VERIFIED' ? '' : ' (chỉ tham khảo — chưa có bằng chứng chặn tái phát)'}`);
+      console.log(`${k.id} (${k.failureId}) · ${k.category} · P${k.prevention} · khai: ${k.legacyLifecycle} · học: ${k.learningState}${k.learningState === 'verified' ? '' : ' (chỉ tham khảo — chưa có biên nhận chạy)'}`);
       console.log(`  Triệu chứng: ${k.symptom.slice(0, 160)}`);
       console.log(`  Cách phòng: ${k.preventionRule.slice(0, 200)}${k.tests.length || k.checkers.length ? `\n  Bằng chứng: ${[...k.checkers, ...k.tests].join(', ')}` : ''}`);
     }
