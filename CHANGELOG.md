@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Tests (UAR-AT-02 — one start command; shutdown releases the pool and workers; lane R)
+- 2026-12-07 — <!-- [2026-12-07 03:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-02 --> New `packages/server/test/at02-shutdown.test.mjs` runs a real process against Postgres. The server is started with one leased background loop and one plain loop, and `close()` is requested while a leased job is in flight. The test checks that:
+  - both in-flight jobs finish before `close()` returns, and no new round starts;
+  - a second `close()` is harmless and the state is `STOPPED`;
+  - the advisory lease is released and no database connection is left;
+  - 300 ms after `close()`, only the test's stdio pipes are still active;
+  - the process exits by itself with code 0, without `process.exit`.
+  
+  No product code changed. Three mutations turn it red: no pool close, no event-runtime stop, and an event runtime that does not wait for in-flight loop rounds.
 
 ## [0.8.0-beta.7] — 2026-12-06
 <!-- [2026-12-06 06:32 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.7 — lane R; PHASE-004 · 50 đợt B bước 3b: xoá ba hàm no-op registerLedger* -->
