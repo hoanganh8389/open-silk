@@ -1,16 +1,16 @@
 {
   "rubric": "0.6-draft",
-  "commit": "93198e1b61de9892b8c331a52301c19114ef1981",
+  "commit": "0585ca0f03fa048c8be26e558dd73e9fff68923d",
   "dirty": false,
-  "codeHash": "034f46a4dd0c1fe8b827f9765d2e9b8bc6617bec62fefbdba61e1e6d7251abf7",
+  "codeHash": "a886ed2096b6a22e938b06d634b24a7a401ca7e541198a231f60b56541f51149",
   "node": "v24.15.0",
   "db": true,
-  "at": "2026-12-05T19:05:12.867Z",
+  "at": "2026-12-06T11:56:54.367Z",
   "files": {
     "packages/web-shell/test/slots.test.mjs": {
       "sha": "04d88b86aa05f8f3a2e5ecfbea7e56a398149a1511a797837152e7bc5f3fb1f1",
       "exit": 0,
-      "ms": 252,
+      "ms": 541,
       "tests": [
         {
           "name": "nâng bản vẫn còn khe: mọi khe đã công bố (slots.lock.json) vẫn công khai; khe lạ không công khai",
@@ -45,7 +45,7 @@
     "packages/platform/test/module-sdk.test.mjs": {
       "sha": "d1ba577f3964796e3bff1bc078e8fac96c18e848f20e6fea43b62898191ef7f6",
       "exit": 0,
-      "ms": 1561,
+      "ms": 3490,
       "tests": [
         {
           "name": "semver tối giản: ^ ~ >= < = * và ||; khuôn sai ⇒ không hợp lệ",
@@ -70,9 +70,9 @@
       ]
     },
     "packages/platform/test/migrate.test.mjs": {
-      "sha": "08d98dab13d4b1c02292401e1ebcd8ff17d1a8eb6e5688d8904176d5f74b9d21",
+      "sha": "dda5e028fd0ba6e1fc381f35b776ac8050b697f595d6617c0fcc1eff3004c3f9",
       "exit": 0,
-      "ms": 12624,
+      "ms": 15434,
       "tests": [
         {
           "name": "gộp nhiều nguồn theo tên, bỏ tệp không phải NNNN_*.sql",
@@ -95,15 +95,7 @@
           "status": "pass"
         },
         {
-          "name": "hook riêng open-ketoan vẫn giữ hành vi cũ (gộp file gốc, đổi tên) — chỉ khi app gắn vào",
-          "status": "pass"
-        },
-        {
           "name": "coveredBy: CSDL mới, lõi và app cùng tạo một bảng ⇒ chỉ chạy bản của app, lõi được ghi nhận; pending rỗng",
-          "status": "pass"
-        },
-        {
-          "name": "open-ketoan: mọi migration lõi đều có quyết định cho CSDL open-ketoan (bản tương đương, hoặc chờ R-FLOW)",
           "status": "pass"
         },
         {
@@ -115,15 +107,11 @@
           "status": "pass"
         },
         {
-          "name": "CSDL open-ketoan cũ + runMigrations() không tham số sau khi app đăng ký registerMigrationDefaults (hooks kế toán) ⇒ không chạy lại tệp gốc / đổi tên; lõi theo quyết định; chờ = hoãn",
+          "name": "CSDL cũ + runMigrations() không tham số sau registerMigrationDefaults: isApplied / coveredBy / deferred / runLast cùng lúc",
           "status": "pass"
         },
         {
           "name": "runLast: tệp được đánh dấu áp sau mọi tệp còn lại, vẫn ghi sổ",
-          "status": "pass"
-        },
-        {
-          "name": "CSDL open-ketoan MỚI: 0012 lõi (\"chạy\") áp sau migration app tạo event_deliveries — không lỗi, có cột",
           "status": "pass"
         },
         {
@@ -139,7 +127,7 @@
     "packages/platform/test/schema-snapshot.test.mjs": {
       "sha": "95e21155c96b75b36f836be91470d3677e0b84d3233b7247489b010264149322",
       "exit": 0,
-      "ms": 1130,
+      "ms": 2830,
       "tests": [
         {
           "name": "TE-AT-08: hai lược đồ giống ⇒ không khác + cùng dấu vân; đổi mặc định / độ chính xác / chỉ mục / trigger / chính sách / FORCE / view ⇒ báo đúng từng mục",
@@ -150,7 +138,7 @@
     "packages/platform/test/kiem-luoc-do.test.mjs": {
       "sha": "192afe7b4da3c7f4a8b2f377d22d18fdd94e17d494b7fae4d00c48123f27a119",
       "exit": 0,
-      "ms": 5376,
+      "ms": 14176,
       "tests": [
         {
           "name": "app sạch ⇒ ĐẠT (bảng riêng của app không so); app đổi mặc định cột lõi + thêm chỉ mục lên bảng lõi ⇒ KHÔNG ĐẠT, nêu đúng mục",
@@ -165,7 +153,7 @@
     "packages/platform/test/money-invariants.test.mjs": {
       "sha": "456e2b5ec16e701bcb164523ff22534150550219880f5a7104bea59ac8082370",
       "exit": 0,
-      "ms": 2216,
+      "ms": 4244,
       "tests": [
         {
           "name": "Σ dòng = tổng: đúng thì qua; lệch ⇒ lỗi nêu chứng từ, link, hai số tiền, độ lệch, từng dòng, cách sửa",
@@ -196,7 +184,7 @@
     "packages/platform/test/action-negative.test.mjs": {
       "sha": "e7d0615685f8f71b855489350a5e76d4a1475312dc88fe1f8a8258cbe7747a66",
       "exit": 0,
-      "ms": 2643,
+      "ms": 5529,
       "tests": [
         {
           "name": "chuyển trạng thái đồng thời: hai lệnh \"gửi\" cùng lúc ⇒ đúng một thắng, một dòng hoạt động",
@@ -229,9 +217,9 @@
       ]
     },
     "packages/platform/test/roles.test.mjs": {
-      "sha": "5a77f2a7b5f0eb01a700050690b757cd0fbfe0b272b6bf50bc9b116591598b3a",
+      "sha": "2ac4069c14c3af0ef1705108a443252be8f4257e822fd9cd2acf70b6197c5e46",
       "exit": 0,
-      "ms": 2144,
+      "ms": 3799,
       "tests": [
         {
           "name": "nền: chỉ owner, 12 quyền nền, phạm vi khoá nền",
@@ -239,10 +227,6 @@
         },
         {
           "name": "app khai vai: được; trùng app khác / sai dạng / quyền module cộng theo roles",
-          "status": "pass"
-        },
-        {
-          "name": "bộ cấu hình open-ketoan tái tạo đúng bảng vai / phạm vi cũ",
           "status": "pass"
         },
         {
@@ -254,7 +238,7 @@
     "packages/platform/test/sync-vectors.test.mjs": {
       "sha": "cbca973814b1562b6836a7b4a6cae01f83e627cfded6f5262899709a5ddae5f0",
       "exit": 0,
-      "ms": 768,
+      "ms": 952,
       "tests": [
         {
           "name": "vector: đúng tên khuôn và đủ bốn phần",
@@ -285,7 +269,7 @@
     "packages/platform/test/identity-vectors.test.mjs": {
       "sha": "a2dd14b9efd2dec8ac216ca94610aa09285b98ff6fbbbc28a68b761c664ffc53",
       "exit": 0,
-      "ms": 379,
+      "ms": 466,
       "tests": [
         {
           "name": "vector: đúng tên khuôn và đủ các phần",
@@ -312,7 +296,7 @@
     "packages/platform/test/dien-tap-khoi-phuc.test.mjs": {
       "sha": "467f881149e7b0af39e2a96c75faaf2c18761644eb7c3ff8c89149bad5de449a",
       "exit": 0,
-      "ms": 5503,
+      "ms": 9505,
       "tests": [
         {
           "name": "TE0-5: sao lưu → đổi dữ liệu và lược đồ → khôi phục ⇒ dữ liệu + lược đồ trùng bản trước, database cũ giữ để lùi; tệp hỏng ⇒ từ chối, site nguyên vẹn",
@@ -323,7 +307,7 @@
     "packages/platform/test/dien-tap.test.mjs": {
       "sha": "213695ac9c950029344c7657ea9df9b1e80dc1fabfb098466fddbb981ccc4a1b",
       "exit": 0,
-      "ms": 9807,
+      "ms": 14999,
       "tests": [
         {
           "name": "đủ nhóm L / D / M / R / H / S / W, mã không trùng; mỗi mục khai bắt buộc theo hồ sơ",
@@ -378,7 +362,7 @@
     "packages/platform/test/sync-reconcile.test.mjs": {
       "sha": "ed6c717dd56f459706e72c838c24aeb63071519e944a095113f28433073bbed0",
       "exit": 0,
-      "ms": 2523,
+      "ms": 5107,
       "tests": [
         {
           "name": "khai action: chạy = sync:manage, gọi ra ngoài, có bằng chứng; danh sách = đọc; cả hai không cho trợ lý / MCP",
@@ -409,7 +393,7 @@
     "packages/platform/test/sync-inbox.test.mjs": {
       "sha": "ae01130361c50c745697e4f052ea4f19d76e7ddb7a1ae8300b7ed6eea3d0a5ad",
       "exit": 0,
-      "ms": 2671,
+      "ms": 5612,
       "tests": [
         {
           "name": "xử lý: handler chạy trong một giao dịch với trạng thái; phát tiếp có causation; biên nhận nghiệp vụ processed + chứng từ tạo ra",
@@ -448,7 +432,7 @@
     "packages/platform/test/sync-buckets.test.mjs": {
       "sha": "7fb9d23557110828eb8d628cf269c5927465eacbb2fd78f3ae4b00c1d4e2035e",
       "exit": 0,
-      "ms": 4884,
+      "ms": 10727,
       "tests": [
         {
           "name": "mã băm vùng của chủ (SQL) ≡ hàm thuần JS trên digest của chủ, ở cả 4 / 8 / 12 bit; chỉ vùng có dòng, xếp tăng; meta đủ",
@@ -483,7 +467,7 @@
     "packages/platform/test/inspect-repair.test.mjs": {
       "sha": "2660a049e5dd20275760a1436f2609c5625b2e7763c37f582568d846338827f0",
       "exit": 0,
-      "ms": 2081,
+      "ms": 4526,
       "tests": [
         {
           "name": "vòng F1 trọn: đổi CSDL ngoài đường chính ⇒ phát hiện đúng ⇒ kế hoạch ⇒ áp ⇒ kiểm lại độc lập VERIFIED; đệm đọc lại đúng CSDL",
@@ -506,7 +490,7 @@
     "packages/platform/test/inspect.test.mjs": {
       "sha": "d11c72ef7fc340d1fe5dceff38f9d3815532a2502674a6cb395d75b076a616d9",
       "exit": 0,
-      "ms": 2299,
+      "ms": 4797,
       "tests": [
         {
           "name": "một action lặp 5 câu: cây span + nhóm SQL theo nơi gọi, nhãn trùng và nghi N+1; không giá trị trong câu",
@@ -539,9 +523,9 @@
       ]
     },
     "packages/platform/test/kiem-loi-da-gap.test.mjs": {
-      "sha": "01217e3f060393969aad1e8fe82f45c26b636807790fe7a7ca4f35d239a9841d",
+      "sha": "071e033470ec36168931518f2efcad230a4496e8f75edd71ef91ac216ea4580f",
       "exit": 0,
-      "ms": 650,
+      "ms": 2496,
       "tests": [
         {
           "name": "sổ thật (docs/LOI-DA-GAP.md) đạt --check",
@@ -574,13 +558,105 @@
         {
           "name": "A09 appCoverage: test bị xoá / không nêu test / P < 2 ⇒ hỏng; mở ⇒ đã ghi nhận; dòng không nhắc app ⇒ không tính; sổ thật personal-assets ĐẠT",
           "status": "pass"
+        },
+        {
+          "name": "FL-AT01: failureId `open-silk:L-xx` + alias, mã cũ giữ nguyên; dựng lại cho cùng kết quả",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT02: \"đã sửa\" + tên test nhưng KHÔNG có biên nhận ⇒ candidate, không verified",
+          "status": "pass"
+        },
+        {
+          "name": "biên nhận hợp lệ ⇒ verified; FAIL / UNKNOWN / thiếu runId / thiếu commit / sai đường dẫn / sai failureId ⇒ không",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT03: hai tệp trùng tên test ⇒ ambiguous, không nhận biên nhận; test không còn ⇒ missing",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT04: test chỉ nhắc ở Triệu chứng (tệp bị sập) không phải bằng chứng phòng; nguyên nhân gốc không tự confirmed",
+          "status": "pass"
+        },
+        {
+          "name": "G11: `--json` giữ stdout là JSON thuần dù sổ có lỗi (lỗi ra stderr)",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: bằng chứng Trust hợp lệ ⇒ verified, ghi rõ chưa có đối chứng; id biên nhận gắn commit",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: fail / không có ca / ca skip / cây bẩn / tệp test đổi (stale) ⇒ KHÔNG verified",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: dòng nêu hai test ⇒ phải có biên nhận cho CẢ hai",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: đối chứng hợp lệ ⇒ red-green; tệp test đổi ⇒ stale; không đỏ / bản sửa không xanh / sai test ⇒ none",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: đối chứng trên sổ thật — L-82 red-green, tệp dữ liệu khớp sha hiện tại",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT17: không có \"confirmed eligible\" ⇒ FW01 / FW02 / FW03 / FW04 / LDT-K22 đều not_measured, kèm lý do; không ghi 0% hay 100%",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT17: có cohort confirmed ⇒ FW01 đo thật = verified / confirmed (chỉ bản ghi confirmed tính); thiếu biên nhận không được tính",
+          "status": "pass"
+        },
+        {
+          "name": "FL-05: báo cáo D0 sinh tất định; sổ thật không có nguyên nhân confirmed nên FW01 not_measured",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT09: có bài học verified + còn tươi ⇒ matched, kèm kiểm phòng ngừa; việc rủi ro không bị chặn",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT09: không có kết quả ⇒ no_match, nói rõ KHÔNG chứng minh an toàn, không chặn; sổ không đọc được ⇒ unavailable và việc rủi ro bị chặn (không miễn được)",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT08: biên nhận cũ (tệp test đã đổi) ⇒ stale, KHÔNG usable; việc rủi ro bị chặn, việc thường chỉ được báo",
+          "status": "pass"
+        },
+        {
+          "name": "phạm vi: khác phạm vi ⇒ not_applicable (có quyết định + lý do), không trả như khớp",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT11: chữ trong sổ là dữ liệu không tin cậy — lệnh nhúng chỉ thành tóm tắt cắt ngắn, sạch ký tự điều khiển; mã chính xác xếp trước tương tự chữ; đã kiểm chứng xếp trước chưa",
+          "status": "pass"
+        },
+        {
+          "name": "L-181: tóm tắt giữ NGUYÊN chữ (không biến \"s\" thành dấu cách), chỉ bỏ ký tự điều khiển và khoảng trắng thừa; tệp công cụ không chứa byte NUL",
+          "status": "pass"
+        },
+        {
+          "name": "FL-03b: sổ ghi ĐƯỜNG DẪN đầy đủ thì phân giải đúng một tệp dù tên trùng; chỉ ghi tên trần mà trùng ⇒ ambiguous",
+          "status": "pass"
+        },
+        {
+          "name": "FL-03b: tra theo thao tác — gộp ca không trùng, thao tác lạ bị từ chối, thao tác rủi ro có bằng chứng cũ ⇒ chặn kèm ca đi cùng; thao tác thường không chặn",
+          "status": "pass"
+        },
+        {
+          "name": "FL-03b: CLI --thao-tac trên sổ thật in JSON thuần; thao tác lạ thoát 2; bản đồ thao tác khớp các thao tác doctor hỏi",
+          "status": "pass"
         }
       ]
     },
     "examples/personal-assets/test/modules.test.mjs": {
       "sha": "e73678c104d807f79d784b38d95ae39ca90dd7c8f77b1dbd0ec4b23948abd4d2",
       "exit": 0,
-      "ms": 12857,
+      "ms": 27526,
       "tests": [
         {
           "name": "DX-AT-11 discovery reads files only and refuses bad folders with a reason",
@@ -607,7 +683,7 @@
     "examples/personal-assets/test/personal-assets.test.mjs": {
       "sha": "47ef68e21bff87f610d73e9938f8863825d774736bc4c531c47849821828f003",
       "exit": 0,
-      "ms": 16911,
+      "ms": 50446,
       "tests": [
         {
           "name": "DX-AT-01 mockup: built from the declarations with NO database; writes stay in memory; validation is the entity's own",
@@ -650,7 +726,7 @@
     "examples/personal-assets/test/upgrade.test.mjs": {
       "sha": "bbf49292648c1c9b8b282a40f53d131ec550a57d93b32274345c99188f627d75",
       "exit": 0,
-      "ms": 2492,
+      "ms": 11841,
       "tests": [
         {
           "name": "DX-AT-07 additive change keeps existing data; new filter works; old rules unchanged",
@@ -661,7 +737,7 @@
     "examples/personal-assets/test/module-upgrade.test.mjs": {
       "sha": "f48aadc70ee6aaa7406e379bf4fb258d69cc258125608126035d27d0038bf90a",
       "exit": 0,
-      "ms": 10501,
+      "ms": 110993,
       "tests": [
         {
           "name": "module upgrade 1.0.1 → 1.1.0 keeps data; additive migration applied once; history records it",
@@ -672,7 +748,7 @@
     "examples/personal-assets/test/doctor.test.mjs": {
       "sha": "40532e7bc4937278a24d3640e2854672fb4ef7b07b1a63be1e798184beddb168",
       "exit": 0,
-      "ms": 12682,
+      "ms": 82955,
       "tests": [
         {
           "name": "DX-AT-08 no DATABASE_URL / production-looking name / nothing listening: failure with the fix, exit 1",
@@ -694,7 +770,7 @@
       "sha": "2c8db625c3ad59799195600ef863a0038234bda5b05fec9e72eb93ed4468c1f3",
       "exit": 1,
       "says": "KHÔNG ĐẠT",
-      "tail": "✗ CHƯA KHAI contracts/index#ERROR_CODES — app dùng (open-ketoan) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/core/ports#definePort — app dùng (open-ketoan) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/core/ports#PortCall — app dùng (open-ketoan) mà chưa có trong bề mặt"
+      "tail": "✗ CHƯA KHAI platform/core/secrets#secretDeclErrors — app dùng (open-ketoan) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/core/quy-tac#ruleFinding — app dùng (open-ketoan) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/core/quy-tac#ruleError — app dùng (open-ketoan) mà chưa có trong bề mặt"
     },
     "node tools/kiem-lean.mjs --strict": {
       "sha": "2532e0cf6a3a0b5f6b7686e04efce6e91c969fc6b8e40256451924f68cb37ef1",
@@ -717,21 +793,21 @@
       "sha": "0e4e7d6664809e8ce7b315d8b078bfd277ead497fdaf93b504cf1640330e2b4d",
       "exit": 0,
       "refs": {
-        "open-ketoan": "e94547f8343ee7a4dd59a7e096be50a0fc522129"
+        "open-ketoan": "8b7ea6197c974b4cfbd8fd38286095088bdfaf28"
       }
     },
     "node tools/kiem-loi-da-gap.mjs --check": {
-      "sha": "60568c593bcb5d753a0f2359ad802f55a4dbabf6714dfe5f47a1b0aef86da198",
+      "sha": "72c9c1777b269a4a0bbae88ac12f4f652e4e2c30148fa8b61aecdbeb219cb9bf",
       "exit": 0
     },
     "node tools/app-tren-ban-phat-hanh.mjs --app examples/personal-assets": {
       "sha": "bcdddd9b42580acf5fc54cb6acf044110f2462bc3bb4fc2d04fa22f6fc40919e",
       "exit": 1,
       "says": "KHÔNG ĐẠT",
-      "tail": "app-tren-ban-phat-hanh: 7 tệp · 6 qua · 14 trượt · 0 bỏ qua trên v0.8.0-beta.3 / KẾT LUẬN: KHÔNG ĐẠT"
+      "tail": "app-tren-ban-phat-hanh: 8 tệp · 24 qua · 2 trượt · 0 bỏ qua trên v0.8.0-beta.7 / KẾT LUẬN: KHÔNG ĐẠT"
     },
     "node tools/kiem-loi-da-gap.mjs --app personal-assets": {
-      "sha": "60568c593bcb5d753a0f2359ad802f55a4dbabf6714dfe5f47a1b0aef86da198",
+      "sha": "72c9c1777b269a4a0bbae88ac12f4f652e4e2c30148fa8b61aecdbeb219cb9bf",
       "exit": 0
     }
   }
