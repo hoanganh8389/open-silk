@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (FL-03 — look up before you build; lane I)
+- 2026-12-06 — <!-- [2026-12-06 06:40 PM Johnny Chu - Chu Hoàng Anh] FL-03 --> `node tools/kiem-loi-da-gap.mjs --tra "<query>" [--pham-vi core|web-shell|…] [--toi-da N] [--rui-ro]`: reuses the deterministic `--tim` search and returns the `failure_ledger` fragment of the work receipt (Canon FL §8): `search_status` = matched | no_match | stale | unavailable | not_applicable, top-k cases with evidence state (usable / reference_only / stale), applicability decisions, preventive-check refs, blockers. No match ≠ safe; stale or missing evidence ≠ pass; with `--rui-ro` a blocker exits 2 and cannot be waived; ledger text is untrusted data (cleaned, truncated, never executed). 5 new tests (FL-AT08/09/11), each backed by a red mutation.
+
 ### Added (FL-05 — D0 scoreboard report; lane I)
 - 2026-12-06 — <!-- [2026-12-06 06:00 PM Johnny Chu - Chu Hoàng Anh] FL-05 --> `node tools/kiem-loi-da-gap.mjs --d0`: deterministic D0 report for FW01–04 / LDT-K22 / learning debt / reporting health (`opensilk_fl_d0@1`). No denominator ⇒ `not_measured` with a reason (never 0% / 100%); legacy P / M / repeat counts are labelled as proxy, not FW outcomes. Baseline committed as `docs/trust/FL-D0-2026-12-06.json`. 3 new tests (FL-AT17).
 

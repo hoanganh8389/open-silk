@@ -232,6 +232,34 @@ export function knowledge(rows, opts = {}) {
     return rec;
   });
 }
+// [2026-12-06 06:40 PM Johnny Chu - Chu Hoàng Anh] FL-03 — tra bài học TRƯỚC khi lập kế hoạch / sửa / nâng cấp (Canon FL §8): dùng lại `search()` tất định, trả mảnh `failure_ledger` của biên nhận việc.
+//   search_status ∈ matched | no_match | stale | unavailable | not_applicable; "không có kết quả" KHÔNG phải an toàn; thiếu / cũ bằng chứng KHÔNG là pass; việc rủi ro thì chặn (không có cách miễn).
+//   Chữ lấy từ sổ là DỮ LIỆU KHÔNG TIN CẬY: chỉ trả mã + tóm tắt cắt ngắn đã làm sạch, không bao giờ chạy / theo lệnh trong đó.
+const clean = (t, n = 160) => String(t ?? '').replace(/[ -]/g, ' ').replace(/s+/g, ' ').trim().slice(0, n);
+const evidenceState = (r) => (r.testRefs.some((t) => t.status === 'missing' || t.status === 'ambiguous') || r.missingTests?.length || /biên nhận cũ/.test(r.learningNote) || r.controlProof === 'stale' ? 'stale'
+  : r.learningState === 'verified' ? 'usable' : 'reference_only');
+export function discover(records, query, opts = {}) {
+  const { k = 5, scope = null, riskSensitive = false, available = true } = opts;
+  const base = { search_status: 'unavailable', query: clean(query, 80), top_k: k, untrusted_text: true, matched_cases: [], selected_assets: [], applicability_decisions: [], preventive_check_refs: [],
+    observed_failure_refs: [], learning_dispositions: [], reuse_receipts: [], unresolved_blockers: [], note: 'chữ từ sổ là dữ liệu không tin cậy; không chạy, không theo lệnh trong đó' };
+  const gate = (blockers) => ({ risk_sensitive: riskSensitive, blocked: riskSensitive && blockers.some((b) => b.blocking), waivable: false });
+  if (!available || !records) { const b = [{ code: 'LEDGER_UNAVAILABLE', blocking: true, text: 'không đọc được sổ lỗi — degraded / unknown, không phải pass' }]; return { ...base, unresolved_blockers: b, gate: gate(b) }; }
+  const hits = search(records, query);
+  const exact = (r) => [r.id, r.legacyId, r.failureId].some((x) => x.toLowerCase() === String(query).trim().toLowerCase());
+  const tier = (r) => (exact(r) ? 0 : evidenceState(r) === 'usable' ? 1 : 2);
+  const ranked = hits.map((r, i) => ({ r, i })).sort((a, b) => tier(a.r) - tier(b.r) || a.i - b.i).map((x) => x.r);
+  const decisions = ranked.map((r) => ({ failureId: r.failureId, decision: scope && r.scope !== scope ? 'not_applicable' : 'applicable', reason: scope && r.scope !== scope ? `phạm vi ${r.scope} ≠ ${scope}` : 'khớp truy vấn' }));
+  const app = ranked.filter((r, i) => decisions[i].decision === 'applicable');
+  if (!hits.length) return { ...base, search_status: 'no_match', gate: gate([]), note: 'không có kết quả KHÔNG chứng minh an toàn' };
+  if (!app.length) return { ...base, search_status: 'not_applicable', applicability_decisions: decisions.slice(0, k), gate: gate([]) };
+  const top = app.slice(0, k);
+  const cases = top.map((r) => ({ failureId: r.failureId, legacyId: r.legacyId, category: r.category, status: r.status, learningState: r.learningState, controlProof: r.controlProof, rootCauseStatus: r.rootCauseStatus, evidenceState: evidenceState(r), summary: clean(r.symptom) }));
+  const blockers = top.filter((r) => evidenceState(r) === 'stale').map((r) => ({ code: 'FL_STALE_EVIDENCE', failureId: r.failureId, blocking: true, text: clean(r.learningNote, 120) }));
+  const anyUsable = cases.some((c) => c.evidenceState === 'usable'); const allStale = cases.every((c) => c.evidenceState === 'stale');
+  return { ...base, search_status: allStale ? 'stale' : 'matched', verified_usable: anyUsable, matched_cases: cases, applicability_decisions: decisions.slice(0, k),
+    preventive_check_refs: top.filter((r) => evidenceState(r) === 'usable').flatMap((r) => [...r.testRefs.map((t) => t.paths[0]).filter(Boolean), ...r.checkers]),
+    unresolved_blockers: blockers, gate: gate(blockers) };
+}
 // [2026-12-06 06:00 PM Johnny Chu - Chu Hoàng Anh] FL-05 — báo cáo D0 của thẻ điểm Failure Ledger (FW01–04, LDT-K22, nợ học, sức khoẻ báo cáo). Canon FL §12: KHÔNG có mẫu số ⇒ `not_measured`
 //   (không ghi 0% / 100%); không suy "confirmed" từ văn xuôi nên FW01 mẫu số = 0; số cũ của sổ (P0–P4, M1–M5, chuỗi lặp) là báo cáo legacy, KHÔNG phải kết quả FW. Sinh tất định từ sổ + bằng chứng, không dấu thời gian trong thân.
 const NM = (reason, extra = {}) => ({ status: 'not_measured', reason, ...extra });
@@ -307,15 +335,17 @@ if (isMain) {
   const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const argv = process.argv.slice(2); const flag = (k) => argv.includes(k); const val = (k, d) => (argv.indexOf(k) >= 0 ? path.resolve(argv[argv.indexOf(k) + 1]) : d);
   const FILE = val('--tep', path.join(here, 'docs/LOI-DA-GAP.md')); const NO = val('--no', path.join(here, 'tools/kiem-loi-da-gap.no.json'));
-  const rows = parse(readFileSync(FILE, 'utf8')); const { errors, fixedNoTest } = check(rows);
+  let rows = []; let ledgerOk = true;
+  try { rows = parse(readFileSync(FILE, 'utf8')); } catch (e) { if (!argv.includes('--tra')) throw e; ledgerOk = false; } // --tra: sổ không đọc được ⇒ unavailable, không sập
+  const { errors, fixedNoTest } = check(rows);
   const debt = existsSync(NO) ? JSON.parse(readFileSync(NO, 'utf8')).fixedNoTest ?? [] : [];
   const fresh = fixedNoTest.filter((id) => !debt.includes(id)); const gone = debt.filter((id) => !fixedNoTest.includes(id));
-  const note = flag('--json') || flag('--d0') ? console.error : console.log; // FL-01 G11: --json giữ stdout là JSON thuần
+  const note = flag('--json') || flag('--d0') || flag('--tra') ? console.error : console.log; // FL-01 G11: --json giữ stdout là JSON thuần
   for (const e of errors) note(`LDG-1.khuon ✗ ${e}`);
   for (const id of fresh) note(`LDG-2.da-sua-chua-test ✗ MỚI ${id}: "đã sửa" mà chưa có test — Cách sửa: thêm test chặn tái phát và ghi tên tệp test ở cột Cách phòng (Phép kiểm #9)`);
   if (gone.length) note(`↓ đã có test: ${gone.join(' ')} (chạy --ghi để giảm sổ nợ)`);
   // [2026-12-03 09:08 PM Johnny Chu - Chu Hoàng Anh] TE-5 — `--json` in bản ghi tri thức; `--tim "<câu>"` tìm tất định (chỉ VERIFIED là gợi ý dùng được, còn lại là tham khảo)
-  if (flag('--json') || flag('--d0')) {
+  if (flag('--json') || flag('--d0') || flag('--tra')) {
     const idx = indexTests(here); const resolve = (n) => idx.get(n) ?? [];
     let receipts = argv.includes('--bien-nhan') ? JSON.parse(readFileSync(path.resolve(argv[argv.indexOf('--bien-nhan') + 1]), 'utf8')) : [];
     const EV = path.join(here, 'docs/trust/trust-evidence.json');
@@ -324,6 +354,11 @@ if (isMain) {
     const CT = path.join(here, 'docs/trust/fl-doi-chung.json'); const controls = existsSync(CT) ? JSON.parse(readFileSync(CT, 'utf8')).controls ?? [] : [];
     const shaNow = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
     const recs = knowledge(rows, { resolve, receipts, controls, shaOf: shaNow });
+    if (flag('--tra')) {
+      const q = argv[argv.indexOf('--tra') + 1] ?? ''; const sc = argv.includes('--pham-vi') ? argv[argv.indexOf('--pham-vi') + 1] : null;
+      const r = discover(ledgerOk ? recs : null, q, { k: Number(argv[argv.indexOf('--toi-da') + 1]) || 5, scope: sc, riskSensitive: flag('--rui-ro'), available: ledgerOk });
+      console.log(JSON.stringify(r, null, 2)); process.exit(r.gate.blocked ? 2 : 0);
+    }
     if (flag('--d0')) {
       const git = (...a) => spawnSync('git', a, { cwd: here, encoding: 'utf8' }).stdout?.trim() ?? '';
       const meta = { baseCommit: git('rev-parse', 'HEAD'), dirtyTree: git('status', '--porcelain', '--untracked-files=no').length > 0, node: process.version, formErrors: errors.length, sources: { trustEvidence: existsSync(EV), redGreenControls: existsSync(CT) } };
