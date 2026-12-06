@@ -8,6 +8,9 @@
 - `@bizcity/server` runs `checkRegistry()` after `extend` (step 7): in `production` a collision stops `createServer` with `UAR_REGISTRY_COLLISION` and closes the database pool; in `dev` readiness shows `registry: warn`. Readiness has the `registry` key only when there is a finding.
 - Test `packages/server/test/at08-collision.test.mjs`: 13 core registries reject a different object under the same key and accept the same object again; real child processes cover ports, diagnostic checks and duplicate HTTP routes. Without the fix, 2 cases fail.
 
+
+### Fixed (UIF-CANON-3 — gate `kiem-uif-ung-dung` found by first use on open-ketoan; lane T)
+- 2026-12-06 — <!-- [2026-12-06 11:26 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-3 --> `--ghi` refused to create the FIRST debt ledger (every count looked like growth); the first write now records the current measure, only later writes compare. AC-3 no longer counts `migrations/` files (one-time backfills are history, not a running write path); AC-2 still scans them.
 ### Tests (UAR-AT-16 — two tenants and two sites in parallel do not mix; lane R)
 - 2026-12-06 — <!-- [2026-12-06 07:20 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-16 --> `packages/server/test/at16-isolation.test.mjs` with the `fixtures/at16-server.mjs` child process: a real `@bizcity/server`, real HTTP, and a runtime role that cannot bypass RLS. The test route reads without a `tenant_id` filter on purpose.
   - Two tenants: 400 interleaved requests, 40 at a time, on a 10-connection pool. Every response sees only its own tenant, inside and outside a transaction. Writing to the other tenant is refused by RLS; writing to its own tenant works.

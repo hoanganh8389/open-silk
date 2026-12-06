@@ -43,8 +43,9 @@ const RULES = {
   'AC-2': { std: 'R-STD-UIF-4', label: 'bảng danh mục / vòng đời THEO LOẠI (gold_items, tool_items, asset_types…)',
     count: (s, _f, isTest) => isTest ? 0 : (s.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?(?:\w+\.)?\w*(?:gold|tool|asset|goods|consumable|material|service|custody)\w*_(?:items?|types?|kinds?|catalog)\b|CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?(?:\w+\.)?\w*item_(?:types?|kinds?|states?|statuses)\b/gi) ?? []).length },
   'AC-3': { std: 'R-STD-UIF-6, R-STD-UIF-12', label: 'ghi thẳng trạng thái / người giữ của vật phẩm, không qua recordItemSteps',
-    count: (s, _f, isTest) => {
-      if (isTest || /\brecordItemSteps\b/.test(s)) return 0;   // tệp có cổng ghi thì tệp đó là chỗ đi qua cổng
+    count: (s, f, isTest) => {
+      // [2026-12-06 01:12 PM Johnny Chu - Chu Hoàng Anh] UIF-CANON-3 — migration = lịch sử một lần (backfill / sửa dữ liệu), không phải đường ghi chạy: AC-3 bỏ qua; AC-2 (bảng theo loại) vẫn quét migration.
+      if (isTest || /(?:^|\/)migrations?\//i.test(f) || /\brecordItemSteps\b/.test(s)) return 0;   // tệp có cổng ghi thì tệp đó là chỗ đi qua cổng
       const sql = (s.match(/UPDATE\s+["`]?\w*(?:item|asset|tool|custody|lifecycle)\w*["`]?\s+SET\s+[^;]*?\b(?:status|state|lifecycle\w*|custody\w*|holder\w*)\s*=/gi) ?? []).length;
       const kys = (s.match(/updateTable\(\s*['"`]\w*(?:item|asset|tool|custody|lifecycle)\w*['"`]\s*\)\s*\.set\(\s*\{[^}]*\b(?:status|state|lifecycle\w*|custody\w*|holder\w*)\b/gi) ?? []).length;
       return sql + kys;
@@ -152,8 +153,9 @@ const dir = path.resolve(app);
 if (!existsSync(dir)) { console.error(`không có thư mục ${dir}`); process.exit(2); }
 const res = run(dir, { strict: flag('--strict') });
 if (flag('--ghi')) {
-  const prev = existsSync(path.join(dir, LEDGER)) ? JSON.parse(readFileSync(path.join(dir, LEDGER), 'utf8')) : {};
-  const grew = Object.entries(res.found).some(([id, per]) => Object.entries(per).some(([f, n]) => n > (prev[id]?.[f] ?? 0)));
+  const first = !existsSync(path.join(dir, LEDGER));   // [2026-12-06 01:05 PM Johnny Chu - Chu Hoàng Anh] UIF-CANON-3 — lần ghi ĐẦU lập sổ nợ từ số đo hiện tại; chỉ các lần sau mới so "tăng"
+  const prev = first ? {} : JSON.parse(readFileSync(path.join(dir, LEDGER), "utf8"));
+  const grew = !first && Object.entries(res.found).some(([id, per]) => Object.entries(per).some(([f, n]) => n > (prev[id]?.[f] ?? 0)));
   if (grew && !flag('--cho-phep-tang')) { console.error('sổ nợ sẽ TĂNG — không ghi (thêm --cho-phep-tang nếu chủ duyệt)'); process.exit(1); }
   writeFileSync(path.join(dir, LEDGER), JSON.stringify(res.found, null, 2) + '\n');
   console.log(`đã ghi ${LEDGER}: ${res.total} vi phạm còn nợ`);
