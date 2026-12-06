@@ -2,8 +2,8 @@
 
 ## [Chưa phát hành]
 
-## [0.8.0-beta.4] — 2026-12-06
-<!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.4 — lane R; PHASE-004 · 50 §2 đợt B: XOÁ bí danh ctx.ledger và kiểu sổ khỏi @bizcity/contracts. Điều kiện: open-ketoan đã chuyển module sang ctx.port(LEDGER) (open-ketoan #937) và đưa kiểu sổ về @ketoan/ledger-port (bước 3a). -->
+## [0.8.0-beta.5] — 2026-12-06
+<!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.5 — lane R; PHASE-004 · 50 §2 đợt B: XOÁ bí danh ctx.ledger và kiểu sổ khỏi @bizcity/contracts. Điều kiện: open-ketoan đã chuyển module sang ctx.port(LEDGER) (open-ketoan #937) và đưa kiểu sổ về @ketoan/ledger-port (bước 3a). -->
 
 > **Bản thử (pre-release) — có phá vỡ cho app còn dùng `ctx.ledger`.** open-ketoan dùng cổng riêng `ctx.port(LEDGER)` (`@ketoan/ledger-port`) nên không bị ảnh hưởng. Nâng từ beta.3: không migration, không đổi phụ thuộc.
 >
@@ -12,13 +12,18 @@
 > - kiểu `LedgerQuery`, `LedgerQueryRow`, `LedgerQueryGroup`, `ledgerQuerySchema` (`@bizcity/contracts`) và `IngestResult`: app kế toán giữ riêng.
 > - kiểu `LedgerReader`, `LedgerSubmitter`, `LedgerCancelGate`, `LedgerDocStatus`.
 >
-> **Còn một bản nữa:** `registerLedgerReader / Submitter / CancelGate` nay là **no-op** (@deprecated) để app còn gọi chúng lúc khởi động lên được beta.4 mà chưa sửa — xoá hẳn ở 0.8.0-beta.5.
+> **Còn một bản nữa:** `registerLedgerReader / Submitter / CancelGate` nay là **no-op** (@deprecated) để app còn gọi chúng lúc khởi động lên được beta.5 mà chưa sửa — xoá hẳn ở 0.8.0-beta.6.
 > Chữ ký của ba hàm no-op nhận hàm / đối tượng có tham số kiểu bất kỳ (`(...args: any[]) => unknown`) để mã cũ không báo `implicit any`; có test kiểu `packages/platform/test/types/ledger-noop.ts`.
 >
 > **Còn lại tới đợt C:** `core/authz-ketoan-legacy.ts`, `db/migrate-ketoan-legacy.ts` (vai / quyền kế toán, hook migration).
 
 ### Đổi (S004-W2-8 — đợt B xoá; lane R)
 - 2026-12-06 — <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> Sổ nợ ranh giới `docs/scoreboard/ranh-gioi.json`: R-SO **19 → 3** (ba hàm no-op), tổng 43 → 27; còn R-VAI 22, R-TEP 2. Test `ports.test.mjs`: phép thử cầu nối `ctx.ledger` đổi thành "ctx.ledger không còn, cổng `ledger` của app chạy qua `ctx.port`, `registerLedger*` là no-op".
+
+## [0.8.0-beta.4] — 2026-12-06
+
+<!-- [2026-12-06 01:01 AM Johnny Chu - Chu Hoàng Anh] S004 / UAR R2 — phát hành 0.8.0-beta.4 (chủ duyệt 2026-12-06) -->
+**Bản thử (pre-release), `@bizcity/server` nhãn experimental (Q-UAR-4).** Chủ dự án duyệt phát hành 2026-12-06 để open-ketoan (UAR-05B, PHASE-045 B3b) dùng được `readinessChecks` / `moduleActions: false` (V1 / V2) từ gói phát hành thay vì bản dựng tại chỗ. Các mục dưới đây (từ UAR-02b tới UAR-AT-19) là thay đổi kể từ 0.8.0-beta.3. **Chưa** bỏ `ctx.ledger` (đợt B của open-ketoan; dời sang bản sau). Cổng R2 (UAR-AT-08…25) chưa đủ hết — trạng thái từng ca ở `docs/uar/50-NGHIEM-THU.md`.
 
 ### Fixed (UAR-AT-19 — concurrent migrate jobs on an empty database; L-172; lane R)
 - 2026-12-06 — <!-- [2026-12-06 12:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-172 --> `runMigrations` (`@bizcity/platform/db/migrate`) now takes `pg_advisory_lock(727001)` **before** it creates or alters `schema_migrations`. Before, `CREATE TABLE IF NOT EXISTS` and three `ALTER … ADD COLUMN IF NOT EXISTS` ran outside the lock. With two jobs on an empty database (a first deploy where two instances run the migrate job), one job failed with "duplicate key value violates unique constraint pg_type_typname_nsp_index". `IF NOT EXISTS` does not protect against concurrent creation.
@@ -30,6 +35,7 @@
 
 ### Added (UIF-OS-4d — dev guide, runnable examples, step-event registry; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:24 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d --> `docs/guides/ITEM-LIFECYCLE.md` (four steps, the write-action template, three samples, error table, optional ports) with the three samples running for real on PostgreSQL (`item-guide.test.mjs`, `kiem-uif` **UIF-C10**: goods with a customer-return reversal, tool with serial + holder, quantity conservation). `@bizcity/platform/core/item-events`: `registerItemStepEvent(module)` / `listItemStepEventTypes()` — Q-UIF-10 = C, so shared receivers (reconciliation, Trust) can subscribe to the exact `<module>.item.stepped` strings; in-process, no table; module name is validated. 3 pure tests. `kiem-uif` 10 PASS · 0 FAIL · 0 SKIP. This closes UIF-OS-4; the screen is lane I (handoff in LANES.md).
+
 ### Tests (HOTFIX-TEST — flaky throttle test; L-174; lane R for lane T)
 - 2026-12-06 — <!-- [2026-12-06 02:15 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST L-174 --> `packages/platform/test/auth-token-actions.test.mjs`, case "bộ hãm forgot.email". It compared the full error body for a known and an unknown email, including `retryAfter`, which counts the seconds left in the window. Two calls a few milliseconds apart can fall into different seconds (seen 2026-12-06: 256 vs 257). The case now compares the bodies without `retryAfter` and allows `retryAfter` to differ by at most one second. Its intent is unchanged: a known and an unknown email get the same answer.
 

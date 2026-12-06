@@ -47,8 +47,8 @@
       "rules": [
         "R-SO"
       ],
-      "xoa_o": "0.8.0-beta.5",
-      "ly_do": "ba hàm registerLedger* no-op (deprecated, beta.4); xoá khi open-ketoan bỏ lời gọi ở app.ts (PHASE-045 B3a)"
+      "xoa_o": "0.8.0-beta.6",
+      "ly_do": "ba hàm registerLedger* no-op (deprecated, beta.5); xoá khi open-ketoan bỏ lời gọi ở app.ts (PHASE-045 B3a)"
     }
   ]
 }

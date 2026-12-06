@@ -58,7 +58,7 @@ test('chưa cấp cổng ⇒ action ném CAPABILITY_MISSING (module cần cổng
   assert.equal(await ma(goi(act('thu.cong.thieu', 'read', async (ctx) => ({ v: ctx.port(PING).ping(1) })))), 'CAPABILITY_MISSING');
 });
 
-// [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.4: cầu nối ctx.ledger → cổng "ledger" đã bỏ cùng bí danh. Giữ phép thử: ctx.ledger không còn; cổng "ledger" của app chạy qua ctx.port; registerLedger* không còn tác dụng.
+// [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5: cầu nối ctx.ledger → cổng "ledger" đã bỏ cùng bí danh. Giữ phép thử: ctx.ledger không còn; cổng "ledger" của app chạy qua ctx.port; registerLedger* không còn tác dụng.
 test('ctx.ledger đã xoá: ctx không có ledger; cổng "ledger" của app chạy qua ctx.port; registerLedger* là no-op', { skip }, async () => {
   registerLedgerReader(async () => [{ legacy: true }]); // no-op: không làm cổng cũ sống lại
   const L = definePort('ledger');

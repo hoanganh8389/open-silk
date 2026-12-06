@@ -410,7 +410,7 @@ export const ingestBatchSchema = z.object({
   documents: z.array(z.unknown()).min(1).max(200),
 });
 
-// [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.4: IngestResult (kiểu kết quả nộp sổ) đã chuyển cho app kế toán — open-ketoan: @ketoan/ledger-port.
+// [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5: IngestResult (kiểu kết quả nộp sổ) đã chuyển cho app kế toán — open-ketoan: @ketoan/ledger-port.
 
 /**
  * Chế độ định khoản theo loại chứng từ (cài ở trạm Định khoản tự động — ACC14):
