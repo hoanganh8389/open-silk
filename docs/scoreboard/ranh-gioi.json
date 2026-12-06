@@ -11,20 +11,7 @@
     "R-TEP": "tệp chuyển tiếp *-ketoan-* (xoá sau B4)",
     "R-CACH-LY": "khu cách ly ketoan-legacy / import vào khu (xoá ở 0.8)"
   },
-  "total": 3,
-  "files": {
-    "packages/platform/src/core/actions.ts": {
-      "R-SO": 3
-    }
-  },
-  "chuyen_tiep": [
-    {
-      "path": "packages/platform/src/core/actions.ts",
-      "rules": [
-        "R-SO"
-      ],
-      "xoa_o": "0.8.0-beta.7",
-      "ly_do": "ba hàm registerLedger* no-op (deprecated từ beta.5); xoá khi open-ketoan bỏ lời gọi ở app.ts (dòng PHASE-045 B3a/B3b) — [2026-12-06 03:16 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7: beta.6 dành cho đợt C"
-    }
-  ]
+  "total": 0,
+  "files": {},
+  "chuyen_tiep": []
 }

@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+
+## [0.8.0-beta.7] — 2026-12-06
+<!-- [2026-12-06 06:32 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.7 — lane R; PHASE-004 · 50 đợt B bước 3b: xoá ba hàm no-op registerLedger* -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn gọi `registerLedger*`.** open-ketoan bỏ ba lời gọi ở `apps/api/src/app.ts` cùng lúc lên bản này. Gồm mọi thay đổi đã vào `main` sau beta.6 (các mục dưới, lane R / T / I).
+>
+> **Đã xoá (đợt B bước 3b, S004-W2-7):** `registerLedgerReader`, `registerLedgerSubmitter`, `registerLedgerCancelGate` khỏi `@bizcity/platform/core/actions` (no-op, deprecated từ beta.5). App cấp cổng sổ bằng `providePort(LEDGER, …)`; module gọi `ctx.port(LEDGER)`. Test kiểu `packages/platform/test/types/ledger-noop.ts` bỏ theo; `ports.test.mjs` kiểm `core/actions` không còn xuất các hàm này.
+>
+> **Bề mặt API:** `docs/scoreboard/api-surface.json` chụp lại — 3 phá vỡ có chủ đích (ba export trên), 2 thêm (`moduleDirEscapes`, `CreateServerOptions.root` — đã vào `main` sau beta.6).
+>
+> **Sổ nợ ranh giới:** 3 → **0** (R-SO 3 → 0). `kiem-ranh-gioi --strict` đạt: lõi sạch.
+
 ### Fixed (S004-W2-7 — test chung của đợt C; lane R)
 - 2026-12-06 — <!-- [2026-12-06 04:20 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> `packages/platform/test/migrate.test.mjs`: test "CSDL cũ + runMigrations() không tham số" (thêm ở beta.6) đỏ trên Postgres thật vì chỉ khai `isApplied`. Hook này chỉ được `pendingMigrations` dùng; `runMigrations` ghi nhận tệp gốc qua `beforeApply`, như `ketoanLegacyHooks` vẫn làm. Test nay khai cả hai. Mã lõi không đổi. Gói tgz của beta.6 không chứa test nên không bị ảnh hưởng.
 

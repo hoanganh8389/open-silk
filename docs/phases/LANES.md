@@ -235,6 +235,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-06 06:32 PM · lane R · 0.8.0-beta.7 — xoá ba hàm no-op registerLedger* (S004-W2-7) <!-- [2026-12-06 06:32 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.7 -->
+- PR: `feat/0-8-beta-7-bo-register-ledger` (trạng thái: mở)
+- Tệp chung đã chạm: `package.json` + `packages/*/package.json` (0.8.0-beta.7); `CHANGELOG.md` (gom các mục "Chưa phát hành" của lane T / I vào beta.7); `docs/scoreboard/ranh-gioi.json` (3 → 0); `docs/scoreboard/api-surface.json` (chụp lại, 3 phá có chủ đích)
+- Số đã giữ / nhả: không
+- Kiểm: xem PR
+- Lane kia cần biết / cần làm: `@bizcity/platform/core/actions` không còn `registerLedger*`. Sổ nợ ranh giới bằng 0 — mọi vi phạm mới làm `kiem-ranh-gioi --check` đỏ.
+- Việc kế tiếp của lane: open-ketoan lên beta.7 (bỏ lời gọi ở `app.ts`) → 0.8.0.
+
 ### 2026-12-06 03:27 PM · lane R · 0.8.0-beta.6 — đợt C: hai tệp *-ketoan-legacy rời lõi (S004-W2-7) <!-- [2026-12-06 03:27 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.6 -->
 - PR: `feat/0-8-beta-6-dot-c` (trạng thái: mở)
 - Tệp chung đã chạm: `package.json` + `packages/*/package.json` (0.8.0-beta.6); `CHANGELOG.md` (gom các mục "Chưa phát hành" của lane T / I vào beta.6); `docs/scoreboard/ranh-gioi.json` (27 → 3; lane T chạy `--check`, không sửa); `packages/platform/test/{migrate,roles}.test.mjs`; `tools/kiem-luoc-do.mjs`
