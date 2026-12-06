@@ -126,7 +126,9 @@ test('CSDL cũ + runMigrations() không tham số sau registerMigrationDefaults:
   const core = dir({ '0001_core_nen.sql': 'CREATE TABLE nen (id int);', '0002_core_cho.sql': 'CREATE TABLE cho (id int);', '0012_core_sua_giao.sql': 'ALTER TABLE giao ADD COLUMN khoa timestamptz;' });
   const app = dir({ '0001_goc.sql': 'CREATE TABLE goc (id int);', '0050_giao.sql': 'CREATE TABLE giao (id int);', '0190_moi.sql': 'CREATE TABLE moi (id int);' });
   const hooks = {
-    isApplied: (f, done) => f === '0001_goc.sql' && done.has('0067_cu.sql'), // tệp gốc: CSDL cũ đã có ⇒ ghi nhận, không chạy
+    // [2026-12-06 04:12 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — sửa test: runMigrations ghi nhận tệp gốc qua beforeApply (isApplied chỉ cho pendingMigrations) — như ketoanLegacyHooks
+    beforeApply: async (q, done) => { if (done.has('0067_cu.sql') && !done.has('0001_goc.sql')) { await q.query("INSERT INTO schema_migrations (name) VALUES ('0001_goc.sql')"); done.add('0001_goc.sql'); } }, // tệp gốc: CSDL cũ đã có ⇒ ghi nhận, không chạy
+    isApplied: (f, done) => f === '0001_goc.sql' && done.has('0067_cu.sql'), // pendingMigrations: như trên
     coveredBy: (f, s) => (s === 'platform' && f === '0001_core_nen.sql' ? '0001_goc.sql' : null),
     deferred: (f, s) => (s === 'platform' && f === '0002_core_cho.sql' ? 'chờ app' : null),
     runLast: (f, s) => s === 'platform' && f.startsWith('0012'),
