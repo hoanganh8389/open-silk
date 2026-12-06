@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF-OS-4g — UIF-AT14 perf measurement; lane T)
+- 2026-12-06 — `packages/platform/test/item-perf.test.mjs` + `kiem-uif` UIF-C16.perf: real PostgreSQL, published load 30 chains × 7 steps = 210 calls of `recordItemSteps`. Asserts no N+1 (7-step batch = 27 queries vs 10 for one step), latency does not grow with table size, the four trace/read queries have a usable index (EXPLAIN with seqscan off), and 0 new tables. Measured on a dev machine: p50 ~480 ms, p95 ~560 ms — that is a Windows+Docker artifact (~50 ms per write statement; a bare `pg` insert is ~6 ms), so absolute numbers are a marker of the machine, not an SLA (bound 2000 ms). UIF-C15 now covers AT14; AT09 and AT13 remain unproven in the core.
+
 ### Added (FL-02 — receipts from existing Trust evidence; lane I)
 - 2026-12-06 — <!-- [2026-12-06 03:30 PM Johnny Chu - Chu Hoàng Anh] FL-02 --> `tools/kiem-loi-da-gap.mjs --json` derives run receipts from the existing `docs/trust/trust-evidence.json` (no new store): PASS needs exit 0, ≥ 1 case, all cases pass; dirty tree, a test file changed since the measurement (`stale`, sha256) or any declared test without a receipt ⇒ not `verified`. New `controlProof: 'none'` — `verified` means "test green at the recorded commit", not yet proof it catches the bug (no red-on-buggy-version control). 3 new tests.
 
