@@ -16,10 +16,13 @@
  * Công cụ pg_dump / pg_restore thay được (`setPgToolsForTest`: ca kiểm chạy công cụ trong container của database).
  */
 import { spawn } from 'node:child_process';
-import { mkdir, rename, stat, unlink } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
 import { appliedSchemaVersion } from './migrate.js';
+import { schemaFingerprint, schemaSnapshot } from './schema-snapshot.js';
 import { adminUrlFor, newSiteId, provisionerConfig } from './site-provisioner.js';
 import { controlPool, ensureControlSchema, invalidateSiteCache } from './site-registry.js';
 
@@ -27,6 +30,8 @@ import { controlPool, ensureControlSchema, invalidateSiteCache } from './site-re
 export interface PgTools {
   available(): Promise<boolean>;
   dump(connectionString: string, file: string): Promise<void>;
+  /** UAR-AT-20 — pg_dump đọc đúng ảnh chụp đã xuất (`pg_export_snapshot`, `--snapshot`). Không có ⇒ backupSite không ghi manifest (drillRestore không đối soát được bản đó). */
+  dumpAt?(connectionString: string, file: string, snapshot: string): Promise<void>;
   /** Mục lục của bản sao lưu (pg_restore --list). */
   list(file: string): Promise<string>;
   restore(connectionString: string, file: string): Promise<void>;
@@ -64,6 +69,11 @@ export const localPgTools: PgTools = {
   async dump(connectionString, file) {
     const c = connArgs(connectionString);
     const r = await runTool('pg_dump', ['--format=custom', `--file=${file}`, ...c.args, c.db], { env: c.env });
+    if (r.code !== 0) throw fail('pg_dump', r);
+  },
+  async dumpAt(connectionString, file, snapshot) {
+    const c = connArgs(connectionString);
+    const r = await runTool('pg_dump', ['--format=custom', `--file=${file}`, `--snapshot=${snapshot}`, ...c.args, c.db], { env: c.env });
     if (r.code !== 0) throw fail('pg_dump', r);
   },
   async list(file) {
@@ -135,12 +145,64 @@ export async function inspectBackup(file: string): Promise<{ tables: number; led
   };
 }
 
+// [2026-12-07 03:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 — VÂN DỮ LIỆU của bản sao lưu: mỗi bảng (số dòng + tổng băm từng dòng, bộ nhớ hằng) + vân lược đồ,
+//   đo TRONG CÙNG ảnh chụp với pg_dump (pg_export_snapshot ⇒ pg_dump --snapshot) ⇒ đúng nội dung tệp, kể cả khi site đang ghi. Ghi cạnh tệp: `<tệp>.manifest.json`
+//   (kèm sha256 tệp). Diễn tập khôi phục CÁCH LY (drillRestore) đối soát bản khôi phục với vân này.
+export interface BackupManifest {
+  schema: 'bizcity_backup_manifest@1';
+  /** Thời điểm của ảnh chụp (now() của giao dịch xuất ảnh) — mốc RPO. */
+  snapshotAt: string;
+  dumpSha256: string;
+  schemaFingerprint: string;
+  /** `<lược đồ>.<bảng>` → số dòng + tổng (numeric, chuỗi) của 60 bit đầu md5 từng dòng — không phụ thuộc thứ tự dòng. */
+  tables: Record<string, { rows: number; sum: string }>;
+}
+export const manifestPath = (file: string): string => `${file}.manifest.json`;
+
+/** Vân dữ liệu của database đang nối (mọi bảng ngoài lược đồ hệ thống) + vân lược đồ. Chạy trong giao dịch của người gọi nếu có. */
+export async function fingerprintDatabase(c: pg.Client): Promise<Pick<BackupManifest, 'tables' | 'schemaFingerprint'>> {
+  const list = await c.query<{ s: string; t: string }>(
+    `SELECT s.nspname AS s, k.relname AS t FROM pg_class k JOIN pg_namespace s ON s.oid = k.relnamespace
+      WHERE k.relkind IN ('r', 'p') AND s.nspname NOT IN ('pg_catalog', 'information_schema') AND s.nspname NOT LIKE 'pg\\_toast%' AND s.nspname NOT LIKE 'pg\\_temp%'
+      ORDER BY 1, 2`);
+  const tables: BackupManifest['tables'] = {};
+  for (const { s, t } of list.rows) {
+    const q = (await c.query<{ q: string }>(
+      `SELECT format('SELECT count(*)::bigint AS n, coalesce(sum((''x'' || substr(md5(x::text), 1, 15))::bit(60)::bigint::numeric), 0)::text AS sum FROM %I.%I x', $1::text, $2::text) AS q`, [s, t])).rows[0]!.q;
+    const r = (await c.query<{ n: string; sum: string }>(q)).rows[0]!;
+    tables[`${s}.${t}`] = { rows: Number(r.n), sum: r.sum };
+  }
+  return { tables, schemaFingerprint: schemaFingerprint(await schemaSnapshot(c)) };
+}
+
+async function sha256File(file: string): Promise<string> {
+  const h = createHash('sha256');
+  for await (const chunk of createReadStream(file)) h.update(chunk as Buffer);
+  return h.digest('hex');
+}
+
+/** So vân của bản khôi phục với manifest; trả danh sách lệch (rỗng = khớp). */
+export function compareFingerprints(want: Pick<BackupManifest, 'tables' | 'schemaFingerprint'>, got: Pick<BackupManifest, 'tables' | 'schemaFingerprint'>): string[] {
+  const out: string[] = [];
+  if (want.schemaFingerprint !== got.schemaFingerprint) out.push(`lược đồ: vân ${got.schemaFingerprint.slice(0, 12)} ≠ bản sao lưu ${want.schemaFingerprint.slice(0, 12)}`);
+  for (const [k, w] of Object.entries(want.tables)) {
+    const g = got.tables[k];
+    if (!g) out.push(`${k}: bảng thiếu sau khôi phục`);
+    else if (g.rows !== w.rows) out.push(`${k}: ${g.rows} dòng, bản sao lưu ${w.rows}`);
+    else if (g.sum !== w.sum) out.push(`${k}: cùng ${w.rows} dòng nhưng nội dung khác`);
+  }
+  for (const k of Object.keys(got.tables)) if (!(k in want.tables)) out.push(`${k}: bảng lạ sau khôi phục`);
+  return out;
+}
+
 export interface BackupSiteOptions {
   /** Thư mục gốc; tệp ở `<dir>/<slug>/`. Trống = backups/sites. */
   dir?: string;
   reason?: 'manual' | 'schedule' | 'migrate';
   /** Giữ N bản mới nhất của site (đếm cả bản vừa tạo); trống = giữ hết. */
   keep?: number;
+  /** Đo vân dữ liệu trong cùng ảnh chụp và ghi `<tệp>.manifest.json` (mặc định có — cần cho drillRestore). Tắt khi database quá lớn để quét thêm một lượt. */
+  fingerprint?: boolean;
 }
 
 /** Sao lưu một site (mã hoặc slug), tự kiểm, ghi `site_backups`. */
@@ -151,14 +213,29 @@ export async function backupSite(ref: string, opts: BackupSiteOptions = {}): Pro
   await mkdir(dir, { recursive: true });
   const file = path.join(dir, `${site.slug}-${stampUtc()}.dump`);
   let info: { tables: number; ledger: boolean; missing: string[] };
+  let manifest: BackupManifest | null = null;
+  // [2026-12-07 03:35 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 — giao dịch REPEATABLE READ giữ ảnh chụp mở suốt pg_dump; vân đo trong cùng ảnh ⇒ khớp đúng nội dung tệp
+  const snap = opts.fingerprint === false || !tools.dumpAt ? null : new pg.Client({ connectionString: adminUrlFor(site.db_name) });
   try {
-    await tools.dump(adminUrlFor(site.db_name), file);
+    if (snap) {
+      await snap.connect();
+      await snap.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      const x = (await snap.query<{ id: string; at: Date }>('SELECT pg_export_snapshot() AS id, now() AS at')).rows[0]!;
+      await tools.dumpAt!(adminUrlFor(site.db_name), file, x.id);
+      const fp = await fingerprintDatabase(snap);
+      await snap.query('COMMIT');
+      manifest = { schema: 'bizcity_backup_manifest@1', snapshotAt: x.at.toISOString(), dumpSha256: await sha256File(file), ...fp };
+    } else await tools.dump(adminUrlFor(site.db_name), file);
     info = await inspectBackup(file);
     if (info.missing.length) throw new Error(`bản sao lưu thiếu dữ liệu bảng bắt buộc: ${missingText(info.missing)}`);
     if (info.tables === 0) throw new Error('bản sao lưu không có bảng nào');
+    if (manifest) await writeFile(manifestPath(file), `${JSON.stringify(manifest, null, 2)}
+`);
   } catch (err) {
     await rename(file, `${file}.hong`).catch(() => undefined);
     throw new SiteBackupError('SITE_BACKUP_FAILED', `Sao lưu ${site.slug} hỏng: ${shortError(err)}`, { cause: err });
+  } finally {
+    await snap?.end().catch(() => undefined); // nuot-loi: đóng kết nối giữ ảnh chụp; lỗi (nếu có) đã ném ở trên
   }
   const bytes = (await stat(file)).size;
   const id = newSiteId();
@@ -178,6 +255,7 @@ export async function backupSite(ref: string, opts: BackupSiteOptions = {}): Pro
     );
     for (const b of old.rows) {
       await unlink(b.file).catch(() => undefined);
+      await unlink(manifestPath(b.file)).catch(() => undefined);
       await controlPool().query('DELETE FROM site_backups WHERE id = $1', [b.id]);
       pruned.push(b.file);
     }
@@ -337,6 +415,82 @@ export async function restoreSite(ref: string, backupId: string, opts: RestoreSi
     if (err instanceof SiteBackupError) throw err;
     throw new SiteBackupError('SITE_RESTORE_FAILED', `Khôi phục ${site.slug} lỗi, site giữ nguyên database cũ: ${shortError(err)}`, { cause: err });
   } finally {
+    await admin.end().catch(() => undefined);
+  }
+}
+
+// [2026-12-07 03:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 — DIỄN TẬP KHÔI PHỤC CÁCH LY: khôi phục một bản sao lưu vào database RIÊNG (không ai nối được ngoài quản trị),
+//   đối soát với manifest (vân dữ liệu + lược đồ đo trong cùng ảnh chụp với pg_dump), đo RTO (khôi phục + đối soát) và RPO (tuổi ảnh chụp lúc diễn tập), rồi xoá database đó.
+//   Site đang chạy KHÔNG bị chạm: không đổi trạng thái, không đổi tên database, không ngắt kết nối. Khác restoreSite (thay database của site).
+export interface DrillRestoreOptions {
+  /** Bản cần diễn tập; trống = bản đã kiểm mới nhất của site. */
+  backupId?: string;
+  /** Giữ database cách ly sau diễn tập (để xem tay); mặc định xoá. */
+  keep?: boolean;
+  log?: (m: string) => void;
+}
+export interface DrillRestoreResult {
+  ok: boolean;
+  siteId: string;
+  slug: string;
+  backupId: string;
+  isolatedDb: string;
+  kept: boolean;
+  snapshotAt: string;
+  /** Tuổi của ảnh chụp lúc bắt đầu diễn tập (ms): dữ liệu sẽ mất nếu sự cố xảy ra bây giờ và khôi phục từ bản này. */
+  rpoMs: number;
+  /** Thời gian khôi phục + đối soát tới khi bản khôi phục được xác nhận (ms). */
+  rtoMs: number;
+  tables: number;
+  rows: number;
+  /** Lệch giữa bản khôi phục và manifest (rỗng ⇔ ok). */
+  mismatches: string[];
+}
+
+/** Diễn tập khôi phục cách ly một bản sao lưu của site (xem chú thích trên). Lỗi hạ tầng ⇒ ném; lệch dữ liệu ⇒ `ok: false` + `mismatches`. */
+export async function drillRestore(ref: string, opts: DrillRestoreOptions = {}): Promise<DrillRestoreResult> {
+  const log = opts.log ?? (() => {});
+  const site = await findSite(ref);
+  const ctl = controlPool();
+  const b = (await ctl.query<{ id: string; file: string }>(
+    `SELECT id, file FROM site_backups WHERE site_id = $1 AND verified AND ($2::text IS NULL OR id = $2) ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [site.id, opts.backupId ?? null])).rows[0];
+  if (!b) throw new SiteBackupError('SITE_BACKUP_NOT_FOUND', `Site ${site.slug} không có bản sao lưu đã kiểm${opts.backupId ? ` mã ${opts.backupId}` : ''}`);
+  if (!(await tools.available())) throw new SiteBackupError('SITE_BACKUP_UNAVAILABLE', 'Không có pg_dump / pg_restore trên máy chạy lệnh');
+  let manifest: BackupManifest;
+  try { manifest = JSON.parse(await readFile(manifestPath(b.file), 'utf8')) as BackupManifest; } catch (err) {
+    throw new SiteBackupError('SITE_BACKUP_NOT_FOUND', `Bản ${b.id} không có manifest (${manifestPath(b.file)}) — sao lưu trước UAR-AT-20 hoặc backupSite({ fingerprint: false }); sao lưu lại để diễn tập được`, { cause: err });
+  }
+  const startedAt = Date.now();
+  const base = { siteId: site.id, slug: site.slug, backupId: b.id, snapshotAt: manifest.snapshotAt, rpoMs: startedAt - Date.parse(manifest.snapshotAt), tables: Object.keys(manifest.tables).length, rows: Object.values(manifest.tables).reduce((s, t) => s + t.rows, 0) };
+  const sha = await sha256File(b.file);
+  if (sha !== manifest.dumpSha256) return { ...base, ok: false, isolatedDb: '', kept: false, rtoMs: Date.now() - startedAt, mismatches: [`tệp sao lưu đổi sau khi ghi manifest (sha256 ${sha.slice(0, 12)} ≠ ${manifest.dumpSha256.slice(0, 12)})`] };
+
+  const isolatedDb = `${site.db_name}_dt_${stampUtc().toLowerCase()}`;
+  const { parentRole } = provisionerConfig();
+  const admin = new pg.Client({ connectionString: adminUrlFor('postgres') });
+  await admin.connect();
+  let kept = false;
+  try {
+    await ddl(admin, 'CREATE DATABASE %I TEMPLATE template0', isolatedDb);
+    // cách ly: chỉ vai quản trị nối được (không PUBLIC, không vai cha của các site, không vai app của site)
+    await ddl(admin, 'REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC', isolatedDb);
+    await ddl(admin, 'REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM %I', isolatedDb, parentRole);
+    log(`  ${site.slug}: diễn tập khôi phục ${b.id} vào ${isolatedDb}…`);
+    await tools.restore(adminUrlFor(isolatedDb), b.file);
+    const c = new pg.Client({ connectionString: adminUrlFor(isolatedDb) });
+    await c.connect();
+    let got: Pick<BackupManifest, 'tables' | 'schemaFingerprint'>;
+    try { got = await fingerprintDatabase(c); } finally { await c.end(); }
+    const mismatches = compareFingerprints(manifest, got);
+    const rtoMs = Date.now() - startedAt;
+    kept = !!opts.keep;
+    log(`  ${site.slug}: ${mismatches.length ? `LỆCH ${mismatches.length}` : 'khớp'} — RTO ${rtoMs} ms, RPO ${base.rpoMs} ms`);
+    return { ...base, ok: mismatches.length === 0, isolatedDb, kept, rtoMs, mismatches };
+  } catch (err) {
+    throw new SiteBackupError('SITE_RESTORE_FAILED', `Diễn tập khôi phục ${site.slug} lỗi (site đang chạy không bị chạm): ${shortError(err)}`, { cause: err });
+  } finally {
+    if (!kept) await ddl(admin, 'DROP DATABASE IF EXISTS %I WITH (FORCE)', isolatedDb).catch(() => undefined); // nuot-loi: dọn database cách ly; lỗi xoá không che kết quả diễn tập
     await admin.end().catch(() => undefined);
   }
 }

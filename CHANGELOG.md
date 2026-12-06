@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-AT-20 — isolated restore drill with reconciliation and RPO / RTO; lane R)
+- 2026-12-07 — <!-- [2026-12-07 04:15 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 --> `backupSite` now opens a REPEATABLE READ transaction, exports its snapshot, and runs `pg_dump --snapshot` on it. Inside the same snapshot it takes a fingerprint of every table (row count plus a constant-memory sum of row hashes) and of the schema. The result is written to `<file>.manifest.json` with the dump's sha256. Writes that land during the backup are in neither the file nor the fingerprint.
+  - New `drillRestore(site, { backupId?, keep? })`:
+    - restores into an **isolated** database `<db>_dt_<time>` (no connect for PUBLIC, the sites' parent role or the app role);
+    - reconciles it against the manifest;
+    - returns `{ ok, rtoMs, rpoMs, snapshotAt, tables, rows, mismatches }`;
+    - drops the database afterwards;
+    - never touches the live site.
+  - A dump changed after the manifest is refused before restoring. A backup without a manifest gives `SITE_BACKUP_NOT_FOUND`.
+  - `PgTools` gains an optional `dumpAt(conn, file, snapshot)`. Tools without it still work but write no manifest. `backupSite({ fingerprint: false })` skips the extra scan.
+  - Runbook: `docs/trust/TE-0-KIEM-KE.md` §13b. Test: `packages/platform/test/at20-drill-restore.test.mjs`.
+  - L-183 (open): `api-surface` flags an optional parameter added to an interface method as breaking.
+
 
 ## [0.8.0-beta.7] — 2026-12-06
 <!-- [2026-12-06 06:32 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.7 — lane R; PHASE-004 · 50 đợt B bước 3b: xoá ba hàm no-op registerLedger* -->
