@@ -9,6 +9,7 @@
 1. **Đo** — sinh `docs/scoreboard/api-surface.json` từ import thật của open-cake + open-ketoan (mở rộng `tools/ma-tran-app.mjs`, không viết công cụ mới).
 2. **Phân loại** mỗi đường con: `stable` (giữ tới 1.0, có test hợp đồng) · `sdk` (đã có trong `@bizcity/module-sdk` ⇒ app nên đổi) · `runner` (Runner sẽ làm thay ⇒ app xoá khi lên server) · `legacy` (khu ketoan-legacy, xoá theo PHASE-004 · 50) · `internal`.
 3. **Chụp** chữ ký kiểu (`.d.ts`) của nhóm `stable` + `sdk` vào release bundle; diff ở cổng phát hành (UAR-AT-10).
+   <!-- [2026-12-07 08:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-10 --> **Đã có (bước 1 + 3):** `tools/api-surface.mjs` đo đường con từ git của app (không sửa repo app), chụp mọi export của các đường con đó vào `docs/scoreboard/api-surface.json`, `--check` ở `tools/dong-goi.mjs`. Bước 2 (phân loại `stable` / `sdk` / `runner` / `legacy`) chưa làm: hôm nay mọi đường con app dùng đều được giữ như `stable`.
 4. **Sau 1.0** mới đổi `"./*"` thành danh sách tường minh.
 
 Phân loại sơ bộ (số = số tệp import, đếm 2026-12-05):

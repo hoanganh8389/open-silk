@@ -5,6 +5,10 @@
 ### Fixed (S004-W2-7 — test chung của đợt C; lane R)
 - 2026-12-06 — <!-- [2026-12-06 04:20 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> `packages/platform/test/migrate.test.mjs`: test "CSDL cũ + runMigrations() không tham số" (thêm ở beta.6) đỏ trên Postgres thật vì chỉ khai `isApplied`. Hook này chỉ được `pendingMigrations` dùng; `runMigrations` ghi nhận tệp gốc qua `beforeApply`, như `ketoanLegacyHooks` vẫn làm. Test nay khai cả hai. Mã lõi không đổi. Gói tgz của beta.6 không chứa test nên không bị ảnh hưởng.
 
+### Added (UAR-AT-10 — API surface snapshot and release gate; lane R)
+- 2026-12-07 — <!-- [2026-12-07 08:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-10 --> `tools/api-surface.mjs` measures which `@bizcity/*` subpaths the real consumers import (open-ketoan `dev` and open-cake `main`, static and dynamic imports, scanned from git without touching those repos, comments ignored), adds the runner and SDK entry points, and snapshots every export of those subpaths from the built `.d.ts` files into `docs/scoreboard/api-surface.json` (declaration text hashed, so the result does not depend on which other files are loaded). `--check` reports breaking changes (removed subpath or export, changed kind or signature, removed or retyped member, optional → required, new required member or parameter) separately from additions, and exits 1 on a break. `tools/dong-goi.mjs` now runs it before packing and stops on a break unless `--cho-phep-pha-api "<reason>"` is given. Against the v0.8.0-beta.5 release it reports one break (`@bizcity/server` `UarCode` gained a code) and 56 additions.
+
+
 ## [0.8.0-beta.6] — 2026-12-06
 <!-- [2026-12-06 03:27 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.6 — lane R; PHASE-004 · 50 đợt C: hai tệp *-ketoan-legacy rời lõi -->
 
