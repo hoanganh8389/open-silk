@@ -313,7 +313,7 @@ async function fieldsOf(tx: unknown, tenantId: string, cur: Row): Promise<z.infe
   const fields = names.map((n) => { const f = t.fields[n]!; const v = byName.get(n); return { name: n, label: f.label, kind: f.kind, required: f.required === true, ...(f.max ? { max: f.max } : {}), ...(f.values ? { values: f.values } : {}), value: (v === undefined || v === null ? null : v) as string | boolean | null }; });
   return { item_id: String(cur.id), type_key: typeKey, type_version: ver, fields, missing_required: fields.filter((f) => f.required && f.value === null).map((f) => f.name) };
 }
-// [2026-12-06 11:05 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b — một bản luật kiểm + ghi trường tuỳ biến cho cả ghi từng mặt hàng lẫn nhập hàng loạt (không hai bản luật).
+// [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b — một bản luật kiểm + ghi trường tuỳ biến cho cả ghi từng mặt hàng lẫn nhập hàng loạt (không hai bản luật).
 type FieldClean = Record<string, string | boolean | null>;
 function cleanFieldValues(t: NonNullable<ReturnType<typeof getItemType>>, typeKey: string, values: Record<string, string | boolean | null>): FieldClean {
   const clean: FieldClean = {};
@@ -362,7 +362,7 @@ export const setItemFields = defineAction({
   },
 });
 
-// [2026-12-06 11:12 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b — cột danh sách + xuất + nhập hàng loạt từ trường tuỳ biến THEO LOẠI.
+// [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b — cột danh sách + xuất + nhập hàng loạt từ trường tuỳ biến THEO LOẠI.
 //   Cột của một loại = trường của phiên bản MỚI NHẤT đã nạp; mặt hàng ghim bản cũ hơn chỉ có ô trống ở trường thêm sau (bản mới chỉ được THÊM trường). Không tiền (UIF-R07).
 //   Nhập: tất cả hoặc không gì (một dòng sai ⇒ không ghi dòng nào), chạy thử mặc định; ô trống = bỏ qua (xoá phải ghi rõ null qua catalog.item.fields.set).
 const FIELDS_PAGE_MAX = 200; const FIELDS_EXPORT_MAX = 2000; const FIELDS_IMPORT_MAX = 500;

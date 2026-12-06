@@ -16,6 +16,8 @@ import { listAxes } from './axes.js';
 import { listDocumentTypes } from './document-spine.js';
 import { listSubscribers } from './events.js';
 import { listHooks } from './hooks.js';
+import { listItemTypes } from './item-types.js';
+import { listItemStepEventTypes } from './item-events.js';
 import { listJobDefs } from './jobs.js';
 import { registeredModules } from './module-lifecycle.js';
 import { listPorts, portOverrides } from './ports.js';
@@ -23,7 +25,7 @@ import { listRoles } from './roles.js';
 import { settingsRegistry } from './settings.js';
 import { BUILD_VERSION } from './version.js';
 
-export const REGISTRY_KINDS = ['module', 'action', 'entity', 'screen', 'permission', 'role', 'document', 'hook', 'subscriber', 'job', 'settings', 'port', 'axis', 'cache', 'diagnostic'] as const;
+export const REGISTRY_KINDS = ['module', 'action', 'entity', 'screen', 'permission', 'role', 'document', 'hook', 'subscriber', 'job', 'settings', 'port', 'axis', 'cache', 'diagnostic', 'item-type', 'item-event'] as const;
 export type RegistryKind = (typeof REGISTRY_KINDS)[number];
 
 export interface RegistryDescriptor {
@@ -81,6 +83,10 @@ export function describeRegistry(opts: { kinds?: readonly RegistryKind[] } = {})
   add('axis', () => listAxes().map((x) => d('axis', x.axis, { ownerModule: 'core' })));
   add('cache', () => listCaches().map((x) => d('cache', x.name)));
   add('diagnostic', () => listDiagnostics().map((x) => d('diagnostic', x.code, { ownerModule: 'core' })));
+
+  // [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 (chủ giao 2026-12-06) — loại vật phẩm + loại sự kiện bước vào facade (UIF-R… ; doc 32 §12 "chạm lane R"). Chỉ khoá / chủ / phiên bản — không trường, không năng lực.
+  add('item-type', () => listItemTypes().map((t) => d('item-type', t.def.key, { visibility: 'public' })));
+  add('item-event', () => listItemStepEventTypes().map((e) => d('item-event', e, { ownerModule: e.slice(0, e.indexOf('.')), visibility: 'public' })));
 
   const rank = new Map(REGISTRY_KINDS.map((k, i) => [k, i]));
   return out.filter((x) => x.key).sort((a, b) => (rank.get(a.kind)! - rank.get(b.kind)!) || a.key.localeCompare(b.key));
