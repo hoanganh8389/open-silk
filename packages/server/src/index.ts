@@ -390,11 +390,19 @@ function validateLoops(opts: CreateServerOptions): void {
  * [2026-12-05 06:10 PM Johnny Chu - Chu Hoàng Anh] UAR-01 (ADR-0012 D5) — thao tác MIGRATE riêng: lõi + nguồn của app, khoá advisory + checksum của runMigrations.
  * `createServer` / `start` không bao giờ gọi hàm này; CLI (`bizcity migrate apply`, UAR-03) và job triển khai gọi, bằng vai migration (DATABASE_URL chủ bảng).
  * Có hàm này để app ngoài monorepo không phải khai `@bizcity/platform` chỉ để migrate (phép thử UAR-AT-01 bắt được).
+ * [2026-12-06 10:14 PM Johnny Chu - Chu Hoàng Anh] ADR-0013 (cll:0001) — `runtimeRole` (mặc định env APP_RUNTIME_ROLE; tham số thắng env): sau khi áp migration, tạo vai chạy NOLOGIN NOSUPERUSER NOBYPASSRLS nếu chưa có
+ *   và cấp quyền dữ liệu (ensureRuntimeRole). Tên sai ⇒ lỗi TRƯỚC khi kết nối. Chạy lại được. Chỉ ở đây — createServer / start không tạo vai (D2).
  */
-export async function migrate(opts: { migrations?: readonly { name: string; dir: string }[]; log?: (msg: string) => void } = {}): Promise<string[]> {
+export async function migrate(opts: { migrations?: readonly { name: string; dir: string }[]; log?: (msg: string) => void; runtimeRole?: string } = {}): Promise<string[]> {
   preflightConfig();
+  const role = opts.runtimeRole ?? (process.env.APP_RUNTIME_ROLE?.trim() || undefined);
+  const rr = role ? await import('@bizcity/platform/db/runtime-role') : undefined;
+  if (role) rr!.assertRuntimeRoleName(role); // D3: trước mọi kết nối
   const [{ runMigrations }, { PLATFORM_MIGRATIONS_DIR }] = await Promise.all([import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths')]);
-  return runMigrations(opts.log ?? (() => {}), { sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, ...(opts.migrations ?? [])] });
+  const log = opts.log ?? (() => {});
+  const applied = await runMigrations(log, { sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, ...(opts.migrations ?? [])] });
+  if (role) await rr!.ensureRuntimeRole(process.env.DATABASE_URL!, role, log);
+  return applied;
 }
 
 /**
