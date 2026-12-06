@@ -126,3 +126,50 @@ test('A09 appCoverage: test bị xoá / không nêu test / P < 2 ⇒ hỏng; m�
   assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /0 hỏng — ĐẠT/);
   assert.equal(spawnSync(process.execPath, [TOOL, '--app', 'khong-co-app-nay'], { encoding: 'utf8' }).status, 1, 'không có bài học nào ⇒ không đạt (không có bằng chứng)');
 });
+
+// [2026-12-06 02:45 PM Johnny Chu - Chu Hoàng Anh] FL-01/02 (Failure Ledger, FL-AT01…04) — id liên repo + alias, `--json` thuần, và `learningState`: KHÔNG tự VERIFIED từ chữ.
+const kn = (md, opts) => { const rows = T.parse(HEAD + md); T.check(rows); return T.knowledge(rows, opts); };
+const RECEIPT = { failureId: 'open-silk:L-01', path: 'packages/x/test/a.test.mjs', commit: '0123456789abcdef', runId: 'local-1', result: 'PASS', provenance: 'LOCAL' };
+const FIXED = row('L-01', 'HD · P2', '`a.test.mjs`', '**đã sửa**');
+const resolveOne = (n) => (n === 'a.test.mjs' ? ['packages/x/test/a.test.mjs'] : []);
+
+test('FL-AT01: failureId `open-silk:L-xx` + alias, mã cũ giữ nguyên; dựng lại cho cùng kết quả', () => {
+  const [a] = kn(FIXED); const [b] = kn(FIXED);
+  assert.equal(a.failureId, 'open-silk:L-01'); assert.equal(a.legacyId, 'L-01'); assert.deepEqual(a.aliases, ['core.L-01', 'L-01']);
+  assert.deepEqual(a, b);
+  assert.equal(a.legacyLifecycle, 'VERIFIED', 'giá trị cũ giữ nguyên cho báo cáo legacy');
+});
+
+test('FL-AT02: "đã sửa" + tên test nhưng KHÔNG có biên nhận ⇒ candidate, không verified', () => {
+  const [a] = kn(FIXED, { resolve: resolveOne });
+  assert.equal(a.legacyLifecycle, 'VERIFIED'); assert.equal(a.learningState, 'candidate');
+  assert.match(a.learningNote, /chưa có biên nhận chạy/);
+  assert.equal(kn(FIXED)[0].learningState, 'candidate', 'không có bộ tra ⇒ cũng không verified');
+});
+
+test('biên nhận hợp lệ ⇒ verified; FAIL / UNKNOWN / thiếu runId / thiếu commit / sai đường dẫn / sai failureId ⇒ không', () => {
+  assert.equal(kn(FIXED, { resolve: resolveOne, receipts: [RECEIPT] })[0].learningState, 'verified');
+  for (const bad of [{ result: 'FAIL' }, { result: 'UNKNOWN' }, { runId: '' }, { commit: undefined }, { path: 'other/a.test.mjs' }, { failureId: 'open-silk:L-02' }])
+    assert.notEqual(kn(FIXED, { resolve: resolveOne, receipts: [{ ...RECEIPT, ...bad }] })[0].learningState, 'verified', JSON.stringify(bad));
+});
+
+test('FL-AT03: hai tệp trùng tên test ⇒ ambiguous, không nhận biên nhận; test không còn ⇒ missing', () => {
+  const two = (n) => (n === 'a.test.mjs' ? ['p/a.test.mjs', 'q/a.test.mjs'] : []);
+  const [amb] = kn(FIXED, { resolve: two, receipts: [{ ...RECEIPT, path: 'p/a.test.mjs' }] });
+  assert.equal(amb.testRefs[0].status, 'ambiguous'); assert.equal(amb.learningState, 'candidate');
+  const [mis] = kn(FIXED, { resolve: () => [] });
+  assert.equal(mis.testRefs[0].status, 'missing'); assert.match(mis.learningNote, /không còn trong repo/);
+});
+
+test('FL-AT04: test chỉ nhắc ở Triệu chứng (tệp bị sập) không phải bằng chứng phòng; nguyên nhân gốc không tự confirmed', () => {
+  const [a] = kn(row('L-03', 'QT · P0', 'chưa', 'mở — lane I', { tc: '`search.test.mjs` sập native', nn: 'chưa rõ gốc' }), { resolve: () => ['x/search.test.mjs'] });
+  assert.deepEqual(a.preventionTests, []); assert.equal(a.rootCauseStatus, 'unknown'); assert.equal(a.learningState, 'investigating');
+  assert.equal(kn(FIXED)[0].rootCauseStatus, 'hypothesis');
+});
+
+test('G11: `--json` giữ stdout là JSON thuần dù sổ có lỗi (lỗi ra stderr)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'kiem-ldg-')); writeFileSync(path.join(dir, 'a.md'), HEAD + row('L-09', 'XX · P1', 'nhớ', 'luật'));
+  writeFileSync(path.join(dir, 'no.json'), '{"fixedNoTest":[]}');
+  const r = spawnSync(process.execPath, [TOOL, '--tep', path.join(dir, 'a.md'), '--no', path.join(dir, 'no.json'), '--json'], { encoding: 'utf8' });
+  assert.equal(r.status, 1); assert.doesNotThrow(() => JSON.parse(r.stdout)); assert.match(r.stderr, /LDG-1\.khuon/);
+});

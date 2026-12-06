@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (FL-01/02 — Failure Ledger index; lane I)
+- 2026-12-06 — <!-- [2026-12-06 02:45 PM Johnny Chu - Chu Hoàng Anh] FL-01 --> `tools/kiem-loi-da-gap.mjs`: records gain `failureId` (`open-silk:L-xxx`) + `aliases`, `legacyLifecycle` (unchanged heuristic), `rootCauseStatus` (never auto-`confirmed`), `testRefs` (full path; `missing` / `ambiguous` are not evidence), `missingTests`, and `learningState` — `verified` only with a run receipt (`--bien-nhan <json>`: failureId, full path, commit, runId, result PASS); otherwise `candidate`. `--json` keeps stdout pure JSON (errors → stderr). 6 new tests (FL-AT01…04, G11). No ledger rows changed; `lifecycle` field kept for existing consumers.
+
 ### Added (UIF-OS-4f — AT coverage matrix; lane T)
 - 2026-12-06 — `kiem-uif` UIF-C15.coverage: maps UIF-AT01…AT16 to the core check that proves each (13), and states plainly the three the core does not prove (AT09 money lives in the app per UIF-R07; AT13 upgrade/restore and AT14 load numbers have no evidence yet). Goes red if a proving check disappears or fails.
 
