@@ -1,0 +1,13 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "demo-shop.shop-ext",
+  "key": "shop-ext",
+  "kind": "module",
+  "version": "1.0.0",
+  "label": "Shop extension",
+  "description": "Customer extension of the UAR-AT-31 fixture: needs core 0.8.x and the demo-sales module 1.x.",
+  "owners": ["@opensilk-examples"],
+  "standard": "^1.0",
+  "requires": { "capabilities": [] },
+  "actions": ["shop-ext.status.get"]
+}

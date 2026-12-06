@@ -70,6 +70,8 @@ export interface CreateServerOptions {
   loops?: readonly AppLoop[];
   // [2026-12-05 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — lockfile đã khoá (nội dung bizcity.lock.json). Có ⇒ tính lại và so: lệch ở production ⇒ UAR_LOCK_DRIFT (không chạy), ở dev ⇒ cảnh báo trong readiness.
   lock?: AppLock;
+  // [2026-12-08 01:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 — Distribution app dựng trên (id, phiên bản, thư mục gói đã cài): vào lock tính lại lúc start để so với khối distribution đã khoá.
+  distribution?: { id: string; version: string; dir?: string } | null;
   // [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 — app góp kiểm vào readiness của lõi (vd open-ketoan: trigger bảo vệ sổ còn, CSDL ghi được) thay vì tự gắn route health thứ hai
   /** Kiểm sẵn sàng riêng của app, chạy mỗi lần readiness. Kết quả nằm ở `checks['app:<name>']`; `level: 'fail'` (mặc định) ⇒ 503. */
   readinessChecks?: readonly AppReadinessCheck[];
@@ -160,7 +162,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   // [2026-12-05 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — bước 1b: so lockfile (mã module, dấu vân migration, bản lõi) trước khi chạm sổ module.
   let lockDrift: string[] = [];
   if (opts.lock) {
-    const actual = await computeLock({ app: opts.lock.app, modules: mods as never, migrations: opts.migrations });
+    const actual = await computeLock({ app: opts.lock.app, modules: mods as never, migrations: opts.migrations, ...(opts.distribution !== undefined ? { distribution: opts.distribution } : {}) });
     lockDrift = verifyLock(opts.lock, actual);
     if (lockDrift.length && profile === 'production') {
       await closeDb().catch(() => {});

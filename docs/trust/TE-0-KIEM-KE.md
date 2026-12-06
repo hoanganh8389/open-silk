@@ -282,6 +282,21 @@ Repo khách (app hay phần mở rộng chạy trên lõi hoặc trên một Dis
 
 Test: `node --test templates/extension-app/test/extension.test.mjs`. Test so vân lược đồ public của CSDL chỉ có lõi với CSDL có lõi + repo: phải giống hệt.
 
+### 13g. Lõi, Distribution, extension: ba phiên bản độc lập trong lock <!-- [2026-12-08 03:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 -->
+
+Một app khách có ba phần, mỗi phần một phiên bản riêng: lõi (`@bizcity/*`), Distribution (vd. open-ketoan), và module của chính app. `bizcity.lock.json` (`computeLock`) ghim cả ba:
+- `core.version` và `coreDigest`: vân mã lõi đã cài (dist của platform + server). Cùng số phiên bản mà khác mã thì vẫn lệch.
+- `distribution`: `{ id, version, digest }`. Truyền `computeLock({ distribution: { id, version, dir } })` và `createServer({ distribution })`. `null` = app độc lập; lock cũ không có khối này thì không so.
+- `modules[]`: phiên bản, băm mã và `requires` của từng module (cả module của Distribution).
+
+Module khai khoảng nó chạy được (`requires.core`, `requires.modules`), không ghim số. Lock ghim số.
+
+**Nâng một phần.** Đổi phụ thuộc → `pnpm install` → start với lock cũ: production từ chối `UAR_LOCK_DRIFT` và nêu đúng phần đã đổi → rà rồi `computeLock` lại (`opensilk plan`) → `migrate` → `installModules` → start. Nâng lõi tương thích không đụng tệp nào của extension. Phần nằm ngoài khoảng module khai thì bị chặn: lõi lệch `requires.core` thì module không nạp; Distribution lệch `requires.modules` thì không cài.
+
+Lưu ý L-188: bộ so semver chưa tính prerelease (`-beta.N`).
+
+Test: `node --test packages/server/test/at31-version-matrix.test.mjs packages/server/test/lock.test.mjs`.
+
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 
 Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.

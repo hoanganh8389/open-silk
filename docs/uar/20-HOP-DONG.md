@@ -63,7 +63,8 @@ Luật:
       "@bizcity/server":   { "url": "…", "integrity": "sha512-…" }
     }
   },
-  "distribution": null,
+  "coreDigest": "sha256:…",                // UAR-AT-31: vân mã lõi đã cài (dist platform + server); cùng phiên bản khác mã ⇒ lệch
+  "distribution": null,                     // UAR-AT-31: repo khách trên Distribution ⇒ { "id": "open-ketoan", "version": "1.4.2", "digest": "sha256:…" }
   "modules": [                              // thứ tự = planModules (topo + tie-break theo khoá)
     { "key": "cake.crm", "version": "1.0.0", "hash": "sha256:…", "requires": { "core": "^0.9.0" } }
   ],
@@ -80,6 +81,7 @@ Luật:
 
 Luật (khớp đặc tả §4.2):
 
+- <!-- [2026-12-08 03:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 --> Ba phiên bản độc lập: lõi (`core.version` + `coreDigest`), Distribution (`distribution`), module của app (`modules[]`). Module khai khoảng (`requires`), lock ghim số; đổi một phần ⇒ `verifyLock` nêu đúng phần đó.
 - Băm module dùng **đúng** `hashModuleDir` hiện có (`module-lifecycle.ts`), không chế cách băm mới.
 - `digest` tính trên JSON canonical (khoá sắp xếp, không timestamp). Cùng đầu vào ⇒ cùng digest — test UAR-AT-04.
 - `opensilk start` (production) đọc lockfile; bất kỳ lệch nào (hash module, checksum migration, phiên bản lõi đã cài khác `core.version`) ⇒ **không ready**, mã lỗi có cấu trúc.
