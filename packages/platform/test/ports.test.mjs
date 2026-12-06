@@ -7,7 +7,7 @@ import { csdlMoi, themDonVi, nguoi, ma, skip } from './_csdl.mjs';
 
 const url = await csdlMoi('oc_t_ports');
 const { definePort, providePort, resolvePort, findPort, hasPort, clearPorts } = await import('../dist/core/ports.js');
-const { defineAction, runAction, registerLedgerReader } = await import('../dist/core/actions.js');
+const { defineAction, runAction } = await import('../dist/core/actions.js');
 const { db } = await import('../dist/db/client.js');
 
 let t1;
@@ -59,8 +59,10 @@ test('chưa cấp cổng ⇒ action ném CAPABILITY_MISSING (module cần cổng
 });
 
 // [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5: cầu nối ctx.ledger → cổng "ledger" đã bỏ cùng bí danh. Giữ phép thử: ctx.ledger không còn; cổng "ledger" của app chạy qua ctx.port; registerLedger* không còn tác dụng.
-test('ctx.ledger đã xoá: ctx không có ledger; cổng "ledger" của app chạy qua ctx.port; registerLedger* là no-op', { skip }, async () => {
-  registerLedgerReader(async () => [{ legacy: true }]); // no-op: không làm cổng cũ sống lại
+// [2026-12-06 06:30 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.7: registerLedger* đã xoá khỏi lõi — phép thử chỉ còn ctx.ledger không có + cổng "ledger" qua ctx.port; thêm: core/actions không còn xuất registerLedger*.
+test('ctx.ledger đã xoá: ctx không có ledger; cổng "ledger" của app chạy qua ctx.port; core/actions không còn registerLedger*', { skip }, async () => {
+  const actions = await import('../dist/core/actions.js');
+  assert.deepEqual(Object.keys(actions).filter((k) => k.startsWith('registerLedger')), []);
   const L = definePort('ledger');
   providePort(L, (c) => ({ query: async (x) => [{ viaPort: true, account: x.account, by: c.actionId }] }));
   const q = act('thu.cong.so', 'read', async (ctx) => ({ hasLedger: 'ledger' in ctx, v: await ctx.port(L).query({ account: '111' }) }));

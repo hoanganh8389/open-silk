@@ -12,6 +12,17 @@
   
   No product code changed. Three mutations turn it red: no pool close, no event-runtime stop, and an event runtime that does not wait for in-flight loop rounds.
 
+## [0.8.0-beta.7] — 2026-12-06
+<!-- [2026-12-06 06:32 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.7 — lane R; PHASE-004 · 50 đợt B bước 3b: xoá ba hàm no-op registerLedger* -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn gọi `registerLedger*`.** open-ketoan bỏ ba lời gọi ở `apps/api/src/app.ts` cùng lúc lên bản này. Gồm mọi thay đổi đã vào `main` sau beta.6 (các mục dưới, lane R / T / I).
+>
+> **Đã xoá (đợt B bước 3b, S004-W2-7):** `registerLedgerReader`, `registerLedgerSubmitter`, `registerLedgerCancelGate` khỏi `@bizcity/platform/core/actions` (no-op, deprecated từ beta.5). App cấp cổng sổ bằng `providePort(LEDGER, …)`; module gọi `ctx.port(LEDGER)`. Test kiểu `packages/platform/test/types/ledger-noop.ts` bỏ theo; `ports.test.mjs` kiểm `core/actions` không còn xuất các hàm này.
+>
+> **Bề mặt API:** `docs/scoreboard/api-surface.json` chụp lại — 3 phá vỡ có chủ đích (ba export trên), 4 thêm (`moduleDirEscapes`, `CreateServerOptions.root`, `@bizcity/server` `installModules` / `uninstallModules` — đã vào `main` sau beta.6).
+>
+> **Sổ nợ ranh giới:** 3 → **0** (R-SO 3 → 0). `kiem-ranh-gioi --strict` đạt: lõi sạch.
+
 ### Added (UAR-AT-22 — strict per-app deploy gate; lane R)
 - 2026-12-07 — <!-- [2026-12-07 02:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 --> `node tools/trust-scoreboard.mjs --deploy app:<name> [--json]`, approved by the owner on 2026-12-07. The core release gate (`--gate`) still blocks only regressions against the baseline. The new deploy gate is strict for one app scope.
   - It blocks when:
