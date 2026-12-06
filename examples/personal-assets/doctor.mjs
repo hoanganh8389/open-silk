@@ -19,6 +19,17 @@ import { coreRoot } from './core.mjs'; // TPL-5: the core is located by core.mjs
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = coreRoot;
 const DEV_DB = /(^|_)(dev|demo|test)(_|$)/;
+/** Operations the failure ledger is asked about (docs/trust/fl-nang-luc.json). */
+export const LEDGER_OPS = ['start', 'migrate.apply', 'module.upgrade', 'action.write'];
+/** One operation → the tool's receipt fragment. Local, read-only, bounded; any problem ⇒ 'unavailable' (never a pass). */
+function ledgerOperation(op) {
+  const unavailable = (why) => ({ operation: op, search_status: 'unavailable', matched_cases: [], unresolved_blockers: [], gate: { blocked: false }, why });
+  try {
+    const r = spawnSync(process.execPath, [path.join(root, 'tools/kiem-loi-da-gap.mjs'), '--thao-tac', op], { cwd: root, encoding: 'utf8', timeout: 30000 });
+    if (r.error || !r.stdout) return unavailable(r.error?.message ?? 'no output');
+    const j = JSON.parse(r.stdout); return j.search_status ? { operation: op, ...j } : unavailable('unexpected output');
+  } catch (e) { return unavailable(e.message); }
+}
 export const PORTS = { preview: 8140, app: 8141 };
 
 /** PostgreSQL / network error ⇒ what it means + the command that fixes it. Shared by doctor and `run.mjs dev`. */
@@ -132,6 +143,20 @@ export const CHECKS = [
     if (bad.length) return { status: 'fail', message: bad.map((x) => `${x.folder}: ${x.errors[0]}`).join(' · '), remedy: 'run.mjs modules discover (full list of problems per folder)' };
     if (pending.length) return { status: 'warn', message: pending.map((x) => `${x.folder}: ${x.pending}`).join(' · '), remedy: pending.map((x) => `run.mjs modules install ${x.folder} --dry-run, then --by "<name>"`).join(' · ') };
     return { status: 'pass', message: `${r.length} module(s), all installed with matching code` };
+  } },
+  // [2026-12-06 08:20 PM Johnny Chu - Chu Hoàng Anh] FL-03b — Failure Ledger gắn vào UAR (Canon FL §8): trước thao tác nhạy rủi ro, tra bài học đã biết của đúng thao tác đó.
+  //   CHỈ ĐỌC sổ cục bộ, không mạng, không đụng start / ready. Sổ không đọc được = 'warn' (degraded, KHÔNG phải pass). Thao tác rủi ro có bằng chứng cũ / thiếu = 'fail', không miễn được.
+  //   Danh sách check này là hợp đồng để `bizcity doctor` chung (lane R) nhấc nguyên.
+  { id: 'ledger', title: 'Known failures for the risky operations (Failure Ledger)', run: async (ctx) => {
+    const run = ctx.ledger ?? ledgerOperation;
+    const out = []; for (const op of LEDGER_OPS) out.push(await run(op));
+    const off = out.filter((r) => r.search_status === 'unavailable');
+    if (off.length) return { status: 'warn', message: 'failure ledger unavailable (' + off.map((r) => r.operation).join(', ') + ') — degraded, this is NOT a pass', remedy: 'run from the open-silk checkout so that tools/kiem-loi-da-gap.mjs and docs/trust/fl-nang-luc.json are readable' };
+    const blocked = out.filter((r) => r.gate?.blocked);
+    if (blocked.length) return { status: 'fail', message: blocked.map((r) => r.operation + ': ' + r.unresolved_blockers.map((b) => b.failureId + ' ' + b.text).join('; ')).join(' · '),
+      remedy: 'a lesson relevant to a risky operation has stale or missing evidence and this cannot be waived — re-run the evidence (node tools/trust-scoreboard.mjs --run) or name the full test path in docs/LOI-DA-GAP.md, then re-run doctor' };
+    const line = (r) => r.operation + ': ' + (r.search_status === 'no_match' ? 'no lesson matched (not proof of safety)' : r.matched_cases.length + ' lesson(s), ' + r.matched_cases.filter((c) => c.evidenceState === 'usable').length + ' verified');
+    return { status: 'pass', message: out.map(line).join(' · ') };
   } },
   { id: 'ports', title: 'Ports 8140 (mockup) / 8141 (app)', run: async () => {
     const out = [];
