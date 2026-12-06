@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+
+## [0.8.0-beta.6] — 2026-12-06
+<!-- [2026-12-06 03:27 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.6 — lane R; PHASE-004 · 50 đợt C: hai tệp *-ketoan-legacy rời lõi -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn import hai tệp chuyển tiếp của kế toán.** open-ketoan đã giữ bản sao (open-ketoan #960) nên không bị ảnh hưởng. Gồm mọi thay đổi đã vào `main` sau beta.5 (các mục dưới, lane R / T / I).
+>
+> **Đã xoá (đợt C, S004-W2-7):**
+> - `@bizcity/platform/core/authz-ketoan-legacy` (`ketoanAuthzPreset`: vai / quyền / phạm vi khoá kế toán) và `@bizcity/platform/db/migrate-ketoan-legacy` (`ketoanLegacyHooks`, `CORE_COVERED_BY_KETOAN`). App kế toán tự giữ và khai qua `registerRoles` / `registerModulePermissions` / `registerApiScopes` và `registerMigrationDefaults({ hooks })`.
+> - Test riêng kế toán (bảng vai cũ, hook gộp gốc / đổi tên, quyết định cho từng migration lõi, 0012 sau `event_deliveries`) chuyển sang open-ketoan. Lõi giữ một test chung cho đường `runMigrations()` không tham số với đủ bốn loại hook.
+> - `tools/kiem-luoc-do.mjs --hooks ketoan` nạp hook từ cây app (`<app>/packages/ketoan-legacy/dist/migrate-hooks.js` hoặc `--hooks-module <tệp>`).
+>
+> **Sổ nợ ranh giới:** 27 → **3** (R-VAI 22 → 0, R-TEP 2 → 0). Còn R-SO 3: ba hàm `registerLedger*` no-op — xoá ở 0.8.0-beta.7 khi open-ketoan bỏ lời gọi ở `app.ts` (dòng PHASE-045 B3a/B3b).
+
 ### Added (FL-03b — ledger lookup attached to the sample doctor; lane I)
 - 2026-12-06 — <!-- [2026-12-06 07:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> `node tools/kiem-loi-da-gap.mjs --thao-tac <start|migrate.apply|module.upgrade|action.write>` + map `docs/trust/fl-nang-luc.json`: operation → queries → usable / stale / reference_only cases and a gate (`risk_sensitive`, `blocked`, `waivable:false`). New `ledger` check in `examples/personal-assets/doctor.mjs`: ledger unreadable ⇒ **warn** (degraded, NOT a pass); risky operation with blocking evidence ⇒ **fail**, cannot be waived; no match ⇒ pass but says "not proof of safety". No remote fetch; `/ready` and `server.start()` untouched (ADR-0012). Not done: lane R must lift the check into generic `bizcity doctor` (LANES §6 request). Evidence is LOCAL (Actions billing lock); red controls run for 5 mutations.
 

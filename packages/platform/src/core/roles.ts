@@ -1,6 +1,7 @@
 // @bizcity-layer P permissions
 // [2026-11-24 06:20 PM Johnny Chu - Chu Hoàng Anh] P2b-3 — cổng đăng ký VAI và PHẠM VI KHOÁ API (R-PLAT-2): nền chỉ có sẵn `owner` (quản trị cao, mọi quyền);
 //   mỗi app khai vai của mình lúc khởi động — open-ketoan dùng ketoanAuthzPreset() (authz-ketoan-legacy.ts), open-cake khai vai CRM. Gỡ điểm chặn P2b số 3.
+// [2026-12-06 03:26 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.6: ketoanAuthzPreset() (authz-ketoan-legacy.ts) đã rời lõi — open-ketoan giữ ở @ketoan/legacy (packages/ketoan-legacy/src/authz-ke-toan.ts).
 /**
  * Sổ vai nằm trong CODE (như sổ quyền, ADR-0027 D1); `users.role`, `tenant_roles.base_role` lưu khoá vai.
  *

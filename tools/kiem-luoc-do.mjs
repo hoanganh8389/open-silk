@@ -6,10 +6,13 @@
 // [2026-12-03 10:39 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 3 (Trust Engine DB Doctor DB-02, TE0-3, TE-AT-08) — dùng ảnh chụp lược đồ chung (db/schema-snapshot.ts):
 //   thêm kiểu kèm độ chính xác, mặc định, chỉ mục, thân trigger, chính sách RLS; DA_BIET khớp theo DẤU VÂN định nghĩa (khác lạ mới ở cùng tên vẫn bị bắt — §6.4);
 //   tên CSDL thử theo worktree + chỉ DROP / CREATE tên dạng oc_*_test (trước: tên cố định, chạy song song / trỏ nhầm là xoá CSDL khác).
-// Dùng: pnpm run -s build && TEST_DATABASE_URL=postgres://… node tools/kiem-luoc-do.mjs --app-migrations <okt>/db/migrations [--json]
+// Dùng: pnpm run -s build && TEST_DATABASE_URL=postgres://… node tools/kiem-luoc-do.mjs --app-migrations <okt>/db/migrations [--hooks ketoan|none] [--hooks-module <tệp>] [--json]
+// [2026-12-06 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.6: hook kế toán (ketoanLegacyHooks) đã về open-ketoan (@ketoan/legacy) ⇒ `--hooks ketoan` nạp từ CÂY APP:
+//   mặc định <app-migrations>/../../packages/ketoan-legacy/dist/migrate-hooks.js (cần build app), hoặc --hooks-module <tệp .js xuất ketoanLegacyHooks>.
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync } from 'node:fs';
 
 const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -20,12 +23,19 @@ process.env.DATABASE_URL ??= ADMIN;
 const dist = (p) => pathToFileURL(path.join(CORE, 'packages/platform/dist', p)).href;
 const pg = (await import(pathToFileURL(path.join(CORE, 'packages/platform/node_modules/pg/lib/index.js')).href)).default;
 const { runMigrations } = await import(dist('db/migrate.js'));
-const { ketoanLegacyHooks } = await import(dist('db/migrate-ketoan-legacy.js'));
 const { PLATFORM_MIGRATIONS_DIR } = await import(dist('db/paths.js'));
 const { schemaSnapshot, diffSchemas, schemaFingerprint, itemFingerprint } = await import(dist('db/schema-snapshot.js'));
 // [2026-12-03 10:51 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 3 — `--hooks ketoan` (mặc định, hành vi cũ) | `none` (app khác: không gộp gốc / hoãn của open-ketoan)
 const HOOKS = arg('hooks') ?? 'ketoan';
 if (!['ketoan', 'none'].includes(HOOKS)) { console.error('--hooks chỉ nhận ketoan | none'); process.exit(2); }
+// [2026-12-06 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — nạp hook kế toán từ cây app (lõi không còn chở bản riêng của open-ketoan — R-PLAT-1)
+const HOOKS_MODULE = path.resolve(arg('hooks-module') ?? path.join(APP, '../../packages/ketoan-legacy/dist/migrate-hooks.js'));
+let ketoanLegacyHooks;
+if (HOOKS === 'ketoan') {
+  if (!existsSync(HOOKS_MODULE)) { console.error(`--hooks ketoan: không thấy ${HOOKS_MODULE} — build open-ketoan (npm run build) hoặc chỉ --hooks-module <tệp>; app khác: --hooks none`); process.exit(2); }
+  ({ ketoanLegacyHooks } = await import(pathToFileURL(HOOKS_MODULE).href));
+  if (!ketoanLegacyHooks) { console.error(`${HOOKS_MODULE} không xuất ketoanLegacyHooks`); process.exit(2); }
+}
 const appHooks = HOOKS === 'ketoan' ? ketoanLegacyHooks : undefined;
 const deferHooks = HOOKS === 'ketoan' ? { deferred: ketoanLegacyHooks.deferred } : undefined;
 
