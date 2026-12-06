@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (FL-03b — doctor-ledger real-ledger test; lane I)
+- 2026-12-07 — <!-- [2026-12-07 05:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> `examples/personal-assets/test/doctor-ledger.test.mjs`: the "real ledger" test (#404) wrongly assumed the real ledger never fails. A stale receipt on a risky operation is a REAL block (doctor `fail` is by design): since `migrate.test.mjs` changed after the last `trust-evidence.json` run, `migrate.apply` is blocked on `main`. The test now requires only that the tool read the ledger (no `unavailable`), and that a `fail` cites a real lesson id and says it cannot be waived. The stale evidence itself is NOT refreshed here.
+
 ### Tests (UAR-AT-02 — one start command; shutdown releases the pool and workers; lane R)
 - 2026-12-07 — <!-- [2026-12-07 03:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-02 --> New `packages/server/test/at02-shutdown.test.mjs` runs a real process against Postgres. The server is started with one leased background loop and one plain loop, and `close()` is requested while a leased job is in flight. The test checks that:
   - both in-flight jobs finish before `close()` returns, and no new round starts;
