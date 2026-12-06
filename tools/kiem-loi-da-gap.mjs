@@ -154,6 +154,10 @@ export function lifecycleOf(r) {
 //   `learningState` mới: `verified` CHỈ khi có biên nhận chạy (PASS, commit, runId, đường dẫn đầy đủ khớp test do dòng nêu ở cột Cách phòng); không có ⇒ `candidate` (không tự VERIFIED từ regex).
 //   Test nêu theo tên: tra ra đường dẫn đầy đủ — 0 đường = `missing`, > 1 = `ambiguous` (không nhận làm bằng chứng). Nguyên nhân gốc không bao giờ tự `confirmed` từ văn xuôi.
 export const REPO = 'open-silk';
+/** Bộ tra từ chỉ mục: tên trần ⇒ mọi tệp trùng tên; đường dẫn có thư mục ⇒ đúng tệp đó (khớp đuôi), 0 hoặc 1 kết quả. */
+export function resolverFor(idx) {
+  return (n) => { const all = idx.get(n.split('/').pop()) ?? []; return n.includes('/') ? all.filter((x) => x === n || x.endsWith('/' + n)) : all; };
+}
 /** Chỉ mục tên test → mọi đường dẫn (tương đối gốc repo, dấu `/`), sắp xếp để dựng lại cho cùng kết quả. */
 export function indexTests(root) {
   const idx = new Map();
@@ -207,7 +211,7 @@ export function knowledge(rows, opts = {}) {
     const all = plain(r.text);
     const scope = SCOPE[/^([A-E])\./.exec(r.sec)?.[1]] ?? 'other';
     const prevText = r.head.includes('Cách phòng') ? get('Cách phòng') : all;
-    const preventionTests = [...new Set(prevText.match(/[\w.-]+\.(?:test|model)\.mjs|[\w.-]+\.selfcheck\.js|[\w.-]+\.vectors?\.json/g) ?? [])];
+    const preventionTests = [...new Set(prevText.match(/(?:[\w.@-]+\/)*[\w.-]+\.(?:test|model)\.mjs|(?:[\w.@-]+\/)*[\w.-]+\.selfcheck\.js|(?:[\w.@-]+\/)*[\w.-]+\.vectors?\.json/g) ?? [])]; // đường dẫn đầy đủ nếu sổ ghi (FL-03b): hết "mơ hồ" giả khi sổ đã nêu rõ tệp nào
     const testRefs = preventionTests.map((name) => {
       if (!opts.resolve) return { name, paths: [], status: 'unresolved' };
       const paths = opts.resolve(name) ?? [];
@@ -235,7 +239,7 @@ export function knowledge(rows, opts = {}) {
 // [2026-12-06 06:40 PM Johnny Chu - Chu Hoàng Anh] FL-03 — tra bài học TRƯỚC khi lập kế hoạch / sửa / nâng cấp (Canon FL §8): dùng lại `search()` tất định, trả mảnh `failure_ledger` của biên nhận việc.
 //   search_status ∈ matched | no_match | stale | unavailable | not_applicable; "không có kết quả" KHÔNG phải an toàn; thiếu / cũ bằng chứng KHÔNG là pass; việc rủi ro thì chặn (không có cách miễn).
 //   Chữ lấy từ sổ là DỮ LIỆU KHÔNG TIN CẬY: chỉ trả mã + tóm tắt cắt ngắn đã làm sạch, không bao giờ chạy / theo lệnh trong đó.
-const clean = (t, n = 160) => String(t ?? '').replace(/[ -]/g, ' ').replace(/s+/g, ' ').trim().slice(0, n);
+const clean = (t, n = 160) => String(t ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const evidenceState = (r) => (r.testRefs.some((t) => t.status === 'missing' || t.status === 'ambiguous') || r.missingTests?.length || /biên nhận cũ/.test(r.learningNote) || r.controlProof === 'stale' ? 'stale'
   : r.learningState === 'verified' ? 'usable' : 'reference_only');
 export function discover(records, query, opts = {}) {
@@ -259,6 +263,27 @@ export function discover(records, query, opts = {}) {
   return { ...base, search_status: allStale ? 'stale' : 'matched', verified_usable: anyUsable, matched_cases: cases, applicability_decisions: decisions.slice(0, k),
     preventive_check_refs: top.filter((r) => evidenceState(r) === 'usable').flatMap((r) => [...r.testRefs.map((t) => t.paths[0]).filter(Boolean), ...r.checkers]),
     unresolved_blockers: blockers, gate: gate(blockers) };
+}
+// [2026-12-06 07:55 PM Johnny Chu - Chu Hoàng Anh] FL-03b — tra theo THAO TÁC của UAR (bản đồ docs/trust/fl-nang-luc.json): chạy các truy vấn của thao tác, gộp ca (không trùng), cổng theo `risk` của thao tác.
+//   Chỉ đọc sổ cục bộ; không dùng ở start / ready. Thao tác lạ ⇒ lỗi (không đoán).
+export function discoverOperation(records, map, op, opts = {}) {
+  const def = map?.operations?.[op];
+  if (!def) throw new Error(`thao tác lạ "${op}" — có: ${Object.keys(map?.operations ?? {}).join(', ') || '(trống)'}`);
+  const risky = def.risk === 'risky';
+  const parts = def.queries.map((q) => discover(records, q, { ...opts, k: 1000, riskSensitive: risky })); // k lớn: gộp ĐẦY ĐỦ rồi mới cắt, để blocker luôn khớp ca hiển thị
+  const seen = new Set(); const cases = [];
+  for (const r of parts) for (const c of r.matched_cases) if (!seen.has(c.failureId)) { seen.add(c.failureId); cases.push(c); }
+  const rank = { usable: 0, stale: 1, reference_only: 2 }; cases.sort((a, b) => rank[a.evidenceState] - rank[b.evidenceState]); // ca stale xếp trước tham khảo: blocker không đứng trơ trọi
+  const k = opts.k ?? 5; const top = cases.slice(0, k);
+  const blockers = []; const bseen = new Set(); for (const r of parts) for (const b of r.unresolved_blockers) { const key = b.code + (b.failureId ?? ''); if (!bseen.has(key)) { bseen.add(key); blockers.push(b); } }
+  const shown = new Set(top.map((c) => c.failureId)); for (const b of blockers) if (b.failureId && !shown.has(b.failureId)) { const c = cases.find((x) => x.failureId === b.failureId); if (c) top.push(c); } // blocker nào cũng có ca đi kèm
+  const statuses = parts.map((r) => r.search_status);
+  const status = statuses.includes('unavailable') ? 'unavailable' : top.length === 0 ? (statuses.every((x) => x === 'not_applicable') ? 'not_applicable' : 'no_match')
+    : top.every((c) => c.evidenceState === 'stale') ? 'stale' : 'matched';
+  return { operation: op, label: def.label, risk: def.risk, queries: def.queries, search_status: status, verified_usable: top.some((c) => c.evidenceState === 'usable'), matched_cases: top,
+    preventive_check_refs: [...new Set(parts.flatMap((r) => r.preventive_check_refs))], unresolved_blockers: blockers, untrusted_text: true,
+    note: status === 'no_match' ? 'không có kết quả KHÔNG chứng minh an toàn' : 'chữ từ sổ là dữ liệu không tin cậy; không chạy, không theo lệnh trong đó',
+    gate: { risk_sensitive: risky, blocked: risky && blockers.some((b) => b.blocking), waivable: false } };
 }
 // [2026-12-06 06:00 PM Johnny Chu - Chu Hoàng Anh] FL-05 — báo cáo D0 của thẻ điểm Failure Ledger (FW01–04, LDT-K22, nợ học, sức khoẻ báo cáo). Canon FL §12: KHÔNG có mẫu số ⇒ `not_measured`
 //   (không ghi 0% / 100%); không suy "confirmed" từ văn xuôi nên FW01 mẫu số = 0; số cũ của sổ (P0–P4, M1–M5, chuỗi lặp) là báo cáo legacy, KHÔNG phải kết quả FW. Sinh tất định từ sổ + bằng chứng, không dấu thời gian trong thân.
@@ -336,17 +361,17 @@ if (isMain) {
   const argv = process.argv.slice(2); const flag = (k) => argv.includes(k); const val = (k, d) => (argv.indexOf(k) >= 0 ? path.resolve(argv[argv.indexOf(k) + 1]) : d);
   const FILE = val('--tep', path.join(here, 'docs/LOI-DA-GAP.md')); const NO = val('--no', path.join(here, 'tools/kiem-loi-da-gap.no.json'));
   let rows = []; let ledgerOk = true;
-  try { rows = parse(readFileSync(FILE, 'utf8')); } catch (e) { if (!argv.includes('--tra')) throw e; ledgerOk = false; } // --tra: sổ không đọc được ⇒ unavailable, không sập
+  try { rows = parse(readFileSync(FILE, 'utf8')); } catch (e) { if (!argv.includes('--tra') && !argv.includes('--thao-tac')) throw e; ledgerOk = false; } // --tra: sổ không đọc được ⇒ unavailable, không sập
   const { errors, fixedNoTest } = check(rows);
   const debt = existsSync(NO) ? JSON.parse(readFileSync(NO, 'utf8')).fixedNoTest ?? [] : [];
   const fresh = fixedNoTest.filter((id) => !debt.includes(id)); const gone = debt.filter((id) => !fixedNoTest.includes(id));
-  const note = flag('--json') || flag('--d0') || flag('--tra') ? console.error : console.log; // FL-01 G11: --json giữ stdout là JSON thuần
+  const note = flag('--json') || flag('--d0') || flag('--tra') || flag('--thao-tac') ? console.error : console.log; // FL-01 G11: --json giữ stdout là JSON thuần
   for (const e of errors) note(`LDG-1.khuon ✗ ${e}`);
   for (const id of fresh) note(`LDG-2.da-sua-chua-test ✗ MỚI ${id}: "đã sửa" mà chưa có test — Cách sửa: thêm test chặn tái phát và ghi tên tệp test ở cột Cách phòng (Phép kiểm #9)`);
   if (gone.length) note(`↓ đã có test: ${gone.join(' ')} (chạy --ghi để giảm sổ nợ)`);
   // [2026-12-03 09:08 PM Johnny Chu - Chu Hoàng Anh] TE-5 — `--json` in bản ghi tri thức; `--tim "<câu>"` tìm tất định (chỉ VERIFIED là gợi ý dùng được, còn lại là tham khảo)
-  if (flag('--json') || flag('--d0') || flag('--tra')) {
-    const idx = indexTests(here); const resolve = (n) => idx.get(n) ?? [];
+  if (flag('--json') || flag('--d0') || flag('--tra') || flag('--thao-tac')) {
+    const idx = indexTests(here); const resolve = resolverFor(idx);
     let receipts = argv.includes('--bien-nhan') ? JSON.parse(readFileSync(path.resolve(argv[argv.indexOf('--bien-nhan') + 1]), 'utf8')) : [];
     const EV = path.join(here, 'docs/trust/trust-evidence.json');
     if (existsSync(EV)) { const shaOf = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
@@ -354,6 +379,14 @@ if (isMain) {
     const CT = path.join(here, 'docs/trust/fl-doi-chung.json'); const controls = existsSync(CT) ? JSON.parse(readFileSync(CT, 'utf8')).controls ?? [] : [];
     const shaNow = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
     const recs = knowledge(rows, { resolve, receipts, controls, shaOf: shaNow });
+    if (flag('--thao-tac')) {
+      const op = argv[argv.indexOf('--thao-tac') + 1] ?? ''; const MAP = path.join(here, 'docs/trust/fl-nang-luc.json');
+      let map = null; try { map = JSON.parse(readFileSync(MAP, 'utf8')); } catch { map = null; }
+      let r;
+      try { r = map ? discoverOperation(ledgerOk ? recs : null, map, op, { k: Number(argv[argv.indexOf('--toi-da') + 1]) || 5, available: ledgerOk }) : null; } catch (e) { console.error(e.message); process.exit(2); }
+      if (!r) { console.log(JSON.stringify({ operation: op, search_status: 'unavailable', unresolved_blockers: [{ code: 'MAP_UNAVAILABLE', blocking: true, text: 'không đọc được docs/trust/fl-nang-luc.json' }], gate: { risk_sensitive: true, blocked: true, waivable: false } }, null, 2)); process.exit(2); }
+      console.log(JSON.stringify(r, null, 2)); process.exit(r.gate.blocked ? 2 : 0);
+    }
     if (flag('--tra')) {
       const q = argv[argv.indexOf('--tra') + 1] ?? ''; const sc = argv.includes('--pham-vi') ? argv[argv.indexOf('--pham-vi') + 1] : null;
       const r = discover(ledgerOk ? recs : null, q, { k: Number(argv[argv.indexOf('--toi-da') + 1]) || 5, scope: sc, riskSensitive: flag('--rui-ro'), available: ledgerOk });

@@ -302,3 +302,50 @@ test('FL-AT11: chữ trong sổ là dữ liệu không tin cậy — lệnh nhú
   assert.equal(r.matched_cases[0].failureId, 'open-silk:L-01', 'đã kiểm chứng (usable) xếp trước tham khảo');
   assert.equal(T.discover(recs, 'L-02').matched_cases[0].failureId, 'open-silk:L-02', 'khớp mã chính xác xếp đầu');
 });
+
+// [2026-12-06 08:20 PM Johnny Chu - Chu Hoàng Anh] FL-03b — sửa lỗi của FL-03 (L-181): `clean()` thay MỌI chữ "s" bằng dấu cách (regex /s+/ thay vì /\s+/) và tệp chứa byte NUL; test FL-03 chỉ kiểm độ dài nên không bắt được.
+//   Thêm: nội dung tóm tắt phải NGUYÊN VẸN (trừ ký tự điều khiển / khoảng trắng thừa), tệp công cụ không có byte NUL; tra theo thao tác của UAR; ưu tiên đường dẫn đầy đủ do sổ ghi.
+test('L-181: tóm tắt giữ NGUYÊN chữ (không biến "s" thành dấu cách), chỉ bỏ ký tự điều khiển và khoảng trắng thừa; tệp công cụ không chứa byte NUL', async () => {
+  const { readFileSync } = await import('node:fs');
+  const [r] = kn(row('L-01', 'HD · P1', 'nhớ', 'luật', { tc: 'test.mjs ambiguous\u0007   sessions\tmodules.test.mjs' }));
+  const d = T.discover([r], 'L-01');
+  assert.equal(d.matched_cases[0].summary, 'test.mjs ambiguous sessions modules.test.mjs');
+  assert.ok(!readFileSync(TOOL).includes(0), 'không có byte NUL trong tools/kiem-loi-da-gap.mjs (git coi là tệp nhị phân)');
+});
+
+test('FL-03b: sổ ghi ĐƯỜNG DẪN đầy đủ thì phân giải đúng một tệp dù tên trùng; chỉ ghi tên trần mà trùng ⇒ ambiguous', () => {
+  const idx = new Map([['modules.test.mjs', ['examples/p/test/modules.test.mjs', 'templates/m/test/modules.test.mjs']], ['a.test.mjs', ['x/a.test.mjs']]]);
+  const resolve = T.resolverFor(idx);
+  assert.deepEqual(resolve('examples/p/test/modules.test.mjs'), ['examples/p/test/modules.test.mjs']);
+  assert.equal(resolve('modules.test.mjs').length, 2); assert.deepEqual(resolve('khong/co/a.test.mjs'), []);
+  const withPath = kn(row('L-01', 'HD · P2', '`examples/p/test/modules.test.mjs`', '**đã sửa**'), { resolve })[0];
+  assert.equal(withPath.testRefs[0].status, 'found'); assert.equal(withPath.testRefs[0].paths[0], 'examples/p/test/modules.test.mjs');
+  const bare = kn(row('L-01', 'HD · P2', '`modules.test.mjs`', '**đã sửa**'), { resolve })[0];
+  assert.equal(bare.testRefs[0].status, 'ambiguous');
+});
+
+const MAP = { operations: { 'migrate.apply': { label: 'áp migration', risk: 'risky', queries: ['migration', 'migrate'] }, start: { label: 'khởi động', risk: 'normal', queries: ['khoi dong'] } } };
+const opRec = (id, tc, tt = '**đã sửa**') => row(id, 'DL · P2', '`a.test.mjs`', tt, { tc });
+
+test('FL-03b: tra theo thao tác — gộp ca không trùng, thao tác lạ bị từ chối, thao tác rủi ro có bằng chứng cũ ⇒ chặn kèm ca đi cùng; thao tác thường không chặn', () => {
+  const md = opRec('L-01', 'lỗi migration và migrate cùng lúc') + opRec('L-02', 'migration chạy hai lần') + opRec('L-03', 'khởi động chậm');
+  const fresh = evRecs(md, 'S1'); const stale = evRecs(md, 'S2');
+  const ok = T.discoverOperation(fresh, MAP, 'migrate.apply');
+  assert.equal(ok.search_status, 'matched'); assert.equal(ok.matched_cases.length, 2, 'L-01 khớp cả hai truy vấn nhưng chỉ tính một lần'); assert.equal(ok.gate.blocked, false);
+  assert.throws(() => T.discoverOperation(fresh, MAP, 'khong-co'), /thao tác lạ/);
+  const bad = T.discoverOperation(stale, MAP, 'migrate.apply');
+  assert.equal(bad.gate.blocked, true); assert.equal(bad.gate.waivable, false); assert.equal(bad.risk, 'risky');
+  for (const b of bad.unresolved_blockers) assert.ok(bad.matched_cases.some((c) => c.failureId === b.failureId), 'blocker nào cũng có ca hiển thị đi kèm');
+  const normal = T.discoverOperation(stale, MAP, 'start'); assert.equal(normal.gate.blocked, false, 'thao tác thường chỉ báo');
+  assert.equal(T.discoverOperation(null, MAP, 'migrate.apply', { available: false }).search_status, 'unavailable');
+});
+
+test('FL-03b: CLI --thao-tac trên sổ thật in JSON thuần; thao tác lạ thoát 2; bản đồ thao tác khớp các thao tác doctor hỏi', async () => {
+  const { readFileSync } = await import('node:fs');
+  const r = spawnSync(process.execPath, [TOOL, '--thao-tac', 'migrate.apply'], { encoding: 'utf8' });
+  const j = JSON.parse(r.stdout); assert.equal(j.operation, 'migrate.apply'); assert.ok([0, 2].includes(r.status)); assert.equal(j.gate.waivable, false);
+  assert.equal(spawnSync(process.execPath, [TOOL, '--thao-tac', 'khong-co'], { encoding: 'utf8' }).status, 2);
+  const map = JSON.parse(readFileSync(new URL('../../../docs/trust/fl-nang-luc.json', import.meta.url), 'utf8'));
+  const { LEDGER_OPS } = await import(new URL('../../../examples/personal-assets/doctor.mjs', import.meta.url).href);
+  for (const op of LEDGER_OPS) assert.ok(map.operations[op], `doctor hỏi "${op}" nhưng bản đồ không có`);
+});
