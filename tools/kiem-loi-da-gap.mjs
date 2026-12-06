@@ -8,6 +8,7 @@
 //   node tools/kiem-loi-da-gap.mjs --ghi           ghi sổ nợ "đã sửa nhưng chưa có test" (chỉ được giảm; tăng cần --cho-phep-tang)
 //   node tools/kiem-loi-da-gap.mjs --tep <md> --no <json>   kiểm tệp khác (test)
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -165,14 +166,30 @@ export function indexTests(root) {
 const ROOT_UNKNOWN = /chưa rõ|chưa chứng minh/i;
 /** Trạng thái học (Canon FL §4) từ bằng chứng thật, không từ chữ. */
 export function learningStateOf(rec, receipts = []) {
-  const fullPaths = rec.testRefs.filter((t) => t.status === 'found').map((t) => t.paths[0]);
-  const good = receipts.filter((x) => x.failureId === rec.failureId && x.result === 'PASS' && x.commit && x.runId && fullPaths.includes(x.path));
-  if (good.length) return { state: 'verified', note: `biên nhận ${good[0].provenance ?? '?'} · ${good[0].path} · ${String(good[0].commit).slice(0, 8)}` };
+  const mine = receipts.filter((x) => x.failureId === rec.failureId);
+  const usable = (x) => x.result === 'PASS' && x.commit && x.runId && !x.dirty && !x.stale;
+  const allFound = rec.testRefs.length > 0 && rec.testRefs.every((t) => t.status === 'found');
+  const goodFor = (t) => mine.find((x) => x.path === t.paths[0] && usable(x));
+  if (allFound && rec.testRefs.every(goodFor)) { const g = goodFor(rec.testRefs[0]); return { state: 'verified', note: `biên nhận ${g.provenance ?? '?'} · ${rec.testRefs.map((t) => t.paths[0]).join(' + ')} · commit ${String(g.commit).slice(0, 8)} · chưa có đối chứng (test trên bản lỗi)` }; }
+  const stale = mine.find((x) => x.stale); const dirty = mine.find((x) => x.dirty);
+  if (stale) return { state: 'candidate', note: `biên nhận cũ: tệp test đã đổi sau lần đo (${stale.path})` };
+  if (dirty) return { state: 'candidate', note: 'biên nhận đo trên cây mã chưa commit' };
   if (rec.status === 'mở' || rec.status === 'đường vòng') return { state: rec.rootCauseStatus === 'unknown' ? 'investigating' : 'pending', note: 'chưa sửa xong' };
   if (rec.missingTests?.length) return { state: 'candidate', note: `test nêu trong dòng không còn trong repo: ${rec.missingTests.join(', ')}` };
   const bad = rec.testRefs.find((t) => t.status === 'missing' || t.status === 'ambiguous');
   if (bad) return { state: 'candidate', note: `test nêu theo tên ${bad.status}: ${bad.name}` };
   return { state: 'candidate', note: rec.preventionTests.length || rec.checkers.length ? 'có tên test / máy kiểm nhưng chưa có biên nhận chạy' : 'chưa nêu test / máy kiểm ở cột Cách phòng' };
+}
+/** Biên nhận suy từ bằng chứng Trust ĐÃ CÓ (docs/trust/trust-evidence.json) — không kho mới. `shaOf(path)` = sha256 tệp hiện tại (null nếu không còn) ⇒ tệp test đổi sau lần đo ⇒ `stale`. */
+export function receiptsFromEvidence(ev, records, shaOf) {
+  const out = [];
+  for (const rec of records) for (const t of rec.testRefs) {
+    const f = t.status === 'found' ? ev.files?.[t.paths[0]] : null; if (!f) continue;
+    const ok = f.exit === 0 && f.tests?.length > 0 && f.tests.every((x) => x.status === 'pass');
+    out.push({ failureId: rec.failureId, path: t.paths[0], commit: ev.commit, runId: `trust-evidence@${ev.at}`, result: ok ? 'PASS' : f.exit === 0 ? 'UNKNOWN' : 'FAIL',
+      provenance: ev.db ? 'LOCAL+DB' : 'LOCAL', dirty: ev.dirty === true, stale: shaOf(t.paths[0]) !== f.sha });
+  }
+  return out;
 }
 /** `opts.resolve(name) → mảng đường dẫn` (từ indexTests), `opts.receipts` = biên nhận chạy. Không truyền ⇒ test `unresolved`, không bản ghi nào thành verified. */
 export function knowledge(rows, opts = {}) {
@@ -201,6 +218,7 @@ export function knowledge(rows, opts = {}) {
       repeatOf: rep.filter(([, b]) => b === r.id).map(([a]) => a), repeatedBy: rep.filter(([a]) => a === r.id).map(([, b]) => b),
     };
     rec.missingTests = opts.resolve ? rec.tests.filter((n) => !(opts.resolve(n) ?? []).length) : []; // tên test nêu ở BẤT KỲ ô nào mà repo không còn (vd L-107)
+    rec.controlProof = 'none'; // chưa có đối chứng (test đỏ trên bản lỗi, xanh trên bản sửa): `verified` = test xanh ở commit đã ghi, chưa phải chứng minh bắt đúng lỗi
     rec.receipts = (opts.receipts ?? []).filter((x) => x.failureId === rec.failureId);
     const ls = learningStateOf(rec, opts.receipts ?? []); rec.learningState = ls.state; rec.learningNote = ls.note;
     return rec;
@@ -255,8 +273,12 @@ if (isMain) {
   if (gone.length) note(`↓ đã có test: ${gone.join(' ')} (chạy --ghi để giảm sổ nợ)`);
   // [2026-12-03 09:08 PM Johnny Chu - Chu Hoàng Anh] TE-5 — `--json` in bản ghi tri thức; `--tim "<câu>"` tìm tất định (chỉ VERIFIED là gợi ý dùng được, còn lại là tham khảo)
   if (flag('--json')) {
-    const idx = indexTests(here); const receipts = argv.includes('--bien-nhan') ? JSON.parse(readFileSync(path.resolve(argv[argv.indexOf('--bien-nhan') + 1]), 'utf8')) : [];
-    console.log(JSON.stringify(knowledge(rows, { resolve: (n) => idx.get(n) ?? [], receipts }), null, 2)); process.exit(errors.length ? 1 : 0);
+    const idx = indexTests(here); const resolve = (n) => idx.get(n) ?? [];
+    let receipts = argv.includes('--bien-nhan') ? JSON.parse(readFileSync(path.resolve(argv[argv.indexOf('--bien-nhan') + 1]), 'utf8')) : [];
+    const EV = path.join(here, 'docs/trust/trust-evidence.json');
+    if (existsSync(EV)) { const shaOf = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
+      receipts = [...receiptsFromEvidence(JSON.parse(readFileSync(EV, 'utf8')), knowledge(rows, { resolve }), shaOf), ...receipts]; }
+    console.log(JSON.stringify(knowledge(rows, { resolve, receipts }), null, 2)); process.exit(errors.length ? 1 : 0);
   }
   // [2026-12-05 02:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — `--app <tên>`: phép kiểm A09 của bảng điểm Trust (thoát 1 nếu có bài học "đã sửa" mà test không còn)
   if (argv.includes('--app')) {
