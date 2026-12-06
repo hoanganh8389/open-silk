@@ -8,6 +8,7 @@ import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Permission } from '../core/auth.js';
 import { documentSpine, documentType } from '../core/document-spine.js';
 import { documents } from '../core/documents.js';
+import { assertModuleKeyEnabled } from '../core/module-registry.js';
 import { listDefJson } from '../core/list.js';
 import { documentList, documentListAction } from '../core/document-search.js';
 import { notifyMentions } from './mentions.js';
@@ -70,12 +71,18 @@ export function documentScreenMeta(s: DocumentScreenDef, can: (p: Permission) =>
 
 const Ref = z.string().regex(/^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*:.+$/, 'docRef dạng <module>.<loại>:<id>');
 
+// [2026-12-06 10:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 — action của LÕI mang chứng từ của module (docRef `<module>.<loại>:<id>`): mã action là core.*
+//   nên runAction không chặn ⇒ xem / chuyển trạng thái (workflow) / ghi chú chứng từ của module ĐÃ TẮT vẫn được. Chặn theo module của docRef, cùng luật runAction.
+const gateDoc = (ctx: { tenant: { id: string }; data: { tx: unknown } }, docRef: string) =>
+  assertModuleKeyEnabled(docRef.split(".")[0]!, ctx.tenant.id || undefined, ctx.data.tx as never);
+
 /** `core.document.detail` — đầu phiếu + nhãn trạng thái + hoạt động + chuỗi chứng từ + nút workflow người gọi được phép. */
 export const documentDetailAction = defineAction({
   id: 'core.document.detail', title: 'Xem chứng từ', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ docRef: Ref }), output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/api/v1/documents/:docRef/detail' }, mcp: true, ai: 'read' },
   async handler(ctx, { docRef }) {
+    await gateDoc(ctx, docRef);
     const tx = ctx.data.tx;
     const h = await documentSpine.get(tx, ctx.tenant.id, docRef);
     const t = documentType(h.type);
@@ -100,6 +107,7 @@ export const documentTransitionAction = defineAction({
   input: z.object({ docRef: Ref, verb: z.string().regex(/^[a-z][a-z0-9_-]*$/), reason: z.string().max(500).optional() }), output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/api/v1/documents/:docRef/transition' }, mcp: true },
   async handler(ctx, { docRef, verb, reason }) {
+    await gateDoc(ctx, docRef);
     const r = await documentSpine.transition(ctx.data.tx, ctx.tenant.id, docRef, verb, { id: ctx.actor.id, can: (p: Permission) => ctx.can(p) }, { reason });
     return r as unknown as Record<string, unknown>;
   },
@@ -111,6 +119,7 @@ export const documentNoteAction = defineAction({
   input: z.object({ docRef: Ref, body: z.string().trim().min(1).max(2000) }), output: z.object({ ok: z.boolean() }),
   expose: { http: { method: 'POST', path: '/api/v1/documents/:docRef/notes' }, mcp: true },
   async handler(ctx, { docRef, body }) {
+    await gateDoc(ctx, docRef);
     await documentSpine.note(ctx.data.tx, ctx.tenant.id, docRef, body, ctx.actor.id);
     // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — @nhắc trong ghi chú chứng từ ⇒ thông báo
     await notifyMentions(ctx.data.tx, ctx.tenant.id, docRef, body, ctx.actor.id, docRef.split(':')[1] ?? docRef);

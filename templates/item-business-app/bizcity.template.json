@@ -28,7 +28,8 @@
     "posting.mjs",
     "bizcity.item-lifecycle.json",
     "bizcity.uif-no.json",
-    "test"
+    "test",
+    "ci"
   ],
   "params": [
     {
@@ -46,5 +47,5 @@
     "test/*.test.mjs"
   ],
   "deploy": "local-dev",
-  "digest": "sha256:143de4fe69c471e587e5840ee3d5842ec12ca7477a42ed83f44265142696eb21"
+  "digest": "sha256:31dd6705addd529200613ce0406e4afe7e470d463c2c4f2688c969643c012e22"
 }

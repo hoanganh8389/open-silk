@@ -134,9 +134,14 @@ export async function disabledGatedModules(tenantId: string | undefined, trx: Db
 }
 /** Chặn action của module đã tắt ở đơn vị ⇒ MODULE_DISABLED. Mã action dạng `<khoá module>.…` (STD-ACT-6). */
 export async function assertModuleEnabled(actionId: string, tenantId: string | undefined): Promise<void> {
-  const key = actionId.split('.')[0]!;
+  await assertModuleKeyEnabled(actionId.split('.')[0]!, tenantId);
+}
+// [2026-12-06 10:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 — chặn theo KHOÁ module (không qua mã action): đường của lõi mang dữ liệu của module
+//   (core.document.* theo docRef `<module>.<loại>:…`, cổng `<module>.…`) dùng chung luật với runAction.
+/** Module `key` (đã đăng ký vòng đời) đang tắt ở đơn vị ⇒ MODULE_DISABLED. Không có đơn vị / module chưa được gác ⇒ cho qua. */
+export async function assertModuleKeyEnabled(key: string, tenantId: string | undefined, trx: Db = db): Promise<void> {
   if (!tenantId || !gated.has(key)) return;
-  if ((await disabledModules(tenantId)).has(key)) throw Errors.moduleDisabled(key);
+  if ((await disabledModules(tenantId, trx)).has(key)) throw Errors.moduleDisabled(key);
 }
 
 /** Nơi đăng ký việc chạy sau commit — ActionContext có sẵn (`ctx`). */
