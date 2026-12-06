@@ -1,4 +1,17 @@
 {
   "$comment": "FL-07 — xác nhận nguyên nhân gốc (quy ước: bizcity-platform docs/phases/PHASE-003-FAILURE-LEDGER/40-QUY-UOC-XAC-NHAN-NGUYEN-NHAN-GOC.md, #84). CHỈ THÊM, không sửa / xoá mục cũ; rút lại = mục mới {failureId, revoked:true, reason}. Mỗi mục: failureId, proposedBy (người sửa), confirmedBy (người thật khác người sửa, KHÔNG phải agent), confirmedAt (ISO-8601), prRef, rootCause (một câu, đã che dữ liệu nhạy cảm), evidence {kind: red-green|alternative, ref}. Công cụ chỉ kiểm HÌNH THỨC, không kiểm danh tính: đảm bảo thật nằm ở lượt duyệt của PR thêm mục. Không nạp hồi tố hàng loạt; không suy confirmed từ văn xuôi.",
-  "entries": []
+  "entries": [
+    {
+      "failureId": "open-silk:L-82",
+      "proposedBy": "claude-agent",
+      "confirmedBy": "hoanganh8389",
+      "confirmedAt": "2026-12-06T12:24:47.454Z",
+      "prRef": "open-silk#111",
+      "rootCause": "Khoá idempotency chỉ theo (đơn vị, action, khoá); cột actor được lưu nhưng không được so sánh, nên người thứ hai cùng đơn vị dùng trùng khoá nhận lại kết quả của người thứ nhất.",
+      "evidence": {
+        "kind": "red-green",
+        "ref": "docs/trust/fl-doi-chung.json#open-silk:L-82 (commit 7f9a1304; bỏ so sánh prev.actor ở actions.ts ⇒ action-negative.test.mjs đỏ 1/7, trả lại ⇒ xanh 7/7; LOCAL 2026-12-06)"
+      }
+    }
+  ]
 }

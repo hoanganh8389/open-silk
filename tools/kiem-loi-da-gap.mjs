@@ -345,8 +345,9 @@ export function d0Report(recs, meta = {}) {
   const by = (list, key) => Object.fromEntries([...new Set(list.map((r) => r[key] ?? '?'))].sort().map((k) => [k, list.filter((r) => (r[key] ?? '?') === k).length]));
   const fw01 = confirmed.length === 0
     ? NM('mẫu số = 0: không bản ghi nào có nguyên nhân gốc `confirmed` (không suy từ văn xuôi); chưa có cohort "confirmed eligible"', { numerator: 0, denominator: 0 })
-    : { status: 'measured', numerator: confirmed.filter(verified).length, denominator: confirmed.length, value: pct(confirmed.filter(verified).length, confirmed.length), unit: 'percent',
-        ...(confirmed.length < 5 ? { smallSample: true, note: `mẫu n=${confirmed.length} (< 5): chưa đủ để kết luận; đọc tử / mẫu số, không đọc phần trăm` } : {}) };
+    : { status: 'measured', numerator: confirmed.filter(verified).length, denominator: confirmed.length, unit: 'percent',
+        // mẫu < 5: KHÔNG in phần trăm (1/1 = "100%" trông chắc chắn mà vô nghĩa); chỉ tử / mẫu số + cờ
+        ...(confirmed.length < 5 ? { smallSample: true, note: `mẫu n=${confirmed.length} (< 5): chưa đủ để kết luận; không in phần trăm, đọc tử / mẫu số` } : { value: pct(confirmed.filter(verified).length, confirmed.length) }) };
   const debt = fixed.filter((r) => !verified(r));
   return {
     schema: 'opensilk_fl_d0@1', source: 'docs/LOI-DA-GAP.md', ...meta, cohort: 'toàn bộ sổ tại commit này (không lọc theo thời gian)', exclusions: [], retries: 0, sampleSize: recs.length,
