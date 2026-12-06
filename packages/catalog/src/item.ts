@@ -12,6 +12,7 @@ import { defineAction } from '@bizcity/module-sdk';
 import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
+import { xlsxWorkbook } from '@bizcity/platform/core/xlsx';
 import { dataAuthority } from '@bizcity/platform/core/master-data';
 // [2026-12-05 08:05 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2b — con trỏ loại vật phẩm (bizcity_item_lifecycle@1): loại sống ở registry trong tiến trình, CSDL chỉ giữ (type_key, type_version)
 import { getItemType } from '@bizcity/platform/core/item-types';
@@ -312,6 +313,29 @@ async function fieldsOf(tx: unknown, tenantId: string, cur: Row): Promise<z.infe
   const fields = names.map((n) => { const f = t.fields[n]!; const v = byName.get(n); return { name: n, label: f.label, kind: f.kind, required: f.required === true, ...(f.max ? { max: f.max } : {}), ...(f.values ? { values: f.values } : {}), value: (v === undefined || v === null ? null : v) as string | boolean | null }; });
   return { item_id: String(cur.id), type_key: typeKey, type_version: ver, fields, missing_required: fields.filter((f) => f.required && f.value === null).map((f) => f.name) };
 }
+// [2026-12-06 11:05 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b — một bản luật kiểm + ghi trường tuỳ biến cho cả ghi từng mặt hàng lẫn nhập hàng loạt (không hai bản luật).
+type FieldClean = Record<string, string | boolean | null>;
+function cleanFieldValues(t: NonNullable<ReturnType<typeof getItemType>>, typeKey: string, values: Record<string, string | boolean | null>): FieldClean {
+  const clean: FieldClean = {};
+  for (const [n, v] of Object.entries(values)) {
+    const f = t.fields[n];
+    if (!f) throw Errors.validation(`${n} không phải trường của loại ${typeKey} v${t.def.version}`, { field: n, reason: 'FIELD_UNKNOWN' });
+    if (v === null) { if (f.required) throw Errors.validation(`${f.label} là trường bắt buộc — không xoá`, { field: n, reason: 'FIELD_REQUIRED' }); clean[n] = null; continue; }
+    const p = itemFieldValueSchema(f).safeParse(v);
+    if (!p.success) throw Errors.validation(`${f.label}: ${p.error.issues[0]?.message ?? 'không hợp lệ'}`, { field: n, reason: 'FIELD_INVALID' });
+    clean[n] = p.data as string | boolean;
+  }
+  return clean;
+}
+async function writeFieldValues(ctx: { tenant: { id: string }; actor: { id: string }; data: { tx: unknown } }, id: string, clean: FieldClean): Promise<void> {
+  for (const [n, v] of Object.entries(clean)) {
+    const where = (q: any) => q.where('tenant_id', '=', ctx.tenant.id).where('entity_type', '=', KEY).where('entity_id', '=', id).where('field', '=', FIELD_PREFIX + n).where('scope_type', '=', 'tenant').where('scope_id', '=', '');
+    if (v === null) { await where(any(ctx.data.tx).deleteFrom('entity_field_values')).execute(); continue; }
+    await any(ctx.data.tx).insertInto('entity_field_values')
+      .values({ tenant_id: ctx.tenant.id, entity_type: KEY, entity_id: id, field: FIELD_PREFIX + n, scope_type: 'tenant', scope_id: '', value: JSON.stringify(v), updated_by: ctx.actor.id })
+      .onConflict((oc: any) => oc.columns(['tenant_id', 'entity_type', 'entity_id', 'field', 'scope_type', 'scope_id']).doUpdateSet({ value: JSON.stringify(v), updated_by: ctx.actor.id, updated_at: sql`now()` })).execute();
+  }
+}
 export const itemFields = defineAction({
   id: `${KEY}.fields`, title: 'Trường tuỳ biến của mặt hàng', permission: CATALOG_READ, effect: 'read', idempotency: 'natural',
   description: 'Trường tuỳ biến theo loại (đã ghim phiên bản) của một mặt hàng: nhãn, kiểu, bắt buộc, giá trị hiện có, và danh sách trường bắt buộc còn thiếu. Không loại ⇒ rỗng.',
@@ -331,24 +355,96 @@ export const setItemFields = defineAction({
     if (!typeKey) throw Errors.conflict('Mặt hàng chưa có loại vật phẩm — gán loại trước khi ghi trường tuỳ biến', { reason: 'NO_TYPE' });
     const t = getItemType(typeKey, Number(cur.type_version));
     if (!t) throw Errors.conflict(`Loại ${typeKey} v${String(cur.type_version)} chưa nạp ở bản cài này`, { reason: 'TYPE_NOT_LOADED' });
-    const clean: Record<string, string | boolean | null> = {};
-    for (const [n, v] of Object.entries(values)) {
-      const f = t.fields[n];
-      if (!f) throw Errors.validation(`${n} không phải trường của loại ${typeKey} v${t.def.version}`, { field: n, reason: 'FIELD_UNKNOWN' });
-      if (v === null) { if (f.required) throw Errors.validation(`${f.label} là trường bắt buộc — không xoá`, { field: n, reason: 'FIELD_REQUIRED' }); clean[n] = null; continue; }
-      const p = itemFieldValueSchema(f).safeParse(v);
-      if (!p.success) throw Errors.validation(`${f.label}: ${p.error.issues[0]?.message ?? 'không hợp lệ'}`, { field: n, reason: 'FIELD_INVALID' });
-      clean[n] = p.data;
-    }
-    for (const [n, v] of Object.entries(clean)) {
-      const where = (q: any) => q.where('tenant_id', '=', ctx.tenant.id).where('entity_type', '=', KEY).where('entity_id', '=', id).where('field', '=', FIELD_PREFIX + n).where('scope_type', '=', 'tenant').where('scope_id', '=', '');
-      if (v === null) { await where(any(ctx.data.tx).deleteFrom('entity_field_values')).execute(); continue; }
-      await any(ctx.data.tx).insertInto('entity_field_values')
-        .values({ tenant_id: ctx.tenant.id, entity_type: KEY, entity_id: id, field: FIELD_PREFIX + n, scope_type: 'tenant', scope_id: '', value: JSON.stringify(v), updated_by: ctx.actor.id })
-        .onConflict((oc: any) => oc.columns(['tenant_id', 'entity_type', 'entity_id', 'field', 'scope_type', 'scope_id']).doUpdateSet({ value: JSON.stringify(v), updated_by: ctx.actor.id, updated_at: sql`now()` })).execute();
-    }
+    const clean = cleanFieldValues(t, typeKey, values);
+    await writeFieldValues(ctx, id, clean);
     await after(ctx, id, 'fields', Number(cur.version), 'update', { fields: Object.keys(clean) });
     return fieldsOf(ctx.data.tx, ctx.tenant.id, cur);
+  },
+});
+
+// [2026-12-06 11:12 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b — cột danh sách + xuất + nhập hàng loạt từ trường tuỳ biến THEO LOẠI.
+//   Cột của một loại = trường của phiên bản MỚI NHẤT đã nạp; mặt hàng ghim bản cũ hơn chỉ có ô trống ở trường thêm sau (bản mới chỉ được THÊM trường). Không tiền (UIF-R07).
+//   Nhập: tất cả hoặc không gì (một dòng sai ⇒ không ghi dòng nào), chạy thử mặc định; ô trống = bỏ qua (xoá phải ghi rõ null qua catalog.item.fields.set).
+const FIELDS_PAGE_MAX = 200; const FIELDS_EXPORT_MAX = 2000; const FIELDS_IMPORT_MAX = 500;
+const typeKeyIn = itemTypeKeySchema;
+const ColOut = z.object({ name: z.string(), label: z.string(), kind: z.string(), required: z.boolean() });
+const RowOut = z.object({ item_id: z.string(), code: z.string(), name: z.string(), status: z.string(), type_version: z.number(), values: z.record(z.string(), z.union([z.string(), z.boolean(), z.null()])) });
+async function fieldsTable(ctx: { tenant: { id: string }; data: { tx: unknown } }, typeKey: string, after: string | null, limit: number) {
+  const t = getItemType(typeKey);
+  if (!t) throw Errors.notFound(`loại ${typeKey} (chưa nạp ở bản cài này)`);
+  const names = Object.keys(t.fields);
+  const columns = names.map((n) => ({ name: n, label: t.fields[n]!.label, kind: t.fields[n]!.kind, required: t.fields[n]!.required === true }));
+  let q = any(ctx.data.tx).selectFrom(TABLE).select(['id', 'code', 'name', 'status', 'type_version']).where('tenant_id', '=', ctx.tenant.id).where('type_key', '=', typeKey).orderBy('id').limit(limit + 1);
+  if (after) q = q.where('id', '>', after);
+  const items = (await q.execute()) as Row[];
+  const page = items.slice(0, limit);
+  const ids = page.map((r) => String(r.id));
+  const vals = ids.length && names.length ? await any(ctx.data.tx).selectFrom('entity_field_values').select(['entity_id', 'field', 'value']).where('tenant_id', '=', ctx.tenant.id).where('entity_type', '=', KEY).where('entity_id', 'in', ids).where('scope_type', '=', 'tenant').where('scope_id', '=', '').where('field', 'in', names.map((n) => FIELD_PREFIX + n)).execute() : [];
+  const by = new Map<string, Map<string, string | boolean>>();
+  for (const v of vals as any[]) { const m = by.get(String(v.entity_id)) ?? new Map(); m.set(String(v.field).slice(FIELD_PREFIX.length), typeof v.value === 'string' || typeof v.value === 'boolean' ? v.value : JSON.parse(String(v.value))); by.set(String(v.entity_id), m); }
+  const rows = page.map((r) => ({ item_id: String(r.id), code: String(r.code), name: String(r.name), status: String(r.status), type_version: Number(r.type_version), values: Object.fromEntries(names.map((n) => [n, by.get(String(r.id))?.get(n) ?? null])) }));
+  return { type_key: typeKey, type_version: t.def.version, columns, rows, next_cursor: items.length > limit ? ids[ids.length - 1]! : null };
+}
+export const itemFieldsTable = defineAction({
+  id: `${KEY}.fields.table`, title: 'Bảng trường tuỳ biến theo loại', permission: CATALOG_READ, effect: 'read', idempotency: 'natural',
+  description: 'Mặt hàng của MỘT loại kèm cột trường tuỳ biến (bản mới nhất của loại đã nạp). Phân trang keyset theo item_id; trường chưa có giá trị = null.',
+  input: z.object({ type_key: typeKeyIn, cursor: z.string().regex(ULID_RE).optional(), limit: z.coerce.number().int().min(1).max(FIELDS_PAGE_MAX).default(50) }),
+  output: z.object({ type_key: z.string(), type_version: z.number(), columns: z.array(ColOut), rows: z.array(RowOut), next_cursor: z.string().nullable() }),
+  expose: { http: { method: 'GET', path: '/api/v1/catalog/item/fields-table' }, mcp: true, ai: 'read' },
+  async handler(ctx, i) { await catalogGate(ctx.data.tx, ctx.tenant.id, PART, AXIS, 'read'); return fieldsTable(ctx, i.type_key, i.cursor ?? null, i.limit); },
+});
+export const exportItemFields = defineAction({
+  id: `${KEY}.fields.export`, title: 'Xuất trường tuỳ biến (.xlsx)', permission: CATALOG_READ, effect: 'read', idempotency: 'natural',
+  description: `Xuất mặt hàng của một loại + trường tuỳ biến ra .xlsx (tối đa ${FIELDS_EXPORT_MAX} dòng; nhiều hơn ⇒ lỗi, dùng fields.table phân trang). Cột đầu: Mã, Tên; tệp dùng lại để nhập (fields.import khớp theo Mã).`,
+  input: z.object({ type_key: typeKeyIn }),
+  output: z.object({ filename: z.string(), contentType: z.string(), content: z.string(), encoding: z.literal('base64'), rows: z.number(), columns: z.array(ColOut) }),
+  expose: { http: { method: 'GET', path: '/api/v1/catalog/item/fields-export' }, mcp: false, ai: 'deny' },
+  async handler(ctx, { type_key }) {
+    await catalogGate(ctx.data.tx, ctx.tenant.id, PART, AXIS, 'read');
+    const all: z.infer<typeof RowOut>[] = []; let cur: string | null = null; let cols: z.infer<typeof ColOut>[] = [];
+    do {
+      const p: Awaited<ReturnType<typeof fieldsTable>> = await fieldsTable(ctx, type_key, cur, FIELDS_PAGE_MAX); cols = p.columns; all.push(...p.rows); cur = p.next_cursor;
+      if (all.length > FIELDS_EXPORT_MAX) throw Errors.validation(`Quá ${FIELDS_EXPORT_MAX} mặt hàng — dùng catalog.item.fields.table phân trang`, { reason: 'EXPORT_TOO_BIG' });
+    } while (cur);
+    const book = xlsxWorkbook({ sheet: type_key, columns: [{ label: 'Mã *', kind: 'text' as const }, { label: 'Tên', kind: 'text' as const }, ...cols.map((c) => ({ label: c.required ? `${c.label} *` : c.label, kind: 'text' as const }))],
+      rows: all.map((r) => [r.code, r.name, ...cols.map((c) => { const v = r.values[c.name]; return v === null ? '' : typeof v === 'boolean' ? (v ? 'true' : 'false') : v; })]) });
+    return { filename: `${type_key.split('.').join('-')}-truong-tuy-bien.xlsx`, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', content: book.toString('base64'), encoding: 'base64' as const, rows: all.length, columns: cols };
+  },
+});
+const ImportErr = z.object({ row: z.number(), code: z.string().nullable(), field: z.string().nullable(), reason: z.string(), message: z.string() });
+export const importItemFields = defineAction({
+  id: `${KEY}.fields.import`, title: 'Nhập trường tuỳ biến hàng loạt', permission: CATALOG_WRITE, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  description: `Nhập giá trị trường tuỳ biến cho nhiều mặt hàng CÙNG MỘT loại, khớp theo Mã (sku hiện tại), tối đa ${FIELDS_IMPORT_MAX} dòng. Chạy thử mặc định (dry_run). Tất cả hoặc không gì: một dòng sai ⇒ không ghi dòng nào, trả lỗi theo dòng. Ô trống = bỏ qua.`,
+  input: z.object({ type_key: typeKeyIn, dry_run: z.boolean().default(true), rows: z.array(z.object({ code, values: z.record(itemFieldNameSchema, z.union([z.string(), z.boolean(), z.null()])) })).min(1).max(FIELDS_IMPORT_MAX) }),
+  output: z.object({ ok: z.number(), errors: z.array(ImportErr), written: z.boolean() }),
+  expose: { http: { method: 'POST', path: '/api/v1/catalog/item/fields-import' }, mcp: true, ai: 'propose' },
+  async handler(ctx, { type_key, dry_run, rows }) {
+    await catalogGate(ctx.data.tx, ctx.tenant.id, PART, AXIS, 'write');
+    const t = getItemType(type_key);
+    if (!t) throw Errors.notFound(`loại ${type_key} (chưa nạp ở bản cài này)`);
+    const errors: z.infer<typeof ImportErr>[] = []; const todo: { id: string; clean: FieldClean }[] = []; const seen = new Set<string>();
+    const codes = [...new Set(rows.map((r) => r.code))];
+    const found = (await any(ctx.data.tx).selectFrom(TABLE).select(['id', 'code', 'status', 'type_key', 'type_version']).where('tenant_id', '=', ctx.tenant.id).where('code', 'in', codes).execute()) as Row[];
+    const byCode = new Map(found.map((r) => [String(r.code), r]));
+    rows.forEach((r, i) => {
+      const at = i + 1; const bad = (reason: string, message: string, field: string | null = null) => errors.push({ row: at, code: r.code, field, reason, message });
+      const it = byCode.get(r.code);
+      if (!it) return bad('ITEM_NOT_FOUND', `Không có mặt hàng mã ${r.code}`);
+      if (seen.has(r.code)) return bad('DUPLICATE_CODE', `Mã ${r.code} xuất hiện hai lần trong tệp`);
+      seen.add(r.code);
+      if (s(it.type_key) !== type_key) return bad('TYPE_MISMATCH', `Mặt hàng ${r.code} thuộc loại ${s(it.type_key) ?? '(chưa có loại)'}, không phải ${type_key}`);
+      if (it.status === 'retired') return bad('ITEM_RETIRED', `Mặt hàng ${r.code} đã ngừng — không sửa (MD-1)`);
+      const pinned = getItemType(type_key, Number(it.type_version)) ?? t;
+      const vals: Record<string, string | boolean | null> = {};
+      for (const [n, v] of Object.entries(r.values)) { if (v === '') continue; const f = pinned.fields[n]; vals[n] = f?.kind === 'bool' && typeof v === 'string' ? (v === 'true' ? true : v === 'false' ? false : v) : v; }
+      if (!Object.keys(vals).length) return bad('EMPTY_ROW', `Dòng của ${r.code} không có giá trị nào`);
+      try { todo.push({ id: String(it.id), clean: cleanFieldValues(pinned, type_key, vals) }); }
+      catch (e: any) { bad(String(e?.details?.reason ?? 'FIELD_INVALID'), String(e?.message ?? e), e?.details?.field ?? null); }
+    });
+    if (errors.length || dry_run) return { ok: todo.length, errors, written: false };
+    for (const x of todo) { await any(ctx.data.tx).selectFrom(TABLE).select('id').where('tenant_id', '=', ctx.tenant.id).where('id', '=', x.id).forUpdate().execute(); await writeFieldValues(ctx, x.id, x.clean); }
+    for (const x of todo) { const cur = await loadItem(ctx.data.tx, ctx.tenant.id, x.id); await after(ctx, x.id, 'fields', Number(cur.version), 'update', { fields: Object.keys(x.clean), via: 'import' }); }
+    return { ok: todo.length, errors, written: true };
   },
 });
 
@@ -359,5 +455,5 @@ export const ItemScreen = defineScreen({
 
 export const itemPart: CatalogPart = {
   part: PART, axis: AXIS, migrations: partMigrations('item'), entities: [Item], screens: [ItemScreen],
-  actions: [createItem, updateItem, recodeItem, setItemStatus, itemCodes, addItemCode, closeItemCode, resolveItem, itemFields, setItemFields, ...Object.values(Item.actions)],
+  actions: [createItem, updateItem, recodeItem, setItemStatus, itemCodes, addItemCode, closeItemCode, resolveItem, itemFields, setItemFields, itemFieldsTable, exportItemFields, importItemFields, ...Object.values(Item.actions)],
 };
