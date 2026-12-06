@@ -12,6 +12,7 @@
 //   UIF-C7 step         [UIF-OS-4a] kiểm MỘT bước vòng đời (validateItemStep, thuần): cả 40 chuyển bắt buộc của sáu hồ sơ qua khi khai đúng; 14 ca âm bị chặn đúng `reason` (BAD_TRANSITION, CAPABILITY_OFF, KEYS_MISSING / UNEXPECTED, LINK_*, tiền / tài khoản lọt vào khoá…); số thập phân chính xác + bảo toàn số lượng (UIF-AT06).
 //   UIF-C8 record       [UIF-OS-4b] cổng ghi `recordItemStep(s)` chạy THẬT trên PostgreSQL: chạy `packages/platform/test/item-record.test.mjs` (chuỗi TSCĐ bảy bước + trace.lookup, idempotency, ITEM_STATE tuỳ chọn, dry-run, huỷ cả giao dịch, tách lô sự kiện). Không có TEST_DATABASE_URL ⇒ **SKIP**, không PASS.
 //   UIF-C10 guide       [UIF-OS-4d] ba mẫu trong `docs/guides/ITEM-LIFECYCLE.md` chạy THẬT trên PostgreSQL (`item-guide.test.mjs`): tài liệu không được lệch mã. [2026-12-06 01:21 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d
+//   UIF-C11 fields      [UIF-OS-5] trường tuỳ biến THEO LOẠI của mặt hàng chạy THẬT trên PostgreSQL (`packages/catalog/test/item-fields.test.mjs`): khai trong loại, giá trị ở entity_field_values (không bảng mới), phiên bản loại ghim, không tiền / quan hệ. [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5
 //   UIF-C9 journey      [UIF-OS-4c] `core.item.journey` chạy THẬT trên PostgreSQL (cùng cách C8): không có cổng ITEM_JOURNEY ⇒ coverage "docs-only" trung thực (Q-UIF-12), khuôn mục không tiền / tài khoản, thứ tự cũ → mới, phân trang, cô lập đơn vị, branchScope chuyển cho cổng. **SKIP** không CSDL.
 //   UIF-C6 no-type-table  không bảng nào theo loại: migration của lõi + catalog không tạo bảng danh mục theo loại; 0912 chỉ ALTER cc_items (R-STD-UIF-4, chủ chốt 2026-12-05).
 // Cần `pnpm run build` trước (đọc dist). Mã thoát 1 nếu có FAIL; SKIP không làm đỏ nhưng được in rõ (R-ECP-SCORE).
@@ -161,6 +162,7 @@ function runDbSuite(id, file, minTests, what) {
 }
 runDbSuite('UIF-C8.record', 'packages/platform/test/item-record.test.mjs', 12, 'cổng ghi: AT04/05/06/07/08/10/11/12/15, dry-run, huỷ giao dịch, tách lô');
 runDbSuite('UIF-C10.guide', 'packages/platform/test/item-guide.test.mjs', 3, 'ba mẫu của docs/guides/ITEM-LIFECYCLE.md chạy được: hàng hoá có đảo, CCDC có người giữ + serial, bảo toàn số lượng');
+runDbSuite('UIF-C11.fields', 'packages/catalog/test/item-fields.test.mjs', 4, 'trường tuỳ biến theo loại: khai báo, đầu-cuối, ca âm, phiên bản ghim, không bảng mới');
 runDbSuite('UIF-C9.journey', 'packages/platform/test/item-journey.test.mjs', 7, 'hành trình theo mặt hàng: docs-only trung thực, khuôn không tiền, thứ tự, phân trang, cô lập, branchScope');
 
 /* UIF-C6 */
