@@ -205,6 +205,26 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
       checks.database = 'pass';
       const priv = r && [r.rolsuper && 'superuser', r.rolbypassrls && 'bypassrls', r.rolcreaterole && 'createrole'].filter(Boolean);
       checks.role = !priv?.length ? 'pass' : `${profile === 'production' ? 'fail' : 'warn'}: UAR_ROLE_PRIVILEGED role ${r!.role} is ${priv.join(', ')} — set DB_SET_ROLE to a non-privileged role`;
+      // [2026-12-06 05:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 — vai runtime còn quyền DDL (chủ bảng / CREATE trên schema / CREATEDB) hoặc vai ĐĂNG NHẬP đặc quyền
+      //   (SET ROLE xuống vẫn RESET ROLE lên lại được) trước đây không bị báo. Chỉ cảnh báo (mặc định cho phép, báo khi sai) — app cũ chạy bằng chủ bảng không bị chặn deploy.
+      if (r && !priv?.length) {
+        const d = (await sql<{ owns: string | null; creates: string | null; createdb: boolean; sess: string; sess_priv: boolean }>`SELECT
+            (SELECT n.nspname || '.' || c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+              WHERE c.relkind IN ('r', 'p', 'v', 'm', 'S') AND left(n.nspname, 3) <> 'pg_' AND n.nspname <> 'information_schema'
+                AND pg_has_role(current_user, c.relowner, 'USAGE') ORDER BY 1 LIMIT 1) AS owns,
+            (SELECT n.nspname FROM pg_namespace n WHERE left(n.nspname, 3) <> 'pg_' AND n.nspname <> 'information_schema'
+                AND has_schema_privilege(current_user, n.oid, 'CREATE') ORDER BY 1 LIMIT 1) AS creates,
+            (SELECT rolcreatedb FROM pg_roles WHERE rolname = current_user) AS createdb,
+            session_user AS sess,
+            (SELECT rolsuper OR rolbypassrls OR rolcreaterole FROM pg_roles WHERE rolname = session_user) AS sess_priv`.execute(db)).rows[0];
+        const ddlRights = d ? [d.owns && `owns ${d.owns}`, d.creates && `CREATE on schema ${d.creates}`, d.createdb && 'CREATEDB'].filter(Boolean) : [];
+        const issues = [
+          ddlRights.length > 0 && `UAR_ROLE_DDL role ${r.role} can change the schema (${ddlRights.join(', ')}) — run migrations with a separate owner role and grant the runtime role DML only`,
+          // vai đăng nhập: chỉ production — test / CI cố ý đăng nhập quản trị rồi DB_SET_ROLE xuống (freshDb của @bizcity/testing)
+          profile === 'production' && d && d.sess !== r.role && d.sess_priv && `UAR_ROLE_PRIVILEGED login role ${d.sess} is privileged — RESET ROLE leaves ${r.role}; log in as a non-privileged role`,
+        ].filter(Boolean);
+        if (issues.length) checks.role = `warn: ${issues.join('; ')}`;
+      }
     } catch (e) { checks.database = `fail: ${(e as { code?: string }).code ?? (e as Error).message}`; }
     if (checks.database === 'pass') {
       try {
