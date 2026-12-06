@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-AT-30 — customer repositories only add, never copy the core; lane R)
+- 2026-12-08 — <!-- [2026-12-08 10:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 --> New `tools/kiem-repo-khach.mjs <repo> --loi <release dir | .tgz | source dir>… [--json]` (`opensilk check extension`) checks that a customer repository only adds to the core. It exits 0, 1 with the problems, or 2 on wrong usage. It fails when:
+  - a file has the same hash as a file in a core or Distribution package (line endings normalized; license files and files under 64 bytes skipped);
+  - SQL alters, drops, recreates, writes to, indexes, triggers, sets policies or grants on a core table, or replaces a core function;
+  - a module uses a core key or declares an action outside its own prefix;
+  - `defineEntity` redefines an entity the repository does not own.
+- New sample `templates/extension-app` (computer-shop-extension): two actions and its own `mod_computer_specs` schema with row-level security, nothing else.
+- `tools/ban-phat-hanh.mjs` exports `tgzEntries(tgz)` (all files in a tarball); `readFromTgz` now uses it.
+- Test: `templates/extension-app/test/extension.test.mjs` packs the core and installs the sample outside the monorepo. It compares the public schema of a core-only database with a core-plus-extension database: they must be identical. It also checks that seven mutations are caught.
+- `templates/tarball-app` migration renamed to `0100_tarball_app_notes.sql`: the runner sorts core (`00xx`) and app migrations together by file name, so `0001_` ran between core migrations (L-187). The checker now rejects app migrations that sort before the core's last one.
+
+
 ### Added (UAR-AT-33 — release bundle with checksums, manifest and SBOM; install and upgrade from tarball; lane R)
 - 2026-12-07 — <!-- [2026-12-07 11:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-33 --> `tools/dong-goi.mjs` now writes `SHA256SUMS` (previously made by hand), `release-manifest.json` and `sbom.cdx.json` next to the tarballs, then checks the bundle and stops if the check fails.
   - The manifest (`bizcity_release_manifest@1`) records the source commit, each tarball's sha256 and npm integrity, the core migration checksums and the API-surface fingerprint.

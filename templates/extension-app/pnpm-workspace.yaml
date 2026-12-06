@@ -1,0 +1,4 @@
+# [2026-12-07 11:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-33 (L-186) — pnpm 11 chặn mặc định phụ thuộc con trỏ URL ("exotic subdeps").
+#   Các gói lõi trên GitHub Release trỏ nhau bằng URL của cùng bản (không có registry) ⇒ `pnpm install` từ Release hỏng nếu không tắt chặn.
+#   Chỉ tắt cho app này; thư mục app là gốc workspace riêng (không leo lên repo cha). Chủ chốt 2026-12-07 (L-186, phương án c): đây là cách cài chuẩn.
+blockExoticSubdeps: false
