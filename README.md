@@ -4,6 +4,9 @@
 <!-- [2026-12-06 03:43 PM Johnny Chu - Chu Hoàng Anh] POSITIONING — README theo bản chủ gửi 2026-12-06: thêm bảng thời gian ra ứng dụng theo loại phần mềm (mục tiêu, chưa đo), dự án xây trên Open Silk, skill soạn sẵn, từ khoá SEO; tầm nhìn "Anyone can build and own trustworthy software with AI."; định hướng: marketing ở opensilk-growth, kỹ thuật ở bizcity-platform, bằng chứng ở opensilk-benchmarks. -->
 <p align="center"><b>English</b> · <a href="README.vi.md">Tiếng Việt</a></p>
 
+<!-- [2026-12-06 03:49 PM Johnny Chu - Chu Hoàng Anh] POSITIONING — chủ yêu cầu giữ ảnh tổng quan docs/brand/opensilk-tong-quan.svg -->
+<p align="center"><img src="docs/brand/opensilk-tong-quan.svg" alt="Open Silk — One Business Document. One App. A business document goes through AI + Open Silk and becomes a business application; CRM, POS, Inventory, Accounting and AI Agents are joined by one red thread: one identity for every customer, item and document. Vibe Fast · Build Trust · Connected by Design." width="820"></p>
+
 # Open Silk — Start with 90% done
 
 **One business document. One business application.**
