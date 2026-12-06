@@ -246,6 +246,27 @@ Test: `packages/server/test/at21-staging-neutral.test.mjs` (tiến trình thật
 
 Test: `packages/platform/test/at28-core-upgrade-drill.test.mjs`, `packages/platform/test/at28-restore-guard.test.mjs`.
 
+### 13e. Bộ phát hành có kiểm: SHA256SUMS, manifest, SBOM <!-- [2026-12-07 11:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-33 -->
+
+**Đóng gói.** `node tools/dong-goi.mjs <phiên bản> <thư mục ra>` ghi ra, cạnh các `.tgz`:
+- `SHA256SUMS`: cùng khuôn `sha256sum`; gồm các `.tgz`, SBOM và manifest. Trước đây tệp này làm tay lúc đăng Release.
+- `release-manifest.json` (`bizcity_release_manifest@1`): phiên bản, commit nguồn (`dirty` nếu cây nguồn có thay đổi chưa commit), từng gói (tệp, byte, sha256, integrity npm, phụ thuộc @bizcity), sổ migration lõi (tên + checksum như `db/migrate.ts`), vân `docs/scoreboard/api-surface.json`.
+- `sbom.cdx.json`: CycloneDX 1.5 — gói @bizcity và mọi phụ thuộc chạy thật (đệ quy, đúng phiên bản đang cài, giấy phép, purl) cùng đồ thị phụ thuộc. Peer (vd `react` của web-shell) không tính.
+
+Không ghi giờ, nên cùng nguồn và cùng cây phụ thuộc cho cùng tệp. Đóng gói xong, `dong-goi` tự kiểm và dừng nếu không đạt. Đăng Release thì tải lên đủ cả ba tệp; `dirty: true` thì không đăng.
+
+**Kiểm.** `node tools/kiem-ban-phat-hanh.mjs <thư mục> [--json]` (= `opensilk release check`; thoát 0 / 1 / 2) kiểm:
+- manifest đúng khuôn, có commit;
+- mỗi tệp có trên đĩa, sha256 và integrity khớp, có trong `SHA256SUMS` (không thừa, không thiếu);
+- `package.json` trong tgz: đúng tên và phiên bản, không `workspace:`, không điều kiện `development`, @bizcity/* trỏ tệp của cùng bản;
+- SBOM có đủ gói và mọi phụ thuộc chạy thật.
+
+Bản phát hành cũ (trước 0.8.0-beta.8) chỉ có `SHA256SUMS`, nên công cụ báo thiếu manifest.
+
+**Cài mới và nâng cấp app từ tarball.** Đường đã thử: `templates/tarball-app`, cài bằng URL Release → `node ops.mjs migrate` → `node ops.mjs install` → `node main.mjs`. Nâng cấp = đổi URL phụ thuộc sang bản mới → `pnpm install` → `migrate` → `install` (module không đổi thì `unchanged`) → start. Với pnpm 11 cần `blockExoticSubdeps: false` trong `pnpm-workspace.yaml` của app (L-186; template đã có sẵn).
+
+Test: `packages/platform/test/at33-release-check.test.mjs`, `templates/tarball-app/test/upgrade.test.mjs`.
+
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 
 Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.

@@ -93,3 +93,33 @@ try {
 } finally {
   for (const [n, s] of Object.entries(originals)) writeFileSync(pkgPath(n), s); // trả lại nguyên tệp dù lỗi
 }
+
+// [2026-12-07 10:20 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-33 — bộ phát hành: SBOM (CycloneDX) + release-manifest.json + SHA256SUMS, rồi tự kiểm (kiem-ban-phat-hanh).
+//   Trước đây SHA256SUMS làm tay lúc đăng Release, không có manifest / SBOM. Kiểm hỏng ⇒ dừng (không đăng bộ tệp lệch).
+{
+  const B = await import('./ban-phat-hanh.mjs');
+  const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
+  const sbom = JSON.stringify(B.buildSbom(PACKAGES.map((n) => ({ name: n, dir: path.join('packages', n) })), ver), null, 2) + '\n';
+  writeFileSync(path.join(out, B.SBOM), sbom);
+  const packages = PACKAGES.map((n) => {
+    const buf = readFileSync(path.join(out, files[n]));
+    const deps = Object.keys(JSON.parse(originals[n]).dependencies ?? {}).filter((d) => d.startsWith('@bizcity/')).sort();
+    return { name: `@bizcity/${n}`, file: files[n], bytes: buf.length, sha256: B.sha256(buf), integrity: B.sha512Integrity(buf), bizcityDeps: deps };
+  });
+  const surface = path.join('docs', 'scoreboard', 'api-surface.json');
+  const manifest = {
+    schema: B.MANIFEST_SCHEMA, version: ver,
+    source: { repo: REPO, commit: git('rev-parse', 'HEAD'), dirty: git('status', '--porcelain', '--untracked-files=no') !== '' },
+    install: GOC ? { base: GOC } : { base: `https://github.com/${REPO}/releases/download/v${ver}/` },
+    packages,
+    apiSurface: existsSync(surface) ? { file: 'docs/scoreboard/api-surface.json', sha256: B.sha256(readFileSync(surface)) } : null,
+    migrations: B.coreMigrations(path.join('packages', 'platform', 'db', 'migrations')),
+    sbom: { file: B.SBOM, format: 'CycloneDX 1.5', sha256: B.sha256(Buffer.from(sbom)) },
+  };
+  const mText = JSON.stringify(manifest, null, 2) + '\n';
+  writeFileSync(path.join(out, B.MANIFEST), mText);
+  writeFileSync(path.join(out, B.SUMS), B.sumsText([...packages.map((p) => ({ file: p.file, sha256: p.sha256 })), { file: B.SBOM, sha256: manifest.sbom.sha256 }, { file: B.MANIFEST, sha256: B.sha256(Buffer.from(mText)) }]));
+  const errs = B.checkRelease(out, { expect: PACKAGES });
+  if (errs.length) { console.error(`Bộ phát hành KHÔNG ĐẠT kiểm (${errs.length} lỗi):\n${errs.map((e) => `  ✗ ${e}`).join('\n')}`); process.exit(1); }
+  console.log(`Bộ phát hành: ${B.SUMS}, ${B.MANIFEST}, ${B.SBOM} (${JSON.parse(sbom).components.length} thành phần) — tự kiểm ĐẠT${manifest.source.dirty ? ' (cây nguồn có thay đổi chưa commit — không dùng để đăng Release)' : ''}`);
+}
