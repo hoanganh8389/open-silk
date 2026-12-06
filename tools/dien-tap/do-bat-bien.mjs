@@ -29,6 +29,9 @@ const hashByTenant = (table, cols, where = 'true') => `SELECT tenant_id::text AS
 /** Băm kết quả một câu (mỗi dòng kết quả là một "dòng báo cáo"). */
 const hashQuery = (q, cols) => `SELECT count(*)::text AS n, ${ROW_HASH(cols.map((c) => `t.${c}`))} AS h FROM (${q}) t`;
 const ALL = ['t']; // cả dòng (t::text)
+// [2026-12-07 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 (L-184) — cột / bảng lõi 0.8 thêm (0011…0022) cho H-3.users và W-9…W-11
+const USERS_0021 = ['password_set_at', 'must_change_password', 'invited_at', 'invited_by', 'signup_pending', 'failed_login_count', 'locked_until'];
+const MOI_0011_0020 = ['notification_deliveries', 'notification_prefs', 'event_inbox', 'sync_cursors', 'sync_inbox', 'sync_quarantine', 'user_meta_values', 'sync_changelog', 'import_jobs'];
 
 /**
  * Mục "dòng": NỘI DUNG từng dòng (cả dòng t::text), chia ô theo khoá. Bảng nâng cấp lõi không đổi cột (sổ, chứng từ kế toán, danh mục) nên cả dòng phải giống hệt.
@@ -167,7 +170,10 @@ export const MUC = [
   { ma: 'H-2', nhom: 'H', bb: 'core', ten: 'việc giao sự kiện theo trạng thái', kieu: 'bang', can: { event_deliveries: ['status'] },
     sql: `SELECT count(*)::text AS n, coalesce(md5(string_agg(status || ':' || c::text, ',' ORDER BY status)), '') AS h FROM (SELECT status, count(*) c FROM event_deliveries GROUP BY status) x` },
   { ma: 'H-2.outbox', nhom: 'H', bb: 'core', ten: 'số sự kiện outbox', kieu: 'bang', can: { event_outbox: ['id'] }, sql: hashOf('event_outbox', ['t.id']) },
-  ...['users', 'tenant_roles', 'tenant_role_rules', 'user_role_assignments'].map((b) => ({ ma: `H-3.${b}`, nhom: 'H', bb: 'core', ten: `${b} (cả dòng)`, kieu: 'bang', can: { [b]: [] }, sql: hashOf(b, ALL) })),
+  // [2026-12-07 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 (L-184) — users: cả dòng TRỪ bảy cột 0021 thêm (đo bằng to_jsonb − tên cột: trước 0021 thiếu cột = no-op).
+  //   Trước đây băm t::text ⇒ mọi lần nâng lõi qua 0021 (0.7.x → 0.8) đều hỏng B1 dù dữ liệu cũ không đổi; giá trị cột mới kiểm riêng ở W-10.
+  { ma: 'H-3.users', nhom: 'H', bb: 'core', ten: 'users (cả dòng, trừ cột mới của 0021 — kiểm ở W-10)', kieu: 'bang', can: { users: [] }, sql: hashOf('users', [`to_jsonb(t) - '{${USERS_0021.join(',')}}'::text[]`]) },
+  ...['tenant_roles', 'tenant_role_rules', 'user_role_assignments'].map((b) => ({ ma: `H-3.${b}`, nhom: 'H', bb: 'core', ten: `${b} (cả dòng)`, kieu: 'bang', can: { [b]: [] }, sql: hashOf(b, ALL) })),
   { ma: 'H-5.setting_values', nhom: 'H', bb: 'core', ten: 'cài đặt (cả dòng)', kieu: 'bang', can: { setting_values: [] }, sql: hashOf('setting_values', ALL) },
   { ma: 'H-5.tenant_secrets', nhom: 'H', bb: 'core', ten: 'bí mật — bản mã (không giải mã)', kieu: 'bang', can: { tenant_secrets: [] }, sql: hashOf('tenant_secrets', ALL) },
 
@@ -199,6 +205,16 @@ export const MUC = [
   { ma: 'W-7', nhom: 'W', bb: 'core', mig: '0009_platform_hoat_dong_thuc_the.sql', ten: 'bảng mới entity_activities rỗng (0009 — hoạt động cũ không bịa ra)', kieu: 'sau', can: { entity_activities: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_activities` },
   // [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — 0010 (lane T, S005-F7-2) vào cùng bản 0.7.0
   { ma: 'W-8', nhom: 'W', bb: 'core', mig: '0010_platform_viec_co_han.sql', ten: 'bảng mới entity_tasks rỗng (0010 — việc có hạn không bịa ra)', kieu: 'sau', can: { entity_tasks: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_tasks` },
+  // [2026-12-07 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 (L-184) — danh sách trắng cho 0011…0022 (0.8): bảng mới rỗng sau nâng cấp; cột mới của users là mặc định,
+  //   trừ backfill KHAI BÁO của 0021 (password_set_at = created_at: người dùng cũ đã có mật khẩu dùng được).
+  { ma: 'W-9', nhom: 'W', bb: 'core', mig: '0011…0020', ten: 'bảng mới 0011…0020 rỗng (thông báo đã gửi, tuỳ chọn nhận, sổ nhận, đồng bộ, tuỳ chọn cá nhân, nhật ký thay đổi, việc nhập — nâng cấp không bịa ra)', kieu: 'sau',
+    can: Object.fromEntries(MOI_0011_0020.map((b) => [b, []])), sql: `SELECT (${MOI_0011_0020.map((b) => `(SELECT count(*) FROM ${b})`).join(' + ')})::text AS n` },
+  { ma: 'W-10', nhom: 'W', bb: 'core', mig: '0021_platform_nguoi_dung_phien.sql', ten: 'cột mới 0021 của users là mặc định (trừ password_set_at = created_at đã khai); bảng user_sessions rỗng', kieu: 'sau',
+    can: { users: USERS_0021, user_sessions: [] },
+    sql: `SELECT ((SELECT count(*) FROM users WHERE password_set_at IS DISTINCT FROM created_at OR must_change_password OR invited_at IS NOT NULL OR invited_by IS NOT NULL
+            OR signup_pending OR failed_login_count <> 0 OR locked_until IS NOT NULL) + (SELECT count(*) FROM user_sessions))::text AS n` },
+  { ma: 'W-11', nhom: 'W', bb: 'core', mig: '0022_platform_ma_mot_lan_bo_ham.sql', ten: 'bảng mới user_tokens / auth_throttle rỗng (0022 — không bịa mã một lần)', kieu: 'sau', can: { user_tokens: [], auth_throttle: [] },
+    sql: `SELECT ((SELECT count(*) FROM user_tokens) + (SELECT count(*) FROM auth_throttle))::text AS n` },
 ];
 
 async function coCot(client) {

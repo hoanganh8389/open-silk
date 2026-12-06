@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+### Changed (UAR-AT-28 — restore never silently overwrites newer transactions; core upgrade drill works across 0.7 → 0.8; lane R)
+- 2026-12-07 — <!-- [2026-12-07 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 --> `restoreSite` now compares the running database with the backup manifest after writes are blocked. **Behaviour change:**
+  - If anything was written after the backup (rows, edits, schema), or the backup has no manifest, it refuses with `SiteRestoreNewerDataError` (`code: SITE_RESTORE_FAILED`, `newerData` lists the tables) and reopens the site unchanged.
+  - Pass `discardNewer: true` to roll back anyway. The result lists `discarded`, and the previous database still holds the newer data (L-185).
+- 2026-12-07 — `tools/dien-tap` invariant probe:
+  - `H-3.users` ignores the seven columns added by 0021.
+  - New checks W-9…W-11: tables new in 0011…0022 are empty, and the 0021 user columns hold their defaults except the declared `password_set_at` backfill.
+  - Before this, every real 0.7 → 0.8 core upgrade drill failed B1 (L-184).
+- Tests: `packages/platform/test/at28-core-upgrade-drill.test.mjs` (real Runner `migrate()` on a copy) and `at28-restore-guard.test.mjs`. Seven mutations turn them red.
+
+
 ### Added (UAR-AT-21 — staging never sends real invoices, payments, messages or mail; lane R)
 - 2026-12-07 — <!-- [2026-12-07 06:45 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 --> New core egress gate (`@bizcity/platform/core/egress`, re-exported by `@bizcity/server`):
   - `OPENSILK_ENV=staging` neutralizes all outbound effects and cannot be overridden: `OPENSILK_EGRESS=live` on staging refuses to boot (`UAR_EGRESS_STAGING_LIVE`). `OPENSILK_EGRESS=neutral` turns it on elsewhere.
