@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF-OS-4e — AT06 value split recipe; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:33 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4e --> Guide sample 4 (`docs/guides/ITEM-LIFECYCLE.md`, test in `item-guide.test.mjs`, `UIF-C10` now 4 tests): one purchase line → N unit cards, **value** split with the single existing `allocate` (R-MONEY-3: largest remainder, the remainder goes to the earlier cards; never a hand-written "last card takes the rest"). The core keeps no money (UIF-R07) and needs no new function: the gate side of AT06 (one document, many units, resend, batch split) was already covered on real PostgreSQL. Found while checking a proposed core helper; no code added to the core.
+
 ### Fixed (UAR-AT-08 — a port provided twice by different providers was replaced silently; L-176; lane R)
 - 2026-12-06 — <!-- [2026-12-06 08:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 --> `providePort(key, make, { replaces })` (`@bizcity/platform/core/ports`): providing the same port again with a different provider still replaces it, but is now recorded in `portOverrides()` and logs a warning unless `replaces` gives a reason. Providing the same provider again (same function or same source, as when an app is built several times in tests) stays silent. This follows the existing rule of `registerDiagnostics`.
 - `checkRegistry()` (`core/registry-index`) now reports `UAR_REGISTRY_COLLISION` for a port or a diagnostic check replaced without `replaces`.
