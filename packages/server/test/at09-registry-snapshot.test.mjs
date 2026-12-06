@@ -32,7 +32,7 @@ before(async () => {
 
 function boot(extra = {}) {
   const r = spawnSync(process.execPath, [BOOT], {
-    env: { ...process.env, DATABASE_URL: url, AT09_TENANT: tenant, DB_SET_ROLE: 'oc_app', ...extra }, encoding: 'utf8', timeout: 60_000,
+    env: { ...process.env, DATABASE_URL: url, AT09_TENANT: tenant, DB_SET_ROLE: 'oc_app', ...extra }, encoding: 'utf8', timeout: 150_000, // mỗi tiến trình ~17 s khi rảnh; dưới tải pnpm test có lúc > 60 s
   });
   const line = r.stdout.split('\n').find((l) => l.startsWith('JSON '));
   assert.ok(line && r.stdout.includes('END'), `tiến trình con không xong (mã ${r.status}): ${(r.stdout + r.stderr).slice(-1500)}`);
@@ -41,7 +41,7 @@ function boot(extra = {}) {
 const ofKind = (o, kind) => o.registry.filter((x) => x.startsWith(`${kind}:`)).map((x) => x.split(':')[1]).sort();
 const sorted = (a) => [...a].sort();
 
-test('AT-09 khai một lần ⇒ snapshot, meta thực thể / màn / menu, tìm, route, MCP nêu đúng cùng một tập (module không nạp ⇒ không ở đâu cả)', { skip, timeout: 120_000 }, () => {
+test('AT-09 khai một lần ⇒ snapshot, meta thực thể / màn / menu, tìm, route, MCP nêu đúng cùng một tập (module không nạp ⇒ không ở đâu cả)', { skip, timeout: 400_000 }, () => {
   const o = boot();
   assert.deepEqual(o.status, { rsx: 'loaded', rsy: 'not installed' });
   assert.equal(o.regStatus, 200);
@@ -72,7 +72,7 @@ test('AT-09 khai một lần ⇒ snapshot, meta thực thể / màn / menu, tìm
   assert.deepEqual(rev.registry, o.registry);
 });
 
-test('AT-09 tắt module ở đơn vị ⇒ meta / menu / tìm / route của nó ẩn cùng lúc; snapshot (phạm vi cả bản cài) giữ nguyên', { skip, timeout: 120_000 }, () => {
+test('AT-09 tắt module ở đơn vị ⇒ meta / menu / tìm / route của nó ẩn cùng lúc; snapshot (phạm vi cả bản cài) giữ nguyên', { skip, timeout: 400_000 }, () => {
   const on = boot();
   const off = boot({ AT09_OFF: 'rsx' });
   assert.equal(off.digest, on.digest, 'bật / tắt theo đơn vị không đổi snapshot của bản cài');
