@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-AT-14 — a disabled module was still reachable through core paths; L-177, L-178; lane R)
+- 2026-12-06 — <!-- [2026-12-06 10:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 --> When a module is disabled for a tenant, these core paths now block it too (`MODULE_DISABLED`) or hide its rows. Before, only the module's own actions were blocked:
+  - `ctx.port(KEY)` for a port named `<module>.…`, called from another module's action.
+  - `core.search`: sources of the disabled module are skipped.
+  - Shared lists that declare `scope.modules` (such as `core.document.list` and its export) hide rows of the disabled module.
+  - `core.document.detail`, `core.document.transition` and `core.document.note` check the module of the `docRef`.
+  - The data is kept; enabling the module again shows everything as before.
+- <!-- [2026-12-06 10:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-178 --> `core.search` now runs each source inside the list's `runAs`, like the list action. Before, a module entity with a search column in its own schema (`storage.module`) made every search fail with "permission denied for schema mod_<key>".
+- Test `packages/platform/test/module-disable-matrix.test.mjs`. Removing any of the four new checks fails it.
+
 ### Fixed (UAR-AT-08 — a port provided twice by different providers was replaced silently; L-176; lane R)
 - 2026-12-06 — <!-- [2026-12-06 08:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 --> `providePort(key, make, { replaces })` (`@bizcity/platform/core/ports`): providing the same port again with a different provider still replaces it, but is now recorded in `portOverrides()` and logs a warning unless `replaces` gives a reason. Providing the same provider again (same function or same source, as when an app is built several times in tests) stays silent. This follows the existing rule of `registerDiagnostics`.
 - `checkRegistry()` (`core/registry-index`) now reports `UAR_REGISTRY_COLLISION` for a port or a diagnostic check replaced without `replaces`.

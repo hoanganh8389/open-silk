@@ -9,6 +9,7 @@ import { sql, type RawBuilder } from 'kysely';
 import type { Db } from '../db/client.js';
 import type { Permission } from './auth.js';
 import { Errors } from './errors.js';
+import { disabledGatedModules } from './module-registry.js';
 import { xlsxWorkbook } from './xlsx.js';
 // [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — dạng xuất của danh sách
 export const LIST_EXPORT_FORMATS = ['csv', 'json', 'ndjson', 'xlsx'] as const;
@@ -194,6 +195,12 @@ export const listEngine = {
     for (const [name, col] of Object.entries(def.scope ?? {})) {
       const allowed = scope[name];
       if (allowed) wheres.push(allowed.length ? sql<boolean>`${sql.raw(col)} IN (${sql.join([...allowed])})` : sql<boolean>`false`);
+    }
+    // [2026-12-06 10:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 — danh sách chung nhiều module (vd core.document.list: cột `module`) ẩn dòng của module ĐÃ TẮT
+    //   ở đơn vị — cùng luật với runAction; dữ liệu còn nguyên, bật lại là thấy. Áp cho danh sách, xuất và tìm (core.search chạy qua đây).
+    if (def.scope?.modules) {
+      const off = await disabledGatedModules(tenantId, tx);
+      if (off.size) wheres.push(sql<boolean>`${sql.ref(def.scope.modules)} NOT IN (${sql.join([...off])})`);
     }
     const filters = query.filters ?? [];
     for (const d of def.defaultWhere ?? []) if (!filters.some((f) => f.field === d.unlessField)) wheres.push(sql<boolean>`${sql.raw(d.sql)}`);
