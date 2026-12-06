@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+
+## [0.8.0-beta.6] — 2026-12-06
+<!-- [2026-12-06 03:27 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.6 — lane R; PHASE-004 · 50 đợt C: hai tệp *-ketoan-legacy rời lõi -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn import hai tệp chuyển tiếp của kế toán.** open-ketoan đã giữ bản sao (open-ketoan #960) nên không bị ảnh hưởng. Gồm mọi thay đổi đã vào `main` sau beta.5 (các mục dưới, lane R / T / I).
+>
+> **Đã xoá (đợt C, S004-W2-7):**
+> - `@bizcity/platform/core/authz-ketoan-legacy` (`ketoanAuthzPreset`: vai / quyền / phạm vi khoá kế toán) và `@bizcity/platform/db/migrate-ketoan-legacy` (`ketoanLegacyHooks`, `CORE_COVERED_BY_KETOAN`). App kế toán tự giữ và khai qua `registerRoles` / `registerModulePermissions` / `registerApiScopes` và `registerMigrationDefaults({ hooks })`.
+> - Test riêng kế toán (bảng vai cũ, hook gộp gốc / đổi tên, quyết định cho từng migration lõi, 0012 sau `event_deliveries`) chuyển sang open-ketoan. Lõi giữ một test chung cho đường `runMigrations()` không tham số với đủ bốn loại hook.
+> - `tools/kiem-luoc-do.mjs --hooks ketoan` nạp hook từ cây app (`<app>/packages/ketoan-legacy/dist/migrate-hooks.js` hoặc `--hooks-module <tệp>`).
+>
+> **Sổ nợ ranh giới:** 27 → **3** (R-VAI 22 → 0, R-TEP 2 → 0). Còn R-SO 3: ba hàm `registerLedger*` no-op — xoá ở 0.8.0-beta.7 khi open-ketoan bỏ lời gọi ở `app.ts` (dòng PHASE-045 B3a/B3b).
+
 ### Added (UIF-OS-4g — UIF-AT14 perf measurement; lane T)
 - 2026-12-06 — `packages/platform/test/item-perf.test.mjs` + `kiem-uif` UIF-C16.perf: real PostgreSQL, published load 30 chains × 7 steps = 210 calls of `recordItemSteps`. Asserts no N+1 (7-step batch = 27 queries vs 10 for one step), latency does not grow with table size, the four trace/read queries have a usable index (EXPLAIN with seqscan off), and 0 new tables. Measured on a dev machine: p50 ~480 ms, p95 ~560 ms — that is a Windows+Docker artifact (~50 ms per write statement; a bare `pg` insert is ~6 ms), so absolute numbers are a marker of the machine, not an SLA (bound 2000 ms). UIF-C15 now covers AT14; AT09 and AT13 remain unproven in the core.
 ### Added (FL-02 — red/green control; lane I)

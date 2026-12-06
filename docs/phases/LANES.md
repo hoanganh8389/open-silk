@@ -234,6 +234,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-06 03:27 PM · lane R · 0.8.0-beta.6 — đợt C: hai tệp *-ketoan-legacy rời lõi (S004-W2-7) <!-- [2026-12-06 03:27 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.6 -->
+- PR: `feat/0-8-beta-6-dot-c` (trạng thái: mở)
+- Tệp chung đã chạm: `package.json` + `packages/*/package.json` (0.8.0-beta.6); `CHANGELOG.md` (gom các mục "Chưa phát hành" của lane T / I vào beta.6); `docs/scoreboard/ranh-gioi.json` (27 → 3; lane T chạy `--check`, không sửa); `packages/platform/test/{migrate,roles}.test.mjs`; `tools/kiem-luoc-do.mjs`
+- Số đã giữ / nhả: không
+- Kiểm: xem PR
+- Lane kia cần biết / cần làm: không còn `core/authz-ketoan-legacy`, `db/migrate-ketoan-legacy` trong `@bizcity/platform`. Lane I: chạy `kiem-luoc-do --hooks ketoan` cần cây open-ketoan đã build (hoặc `--hooks-module`). Lõi không còn ép "mọi migration lõi mới phải có quyết định cho open-ketoan" — open-ketoan tự bắt khi nâng lõi (test `ketoan-legacy-ban-sao`).
+- Việc kế tiếp của lane: 0.8.0-beta.7 xoá ba hàm no-op `registerLedger*` (R-SO 3 → 0) khi open-ketoan bỏ lời gọi ở `app.ts` → 0.8.0.
+
 ### 2026-12-06 01:30 AM · lane R · 0.8.0-beta.5 — xoá đợt B (S004-W2-8) <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — bàn giao beta.5 -->
 - PR: `feat/0-8-beta-4-xoa-ctx-ledger` (trạng thái: mở)
 - Tệp chung đã chạm: `package.json` + `packages/*/package.json` (0.8.0-beta.5); `CHANGELOG.md`; `docs/scoreboard/ranh-gioi.json` (R-SO 19 → 3; lane T chạy `--check`, không sửa); `packages/contracts/src/{documents,index}.ts` (bỏ `IngestResult`, `ledger-query`)

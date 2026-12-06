@@ -31,21 +31,7 @@ test('app khai vai: được; trùng app khác / sai dạng / quyền module c�
   roles.resetRolesForTest();
 });
 
-test('bộ cấu hình open-ketoan tái tạo đúng bảng vai / phạm vi cũ', async () => {
-  const { ketoanAuthzPreset } = await import('../dist/core/authz-ketoan-legacy.js');
-  ketoanAuthzPreset();
-  const OLD_ACC = ['catalog:read', 'catalog:write', 'documents:read', 'documents:write', 'ledger:read', 'reports:read', 'conformance:read', 'conformance:run', 'review:read'];
-  const OLD_CHIEF = [...OLD_ACC, 'documents:edit-all', 'documents:bypass-date-lock', 'payments:approve', 'periods:lock', 'settings:write', 'conformance:approve'];
-  assert.deepEqual(sorted(auth.rolePermissions('accountant')), sorted(OLD_ACC));
-  assert.deepEqual(sorted(auth.rolePermissions('chief_accountant')), sorted(OLD_CHIEF));
-  assert.deepEqual(sorted(auth.rolePermissions('staff')), ['catalog:read']);
-  const OLD_CORE_18 = ['catalog:read', 'catalog:write', 'documents:read', 'documents:write', 'documents:edit-all', 'documents:bypass-date-lock', 'ledger:read', 'reports:read',
-    'payments:approve', 'payments:approve-final', 'periods:lock', 'settings:write', 'users:write', 'conformance:read', 'conformance:run', 'conformance:approve', 'review:read', 'devtools:read'];
-  assert.deepEqual(sorted(auth.rolePermissions('owner')).filter((k) => !k.startsWith('cake:')), sorted(OLD_CORE_18)); // bỏ quyền cake: của ca trước (sổ quyền module không reset)
-  assert.deepEqual(sorted(auth.scopePermissions(['reports:read'])), ['catalog:read', 'conformance:read', 'ledger:read', 'reports:read']);
-  assert.deepEqual(sorted(auth.scopePermissions(['documents:write'])), ['catalog:read', 'documents:edit-all', 'documents:read', 'documents:write']);
-  assert.ok(auth.isHighRiskPermission('periods:lock'));
-});
+// [2026-12-06 03:14 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.6: phép thử "bộ cấu hình open-ketoan tái tạo đúng bảng vai cũ" chuyển sang open-ketoan (apps/api/test/ketoan-legacy-ban-sao.test.ts) cùng ketoanAuthzPreset.
 
 test('migration 0002: vai của app vào được, owner không làm vai nền', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
   const { runMigrations } = await import('../dist/db/migrate.js');

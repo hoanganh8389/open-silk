@@ -11,44 +11,20 @@
     "R-TEP": "tệp chuyển tiếp *-ketoan-* (xoá sau B4)",
     "R-CACH-LY": "khu cách ly ketoan-legacy / import vào khu (xoá ở 0.8)"
   },
-  "total": 27,
+  "total": 3,
   "files": {
     "packages/platform/src/core/actions.ts": {
       "R-SO": 3
-    },
-    "packages/platform/src/core/authz-ketoan-legacy.ts": {
-      "R-VAI": 22,
-      "R-TEP": 1
-    },
-    "packages/platform/src/db/migrate-ketoan-legacy.ts": {
-      "R-TEP": 1
     }
   },
   "chuyen_tiep": [
-    {
-      "path": "packages/platform/src/core/authz-ketoan-legacy.ts",
-      "rules": [
-        "R-VAI",
-        "R-TEP"
-      ],
-      "xoa_o": "0.8 (S004-W2-7, B-10)",
-      "ly_do": "preset vai / quyền kế toán; installKetoanLegacy() gọi"
-    },
-    {
-      "path": "packages/platform/src/db/migrate-ketoan-legacy.ts",
-      "rules": [
-        "R-TEP"
-      ],
-      "xoa_o": "0.8 (S004-W2-7, B-10)",
-      "ly_do": "hook migration cũ của open-ketoan (coveredBy, đổi tên)"
-    },
     {
       "path": "packages/platform/src/core/actions.ts",
       "rules": [
         "R-SO"
       ],
-      "xoa_o": "0.8.0-beta.6",
-      "ly_do": "ba hàm registerLedger* no-op (deprecated, beta.5); xoá khi open-ketoan bỏ lời gọi ở app.ts (PHASE-045 B3a)"
+      "xoa_o": "0.8.0-beta.7",
+      "ly_do": "ba hàm registerLedger* no-op (deprecated từ beta.5); xoá khi open-ketoan bỏ lời gọi ở app.ts (dòng PHASE-045 B3a/B3b) — [2026-12-06 03:16 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7: beta.6 dành cho đợt C"
     }
   ]
 }

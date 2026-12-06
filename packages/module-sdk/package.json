@@ -1,6 +1,6 @@
 {
   "name": "@bizcity/module-sdk",
-  "version": "0.8.0-beta.5",
+  "version": "0.8.0-beta.6",
   "license": "GPL-2.0-or-later",
   "private": true,
   "description": "SDK cho module Open Silk: mặt tiền DUY NHẤT module được import — defineModule (requires, entities, screens, settings, permissions, migrations, lifecycle), defineAction, defineSubscriber, defineHook, kiểu ctx, Errors, z, sql, tiền; planModules. Rút từ open-ketoan (S004-W3-2, S005-ML-1).",

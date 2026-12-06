@@ -64,13 +64,7 @@ test('migration lỗi ⇒ quay lui, không ghi nhận, giữ lỗi gốc', { ski
   } finally { await c.end(); }
 });
 
-test('hook riêng open-ketoan vẫn giữ hành vi cũ (gộp file gốc, đổi tên) — chỉ khi app gắn vào', async () => {
-  const { ketoanLegacyHooks: h } = await import('../dist/db/migrate-ketoan-legacy.js');
-  const done = new Set(['0067_danh_muc_hang_chuan.sql', '0028_thue_kkkn.sql']);
-  assert.equal(h.isApplied('0001_goc_nen_tang.sql', done), true);
-  assert.equal(h.isApplied('0031_thue_kkkn.sql', done), true);
-  assert.equal(h.isApplied('0101_app.sql', done), false);
-});
+// [2026-12-06 03:14 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.6: phép thử riêng open-ketoan (hook gộp gốc / đổi tên, CORE_COVERED_BY_KETOAN phủ đủ migration lõi, 0012 sau event_deliveries) chuyển sang open-ketoan (apps/api/test/ketoan-legacy-ban-sao.test.ts) cùng ketoanLegacyHooks.
 
 // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — coveredBy: migration lõi mà app đã có sẵn nội dung ⇒ ghi nhận, không chạy (không tạo trùng bảng)
 test('coveredBy: CSDL mới, lõi và app cùng tạo một bảng ⇒ chỉ chạy bản của app, lõi được ghi nhận; pending rỗng', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
@@ -92,24 +86,6 @@ test('coveredBy: CSDL mới, lõi và app cùng tạo một bảng ⇒ chỉ ch�
   } finally { await c.end(); }
 });
 
-test('open-ketoan: mọi migration lõi đều có quyết định cho CSDL open-ketoan (bản tương đương, hoặc chờ R-FLOW)', async () => {
-  const { CORE_COVERED_BY_KETOAN, ketoanLegacyHooks } = await import('../dist/db/migrate-ketoan-legacy.js');
-  const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
-  const core = planMigrations({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }] }).map((m) => m.file);
-  assert.deepEqual(core, Object.keys(CORE_COVERED_BY_KETOAN).sort(), 'thêm migration lõi ⇒ quyết định nó có chạy trên CSDL open-ketoan không (PHASE-001 R-4)');
-  // [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mỗi tệp đúng MỘT trong hai: đã có (ghi sổ) hoặc hoãn (không ghi sổ)
-  // [2026-12-01 07:30 PM Johnny Chu - Chu Hoàng Anh] K-12 — thêm loại thứ ba "chạy …": không ghi-sổ-bỏ-qua, không hoãn ⇒ áp như mọi CSDL. Mỗi tệp đúng MỘT trong ba.
-  for (const f of core) {
-    const chay = CORE_COVERED_BY_KETOAN[f].startsWith('chạy');
-    assert.equal([Boolean(ketoanLegacyHooks.coveredBy(f, 'platform')), Boolean(ketoanLegacyHooks.deferred(f, 'platform')), chay].filter(Boolean).length, 1, f);
-  }
-  // 0012: mã giao của lõi (peer-delivery) đọc locked_until cho mọi kênh ⇒ phải CHẠY trên CSDL open-ketoan (trước: hoãn ⇒ việc nền lỗi mỗi giây sau đổi nguồn)
-  assert.equal(ketoanLegacyHooks.coveredBy('0012_platform_giao_ban_cai_khac.sql', 'platform'), null);
-  assert.equal(ketoanLegacyHooks.deferred('0012_platform_giao_ban_cai_khac.sql', 'platform'), null);
-  assert.ok(ketoanLegacyHooks.deferred('0005_platform_truc_chung_tu.sql', 'platform'));
-  assert.equal(ketoanLegacyHooks.deferred('0003_platform_external_sub.sql', 'platform'), null);
-  assert.equal(ketoanLegacyHooks.coveredBy('0186_doc_bao_cao_pos.sql', 'app'), null);
-});
 
 // [2026-11-28 05:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-4 — cột source: bản cài cũ (bảng không có source / module) nâng lên vô hại; dòng mới ghi đúng nguồn
 test('schema_migrations: thêm source + module vào bảng cũ; dòng cũ = app, dòng mới = tên nguồn, ghi nhận coveredBy cũng mang nguồn', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
@@ -143,28 +119,30 @@ test('mặc định của app: không đăng ký ⇒ như cũ; đăng ký ⇒ l�
   } finally { resetMigrationDefaults(); }
 });
 
-test('CSDL open-ketoan cũ + runMigrations() không tham số sau khi app đăng ký registerMigrationDefaults (hooks kế toán) ⇒ không chạy lại tệp gốc / đổi tên; lõi theo quyết định; chờ = hoãn', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
+// [2026-12-06 03:14 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.6: bản chung (hook của app tự khai, không dùng hook kế toán đã chuyển về open-ketoan) — giữ độ phủ đường gọi KHÔNG THAM SỐ + đủ bốn loại hook.
+test('CSDL cũ + runMigrations() không tham số sau registerMigrationDefaults: isApplied / coveredBy / deferred / runLast cùng lúc', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
   const { registerMigrationDefaults, resetMigrationDefaults } = await import('../dist/db/migrate.js');
-  const { ketoanLegacyHooks, CORE_COVERED_BY_KETOAN } = await import('../dist/db/migrate-ketoan-legacy.js');
-  const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
   const c = new pg.Client({ connectionString: url }); await c.connect();
-  // dãy app kiểu open-ketoan: tệp gốc + tệp đổi tên + một tệp mới; tệp nào chạy lại sẽ lỗi (bảng đã có)
-  const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0031_thue_kkkn.sql': 'CREATE TABLE kkkn (id int);', '0190_moi.sql': 'CREATE TABLE moi (id int);' });
+  const core = dir({ '0001_core_nen.sql': 'CREATE TABLE nen (id int);', '0002_core_cho.sql': 'CREATE TABLE cho (id int);', '0012_core_sua_giao.sql': 'ALTER TABLE giao ADD COLUMN khoa timestamptz;' });
+  const app = dir({ '0001_goc.sql': 'CREATE TABLE goc (id int);', '0050_giao.sql': 'CREATE TABLE giao (id int);', '0190_moi.sql': 'CREATE TABLE moi (id int);' });
+  const hooks = {
+    isApplied: (f, done) => f === '0001_goc.sql' && done.has('0067_cu.sql'), // tệp gốc: CSDL cũ đã có ⇒ ghi nhận, không chạy
+    coveredBy: (f, s) => (s === 'platform' && f === '0001_core_nen.sql' ? '0001_goc.sql' : null),
+    deferred: (f, s) => (s === 'platform' && f === '0002_core_cho.sql' ? 'chờ app' : null),
+    runLast: (f, s) => s === 'platform' && f.startsWith('0012'),
+  };
   try {
     await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-    // event_deliveries có sẵn ở CSDL open-ketoan (bảng giao sự kiện của nền riêng) — 0012 ("chạy") thêm cột vào đó
-    await c.query("CREATE TABLE tenants (id bigint PRIMARY KEY); CREATE TABLE kkkn (id int); CREATE TABLE event_deliveries (id bigint PRIMARY KEY); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
-    await c.query("INSERT INTO schema_migrations (name) VALUES ('0067_danh_muc_hang_chuan.sql'), ('0028_thue_kkkn.sql')");
-    registerMigrationDefaults({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks });
-    const applied = await runMigrations(() => {});
-    assert.deepEqual(applied, ['0190_moi.sql', '0012_platform_giao_ban_cai_khac.sql'], 'tệp mới của app + tệp lõi "chạy" (áp sau cùng — runLast); tệp gốc / đổi tên / lõi "đã có" / "chờ" không chạy');
-    assert.equal((await c.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'event_deliveries' AND column_name IN ('locked_until', 'lease_token', 'receipt')")).rows[0].n, 3, 'K-12: cột giao của 0012 có trên CSDL kế toán');
+    await c.query("CREATE TABLE goc (id int); CREATE TABLE nen (id int); CREATE TABLE giao (id int); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now()); INSERT INTO schema_migrations (name) VALUES ('0067_cu.sql'), ('0050_giao.sql')");
+    registerMigrationDefaults({ sources: [{ name: 'platform', dir: core }, { name: 'app', dir: app }], hooks });
+    assert.deepEqual(await runMigrations(() => {}), ['0190_moi.sql', '0012_core_sua_giao.sql'], 'tệp mới của app + tệp lõi runLast; gốc / coveredBy / hoãn không chạy');
     const names = new Set((await c.query('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
-    for (const [f, why] of Object.entries(CORE_COVERED_BY_KETOAN)) assert.equal(names.has(f), !why.startsWith('chờ'), `${f}: đã có ⇒ ghi sổ; chờ ⇒ không ghi sổ`);
-    assert.ok(names.has('0001_goc_nen_tang.sql') && names.has('0031_thue_kkkn.sql'));
+    assert.ok(names.has('0001_goc.sql') && names.has('0001_core_nen.sql'), 'gốc và coveredBy được ghi nhận');
+    assert.ok(!names.has('0002_core_cho.sql'), 'hoãn: không ghi nhận');
+    assert.equal((await c.query("SELECT to_regclass('cho')::text AS t")).rows[0].t, null);
+    assert.equal((await c.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'giao' AND column_name = 'khoa'")).rows[0].n, 1);
     assert.deepEqual(await pendingMigrations(c), [], 'API khởi động được');
     assert.deepEqual(await runMigrations(() => {}), []);
-    assert.equal((await c.query("SELECT to_regclass('document_activities')::text AS t")).rows[0].t, null, '0005 hoãn — chưa chạm CSDL kế toán');
   } finally { resetMigrationDefaults(); await c.end(); }
 });
 
@@ -183,19 +161,6 @@ test('runLast: tệp được đánh dấu áp sau mọi tệp còn lại, vẫn
   } finally { await c.end(); }
 });
 
-test('CSDL open-ketoan MỚI: 0012 lõi ("chạy") áp sau migration app tạo event_deliveries — không lỗi, có cột', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
-  const { ketoanLegacyHooks } = await import('../dist/db/migrate-ketoan-legacy.js');
-  const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
-  const c = new pg.Client({ connectionString: url }); await c.connect();
-  try {
-    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-    // dãy app kiểu open-ketoan: bảng nền ở 0001, event_deliveries ở số lớn hơn 0012
-    const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0050_su_kien.sql': 'CREATE TABLE event_deliveries (id bigint PRIMARY KEY);' });
-    const applied = await runMigrations(() => {}, { connectionString: url, sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks });
-    assert.deepEqual(applied, ['0001_goc_nen_tang.sql', '0050_su_kien.sql', '0012_platform_giao_ban_cai_khac.sql']);
-    assert.equal((await c.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'event_deliveries' AND column_name IN ('locked_until', 'lease_token', 'receipt')")).rows[0].n, 3);
-  } finally { await c.end(); }
-});
 
 // [2026-12-03 09:07 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine, TE-AT-23) — dấu vân migration: sửa tệp đã áp ⇒ dừng trước khi áp gì;
 //   CRLF / LF không tính là sửa (L-46); app chấp nhận có lý do qua hook; dòng cũ chưa có dấu vân ⇒ ghi lần đầu; phép kiểm MIGRATION_CHECKSUM (chỉ đọc) thấy đúng tệp.
