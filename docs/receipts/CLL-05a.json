@@ -1,0 +1,21 @@
+{
+  "work_item": "CLL-05a",
+  "summary": "S005-BX-1 dò ứng viên lõi + S005-BX-2 phần tra (tim-loi); chỉ thêm công cụ, test, bảng sinh",
+  "capability_learning": {
+    "applicability": "applicable",
+    "reason": null,
+    "searched": [
+      "packages/*/src: không có công cụ dò ứng viên / tra lõi tĩnh",
+      "core.meta.registry (registry-index.ts): chạy lúc chạy, quyền devtools:read, không mở cho AI — dùng làm nguồn khác, không thay được",
+      "tools/ma-tran-app.mjs exportNames: không xuất ra được (tệp có tác dụng phụ khi nạp), không dùng lại",
+      "examples/personal-assets/doctor.mjs: hợp đồng check của doctor — để dành cho S005-ML-3"
+    ],
+    "core_first_route": "none",
+    "core_change": "no",
+    "reused_assets": [],
+    "observation_refs": [],
+    "case_refs": [],
+    "admission_ref": null,
+    "cleanup": []
+  }
+}
