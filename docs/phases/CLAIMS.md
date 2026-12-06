@@ -129,6 +129,7 @@
 <!-- [2026-12-06 03:12 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — trả chỗ S004-W2-8 đợt B (feat/0-8-beta-4-xoa-ctx-ledger): #374 đã merge (9a65eb9), phát hành v0.8.0-beta.5 -->
 <!-- [2026-12-06 06:10 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — trả chỗ đợt C → 0.8.0-beta.6 (feat/0-8-beta-6-dot-c): #403 đã merge (1a790eb), phát hành v0.8.0-beta.6; sửa test #409 (786d6d4); open-ketoan đã lên beta.6 (open-ketoan #964) -->
 <!-- [2026-12-06 06:55 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — trả chỗ đợt B bước 3b → 0.8.0-beta.7 (feat/0-8-beta-7-bo-register-ledger): #414 đã merge (0585ca0), phát hành v0.8.0-beta.7; open-ketoan đã lên beta.7 (open-ketoan #967) -->
+| R | S004-W2-7 đo lại Trust sau 0.8.0-beta.7: `trust-scoreboard --run` có cây open-cake + open-ketoan — biên nhận `migrate.test.mjs` cũ sau #409 (doctor-ledger đỏ), lõi 93.0, ma trận open-ketoan đạt <!-- [2026-12-06 08:02 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — giữ chỗ --> | `docs/trust/trust-evidence.json`, `docs/trust/TRUST-SCOREBOARD.md` | `docs/trust-sau-beta-7` | đang làm | 2026-12-06 |
 
 ## Số đã giữ
 
