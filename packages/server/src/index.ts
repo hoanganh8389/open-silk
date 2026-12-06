@@ -158,6 +158,11 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   for (const m of plan.order as ServerModule[]) {
     const key = m.manifest.key;
     if (!registry?.get(key)) { moduleState[key] = 'not installed'; refused.push(`${key}: not installed`); continue; }
+    // [2026-12-07 03:20 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 — module đã GỠ (status 'disabled', uninstallModules) là ý định của bản cài: không nạp, không phải lỗi
+    //   ⇒ production vẫn khởi động. Trước đây trạng thái chỉ được xét khi module khai `dir` (decideLoad); module không `dir` nạp dù đã tắt ở sổ.
+    const st = registry.get(key)!.status;
+    if (st === 'disabled') { moduleState[key] = 'uninstalled'; continue; }
+    if (st !== 'active') { moduleState[key] = `refused: status ${st}`; refused.push(`${key}: status ${st}`); continue; }
     if (m.dir) {
       const d = decideLoad(key, hashModuleDir(m.dir), registry, profile === 'production');
       moduleState[key] = d.load ? (d.warning ? `loaded (warning: ${d.warning})` : 'loaded') : `refused: ${d.warning ?? d.result}`;

@@ -197,9 +197,9 @@ Tên gói giữ `bizcity` (PHASE-005 · 50 §5 đã định); `opensilk` là ali
 ```text
 opensilk validate | plan | build | start | status
 opensilk migrate plan | migrate apply            # vai migration riêng; start không bao giờ migrate
-opensilk module list | install | enable | disable | upgrade
+opensilk module list | install | enable | disable | upgrade | uninstall   # uninstall = gỡ mềm (Q-UAR-7, ADR-0012 §6): status disabled, giữ dữ liệu
 opensilk doctor | selfcheck
 opensilk template list | check | create          # hấp thụ tools/opensilk-template.mjs (tự ghi là tạm)
 ```
 
-Mọi lệnh: `--json`, mã thoát khác 0 khi lỗi, `--dry-run` cho thao tác ghi. `purge` không mở ở MVP.
+Mọi lệnh: `--json`, mã thoát khác 0 khi lỗi, `--dry-run` cho thao tác ghi. `purge` không mở ở MVP. <!-- [2026-12-07 04:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 L-180 --> `uninstall` gọi `uninstallModules` của lõi (đã có mã); CLI chưa có mã.
