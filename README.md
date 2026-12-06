@@ -1,9 +1,8 @@
 <!-- [2026-11-30 11:18 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — README khởi tạo lại theo bản chủ gửi: One Business Document. One App.; ảnh tổng quan nền trắng đỏ-đen; thêm mục "kế toán từ một tài liệu, dữ liệu vẫn xuyên suốt". Câu văn viết "Open Silk" theo docs/BRAND.md §1. -->
 <!-- [2026-12-02 11:53 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — viết lại README theo bản chủ gửi: Vibe Anything. Build with Trust.; bảng 14 nỗi đau khi vibe code → giá trị; 7 nhóm giá trị cốt lõi; giữ bản hiện tại, mẫu code đã đo, cách cài, khối footer sinh tự động. -->
 <!-- [2026-12-02 11:57 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — chủ chốt: open-silk chuẩn tiếng Anh hướng quốc tế (open-ketoan giữ tiếng Việt, bản địa); README.md viết bằng tiếng Anh, bản tiếng Việt ở README.vi.md; tiêu đề "Open Silk — Start with 90% done". -->
+<!-- [2026-12-06 03:43 PM Johnny Chu - Chu Hoàng Anh] POSITIONING — README theo bản chủ gửi 2026-12-06: thêm bảng thời gian ra ứng dụng theo loại phần mềm (mục tiêu, chưa đo), dự án xây trên Open Silk, skill soạn sẵn, từ khoá SEO; tầm nhìn "Anyone can build and own trustworthy software with AI."; định hướng: marketing ở opensilk-growth, kỹ thuật ở bizcity-platform, bằng chứng ở opensilk-benchmarks. -->
 <p align="center"><b>English</b> · <a href="README.vi.md">Tiếng Việt</a></p>
-
-<p align="center"><img src="docs/brand/opensilk-tong-quan.svg" alt="Open Silk — One Business Document. One App. A business document goes through AI + Open Silk and becomes a business application; CRM, POS, Inventory, Accounting and AI Agents are joined by one red thread: one identity for every customer, item and document. Vibe Fast · Build Trust · Connected by Design." width="820"></p>
 
 # Open Silk — Start with 90% done
 
@@ -11,347 +10,276 @@
 
 **Vibe Anything. Build with Trust.**
 
-<sub>Start with 90% done. Just add your business document. The 90% figure is a design target, not a measured result.</sub>
+**Open Silk** is an open-source business application framework (TypeScript, GPL-2.0-or-later) for **building business software with AI**: accounting, inventory, POS, CRM and ERP. It works with **Claude Code, Cursor, Codex, Gemini CLI** and other coding agents. Stop wasting AI tokens rebuilding the same business infrastructure: master data, documents, permissions and sync already exist, so the AI only builds what is unique to your business.
 
-*An open-source foundation where people and AI agents build business software that is trustworthy, easy to use and connected by design.*
+Use it to **build ERP with AI**, as a **master data framework for TypeScript**, as a **multi-tenant ERP starter kit**, or to run **self-hosted AI-generated business apps** whose code and data you own.
 
-> Repo `open-silk` (named `open-core` before 2026-11-29) · packages `@bizcity/*` · **by BizCity** · current release **0.7.4** · naming: [docs/BRAND.md](docs/BRAND.md).
+You bring your needs and business knowledge. AI builds your application. Open Silk provides the reusable foundation for technical trust and, where applicable, business and accounting trust.
 
----
+**Build fast. Run with confidence. Own your software.**
 
-## Building software has never been easier. But...
+<sub>90% is our design target for the reusable foundation, not a measured completion rate or a guarantee for every application.</sub>
 
-AI can help you write a sales app in a few hours.
+[Start building](#start-building) · [How long does it take?](#how-long-does-it-take-to-build-business-software) · [Projects](#projects-built-on-open-silk) · [Ready-made skills](#ready-made-skills-for-ai-agents) · [For AI agents](#for-ai-agents) · [Releases](https://github.com/hoanganh8389/open-silk/releases)
 
-The UI looks great. The features work. You are excited.
+## How long does it take to build business software?
 
-Then, as you get ready to use it for real, the questions start:
+> **Read before quoting these numbers:** they are **design targets and reference estimates, not measured results**, and not a guarantee. Real results depend on scope, the quality of your business document and the implementation. A reproducible benchmark is being built in [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) (same requirements, same model, same acceptance tests). Once at least 5 runs per arm pass acceptance, this table will be replaced by the median with a link to the runs. Canonical copy and quoting rules: [POSITIONING](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/POSITIONING.md#numbers-we-may-say-and-how).
 
-- Did the AI design the database correctly?
-- Is the software secure enough?
-- Will it still run well with millions of orders?
-- Are revenue, inventory and profit figures actually correct?
-- When you add accounting, HR or manufacturing, will the data connect?
-- The UI looks nice, but can your staff actually work with it?
-- When you add a new feature, will the AI break the ones that already work?
-- If something fails or data is lost, who fixes it?
-- A few years from now, will you still be in control of the system you built?
+Measured from a finished business document to the **first working version of the main workflow**: real persistence, acceptance tests passing, not yet production-ready. Three ways of working:
 
-Writing software that runs has become easy.
+- **From scratch:** the AI builds everything with no foundation.
+- **Open Silk, no skill:** the AI uses the Open Silk core with free-form prompts.
+- **Open Silk + skill:** the AI uses the core and the [ready-made skill](#ready-made-skills-for-ai-agents) for that kind of software.
 
-**Writing software reliable enough to run a whole business is still hard.**
+| Software | From scratch (estimate) | Open Silk, no skill (target) | Open Silk + skill (target) |
+| --- | --- | --- | --- |
+| **Business accounting** (double-entry, documents, basic reports) | 4–8 weeks | 1–2 weeks | 1–3 days |
+| **Inventory management** (receipts, issues, stocktake, balances) | 2–4 weeks | 3–5 days | 4–8 hours |
+| **Pawn shop** (contracts, interest, renewals, liquidation) | 3–5 weeks | about 1 week | 1–2 days |
+| **Fashion and clothing store** (POS, size/colour, per-store stock) | 3–6 weeks | about 1 week | 1–2 days |
+| **CRM and customer care** (contacts, deals, history) | 2–4 weeks | 3–5 days | 4–8 hours |
+| **One Excel file** into a data-entry and reporting app | 1–2 weeks | 1–2 days | 1–2 hours |
+| **One business document** into a simple app (first workflow) | 1–2 weeks | about 1 day | **10 minutes** ([Clone Everything](https://github.com/hoanganh8389/clone-everything)) |
 
-Open Silk exists to solve that problem.
+**How to read it:** the two right-hand columns use the same foundation; the only difference is whether the AI is guided by a skill for that domain. A skill spares the AI from guessing data structures, posting order and acceptance tests, so it needs fewer correction rounds and fewer tokens. The real difference will be published by the benchmark, not by this table.
 
-## The pain of vibe coding, and what Open Silk aims for
+**Not included in these numbers:** staff training, initial data entry, bank/tax/shipping integrations, review by an accountant, server deployment and the safety controls required before real operations. See [Dual Trust](#dual-trust--the-foundation-of-confidence).
 
-| Pain when vibe coding | What Open Silk aims for |
-|---|---|
-| You don't know whether the AI designed the database correctly | [Standard](#01-standard) |
-| You don't know whether the system has security holes | [Standard](#01-standard) |
-| The demo works, then production throws errors | [Trust](#02-trust) |
-| You don't know whether the numbers are really correct | [Trust](#02-trust) |
-| You don't know where an error is or how to recover | [Trust](#02-trust) |
-| You build another app, but the data doesn't flow between them | [Continuity](#03-continuity) |
-| Every app has its own master data, so you enter everything twice | [Continuity](#03-continuity) |
-| The UI looks good, but staff struggle to use it | [Usability](#04-usability) |
-| The more data you have, the slower the software gets | [Scalability](#05-scalability--evolvability) |
-| A new feature breaks an old one | [Evolvability](#05-scalability--evolvability) |
-| A new AI agent or developer joins and can't understand the system | [Evolvability](#05-scalability--evolvability) |
-| The AI keeps rewriting code, burning tokens and time | [Simplicity](#06-simplicity--reusability) |
-| Thousands of people rebuild the same features again and again | [Reusability](#06-simplicity--reusability) |
-| You replace SaaS, only to depend on a vibe-coding platform | [Sovereignty](#07-sovereignty) |
+## Projects built on Open Silk
 
-## You own the business logic. AI builds. Open Silk is the foundation.
+Open Silk is a small core. Each domain is its own repository, connected through contracts and ports rather than reading each other's databases.
 
-Instead of asking AI to build everything from scratch, let it build your application on a shared foundation: reusable components, clear rules and built-in verification.
+| Project | What it does | Status |
+| --- | --- | --- |
+| [**open-ketoan**](https://github.com/hoanganh8389/open-ketoan) | Vietnamese accounting engine (TT99), double-entry: sales, purchases and stock moves post to a real ledger | Accounting source of truth |
+| [**open-cake**](https://github.com/hoanganh8389/open-cake) | Web CRM; `contact_id` is the axis across every customer channel | In development |
+| [**open-kiot**](https://github.com/hoanganh8389/open-kiot) | Retail POS for store chains; the till keeps selling when accounting is offline | Design phase, no code yet |
+| [**clone-everything**](https://github.com/hoanganh8389/clone-everything) | One business document into one app | Kit and skill |
+| [**erp-kit**](https://github.com/hoanganh8389/opensilk-erp-kit) · [**accounting-kit**](https://github.com/hoanganh8389/opensilk-accounting-kit) · [**crm-kit**](https://github.com/hoanganh8389/opensilk-crm-kit) | Domain starter kits for coding agents | Kits and skills |
 
-You focus on how your business runs.
+**Upcoming business-spec repositories** (pawn shop, fashion, inventory, restaurant and more) are registered centrally in [registry/repositories.json](https://github.com/hoanganh8389/opensilk-growth/blob/main/registry/repositories.json) of [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) and added to this table once public. Real integration maturity: [ECOSYSTEM](docs/ECOSYSTEM.md).
 
-Open Silk focuses on the foundation, so your software runs correctly, connects to other software and keeps evolving.
+## Ready-made skills for AI agents
+
+Don't make developers learn Open Silk first. Make their AI agents know how to use it.
+
+| Skill | Use it when | Repository |
+| --- | --- | --- |
+| **opensilk-start** | Starting out, pick the right foundation | [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) |
+| **clone-everything** | You have a business document and want an app | [clone-everything](https://github.com/hoanganh8389/clone-everything) |
+| **excel-to-anything** | You have an Excel file and want a working app | [excel-to-anything](https://github.com/hoanganh8389/excel-to-anything) |
+| **screenshot-to-anything** | You have a screenshot of software and want to rebuild and own it | [screenshot-to-anything](https://github.com/hoanganh8389/screenshot-to-anything) |
+| **opensilk-init** | Bootstrap ERP, POS or inventory | [opensilk-agent-kit](https://github.com/hoanganh8389/opensilk-agent-kit) |
+| **opensilk-accounting** | Accounting and POS posting | [opensilk-accounting-kit](https://github.com/hoanganh8389/opensilk-accounting-kit) |
+| **opensilk-crm** | CRM and customer care | [opensilk-crm-kit](https://github.com/hoanganh8389/opensilk-crm-kit) |
+| **opensilk-erp** | Multi-tenant ERP | [opensilk-erp-kit](https://github.com/hoanganh8389/opensilk-erp-kit) |
+
+All live in [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) (Agent Skills and Claude Code plugin marketplace). **Vibe Anything** campaign: [bizcity.vn/vibe-anything](https://bizcity.vn/vibe-anything/). How much a skill saves versus no skill will be measured by [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks); no results are published yet.
+
+## Why Open Silk exists
+
+AI has made writing software accessible to almost everyone. But an application that looks good and runs is not necessarily safe, correct or ready to run a business.
+
+Can you trust the inventory? The revenue? The profit? Can your staff use it every day? Can you explain a number to your accountant, protect your data and upgrade the app without losing its history?
+
+People should not have to become database engineers, security experts or accountants before they can build useful software. AI should not have to solve the same foundational problems from scratch for every customer.
+
+**Our vision:** Anyone can build and own trustworthy software with AI.
+
+**Our mission:** Democratize ownership of technology, data and business operations, so people and AI can build, use, replace and upgrade applications independently as one continuous, trusted, self-owned system.
+
+<sub>Vision, mission, values and the numbers we publish are maintained in [opensilk-growth › POSITIONING](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/POSITIONING.md); technical rules in [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform).</sub>
+
+## Dual Trust — the foundation of confidence
+
+| Technical Trust | Business & Accounting Trust |
+| --- | --- |
+| Secure access and data isolation | Consistent master data and business documents |
+| Reliable transactions and safe retries | Traceable inventory, revenue, cost and debt |
+| Permissions, audit trails and diagnostics | Business rules and accounting controls |
+| Tested changes, migrations and upgrades | Reconciled figures and evidence behind reports |
+| Operability, recovery and data continuity | A foundation for management reporting, accounting and tax compliance |
+
+**Running is not the same as being correct. A technically correct app is not necessarily a business-correct app.**
+
+Open Silk provides common contracts, runtime, controls and verification mechanisms. [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan) owns accounting semantics, posting, ledger, costing and applicable Vietnamese accounting/tax rules. Business apps integrate through the defined contracts and ports; they must not create competing ledgers or bypass accounting controls.
+
+Not every app needs accounting. A personal notebook or task manager may need only Technical Trust. A retail or manufacturing app needs the business controls and accounting capabilities relevant to its scope. Declare applicability, load only what is needed, and make unverified or unavailable checks visible.
+
+Compliance is not automatic: applicable rules, effective dates, configuration, source data, reconciliations and professional review must be verified before relying on statutory reports. Trust is evidence, not a badge or a promise.
+
+See the [Lean Dual Trust canon](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/canon/LEAN-DUAL-TRUST-CANON.md) and [Dual Trust UI](docs/ui/DUAL-TRUST.md).
+
+## What you get
+
+| You and AI focus on | The reusable foundation provides or is being developed to provide |
+| --- | --- |
+| Your fields and business rules | Entity, master data and capability registries |
+| Your processes and approvals | Document lifecycle, versioning and workflow |
+| Your staff and their responsibilities | Identity, authorization and workspace isolation |
+| Your screens and useful reports | Declarative screens, search, import/export and reporting |
+| Your application and integrations | Universal App Runner, REST/MCP, events and sync |
+| Your acceptance criteria | Trust checks, audit evidence, tests and diagnostics |
+
+Applications own their business code, deployment and data. Common capabilities belong to the shared core; business-specific behavior belongs to modules, policies, specs and skills. A new app must not rebuild an existing core capability.
 
 ```text
-Business document → AI + Open Silk → Business application
-                                          ↕
-                               Other apps & AI agents
+Your business document
+        ↓
+AI + reusable business knowledge
+        ↓
+Your independent application repository
+        ↓
+Open Silk Foundation + Universal App Runner
+        ↓
+Technical Trust + applicable Business & Accounting Trust
+        ↓
+A running, usable, verifiable application you own
 ```
 
-## 7 core values
+**Small Core. Unlimited Business.** Standalone by default. Connected by design. Independent applications can exchange data through stable identities, documents, APIs and events without sharing each other's databases.
 
-### 01. Standard
+## Start building
 
-**Right from the foundation.**
+### For people — give AI your business document
 
-You should not have to re-learn how to design a database, permissions, security, document handling or data processing every time you start a new app.
+You do not need to start by learning a framework. Describe the work you want to manage: the people, data, daily workflows, approvals, reports and outcomes. Tell your coding agent:
 
-Open Silk defines shared standards for:
+> Build my application on https://github.com/hoanganh8389/open-silk. Read the README, AGENTS.md and the available templates. Create a separate repository that I own, reuse the core and follow the Universal App Runner direction. Start with one useful end-to-end workflow that runs on real storage. Verify the relevant technical and business rules, show me the running app, and tell me what has not yet been verified. Do not rebuild the core or claim that a demo is production-ready.
 
-- Data design and storage.
-- Security, sign-in and permissions.
-- Processing large volumes of data.
-- Master data, identity and business documents.
-- Communication and sync between applications.
+Attach your business document. [Clone Everything](https://github.com/hoanganh8389/clone-everything) is the companion initiative for turning business knowledge into applications.
 
-AI gets a rulebook to follow instead of deciding everything from scratch.
+### First quick win — run a real local app
 
-### 02. Trust
+This is the current checkout-based development template, not the finished released UAR generator. It gives you a separate app folder with a real PostgreSQL-backed list, form, detail, activity and module mechanism.
 
-**Not just running. Running correctly.**
+Prerequisites: Git, Node.js 22.12+, pnpm 9.15.9, PostgreSQL 15+ and a database account allowed to create a development database. Run in a POSIX shell (adapt environment commands for PowerShell).
 
-An order must never be recorded twice.
+```bash
+git clone https://github.com/hoanganh8389/open-silk.git
+cd open-silk
+pnpm install
+pnpm run build
+# Record the exact source revision used for this development app.
+git rev-parse HEAD
+node tools/opensilk-template.mjs list
+node tools/opensilk-template.mjs create my-business --template minimal-app --to ../my-business
+cd ../my-business
+cp .env.example .env
+```
 
-A failed transaction must never corrupt the numbers.
+Edit `.env`: point `OPENSILK_CORE` to the absolute path of the built core checkout and `DATABASE_URL` to your own local development PostgreSQL database (name includes `_dev`, `_demo` or `_test`). Then:
 
-An employee must never see data outside their permissions.
+```bash
+node run.mjs dev --create-db
+```
 
-A change must never silently break a process that already works.
+Open the URL printed by the runner (default `http://127.0.0.1:8150/`). Create a record, search it, edit it and reload the page. Adapt the entity in `module.mjs`, add new migrations and test the workflow.
 
-Open Silk builds verification, data integrity, audit trails and drift detection into the foundation itself: transactions, idempotent submission, audit logs and a shared conformance suite. AI is not allowed to skip business invariants to make an app "just run".
+```bash
+# Replace this example URL with your disposable test database credentials.
+TEST_DATABASE_URL=postgres://postgres:dev@127.0.0.1:5432/postgres \
+  node --test --test-concurrency=1 "test/*.test.mjs"
+```
 
-Trust has to come from what can be verified, not from what the AI claims.
+The sample uses a local development key, not production authentication. Do not expose it publicly or use a production database. A skipped database test is not a pass. Initialize Git in the new app folder, ignore `.env`, secrets and local data, and commit only app-owned source and configuration. The customer owns the new repository; the shared core stays outside it.
 
-### 03. Continuity
+Read the [minimal app guide](templates/minimal-app/README.md) for exact setup. For item/inventory/POS/accounting extensions, see [item-business-app](templates/item-business-app/README.md), a lifecycle starter rather than a full runnable business app.
 
-**Many applications. One continuous flow of data.**
+## For AI agents
 
-Today you build a sales app.
+**Your goal is an accepted working application, not generated code.**
 
-Tomorrow you add inventory.
+### 1. Discover, reuse, build, verify
 
-Next month you add accounting, HR and manufacturing.
+1. Read [AGENTS.md](AGENTS.md), the applicable [standard](https://github.com/hoanganh8389/bizcity-platform), [UAR documentation](docs/uar/README.md), and [current server API](packages/server/README.md). Check actual releases, templates, compatibility and available capabilities before generating anything.
+2. Convert the user's document into a versioned business spec: roles, entities, lifecycle, business invariants, reports, accounting applicability and acceptance examples. Ask only questions that materially block a correct first workflow; record assumptions.
+3. Create a **new customer-owned repository**. Choose a compatible template or existing module first. Use core dependencies, not copied core source. Pin compatible versions together. Never silently fall back to a different core or invent an API.
+4. Build the smallest complete workflow with real persistence and a usable screen. Prefer declarative entities, screens, actions, documents and lifecycle policies. For item flows use the applicable Universal Item Framework contracts and write gates. For financial posting use the accounting owner's verified interface; do not write directly into ledger tables.
+5. Run the app and acceptance tests. Verify authorization, tenant isolation, validation, duplicate submissions, transactions, data persistence and the applicable business/financial invariants. Record failures, add regression tests, and contribute reusable fixes upstream through the Failure Ledger process.
+6. Deliver the repository, running URL, quickstart, test evidence, version pins, known gaps and next steps. Never mark skipped, stale or missing checks as verified. Obtain human acceptance before treating the app as ready for real operations.
 
-You should not have to re-enter all your master data, rebuild the database or rewrite every integration.
+### 2. Universal App Runner (UAR) — the independent-app path
 
-Applications built to the Open Silk standard aim to recognize each other, connect and exchange data when permission is granted. The core holds what keeps the data continuous:
+**One Core. One Runner. Infinite Applications.**
 
-| The core holds | Which means |
-|---|---|
-| **One identity for life** | Every customer, item and document has an identity that never changes. Every app knows exactly which one it is. |
-| **One data owner** | Each kind of data is edited in exactly one place. Others read it, or send a proposal. |
-| **Linked documents** | Order → delivery note → invoice → journal entry: versioned, approved, audited. Pick up one ID and follow the whole story. |
-| **Delivery with receipts** | Apps exchange through a business outbox / inbox. *Received* is not *posted*. Resending never duplicates. |
+UAR lives in `@bizcity/server`. The app supplies its modules, migrations and business logic; the runner assembles the shared runtime. Use compatible release artifacts, verify their checksums when provided, and pin them together. See the [server README](packages/server/README.md) for the current API and the [acceptance matrix](docs/uar/50-NGHIEM-THU.md) for actual coverage.
 
-Each application can run on its own; connected, they become one management system.
-
-Like separate pearls strung on a single thread.
-
-### 04. Usability
-
-**Built by AI, but made for people.**
-
-Good software is more than a nice-looking UI.
-
-Staff must be able to search, enter data, look things up and catch mistakes easily, with as few unnecessary steps as possible.
-
-Open Silk builds and standardizes the common UI building blocks:
-
-- Lists, filters and search.
-- Data entry forms.
-- Business documents and approval flows.
-- Import and export.
-- Reports and dashboards.
-
-The goal is a consistent experience across applications, refined continuously from real user feedback.
-
-Vibe coding should not mean reinventing how software is used every time.
-
-### 05. Scalability & Evolvability
-
-**As the business grows, the software grows with it.**
-
-From one store to hundreds of stores.
-
-From a few thousand records to millions of transactions.
-
-From one small app to a system of specialized applications.
-
-Open Silk aims for an architecture that scales part by part, is tested on every upgrade, and lets you replace one application without rebuilding the whole system. Multi-tenant from the start: each tenant has its own branches, warehouses and permission scopes. Rules, contracts and docs live in the repository, so a new AI agent or developer can read how the system works.
-
-Applications can change.
-
-Technology can change.
-
-But the business's data, history and processes must be preserved.
-
-### 06. Simplicity & Reusability
-
-**Don't start from zero.**
-
-Why should thousands of people vibe-coding business software each rewrite sign-in, permissions, master data, forms, APIs and reports?
-
-What can be shared, let's build once and reuse many times.
-
-What is unique, let each person build their own.
-
-Every new app, every new module and every community contribution helps the next person start faster.
-
-**Start with 90% done. Just add your business document.**
-
-That is the target Open Silk is working toward (a design target, not a measured result): so people and AI can focus on the business logic that creates real value.
-
-### 07. Sovereignty
-
-**Your software. Your data. Your decisions.**
-
-You can own the source code, self-host, choose your infrastructure, choose your AI agent, and evolve the software to fit your needs.
-
-No lock-in to a single AI provider.
-
-No lock-in to a single deployment platform.
-
-No need to replace the whole system just to change one application.
-
-Open source is not only about saving license fees.
-
-More importantly, it gives control of technology back to the business.
-
----
-
-## What you write, what Open Silk handles
-
-The entire code for the "Customer group" catalog in the sample module (real, with tests). Open Silk works as a master data framework for TypeScript: you declare, the core does the rest.
+The following is an API wiring example, not a complete app or a one-command installer. It assumes a real `modules.mjs`, installed dependencies, correct environment and a separately prepared database with migrations and modules already applied/installed.
 
 ```js
-export const NhomKhach = defineEntity({
-  key: 'golden.nhom-khach', label: 'Nhóm khách', class: 'config',
-  storage: { table: 'golden_nhom_khach' }, lifecycle: 'archive',
-  permissions: { read: 'documents:read', write: 'documents:write' },
-  fields: {
-    code: field.code('Mã nhóm', { upper: true, unique: true }),
-    name: field.text('Tên nhóm', { max: 120, search: true }),
-    discount: field.number('Chiết khấu %', { min: 0, max: 100, default: 0 }),
-  },
-});
+import { createServer } from '@bizcity/server';
+import modules from './modules.mjs';
 
-export const NhomKhachScreen = defineScreen({
-  entity: 'golden.nhom-khach', views: ['list', 'form', 'detail'],
-  actions: ['create', 'update', 'archive'], import: true, export: true, activities: true,
-  menu: { group: 'ban-hang', label: 'Nhóm khách', order: 20 },
+const server = await createServer({
+  modules,
+  migrations: [{ name: 'my-business', dir: './db/migrations' }],
 });
+await server.start({ port: 4100 });
+process.on('SIGTERM', () => server.close());
 ```
 
-Open Silk handles: the API, duplicate-code checks, list filtering / search / sorting, import / export, list + form + detail screens, menu, permissions, audit log and tools for AI agents (MCP). <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO --> New from the 2026-12-02 framework round (on `main`, not yet released): **background and scheduled jobs** (`defineJob`, `defineSchedule`), **search across all lists** within permissions, **report framework** (`defineReport`: exact decimal totals, drill-down, CSV export), **expiring file download links**, **shared filters** by tenant / branch, a **Settings screen** generated from the settings registry, and an **i18n foundation**. **Measured on the sample module:** server code 177 → 78 lines; one screen 110 → 8 lines ([DX scoreboard](docs/scoreboard/DX.md)).
+UAR handles runtime composition, module planning, configuration, health/readiness and shutdown; its current experimental API also supports lock generation, observability and optional event loops. Production start must not migrate or install modules implicitly. Use the documented separate preparation operations. Check the actual release's API before use.
 
-## One core. Thousands of applications.
+Target shape for a customer repo (illustrative, not a claim that every file is generated today):
 
-On Open Silk, the community can build together:
-
-| Application | Business area | Today |
-|---|---|---|
-| [open-cake](https://github.com/hoanganh8389/open-cake) | Online sales, CRM, customer care | runs on core **0.7.2** |
-| [open-ketoan](https://github.com/hoanganh8389/open-ketoan) | Accounting and finance (Vietnam); where the core was born | moving to the released packages ([PHASE-001](docs/phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md)) |
-| open-kiot · open-pos · [open-ketoan-bridge](https://github.com/hoanganh8389/open-ketoan-bridge) | Retail, store management, POS | connected through shared contracts |
-| open-wms | Warehouse management | planned |
-| open-hrm | HR, timekeeping, payroll | planned |
-| open-mrp | Manufacturing | planned |
-| open-anything | Any business application you need | you build it |
-
-Each application can have its own code, database and lifecycle. **Standalone by default. Connected by design.**
-
-Open Silk is the thread that connects them. **Silk Thread** is the shared contract layer (immutable identity, Master Data, Document, Data Authority, REST API, Event, Sync), exchanged by default over PostgreSQL + Transactional Outbox / Inbox, with no central message broker required.
-
-**Independent Apps. Connected Intelligence. Continuous Business.**
-
-Companion repositories: [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) (standard + conformance suite) · [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) (provisioning). Full map: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
-
-## One business document. One application.
-
-Imagine you want software to run a manufacturing workshop.
-
-You start with a document that describes:
-
-- How your workshop operates.
-- Who does what.
-- What data must be managed.
-- Which processes must be controlled.
-- What results must be achieved.
-
-AI uses that document to build the application on Open Silk, reusing existing components and testing against your business requirements. You approve the important decisions before going live.
-
-You don't start with thousands of lines of code.
-
-You start with your own knowledge and experience.
-
-## Vibe Anything. Clone Everything. Share Everything.
-
-We don't aim to build all the world's software ourselves.
-
-We want to build, with the community, a foundation on which anyone can create their own software.
-
-People who know retail build retail software.
-
-People who know accounting build accounting software.
-
-People who know manufacturing build manufacturing software.
-
-Everyone can clone, build, verify and share back what they made.
-
-Each person builds on the work of those before them.
-
-The more people join, the better the foundation gets, and the simpler building software becomes.
-
-Join: [Clone Everything](https://github.com/hoanganh8389/clone-everything).
-
-## Who is it for?
-
-- **Business owners:** who want to own their software and their data.
-- **Vibe coders:** who want to build fast without trading away reliability.
-- **Developers:** who want to focus on business logic instead of rewriting the foundation.
-- **Domain experts:** who want to turn their knowledge and experience into software.
-- **AI agents:** that need a foundation with clear standards, rules and verification tools.
-
-## Get started
-
-- [Clone Everything](https://github.com/hoanganh8389/clone-everything): one business document becomes one application.
-- [open-ketoan](https://github.com/hoanganh8389/open-ketoan) · [open-cake](https://github.com/hoanganh8389/open-cake): two applications built on the Open Silk core.
-- [Open Silk Releases](https://github.com/hoanganh8389/open-silk/releases): released `@bizcity/*` packages.
-
-### Install the core packages
-
-```json
-"@bizcity/contracts":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-contracts-0.7.4.tgz",
-"@bizcity/platform":   "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-platform-0.7.4.tgz",
-"@bizcity/web-shell":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-web-shell-0.7.4.tgz",
-"@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-module-sdk-0.7.4.tgz",
-"@bizcity/catalog":    "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-catalog-0.7.4.tgz"
+```text
+my-business/
+  README.md                # How to run and verify
+  AGENTS.md                # Agent rules and domain boundaries
+  business/                # Specs, rules, acceptance examples
+  bizcity.app.json         # App manifest, per current schema
+  bizcity.lock.json        # Generated lock, where supported
+  package.json             # Pinned Open Silk dependencies
+  modules.mjs              # App module registration
+  modules/                 # Business-specific declarations and logic
+  db/migrations/           # App-owned migrations only
+  main.mjs                 # Thin UAR entry point
+  test/                    # Technical and business acceptance
 ```
 
-### Run the tests
+Do not assume the template generator already creates this full UAR layout. The checkout template and experimental package path are distinct today. Use the checkout quickstart for a first local demo; adopt the released UAR path when its relevant acceptance gates pass. Do not create a private bootstrap framework to bridge the gap.
 
-Against a real Postgres 16: `docker run -d --name oc-test-pg --shm-size=1g -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine`, then `TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test`. Without `TEST_DATABASE_URL`, database tests are skipped. <!-- [2026-12-01 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-97 — công cụ dọn CSDL thử mồ côi --> Each worktree leaves about 75 `oc_t_…` test databases behind; removing the worktree does not drop them. List and clean up: `node tools/don-csdl-thu.mjs` (list only) · `--xoa` (drop databases of worktrees that no longer exist, older than 24 hours, with no open connections).
+### 3. Definition of a useful first result
 
-## Technical documentation
+- A separate repository with reproducible setup and a running app on real storage.
+- One meaningful user workflow completed through the real application, not a mock screen.
+- A clear accounting scope: required, conditional, not applicable or undetermined.
+- Evidence of relevant technical and business tests, including failures and skipped checks.
+- A clear distinction between local demo, verified application scope and production readiness; real deployment additionally requires security, recovery, operational and applicable compliance checks.
 
-Most technical docs are currently in Vietnamese; English editions are being added.
+## One foundation. Many applications.
 
-| To learn about | Open |
-|---|---|
-| Foundation and core values | [docs/FOUNDATION.md](docs/FOUNDATION.md) |
-| Architecture, kernel, contracts | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/KERNEL.md](docs/KERNEL.md) |
-| Ecosystem | [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) |
-| Instructions for AI agents, who does what | [AGENTS.md](AGENTS.md) · [docs/phases/LANES.md](docs/phases/LANES.md) |
-| Technical progress | [docs/PROGRESS.md](docs/PROGRESS.md) |
-| Roadmap and mission metrics | [docs/ROADMAP.md](docs/ROADMAP.md) |
-| Scoreboard | [docs/scoreboard/SCOREBOARD.md](docs/scoreboard/SCOREBOARD.md) |
-| Release history | [CHANGELOG.md](CHANGELOG.md) |
+Personal tools, a restaurant, a clothing shop, a gold shop, a warehouse, a factory or a retail chain: the core should remain small while business extensions grow.
 
-## Project status
+- [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan): accounting and financial source of truth for supported business scopes.
+- [Open Cake](https://github.com/hoanganh8389/open-cake): sales, CRM and customer care.
+- [Clone Everything](https://github.com/hoanganh8389/clone-everything): business knowledge and AI-driven app creation.
+- [Bizcity Platform](https://github.com/hoanganh8389/bizcity-platform): standards and conformance.
+- [Open Setup](https://github.com/hoanganh8389/bizcity-open-setup): provisioning and operations.
 
-Open Silk is being developed and verified step by step through real applications.
+The ecosystem is evolving; see [ECOSYSTEM](docs/ECOSYSTEM.md) for integration maturity.
 
-<!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — chủ chốt Q-CORE-1…7 (bizcity-platform NC-003): repo mã lõi riêng, mọi gói @bizcity/* chung một số phiên bản. -->
-> **Current release:** 🟢 **0.7.4** <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 --> — closes the four open core bugs (public routes reading the session, idempotent resend with nested output, after-commit hooks, core version), fixes the epoch on data-owner transfer, adds `ui-kit`. Before that, **0.7.3** <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 --> — security release: `fastify` 5.12.8 (apps upgraded alongside), sync receive ledger 0013–0015. Before that, **0.7.2** <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 --> — fixes a module-role race when several sites on one server install at once, table types aligned with open-ketoan, delivery to other installations (0012). **Documentation coverage:** open-core **73 %** <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO --> (re-measured 2026-12-02 on `main`) · open-cake 51 % · open-ketoan 65 % (measured 2026-11-28) — [scoreboard](docs/scoreboard/SCOREBOARD.md). **On `main`, not yet released:** Connections + Data Owner screens (core part), Settings screen, background / scheduled jobs, search, reports, signed download links, shared filters, i18n foundation — see [PROGRESS](docs/PROGRESS.md).
+## Principles and project status
 
-The values above are design principles and development goals. Large-scale data, security, user experience and multi-application connectivity still need ongoing testing, measurement and refinement. The *document → application* flow and *multi-app connectivity* are in progress and not yet measured results.
+**Where direction lives.** Marketing and communication direction (vision, mission, values, value statement, publishable numbers): [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/POSITIONING.md). Technical direction (standards, contract schemas, conformance checks): [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform). Proof behind any measured number: [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks).
 
-The 90% figure is a design target, not a measured result.
+**Lean Dual Trust:** Zero Core Duplication · Minimal Kernel · Business as Extension · API/MCP First · Pay for What You Use · Stable Contracts · Trust Without Bloat.
 
-We aim to earn trust with results anyone can verify, not with promises.
+As checked on 2026-12-06: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) is the latest non-prerelease shown by GitHub; [0.8.0-beta.5](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.5) is the observed prerelease with UAR packages. UAR is experimental, the beta includes breaking changes, and the complete production acceptance path is not yet established. See [releases](https://github.com/hoanganh8389/open-silk/releases), [CHANGELOG](CHANGELOG.md) and the acceptance matrix rather than assuming this snapshot is always current.
+
+| Reference | Purpose |
+| --- | --- |
+| [Foundation](docs/FOUNDATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Kernel](docs/KERNEL.md) | Core design and boundaries |
+| [AGENTS.md](AGENTS.md) · [UAR](docs/uar/README.md) | Agent instructions and runtime roadmap |
+| [Progress](docs/PROGRESS.md) · [Roadmap](docs/ROADMAP.md) · [Scoreboard](docs/scoreboard/SCOREBOARD.md) | Evidence and maturity |
+| [Trust Scoreboard](docs/trust/TRUST-SCOREBOARD.md) · [Known failures](docs/LOI-DA-GAP.md) | Trust and learning from failures |
 
 <!-- opensilk:scoreboard:start -->
-## Vision and scoreboard
+## Vision and scoreboard for AI-built business applications
 
-**Vision:** The default foundation for AI-built business applications.
+**Vision:** Anyone can build and own trustworthy software with AI.
 
 **Mission:** Democratize ownership of technology, data and business operations, so people and AI can build, use, replace and upgrade applications independently as one continuous, trusted, self-owned system.
 
@@ -372,15 +300,11 @@ We aim to earn trust with results anyone can verify, not with promises.
 <sub>These are R&D targets, not measured results; baselines are being measured. Live status, evidence and all 59 metrics: [OpenSilk Agent Adoption Scoreboard](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.md) · strategy: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
 <!-- opensilk:scoreboard:end -->
 
-## License
+## License and community
 
-[GPL-2.0-or-later](LICENSE). Open Silk is a BizCity product. Trademarks: [TRADEMARK.md](TRADEMARK.md).
+[GPL-2.0-or-later](LICENSE). Open Silk is a BizCity product. [Trademarks](TRADEMARK.md) · [Brand](docs/BRAND.md). Open source does not mean zero hosting, AI, implementation or operating cost. Review licensing obligations when distributing software.
 
----
-
-**Open Silk — One Thread. Infinite Apps. Infinite Agents.**
-
-*Vibe Fast. Build Trust. Connected by Design.*
+**Own your code. Own your data. Own your future.**
 
 <!-- opensilk:footer:start -->
 ---
