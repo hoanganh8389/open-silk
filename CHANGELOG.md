@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (S005-BX-1 / BX-2 lookup — core-candidate finder and core lookup; bizcity-platform PHASE-004 CLL-05a; lane T · R)
+<!-- [2026-12-06 08:32 PM Johnny Chu - Chu Hoàng Anh] S005-BX-1 / CLL-05a -->
+
+- `tools/tim-loi.mjs <keywords>` — step ① of Core First: search the core before writing. Indexes actions (`defineAction` / `defineListAction` id + title), exports of `packages/*/src` with their import path and doc line, `register*` / `define*` hooks, and CHANGELOG headings. Diacritic-insensitive, camelCase-aware, all keywords must match; common Vietnamese task words map to English code terms (`nhập` → import, `danh sách` → list…). No server, no permissions; `bizcity doctor --tim` (S005-ML-3, not built yet) will wrap its `search()`.
+- `tools/ung-vien-loi.mjs --apps <dirs>` — step ② of Core First: finds core candidates in app checkouts — files marked `@bizcity-core-candidate`, functions duplicated across ≥ 2 apps after normalisation (comments dropped, local names alpha-renamed, literals folded; member names kept), app functions identical to a core function, and app tables named like core tables. Read-only, deterministic report with digest: `docs/scoreboard/UNG-VIEN-LOI.md` + `ung-vien-loi.json`; `--check` runs in the test suite. Candidates are not decisions: the tool never opens Capability Learning cases. Complements `tools/kiem-repo-khach.mjs` (UAR-AT-30): that gate blocks whole-file copies of the core in customer repos; this one is advisory and works per function, so copy-then-edit still shows up.
+- First run on `main` (open-ketoan `bc4f4876`, open-cake `89cf4597`, open-kiot `4345fee4`): 1 candidate — `ensureAppRole` (NOLOGIN app DB role for RLS) copied in open-cake and open-kiot; 0 app copies of core functions; 28 open-ketoan tables share core names (legacy migrations the core took over, not a deletion task).
+- Tests: `packages/platform/test/ung-vien-loi.test.mjs`, `tim-loi.test.mjs` (10 cases, incl. negative cases: test / `node_modules` / below-threshold ignored, renamed method is not a duplicate, missing app checkout exits 1).
+
 ### Added (UAR-AT-30 — customer repositories only add, never copy the core; lane R)
 - 2026-12-08 — <!-- [2026-12-08 10:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 --> New `tools/kiem-repo-khach.mjs <repo> --loi <release dir | .tgz | source dir>… [--json]` (`opensilk check extension`) checks that a customer repository only adds to the core. It exits 0, 1 with the problems, or 2 on wrong usage. It fails when:
   - a file has the same hash as a file in a core or Distribution package (line endings normalized; license files and files under 64 bytes skipped);
