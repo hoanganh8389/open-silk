@@ -17,6 +17,7 @@
 //   UIF-C14 business    [UIF-CANON-2] `templates/item-business-app`: sáu đường vàng + người nhận ghi sổ + cổng, trên PostgreSQL thật.
 //   UIF-C12 template    [UIF-OS-6] `templates/item-lifecycle-app`: sáu loại = DỮ LIỆU (0 mã, 0 DDL — UIF-AT01), mỗi hồ sơ đi hết đường vàng qua cổng ghi THẬT trên PostgreSQL + ca âm. [2026-12-06 01:45 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6
 //   UIF-C9 journey      [UIF-OS-4c] `core.item.journey` chạy THẬT trên PostgreSQL (cùng cách C8): không có cổng ITEM_JOURNEY ⇒ coverage "docs-only" trung thực (Q-UIF-12), khuôn mục không tiền / tài khoản, thứ tự cũ → mới, phân trang, cô lập đơn vị, branchScope chuyển cho cổng. **SKIP** không CSDL.
+//   UIF-C15 coverage    [UIF-OS-4f] bảng phủ AT01…AT16: bài nào do check nào của lõi chứng minh; AT09 / AT13 / AT14 nêu thẳng là chưa có bằng chứng ở lõi.
 //   UIF-C6 no-type-table  không bảng nào theo loại: migration của lõi + catalog không tạo bảng danh mục theo loại; 0912 chỉ ALTER cc_items (R-STD-UIF-4, chủ chốt 2026-12-05).
 // Cần `pnpm run build` trước (đọc dist). Mã thoát 1 nếu có FAIL; SKIP không làm đỏ nhưng được in rõ (R-ECP-SCORE).
 import { createHash } from 'node:crypto';
@@ -192,6 +193,29 @@ runDbSuite('UIF-C9.journey', 'packages/platform/test/item-journey.test.mjs', 7, 
   if (!existsSync(m0912)) f.push('thiếu migration 0912 (con trỏ loại)');
   else { const s = readFileSync(m0912, 'utf8').replace(/--[^\n]*/g, ''); if (/CREATE\s+TABLE/i.test(s)) f.push('0912 tạo bảng — chỉ được ALTER cc_items'); if (!/ALTER TABLE cc_items ADD COLUMN IF NOT EXISTS type_key/i.test(s)) f.push('0912 không thêm cột type_key'); }
   add('UIF-C6.no-type-table', f.length ? 'FAIL' : 'PASS', f.length ? `${f.length} vi phạm` : `${tables.size} bảng ở ${sqls.length} migration: không bảng danh mục theo loại; 0912 chỉ ALTER cc_items`, f);
+}
+
+/* UIF-C15 [UIF-OS-4f] — bảng phủ AT01…AT16: mỗi bài thử của chuẩn do kiểm tra nào của LÕI chứng minh, bài nào thuộc app, bài nào CHƯA ai chứng minh (không giả vờ). */
+{
+  // [2026-12-06 05:00 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4f — lane T: lõi nói thật phần mình phủ tới đâu; AT09 (tiền) và AT13/AT14 thuộc app / vận hành, chưa có bằng chứng
+  const COVER = {
+    'UIF-AT01': ['UIF-C2.six', 'UIF-C12.template'], 'UIF-AT02': ['UIF-C7.step'], 'UIF-AT03': ['UIF-C3.negatives'], 'UIF-AT04': ['UIF-C8.record'],
+    'UIF-AT05': ['UIF-C8.record'], 'UIF-AT06': ['UIF-C8.record', 'UIF-C10.guide'], 'UIF-AT07': ['UIF-C8.record'], 'UIF-AT08': ['UIF-C8.record'],
+    'UIF-AT10': ['UIF-C5.version', 'UIF-C8.record'], 'UIF-AT11': ['UIF-C4.guard', 'UIF-C8.record'], 'UIF-AT12': ['UIF-C8.record'],
+    'UIF-AT15': ['UIF-C8.record', 'UIF-C9.journey'], 'UIF-AT16': ['UIF-C13.app-gate'],
+  };
+  const APP = { 'UIF-AT09': 'giá vốn là tiền ⇒ ở app (UIF-R07); lõi không giữ tiền, app tự chứng minh', 'UIF-AT13': 'nâng cấp / khôi phục trên app có loại tuỳ biến — chưa có app đạt UIF-L1 để thử', 'UIF-AT14': 'số đo thật theo tải công bố — chưa có bộ đo' };
+  const f = []; const byId = Object.fromEntries(results.map((r) => [r.id, r.status]));
+  const proven = []; const notRun = [];
+  for (const [at, ids] of Object.entries(COVER)) {
+    const st = ids.map((i) => byId[i]);
+    if (st.some((x) => x === undefined)) f.push(at + ': kiểm tra ' + ids.filter((i) => byId[i] === undefined).join(', ') + ' không còn trong kiem-uif');
+    else if (st.some((x) => x === 'FAIL')) f.push(at + ': kiểm tra chứng minh nó đang đỏ');
+    else if (st.some((x) => x === 'SKIP')) notRun.push(at); else proven.push(at);
+  }
+  const open = Object.keys(APP);
+  const detail = proven.length + ' bài thử do lõi chứng minh' + (notRun.length ? ', ' + notRun.length + ' chưa chạy (SKIP: ' + notRun.join(' ') + ')' : '') + '; ngoài lõi / chưa có bằng chứng: ' + open.join(' ') + ' (' + Object.values(APP).length + ' mục, xem APP trong mã)';
+  add('UIF-C15.coverage', f.length ? 'FAIL' : notRun.length ? 'SKIP' : 'PASS', f.length ? f.length + ' lỗi' : detail, f);
 }
 
 const fails = results.filter((r) => r.status === 'FAIL').length;
