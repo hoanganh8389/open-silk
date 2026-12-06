@@ -12,6 +12,7 @@ The mold for **business code written on the Universal Item Framework** (`bizcity
 | `bizcity.item-lifecycle.json` | the six types (`mine.*`); rename, add `fields`, add `extra_transitions` |
 | `bizcity.uif-no.json` | the debt ledger of the gate: `{}` for a new app; an existing app records its current violations and the count may only go down |
 | `test/golden-path.test.mjs` | six golden paths through the real gate on PostgreSQL (a skipped test is not a pass) |
+| `ci/uif-gate.yml` | copy to `.github/workflows/` — runs the gate in CI |
 | `test/gate.test.mjs` | runs `kiem-uif-ung-dung --strict` on this app; no database needed |
 
 ## Use it

@@ -1,0 +1,16 @@
+# Copy to .github/workflows/uif-gate.yml in your app. Fails the build when new code breaks a UIF rule (AC-1…AC-7).
+name: uif-gate
+on: [push, pull_request]
+jobs:
+  uif-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: hoanganh8389/open-silk
+          path: .open-silk
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # New app: --strict (no debt). Existing app: drop --strict and keep bizcity.uif-no.json (debt may only go down).
+      - run: node .open-silk/tools/kiem-uif-ung-dung.mjs --app . --strict

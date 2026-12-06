@@ -18,7 +18,8 @@
     "ma-tran": "node tools/ma-tran-app.mjs",
     "kiem-luoc-do": "node tools/kiem-luoc-do.mjs",
     "scoreboard": "node tools/scoreboard.mjs",
-    "trust": "node tools/trust-scoreboard.mjs"
+    "trust": "node tools/trust-scoreboard.mjs",
+    "kiem-uif-ung-dung": "node tools/kiem-uif-ung-dung.mjs"
   },
   "devDependencies": {
     "@types/node": "20.17.6",
