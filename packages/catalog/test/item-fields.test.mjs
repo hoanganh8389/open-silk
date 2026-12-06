@@ -103,3 +103,51 @@ test('phiên bản ghim: mặt hàng tạo ở v1 vẫn đọc theo trường v1
   T.clearItemTypes();
   assert.equal((await loi(goi(C.itemFields, { id: it.id }, chu())))?.details?.reason, 'TYPE_NOT_LOADED', 'loại chưa nạp ⇒ nói rõ, không trả rỗng');
 });
+
+// [2026-12-06 11:30 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b — bảng / xuất / nhập hàng loạt trường tuỳ biến theo loại.
+const TYPE = 'retail.display_equipment';
+test('bảng: cột = trường của loại, giá trị đúng, phân trang keyset, chỉ mặt hàng của loại và của đơn vị mình', { skip }, async () => {
+  T.clearItemTypes(); T.defineItemType(def({ fields: FIELDS }));
+  const a = await mkItem(); const b = await mkItem(); const d = await mkItem();
+  await data(C.setItemFields, { id: a.id, values: { brand: 'A', fragile: true } });
+  await data(C.setItemFields, { id: b.id, values: { brand: 'B', power_w: '7' } });
+  await data(C.createItem, { code: 'TF-NOTYPE', name: 'Không loại', uom: 'cái' });
+  await data(C.createItem, { code: 'TF-OTHERT', name: 'Đơn vị khác', uom: 'cái', type_key: TYPE }, t2).catch(() => null);
+  const p1 = await data(C.itemFieldsTable, { type_key: TYPE, limit: 2 });
+  assert.deepEqual(p1.columns.map((x) => x.name), Object.keys(FIELDS));
+  assert.equal(p1.rows.length, 2); assert.ok(p1.next_cursor);
+  const all = [...p1.rows]; let cur = p1.next_cursor, pages = 1;
+  while (cur) { const p = await data(C.itemFieldsTable, { type_key: TYPE, limit: 2, cursor: cur }); all.push(...p.rows); cur = p.next_cursor; pages++; }
+  assert.ok(pages >= 2 && new Set(all.map((r) => r.item_id)).size === all.length, 'keyset: không trùng, không sót');
+  for (const x of [a, b, d]) assert.ok(all.some((r) => r.item_id === x.id), 'đủ mặt hàng vừa tạo');
+  assert.ok(all.every((r) => r.code.startsWith('TF-')) && all.every((r) => r.code !== 'TF-NOTYPE' && r.code !== 'TF-OTHERT'));
+  const ra = all.find((r) => r.item_id === a.id); assert.deepEqual([ra.values.brand, ra.values.fragile, ra.values.power_w], ['A', true, null]);
+  assert.equal(all.find((r) => r.item_id === d.id).values.brand, null, 'chưa nhập = null, không đoán');
+  assert.ok(!('price' in ra) && !Object.keys(ra.values).some((k) => /price|cost|amount/i.test(k)), 'không tiền');
+  assert.equal((await data(C.itemFieldsTable, { type_key: TYPE }, t2)).rows.every((r) => r.code !== a.code), true, 'đơn vị khác không thấy');
+  assert.equal((await loi(goi(C.itemFieldsTable, { type_key: 'no.such' }, chu())))?.code, 'NOT_FOUND');
+  assert.equal(await ma(goi(C.itemFieldsTable, { type_key: TYPE }, nguoi(t1, 1))), 'FORBIDDEN');
+});
+
+test('nhập: chạy thử không ghi; tất cả hoặc không gì; lỗi theo dòng; ô trống bỏ qua; ghi thật thấy ở bảng + xuất .xlsx', { skip }, async () => {
+  T.clearItemTypes(); T.defineItemType(def({ fields: FIELDS }));
+  const a = await mkItem(); const b = await mkItem(); const other = await data(C.createItem, { code: 'TF-OT', name: 'x', uom: 'cái' });
+  const good = [{ code: a.code, values: { brand: 'Xuân Hòa', power_w: '3.5', fragile: 'true', grade: '' } }, { code: b.code, values: { brand: 'Hòa Phát' } }];
+  const dry = await data(C.importItemFields, { type_key: TYPE, rows: good });
+  assert.deepEqual([dry.ok, dry.errors.length, dry.written], [2, 0, false]);
+  assert.equal((await data(C.itemFields, { id: a.id })).fields.find((f) => f.name === 'brand').value, null, 'chạy thử không ghi');
+  const bad = await data(C.importItemFields, { type_key: TYPE, dry_run: false, rows: [...good, { code: 'KHONG-CO', values: { brand: 'x' } }, { code: other.code, values: { brand: 'x' } }, { code: a.code, values: { brand: 'y' } }, { code: b.code, values: { grade: 'z' } }, { code: b.code, values: { ghost: 'x' } }] });
+  assert.equal(bad.written, false);
+  assert.deepEqual(bad.errors.map((e) => [e.row, e.reason]), [[3, 'ITEM_NOT_FOUND'], [4, 'TYPE_MISMATCH'], [5, 'DUPLICATE_CODE'], [6, 'DUPLICATE_CODE'], [7, 'DUPLICATE_CODE']]);
+  assert.equal((await data(C.itemFields, { id: b.id })).fields.find((f) => f.name === 'brand').value, null, 'một dòng sai ⇒ không ghi dòng nào');
+  const e2 = await data(C.importItemFields, { type_key: TYPE, rows: [{ code: a.code, values: { grade: 'z' } }, { code: b.code, values: { ghost: 'x' } }, { code: b.code, values: {} }] });
+  assert.deepEqual(e2.errors.map((e) => [e.row, e.reason, e.field]), [[1, 'FIELD_INVALID', 'grade'], [2, 'FIELD_UNKNOWN', 'ghost'], [3, 'DUPLICATE_CODE', null]]);
+  const ok = await data(C.importItemFields, { type_key: TYPE, dry_run: false, rows: good });
+  assert.deepEqual([ok.ok, ok.written], [2, true]);
+  const t = await data(C.itemFieldsTable, { type_key: TYPE });
+  const rb = t.rows.find((r) => r.item_id === a.id); assert.deepEqual([rb.values.brand, rb.values.power_w, rb.values.fragile], ['Xuân Hòa', '3.5', true]);
+  const x = await data(C.exportItemFields, { type_key: TYPE });
+  assert.equal(x.rows, t.rows.length); assert.ok(Buffer.from(x.content, 'base64').subarray(0, 2).toString() === 'PK', 'xlsx là zip');
+  assert.equal(await ma(goi(C.importItemFields, { type_key: TYPE, rows: good }, nguoi(t1, 1, 'catalog:read'))), 'FORBIDDEN');
+  assert.equal(await ma(goi(C.importItemFields, { type_key: TYPE, rows: [] }, chu())), 'ZOD');
+});

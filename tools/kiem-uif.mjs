@@ -163,7 +163,7 @@ function runDbSuite(id, file, minTests, what) {
 }
 runDbSuite('UIF-C8.record', 'packages/platform/test/item-record.test.mjs', 12, 'cổng ghi: AT04/05/06/07/08/10/11/12/15, dry-run, huỷ giao dịch, tách lô');
 runDbSuite('UIF-C10.guide', 'packages/platform/test/item-guide.test.mjs', 3, 'ba mẫu của docs/guides/ITEM-LIFECYCLE.md chạy được: hàng hoá có đảo, CCDC có người giữ + serial, bảo toàn số lượng');
-runDbSuite('UIF-C11.fields', 'packages/catalog/test/item-fields.test.mjs', 4, 'trường tuỳ biến theo loại: khai báo, đầu-cuối, ca âm, phiên bản ghim, không bảng mới');
+runDbSuite('UIF-C11.fields', 'packages/catalog/test/item-fields.test.mjs', 6, 'trường tuỳ biến theo loại: khai báo, đầu-cuối, ca âm, phiên bản ghim, không bảng mới');
 runDbSuite('UIF-C12.template', 'templates/item-lifecycle-app/test/golden-path.test.mjs', 8, 'template item-lifecycle-app: sáu hồ sơ vàng khai thành dữ liệu (UIF-AT01) đi hết đường vàng qua cổng thật + ca âm');
 runDbSuite('UIF-C9.journey', 'packages/platform/test/item-journey.test.mjs', 7, 'hành trình theo mặt hàng: docs-only trung thực, khuôn không tiền, thứ tự, phân trang, cô lập, branchScope');
 

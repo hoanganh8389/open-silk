@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF-OS-5b — custom-field list, export, bulk import; lane T)
+- 2026-12-06 — <!-- [2026-12-06 10:23 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b --> Three `catalog.item` actions over per-type custom fields: `fields.table` (GET, `ai: read`: one type's items + field columns, keyset paging ≤ 200), `fields.export` (GET, .xlsx, ≤ 2000 rows, reusable as the import file) and `fields.import` (POST, `ai: propose`: up to 500 rows matched by item code, dry-run by default, all-or-nothing, per-row errors `ITEM_NOT_FOUND` / `TYPE_MISMATCH` / `ITEM_RETIRED` / `DUPLICATE_CODE` / `FIELD_*`; blank cell = skipped, clearing stays explicit). One validation + write rule shared with `fields.set` (no second rule). No money, no new table. Test: 6 on real PostgreSQL (+2); two code-breaking mutations (write despite errors; drop tenant filter) turn it red.
+
 ### Fixed (UAR-AT-17 — `/ready` role check misses schema rights and a privileged login role; L-175; lane R)
 - 2026-12-06 — <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> `checks.role` in `@bizcity/server` readiness now also reports:
   - `warn: UAR_ROLE_DDL` when the runtime role can change the schema: it owns a table, view or sequence, has `CREATE` on a schema, or has `CREATEDB` (all profiles).
