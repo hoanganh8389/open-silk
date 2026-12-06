@@ -18,6 +18,7 @@ import { UarError } from './errors.js';
 import { computeLock, verifyLock, type AppLock } from './lock.js';
 import { genReqId, registerObservability } from './observability.js';
 import type { AppLoop } from './lease.js';
+import type { InstallOptions, InstallReport, UninstallReport } from '@bizcity/platform/core/module-lifecycle';
 import { acceptsTraffic, decideInstance, type InstanceEvent, type InstanceState } from './state.js';
 
 export { UarError, type UarCode } from './errors.js';
@@ -381,6 +382,23 @@ export async function migrate(opts: { migrations?: readonly { name: string; dir:
   preflightConfig();
   const [{ runMigrations }, { PLATFORM_MIGRATIONS_DIR }] = await Promise.all([import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths')]);
   return runMigrations(opts.log ?? (() => {}), { sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, ...(opts.migrations ?? [])] });
+}
+
+/**
+ * [2026-12-07 11:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-01 — thao tác CÀI / GỠ module riêng, cạnh `migrate`: app ngoài monorepo (chỉ khai @bizcity/server + module-sdk)
+ * không phải import `@bizcity/platform/core/module-lifecycle`. Chạy bằng vai migration từ job triển khai / CLI; `createServer` không bao giờ gọi.
+ * Cùng hàm lõi (installModules / uninstallModules, ADR-0011 D1, Q-UAR-7): thứ tự theo phụ thuộc, băm thư mục, sổ module_registry, hook vòng đời.
+ */
+export async function installModules(modules: readonly ServerModule[], opts: Omit<InstallOptions, 'connectionString'> & { connectionString?: string }): Promise<InstallReport> {
+  preflightConfig();
+  const { installModules: run } = await import('@bizcity/platform/core/module-lifecycle');
+  return run(modules as never, opts);
+}
+/** Gỡ mềm (Q-UAR-7): dữ liệu + schema còn nguyên, cài lại ⇒ reinstall. Bị chặn khi module khác đang cài cần nó. */
+export async function uninstallModules(modules: readonly ServerModule[], keys: readonly string[], opts: { by: string; log?: (s: string) => void }): Promise<UninstallReport> {
+  preflightConfig();
+  const { uninstallModules: run } = await import('@bizcity/platform/core/module-lifecycle');
+  return run(modules as never, keys, opts);
 }
 
 async function loadCore() {

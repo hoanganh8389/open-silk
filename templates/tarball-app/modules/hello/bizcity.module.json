@@ -1,0 +1,13 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "tarball.hello",
+  "key": "hello",
+  "kind": "module",
+  "version": "1.0.0",
+  "label": "Hello",
+  "description": "Smallest module of the tarball app: one public read action.",
+  "owners": ["@opensilk-examples"],
+  "standard": "^1.0",
+  "requires": { "capabilities": [] },
+  "actions": ["hello.ping.get"]
+}
