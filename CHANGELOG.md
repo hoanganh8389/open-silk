@@ -10,7 +10,7 @@
 >
 > **Đã xoá (đợt B bước 3b, S004-W2-7):** `registerLedgerReader`, `registerLedgerSubmitter`, `registerLedgerCancelGate` khỏi `@bizcity/platform/core/actions` (no-op, deprecated từ beta.5). App cấp cổng sổ bằng `providePort(LEDGER, …)`; module gọi `ctx.port(LEDGER)`. Test kiểu `packages/platform/test/types/ledger-noop.ts` bỏ theo; `ports.test.mjs` kiểm `core/actions` không còn xuất các hàm này.
 >
-> **Bề mặt API:** `docs/scoreboard/api-surface.json` chụp lại — 3 phá vỡ có chủ đích (ba export trên), 2 thêm (`moduleDirEscapes`, `CreateServerOptions.root` — đã vào `main` sau beta.6).
+> **Bề mặt API:** `docs/scoreboard/api-surface.json` chụp lại — 3 phá vỡ có chủ đích (ba export trên), 4 thêm (`moduleDirEscapes`, `CreateServerOptions.root`, `@bizcity/server` `installModules` / `uninstallModules` — đã vào `main` sau beta.6).
 >
 > **Sổ nợ ranh giới:** 3 → **0** (R-SO 3 → 0). `kiem-ranh-gioi --strict` đạt: lõi sạch.
 
