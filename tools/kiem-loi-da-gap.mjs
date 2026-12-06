@@ -9,6 +9,7 @@
 //   node tools/kiem-loi-da-gap.mjs --tep <md> --no <json>   kiểm tệp khác (test)
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -231,6 +232,41 @@ export function knowledge(rows, opts = {}) {
     return rec;
   });
 }
+// [2026-12-06 06:00 PM Johnny Chu - Chu Hoàng Anh] FL-05 — báo cáo D0 của thẻ điểm Failure Ledger (FW01–04, LDT-K22, nợ học, sức khoẻ báo cáo). Canon FL §12: KHÔNG có mẫu số ⇒ `not_measured`
+//   (không ghi 0% / 100%); không suy "confirmed" từ văn xuôi nên FW01 mẫu số = 0; số cũ của sổ (P0–P4, M1–M5, chuỗi lặp) là báo cáo legacy, KHÔNG phải kết quả FW. Sinh tất định từ sổ + bằng chứng, không dấu thời gian trong thân.
+const NM = (reason, extra = {}) => ({ status: 'not_measured', reason, ...extra });
+export function d0Report(recs, meta = {}) {
+  const pct = (a, b) => (b > 0 ? Math.round((1000 * a) / b) / 10 : null);
+  const confirmed = recs.filter((r) => r.rootCauseStatus === 'confirmed');
+  const fixed = recs.filter((r) => r.status === 'đã sửa' || r.status === 'luật');
+  const verified = (r) => r.learningState === 'verified';
+  const by = (list, key) => Object.fromEntries([...new Set(list.map((r) => r[key] ?? '?'))].sort().map((k) => [k, list.filter((r) => (r[key] ?? '?') === k).length]));
+  const fw01 = confirmed.length === 0
+    ? NM('mẫu số = 0: không bản ghi nào có nguyên nhân gốc `confirmed` (không suy từ văn xuôi); chưa có cohort "confirmed eligible"', { numerator: 0, denominator: 0 })
+    : { status: 'measured', numerator: confirmed.filter(verified).length, denominator: confirmed.length, value: pct(confirmed.filter(verified).length, confirmed.length), unit: 'percent' };
+  const debt = fixed.filter((r) => !verified(r));
+  return {
+    schema: 'opensilk_fl_d0@1', source: 'docs/LOI-DA-GAP.md', ...meta, cohort: 'toàn bộ sổ tại commit này (không lọc theo thời gian)', exclusions: [], retries: 0, sampleSize: recs.length,
+    metrics: {
+      FW01: fw01,
+      FW02: NM('chưa có dấu thời gian "confirmed" và "verified / covered" trong dữ liệu; không dùng ngày mở dòng thay'),
+      FW03: NM('chưa có số lượt vận hành đủ điều kiện sau rollout (mẫu số); chuỗi lặp trong sổ là heuristic chữ, không phải FW03', { legacyRepeatPairs: recs.reduce((n, r) => n + r.repeatOf.length, 0) }),
+      FW04: NM('0 biên nhận reuse độc lập (đọc / tìm / tải không tính)', { attempted: 0, successful: 0 }),
+      'LDT-K22': NM('mẫu số "confirmed eligible" = 0; chưa tách tài sản mới đã review khỏi covered_existing', { numerator: 0, denominator: 0 }),
+    },
+    learningDebt: {
+      confirmedEligibleOverdue: NM('cần cohort confirmed eligible (xem FW01)'),
+      rawCandidates: { fixedOrRule: fixed.length, notVerified: debt.length, notVerifiedByCategory: by(debt, 'category'),
+        staleReceipt: recs.filter((r) => /biên nhận cũ/.test(r.learningNote)).length,
+        testMissingOrAmbiguous: recs.filter((r) => r.testRefs.some((t) => t.status === 'missing' || t.status === 'ambiguous') || r.missingTests?.length).length,
+        pendingTriage: recs.filter((r) => r.learningState === 'pending' || r.learningState === 'investigating').length },
+      note: 'đếm thô, KHÔNG phải learning debt theo Canon (chưa có xác nhận nguyên nhân / mức nghiêm trọng / hạn)',
+    },
+    legacyProxy: { note: 'chỉ để theo dõi; KHÔNG phải FW01', fixedOrRule: fixed.length, verified: fixed.filter(verified).length, verifiedWithRedGreenControl: fixed.filter((r) => verified(r) && r.controlProof === 'red-green').length,
+      learningState: by(recs, 'learningState'), controlProof: by(recs, 'controlProof') },
+    reportingHealth: { ledgerRowsParsed: recs.length, formErrors: meta.formErrors ?? null, sources: meta.sources ?? {}, adapterHealth: NM('chưa có adapter observation; không có số lượt rơi (dropped)') },
+  };
+}
 /** Tìm tất định: mã (L-119 / core.L-119), mã gốc (HD…), tên test / máy kiểm, rồi từ khoá (không dấu, đủ mọi từ). Đã kiểm chứng xếp trước. */
 export function search(records, query) {
   const q = query.trim(); const words = fold(q).split(/\s+/).filter(Boolean);
@@ -274,12 +310,12 @@ if (isMain) {
   const rows = parse(readFileSync(FILE, 'utf8')); const { errors, fixedNoTest } = check(rows);
   const debt = existsSync(NO) ? JSON.parse(readFileSync(NO, 'utf8')).fixedNoTest ?? [] : [];
   const fresh = fixedNoTest.filter((id) => !debt.includes(id)); const gone = debt.filter((id) => !fixedNoTest.includes(id));
-  const note = flag('--json') ? console.error : console.log; // FL-01 G11: --json giữ stdout là JSON thuần
+  const note = flag('--json') || flag('--d0') ? console.error : console.log; // FL-01 G11: --json giữ stdout là JSON thuần
   for (const e of errors) note(`LDG-1.khuon ✗ ${e}`);
   for (const id of fresh) note(`LDG-2.da-sua-chua-test ✗ MỚI ${id}: "đã sửa" mà chưa có test — Cách sửa: thêm test chặn tái phát và ghi tên tệp test ở cột Cách phòng (Phép kiểm #9)`);
   if (gone.length) note(`↓ đã có test: ${gone.join(' ')} (chạy --ghi để giảm sổ nợ)`);
   // [2026-12-03 09:08 PM Johnny Chu - Chu Hoàng Anh] TE-5 — `--json` in bản ghi tri thức; `--tim "<câu>"` tìm tất định (chỉ VERIFIED là gợi ý dùng được, còn lại là tham khảo)
-  if (flag('--json')) {
+  if (flag('--json') || flag('--d0')) {
     const idx = indexTests(here); const resolve = (n) => idx.get(n) ?? [];
     let receipts = argv.includes('--bien-nhan') ? JSON.parse(readFileSync(path.resolve(argv[argv.indexOf('--bien-nhan') + 1]), 'utf8')) : [];
     const EV = path.join(here, 'docs/trust/trust-evidence.json');
@@ -287,7 +323,13 @@ if (isMain) {
       receipts = [...receiptsFromEvidence(JSON.parse(readFileSync(EV, 'utf8')), knowledge(rows, { resolve }), shaOf), ...receipts]; }
     const CT = path.join(here, 'docs/trust/fl-doi-chung.json'); const controls = existsSync(CT) ? JSON.parse(readFileSync(CT, 'utf8')).controls ?? [] : [];
     const shaNow = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
-    console.log(JSON.stringify(knowledge(rows, { resolve, receipts, controls, shaOf: shaNow }), null, 2)); process.exit(errors.length ? 1 : 0);
+    const recs = knowledge(rows, { resolve, receipts, controls, shaOf: shaNow });
+    if (flag('--d0')) {
+      const git = (...a) => spawnSync('git', a, { cwd: here, encoding: 'utf8' }).stdout?.trim() ?? '';
+      const meta = { baseCommit: git('rev-parse', 'HEAD'), dirtyTree: git('status', '--porcelain', '--untracked-files=no').length > 0, node: process.version, formErrors: errors.length, sources: { trustEvidence: existsSync(EV), redGreenControls: existsSync(CT) } };
+      console.log(JSON.stringify(d0Report(recs, meta), null, 2)); process.exit(errors.length ? 1 : 0);
+    }
+    console.log(JSON.stringify(recs, null, 2)); process.exit(errors.length ? 1 : 0);
   }
   // [2026-12-05 02:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — `--app <tên>`: phép kiểm A09 của bảng điểm Trust (thoát 1 nếu có bài học "đã sửa" mà test không còn)
   if (argv.includes('--app')) {
