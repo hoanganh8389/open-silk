@@ -104,7 +104,7 @@ test('phiên bản ghim: mặt hàng tạo ở v1 vẫn đọc theo trường v1
   assert.equal((await loi(goi(C.itemFields, { id: it.id }, chu())))?.details?.reason, 'TYPE_NOT_LOADED', 'loại chưa nạp ⇒ nói rõ, không trả rỗng');
 });
 
-// [2026-12-06 11:30 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b — bảng / xuất / nhập hàng loạt trường tuỳ biến theo loại.
+// [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b — bảng / xuất / nhập hàng loạt trường tuỳ biến theo loại.
 const TYPE = 'retail.display_equipment';
 test('bảng: cột = trường của loại, giá trị đúng, phân trang keyset, chỉ mặt hàng của loại và của đơn vị mình', { skip }, async () => {
   T.clearItemTypes(); T.defineItemType(def({ fields: FIELDS }));
