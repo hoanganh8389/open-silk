@@ -12,6 +12,8 @@
  *   await server.close();                        // DRAINING → đóng HTTP → đóng pool → STOPPED
  */
 import type { FastifyInstance } from 'fastify';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { UarError } from './errors.js';
 import { computeLock, verifyLock, type AppLock } from './lock.js';
 import { genReqId, registerObservability } from './observability.js';
@@ -45,6 +47,9 @@ export interface CreateServerOptions {
   extend?: (app: FastifyInstance) => void | Promise<void>;
   /** Hồ sơ: 'production' bắt băm module khớp sổ, cấm module chưa cài. Mặc định theo NODE_ENV. */
   profile?: 'production' | 'dev';
+  // [2026-12-07 09:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 — gốc artifact: có ⇒ thư mục mã / migration của module (sau khi giải symlink) phải nằm trong gốc. Mặc định OPENSILK_ROOT; không có ⇒ chỉ chặn symlink thoát.
+  /** Gốc artifact (thư mục đã triển khai). Module có `dir` / `migrations` ngoài gốc ⇒ production từ chối (UAR_MODULE_ESCAPE). Mặc định `OPENSILK_ROOT`. */
+  root?: string;
   /** Logger của Fastify. `true` ⇒ logger của lõi (loggerOptions: service / version / commit, che dữ liệu, tệp lỗi theo ngày nếu có LOG_DIR); object ⇒ dùng nguyên; mặc định tắt. */
   logger?: boolean | object;
   // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — tên dịch vụ trong log / truy vết (mặc định: id app trong lock, không thì 'app') và phiên bản app ghi đè version đọc từ package (lõi cài làm gói đọc sai chỗ).
@@ -113,6 +118,7 @@ export function preflightConfig(source: NodeJS.ProcessEnv = process.env): void {
 /** Lắp app trên lõi: bước 1–9 của docs/uar/20 §5 (không listen). Lỗi ⇒ UarError có mã, tài nguyên đã mở được đóng. */
 export async function createServer(opts: CreateServerOptions = {}): Promise<ServerHandle> {
   const profile = resolveProfile(opts.profile);
+  const root = opts.root ?? process.env.OPENSILK_ROOT ?? undefined; // UAR-AT-05
   let state: InstanceState = 'CREATED';
   let startedAt: string | null = null;
   const move = (ev: InstanceEvent): void => {
@@ -133,7 +139,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   }
   const { Fastify, validatorCompiler, serializerCompiler, sql, db, closeDb, pendingMigrations, registerMigrationSources, PLATFORM_MIGRATIONS_DIR,
     registerRequestContext, registerErrorHandler, authPlugin, mountActions, aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction,
-    planModules, registerModules, MODULE_ACTIONS, moduleHealth, readRegistry, decideLoad, hashModuleDir } = core;
+    planModules, registerModules, MODULE_ACTIONS, moduleHealth, readRegistry, decideLoad, hashModuleDir, moduleDirEscapes } = core;
 
   // Bước 3 — kế hoạch module (thiếu / sai bản / vòng / trùng) ⇒ dừng, không đoán.
   const mods = [...(opts.modules ?? [])];
@@ -163,15 +169,22 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     const st = registry.get(key)!.status;
     if (st === 'disabled') { moduleState[key] = 'uninstalled'; continue; }
     if (st !== 'active') { moduleState[key] = `refused: status ${st}`; refused.push(`${key}: status ${st}`); continue; }
+    // [2026-12-07 09:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 L-181 — mã module phải nằm trọn trong phần được băm (và trong gốc artifact nếu khai): symlink thoát / thư mục ngoài gốc
+    //   ⇒ production từ chối module đó (băm + lock không phủ phần mã ấy), dev nạp kèm cảnh báo.
+    const migDir = typeof m.migrations === 'string' ? m.migrations : m.migrations instanceof URL ? fileURLToPath(m.migrations) : undefined;
+    const esc = [...(m.dir ? moduleDirEscapes(m.dir, root) : []), ...(migDir && existsSync(migDir) ? moduleDirEscapes(migDir, root) : [])];
+    const escWhy = esc.length ? `UAR_MODULE_ESCAPE ${esc.join('; ')}` : null;
+    if (escWhy && profile === 'production') { moduleState[key] = `refused: ${escWhy}`; refused.push(`${key}: ${escWhy}`); continue; }
     if (m.dir) {
       const d = decideLoad(key, hashModuleDir(m.dir), registry, profile === 'production');
-      moduleState[key] = d.load ? (d.warning ? `loaded (warning: ${d.warning})` : 'loaded') : `refused: ${d.warning ?? d.result}`;
+      const warn = [d.warning, escWhy].filter(Boolean).join('; ');
+      moduleState[key] = d.load ? (warn ? `loaded (warning: ${warn})` : 'loaded') : `refused: ${d.warning ?? d.result}`;
       if (!d.load) refused.push(`${key}: ${d.warning ?? d.result}`);
-    } else moduleState[key] = 'loaded';
+    } else moduleState[key] = escWhy ? `loaded (warning: ${escWhy})` : 'loaded';
   }
   if (refused.length && profile === 'production') {
     await closeDb().catch(() => {});
-    throw new UarError('UAR_MODULE_NOT_INSTALLED', 'modules are not installed or their code changed since install', refused,
+    throw new UarError('UAR_MODULE_NOT_INSTALLED', 'modules are not installed, their code changed since install, or their code reaches outside the hashed folder', refused,
       'Run the module install operation (installModules) with the migration role, then start again.');
   }
   const okMods = (plan.order as ServerModule[]).filter((m) => moduleState[m.manifest.key]?.startsWith('loaded'));
@@ -388,7 +401,7 @@ async function loadCore() {
     registerRequestContext: rc.registerRequestContext, registerErrorHandler: http.registerErrorHandler, authPlugin: auth.authPlugin,
     mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
     entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, checkRegistry: ri.checkRegistry, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,
-    moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, markModulesUnloaded: reg.markModulesUnloaded, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, BUILD_VERSION: version.BUILD_VERSION,
+    moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, markModulesUnloaded: reg.markModulesUnloaded, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, moduleDirEscapes: reg.moduleDirEscapes, BUILD_VERSION: version.BUILD_VERSION,
     pool: client.pool, metrics: met.metrics, renderMetrics: met.renderMetrics, collect: met.collect,
     initTracing: tr.initTracing, shutdownTracing: tr.shutdownTracing, startServerSpan: tr.startServerSpan, runInScope: tr.runInScope,
     endServerSpan: tr.endServerSpan, currentTraceId: tr.currentTraceId, Errors: err.Errors, loggerOptions: lg.loggerOptions,

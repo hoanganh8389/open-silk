@@ -15,7 +15,7 @@ import { runModuleMigrations } from '../db/module-db.js';
 import { defineAction } from './actions.js';
 import { Errors } from './errors.js';
 import { dependentsOf, planModules, type LifecycleCtx, type ModuleLifecycle, type ModuleRequires } from './module-plan.js';
-import { disabledModules, forgetTenantModules, gateModule, hashModuleDir, resetGatedModules } from './module-registry.js';
+import { disabledModules, forgetTenantModules, gateModule, hashModuleDir, moduleDirEscapes, resetGatedModules } from './module-registry.js';
 
 /** Module chạy được vòng đời: khoá + phiên bản + (tuỳ chọn) phụ thuộc, migration, hook, thư mục mã (để băm — decideLoad so băm này lúc khởi động). ModuleDef của @bizcity/module-sdk thoả kiểu này. */
 export interface LifecycleModule {
@@ -91,6 +91,9 @@ export async function installModules(mods: readonly LifecycleModule[], opts: Ins
     const key = m.manifest.key, ver = m.manifest.version;
     const by = Object.keys(m.requires?.modules ?? {}).filter((k) => failed.has(k));
     if (by.length) { rep.blocked.push({ key, by }); fail(key, `bị chặn — module cần nó lỗi ở lượt cài này: ${by.join(', ')} (UAR_MODULE_BLOCKED)`); continue; }
+    // [2026-12-07 09:35 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 L-181 — băm không phủ mã ngoài thư mục (symlink thoát) ⇒ không ghi băm đó vào sổ
+    const esc = m.dir ? moduleDirEscapes(m.dir) : [];
+    if (esc.length) { fail(key, `mã module thoát khỏi thư mục được băm — ${esc.join("; ")} (UAR_MODULE_ESCAPE). Chép tệp vào thư mục module thay vì symlink.`); continue; }
     const hash = m.dir ? hashModuleDir(m.dir) : opts.hashOf?.(m);
     if (!hash || !/^sha256:[0-9a-f]{64}$/.test(hash)) { fail(key, 'thiếu băm thư mục mã (khai `dir` hoặc truyền hashOf) — không ghi băm giả'); continue; }
     const row = await db.selectFrom('module_registry').select(['version', 'build_hash', 'status']).where('key', '=', key).executeTakeFirst();

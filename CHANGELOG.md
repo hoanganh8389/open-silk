@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Security (UAR-AT-05 — module code must stay inside what is hashed; lane R)
+- 2026-12-07 — <!-- [2026-12-07 10:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 L-181 --> **Fixed (L-181):** `hashModuleDir` hashes regular files only, so a symlink or Windows junction inside a module folder that points outside it (for example `lib` → another folder, or `index.mjs` → a file elsewhere) was not covered by the install hash or by `bizcity.lock.json`. Adding such a link after install, or changing the code it points to, left the hash unchanged, and production loaded the module. New `moduleDirEscapes(dir, root?)` in `@bizcity/platform/core/module-registry` lists links that leave the module folder, broken links and, when an artifact root is given, a module folder that resolves outside that root.
+  - `@bizcity/server`: in production a module with an escape is refused (`UAR_MODULE_ESCAPE` in the details of `UAR_MODULE_NOT_INSTALLED`); in dev it loads with a warning in `status().modules`. New option `root` (default `OPENSILK_ROOT`): module code and migration folders must resolve inside it. Without a root, only escaping links are checked.
+  - `installModules` no longer records a hash for a folder with an escape; the dev drop-in loader skips such a module at `load()` (install already refused links).
+  - The hash itself is unchanged, so running installations see no hash drift. **Upgrade note:** a production app whose module folders contain links to outside code will stop at start: copy the files into the module folder.
+  - Tests: `packages/platform/test/at05-load-policy.test.mjs`, `packages/server/test/at05-load-policy.test.mjs` (real Postgres, production and dev boots).
+
 
 ## [0.8.0-beta.6] — 2026-12-06
 <!-- [2026-12-06 03:27 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.6 — lane R; PHASE-004 · 50 đợt C: hai tệp *-ketoan-legacy rời lõi -->

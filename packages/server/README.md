@@ -23,7 +23,7 @@ process.on('SIGTERM', () => server.close());
 
 1. **Config first.** `DATABASE_URL` must be set. The runner never falls back to a default database. Core configuration errors are reported as `UAR_CONFIG_MISSING`, before any database connection is opened.
 2. **Module plan.** Missing modules, wrong versions or dependency cycles stop the start with `UAR_MODULE_PLAN`.
-3. **Installed check.** Every module must already be installed (`module_registry`). In the `production` profile, a module that is not installed, or whose code hash changed since install, stops the start with `UAR_MODULE_NOT_INSTALLED`. In `dev`, it is skipped with a warning.
+3. **Installed check.** Every module must already be installed (`module_registry`). In the `production` profile, a module that is not installed, or whose code hash changed since install, stops the start with `UAR_MODULE_NOT_INSTALLED`. In `dev`, it is skipped with a warning. The same applies when a module's code reaches outside the hashed folder (`UAR_MODULE_ESCAPE`): a symlink or junction pointing outside the module folder, a broken link, or, when you pass `root` (or set `OPENSILK_ROOT`) to the deployed artifact folder, a module or migration folder that resolves outside it. In `dev`, such a module loads with a warning. Copy files into the module folder instead of linking them.
 4. **Assembly.** zod validation, request context, error handler, authentication, your actions and module actions, and the `core.meta.*` (including `core.meta.registry`) and `core.module.*` actions.
 5. **Health.**
    - `GET /api/v1/system/health` is liveness. It never touches the database.
