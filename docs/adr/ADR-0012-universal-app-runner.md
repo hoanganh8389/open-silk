@@ -2,7 +2,7 @@
 
 <!-- [2026-12-05 03:25 PM Johnny Chu - Chu Hoàng Anh] ADR-0012 — UAR-00: app nghiệp vụ chạy trên lõi đã phát hành, không chép lõi, không tự viết bootstrap. ĐỀ XUẤT -->
 
-**Trạng thái:** Đề xuất. Q-UAR-1 và Q-UAR-2…6 **đã chốt** (Q-UAR-2…6: chủ duyệt theo gợi ý 2026-12-05, xem §5.0). Phần còn lại của ADR vẫn là đề xuất cho tới khi có mã và nghiệm thu từng bước. <!-- [2026-12-05 07:16 PM Johnny Chu - Chu Hoàng Anh] UAR-Q -->
+**Trạng thái:** Đề xuất. Q-UAR-1, Q-UAR-2…6 và Q-UAR-7 (§6, 2026-12-07) **đã chốt** (Q-UAR-2…6: chủ duyệt theo gợi ý 2026-12-05, xem §5.0). Phần còn lại của ADR vẫn là đề xuất cho tới khi có mã và nghiệm thu từng bước. <!-- [2026-12-05 07:16 PM Johnny Chu - Chu Hoàng Anh] UAR-Q -->
 **Chuẩn phải khớp:** `bizcity_app@1` (bizcity-platform `schema/spine/app-manifest.schema.json`, `additionalProperties: false`). Muốn thêm khối `runner` thì phải có PR chuẩn ở bizcity-platform **trước**.
 **Liên quan:** [docs/uar/](../uar/README.md) · PHASE-004 W3-1…4 · PHASE-005 · 50 (ML-1…4), · 90 (UC) · open-cake PHASE-019 · TE-0 (TE0-6, TE0-7) · R-CORE-2, R-CORE-10, R-PLAT-3, R-PLAT-5, R-PLAT-6.
 
@@ -119,3 +119,29 @@ Mỗi câu: **gợi ý** (một phương án, có lý do) · **vấn đề cụ 
 - **Vấn đề cụ thể:** open-ketoan đang ở lõi **0.7.8 + zod 3** (LOI-0.8 đang làm) ⇒ chưa dùng được `@bizcity/server` (zod 4). Mọi mảnh rút lên chỉ có ích cho open-ketoan **sau** LOI-0.8.
 - **Nếu duyệt:** R1b (đợt kế) = worker + close + observability vào server; bàn giao cho open-ketoan danh sách tệp xoá được sau LOI-0.8.
 - **Nếu không:** server chỉ lắp HTTP; app tự bật worker như hôm nay.
+
+## 6. Q-UAR-7 — Gỡ module (uninstall) cho UAR-AT-15 — **đã duyệt (2026-12-07)**
+
+<!-- [2026-12-07 02:40 AM Johnny Chu - Chu Hoàng Anh] UAR-Q7 — chủ duyệt: "duyệt Q-UAR-7" (2026-12-07). -->
+
+**Chủ duyệt theo gợi ý** (gỡ mềm, không migration lõi; câu phụ theo gợi ý: gỡ **không** đòi mọi đơn vị tắt trước — kết quả nêu số đơn vị đang bật). Việc kéo theo: một PR lane R (`uninstallModules`, `onUninstall`, bước `reinstall`, sửa lỗ hổng `dir`) + test `module-ops-retry` ⇒ AT-15.
+
+<!-- [2026-12-07 02:10 AM Johnny Chu - Chu Hoàng Anh] UAR-Q7 — chủ chọn 2026-12-07: "làm AT-09 trước, viết đề xuất gỡ module cho AT-15 để duyệt trước khi viết mã". -->
+
+AT-15 ([50](../uar/50-NGHIEM-THU.md)) đòi "enable / disable / uninstall thử lại an toàn; purge cấm". Lõi hôm nay **không có** thao tác gỡ; bộ lệnh CLI ([20 §9](../uar/20-HOP-DONG.md#9-lệnh-cli-s005-ml-3--một-bộ-thao-tác-cho-cli--api--mcp)) cũng không có `uninstall`.
+
+- **Gợi ý: GỠ MỀM, không migration lõi.** `uninstallModules(keys, { by })` — thao tác riêng như `installModules` (chạy bằng vai migration, không chạy lúc start):
+  1. **Chặn** nếu module đang cài khác `requires` nó ⇒ `UAR_MODULE_BLOCKED`, nêu tên (cùng luật `setModuleEnabled` khi tắt).
+  2. Gọi hook mới `onUninstall(ctx)` (tuỳ chọn, phải idempotent — kiểm bằng `assertHookIdempotent`) **trước** khi ghi sổ (cùng thứ tự L-UAR-1): hook ném ⇒ sổ giữ nguyên, lần sau chạy lại.
+  3. Ghi sổ: `module_registry.status = 'disabled'` + mục `history` `{ action: 'uninstall' }`. Không xoá dòng (giữ lịch sử), **không DROP** schema `mod_<khoá>`, bảng, dữ liệu, vai.
+  4. Lần start sau: server không nạp module (`decideLoad` đã bỏ qua `status ≠ 'active'`) ⇒ L-179 (AT-09) làm mọi mặt ẩn nó. Gỡ lần hai ⇒ không làm gì (`unchanged`).
+  5. Cài lại = `installModules` như cũ: dòng có sẵn với `status = 'disabled'` ⇒ bước mới `reinstall` (về `active`, chạy `onInstall` lại — vì vậy hook phải idempotent). Dữ liệu cũ còn nguyên.
+  6. **`purge` không có** ở lõi, CLI, API, MCP (đúng 20 §9). AT-15 kiểm "purge cấm" bằng: không có thao tác / action / lệnh nào xoá schema module; gỡ xong dữ liệu còn đếm được.
+- **Vấn đề cụ thể (sự thật trong mã):**
+  1. Cột `module_registry.status` **đã có** từ migration nền (`0001_platform_nen_tang.sql`, CHECK `installed | active | disabled`, mặc định `active`) và `decideLoad` đã bỏ qua module không `active`. Q-UAR-2 (hoãn cột) viết khi chưa đối chiếu điều này — gỡ mềm dùng được ngay, không cần số migration.
+  2. **Lỗ hổng sẵn có:** `@bizcity/server` chỉ gọi `decideLoad` khi module khai `dir`; module không khai `dir` được nạp dù `status = 'disabled'`. Phải sửa cùng lúc (sẽ là một dòng LOI-DA-GAP).
+  3. `installModules` hôm nay coi dòng có sẵn là `unchanged` / `upgrade` / `rehash` theo phiên bản + băm, không nhìn `status` ⇒ cần bước `reinstall` trong `decideInstall` (hàm thuần, thêm vector).
+  4. Màn Phân hệ (`core.module.list`) đã trả `registryStatus` ⇒ giao diện thấy "đã gỡ" mà không đổi hợp đồng.
+- **Nếu duyệt:** một PR lane R: `uninstallModules` + `onUninstall` + bước `reinstall` + sửa lỗ hổng `dir`; CLI ghi thêm `module uninstall` vào 20 §9 (CLI chưa có mã — chỉ hợp đồng); test `module-ops-retry` (gỡ hai lần, hook ném rồi chạy lại, cài lại thấy dữ liệu cũ, bị chặn khi có module cần nó, không đường purge) ⇒ AT-15 VERIFIED (điểm 45,7 → 48,2 nếu AT-09 đã merge).
+- **Nếu không:** viết lại AT-15 chỉ còn install / enable / disable thử lại an toàn + không có purge; gỡ chuyển sang UAR-04.
+- **Câu hỏi phụ cho chủ:** gỡ có cần **mọi đơn vị đã tắt** module trước không? Gợi ý: **không** (mặc định cho phép, báo khi sai — R-GATE-9): báo trong kết quả số đơn vị đang bật; gỡ là quyết định của bản cài.
