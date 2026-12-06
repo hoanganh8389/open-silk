@@ -58,16 +58,13 @@ test('chưa cấp cổng ⇒ action ném CAPABILITY_MISSING (module cần cổng
   assert.equal(await ma(goi(act('thu.cong.thieu', 'read', async (ctx) => ({ v: ctx.port(PING).ping(1) })))), 'CAPABILITY_MISSING');
 });
 
-test('cầu nối ctx.ledger (deprecated): app đã cấp cổng "ledger" ⇒ chuyển thẳng, bỏ qua cổng cũ; chưa cấp ⇒ chạy cổng cũ', { skip }, async () => {
-  registerLedgerReader(async () => [{ legacy: true }]);
-  const q = act('thu.cong.so', 'read', async (ctx) => ({ v: await ctx.ledger.query({ account: '111' }) }));
-  assert.deepEqual((await goi(q)).data.v, [{ legacy: true }], 'chưa cấp cổng ⇒ cổng cũ');
-  providePort(definePort('ledger'), (c) => ({
-    query: async (x) => [{ viaPort: true, account: x.account, by: c.actionId }],
-    submit: async (d) => ({ docKey: d.docKey, viaPort: true }),
-    cancel: async () => ({ requested: true, reversed: 0 }), get: async () => null, allocateDebt: async () => ({ allocated: 0 }),
-  }));
-  assert.deepEqual((await goi(q)).data.v, [{ viaPort: true, account: '111', by: 'thu.cong.so' }], 'đã cấp cổng ⇒ chuyển thẳng');
-  const nop = act('thu.cong.nop', 'write', async (ctx) => ({ v: await ctx.ledger.submit({ docKey: 'thu:1', docType: 'x' }) }));
-  assert.deepEqual((await goi(nop)).data.v, { docKey: 'thu:1', viaPort: true });
+// [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5: cầu nối ctx.ledger → cổng "ledger" đã bỏ cùng bí danh. Giữ phép thử: ctx.ledger không còn; cổng "ledger" của app chạy qua ctx.port; registerLedger* không còn tác dụng.
+test('ctx.ledger đã xoá: ctx không có ledger; cổng "ledger" của app chạy qua ctx.port; registerLedger* là no-op', { skip }, async () => {
+  registerLedgerReader(async () => [{ legacy: true }]); // no-op: không làm cổng cũ sống lại
+  const L = definePort('ledger');
+  providePort(L, (c) => ({ query: async (x) => [{ viaPort: true, account: x.account, by: c.actionId }] }));
+  const q = act('thu.cong.so', 'read', async (ctx) => ({ hasLedger: 'ledger' in ctx, v: await ctx.port(L).query({ account: '111' }) }));
+  const r = (await goi(q)).data;
+  assert.equal(r.hasLedger, false, 'ctx.ledger không còn');
+  assert.deepEqual(r.v, [{ viaPort: true, account: '111', by: 'thu.cong.so' }]);
 });

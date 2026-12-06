@@ -7,8 +7,8 @@
  *
  * Xuất lại CÓ CHỌN LỌC từ @bizcity/platform (không `export *`): khai action / subscriber, kiểu ngữ cảnh, lỗi chuẩn, zod, tiền.
  * Cố ý KHÔNG có (API.md §4): `db` / Kysely gốc, kiểu bảng, `writeAudit`, `requirePermission`, `ok`, `@opentelemetry/*`,
- * `postDocumentIn`, `ledgerService`, `eventStore`, `voucherService`. Module ghi sổ qua `ctx.ledger.submit`, đọc sổ qua
- * `ctx.ledger.query`, bằng chứng do runtime ghi.
+ * `postDocumentIn`, `ledgerService`, `eventStore`, `voucherService`. Module gọi sổ qua cổng của app (`ctx.port(LEDGER)`: nộp, đọc,
+ * huỷ chứng từ — bí danh `ctx.ledger` đã xoá ở 0.8.0-beta.5), bằng chứng do runtime ghi.
  *
  * v0.1 (2026-11-02): `defineModule` kiểm khai báo khớp manifest; registry nạp module theo manifest + hash là PHASES 3.13.
  * `ctx.data.tx` vẫn là giao dịch Kysely đầy đủ (giới hạn theo schema mod_<key> ở PHASES 3.10 / ADR-0011 D4).
