@@ -1,0 +1,4 @@
+{
+  "$comment": "FL-07 — xác nhận nguyên nhân gốc (quy ước: bizcity-platform docs/phases/PHASE-003-FAILURE-LEDGER/40-QUY-UOC-XAC-NHAN-NGUYEN-NHAN-GOC.md, #84). CHỈ THÊM, không sửa / xoá mục cũ; rút lại = mục mới {failureId, revoked:true, reason}. Mỗi mục: failureId, proposedBy (người sửa), confirmedBy (người thật khác người sửa, KHÔNG phải agent), confirmedAt (ISO-8601), prRef, rootCause (một câu, đã che dữ liệu nhạy cảm), evidence {kind: red-green|alternative, ref}. Công cụ chỉ kiểm HÌNH THỨC, không kiểm danh tính: đảm bảo thật nằm ở lượt duyệt của PR thêm mục. Không nạp hồi tố hàng loạt; không suy confirmed từ văn xuôi.",
+  "entries": []
+}

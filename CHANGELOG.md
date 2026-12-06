@@ -5,6 +5,23 @@
 ### Fixed (FL-03b — doctor-ledger real-ledger test; lane I)
 - 2026-12-07 — <!-- [2026-12-07 05:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> `examples/personal-assets/test/doctor-ledger.test.mjs`: the "real ledger" test (#404) wrongly assumed the real ledger never fails. A stale receipt on a risky operation is a REAL block (doctor `fail` is by design): since `migrate.test.mjs` changed after the last `trust-evidence.json` run, `migrate.apply` is blocked on `main`. The test now requires only that the tool read the ledger (no `unavailable`), and that a `fail` cites a real lesson id and says it cannot be waived. The stale evidence itself is NOT refreshed here.
 
+### Added (FL-07 — root-cause confirmation; lane I)
+- 2026-12-07 — <!-- [2026-12-07 05:00 PM Johnny Chu - Chu Hoàng Anh] FL-07 --> `tools/kiem-loi-da-gap.mjs`: `rootCauseStatus: confirmed` is set ONLY from `docs/trust/xac-nhan-nguyen-nhan.json` (append-only, new, empty) and only when an entry is valid in FORM: proposer ≠ confirmer, confirmer is not an agent name, valid `confirmedAt`, `prRef`, `rootCause`, evidence `red-green` (must match a live `controlProof`) or `alternative` (with a ref). Invalid entry ⇒ status stays `hypothesis` + `confirmationInvalid`; `revoked` entries lower the status; a broken file confirms nobody and is reported (`loadConfirmations`). `--d0` now reports `confirmations` (entries / valid / invalid / orphans / fileError); FW01 notes a small sample (n < 5); FW02 stays `not_measured` (no verified/covered timestamp yet). Convention: bizcity-platform PHASE-003 · 40 (#84). **Form check only, NOT identity**: the real guarantee is the PR review that adds the entry. No retroactive load, nothing inferred from prose; the file is empty, so every metric is unchanged. 9 tests + 11 red mutations (LOCAL; Actions billing lock).
+
+
+### Added (UAR-AT-20 — isolated restore drill with reconciliation and RPO / RTO; lane R)
+- 2026-12-07 — <!-- [2026-12-07 04:15 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 --> `backupSite` now opens a REPEATABLE READ transaction, exports its snapshot, and runs `pg_dump --snapshot` on it. Inside the same snapshot it takes a fingerprint of every table (row count plus a constant-memory sum of row hashes) and of the schema. The result is written to `<file>.manifest.json` with the dump's sha256. Writes that land during the backup are in neither the file nor the fingerprint.
+  - New `drillRestore(site, { backupId?, keep? })`:
+    - restores into an **isolated** database `<db>_dt_<time>` (no connect for PUBLIC, the sites' parent role or the app role);
+    - reconciles it against the manifest;
+    - returns `{ ok, rtoMs, rpoMs, snapshotAt, tables, rows, mismatches }`;
+    - drops the database afterwards;
+    - never touches the live site.
+  - A dump changed after the manifest is refused before restoring. A backup without a manifest gives `SITE_BACKUP_NOT_FOUND`.
+  - `PgTools` gains an optional `dumpAt(conn, file, snapshot)`. Tools without it still work but write no manifest. `backupSite({ fingerprint: false })` skips the extra scan.
+  - Runbook: `docs/trust/TE-0-KIEM-KE.md` §13b. Test: `packages/platform/test/at20-drill-restore.test.mjs`.
+  - L-183 (open): `api-surface` flags an optional parameter added to an interface method as breaking.
+
 ### Tests (UAR-AT-02 — one start command; shutdown releases the pool and workers; lane R)
 - 2026-12-07 — <!-- [2026-12-07 03:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-02 --> New `packages/server/test/at02-shutdown.test.mjs` runs a real process against Postgres. The server is started with one leased background loop and one plain loop, and `close()` is requested while a leased job is in flight. The test checks that:
   - both in-flight jobs finish before `close()` returns, and no new round starts;
