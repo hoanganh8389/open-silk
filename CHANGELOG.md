@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UIF-CANON-3 — gate `kiem-uif-ung-dung` found by first use on open-ketoan; lane T)
+- 2026-12-06 — <!-- [2026-12-06 11:26 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-3 --> `--ghi` refused to create the FIRST debt ledger (every count looked like growth); the first write now records the current measure, only later writes compare. AC-3 no longer counts `migrations/` files (one-time backfills are history, not a running write path); AC-2 still scans them.
+
 ### Added (UIF-OS-7 — Item Journey screen, custom-field list screen, registry kinds; lane T by owner order)
 - 2026-12-06 — <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 --> `@bizcity/web-shell`: `ItemJourneyScreen` (read-only; coverage always shown, `docs-only` draws no timeline, `partial` only when the server says so, unknown steps / broken state chains flagged in words, filters + selection in the URL) and `ItemFieldsTable` (per-type custom fields: table, .xlsx export, bulk import = read CSV / Excel paste → dry run → per-row errors → write). Pure models `journey-model`, `item-fields-model`. Tests: 12 + 5 (HTTP, real PostgreSQL) + 6; code-breaking mutations turn them red. Not yet: a browser screenshot of the real screens, shortcut keys, role arrows in the chain drawer, lifecycle diagram.
 - 2026-12-06 — <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 --> Registry facade (`core.meta.registry`) gains kinds `item-type` and `item-event` (key, owner module, version only — no fields, no capabilities). Touches lane R file `registry-index.ts` at the owner's request; noted in LANES.
