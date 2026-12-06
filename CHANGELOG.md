@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Tests (UAR-AT-02 — one start command; shutdown releases the pool and workers; lane R)
+- 2026-12-07 — <!-- [2026-12-07 03:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-02 --> New `packages/server/test/at02-shutdown.test.mjs` runs a real process against Postgres. The server is started with one leased background loop and one plain loop, and `close()` is requested while a leased job is in flight. The test checks that:
+  - both in-flight jobs finish before `close()` returns, and no new round starts;
+  - a second `close()` is harmless and the state is `STOPPED`;
+  - the advisory lease is released and no database connection is left;
+  - 300 ms after `close()`, only the test's stdio pipes are still active;
+  - the process exits by itself with code 0, without `process.exit`.
+  
+  No product code changed. Three mutations turn it red: no pool close, no event-runtime stop, and an event runtime that does not wait for in-flight loop rounds.
+
 ### Added (UAR-AT-22 — strict per-app deploy gate; lane R)
 - 2026-12-07 — <!-- [2026-12-07 02:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 --> `node tools/trust-scoreboard.mjs --deploy app:<name> [--json]`, approved by the owner on 2026-12-07. The core release gate (`--gate`) still blocks only regressions against the baseline. The new deploy gate is strict for one app scope.
   - It blocks when:
