@@ -1,0 +1,64 @@
+# ADR-0014 — CLI của lõi rút phần chung từ CLI của open-ketoan
+
+<!-- [2026-12-06 09:20 PM Johnny Chu - Chu Hoàng Anh] ADR-0014 — chủ duyệt 2026-12-06 ca cll:0002 (CAP-3, đường B → rút lên): lane R nhận S005-ML-3 bằng cách rút phần chung của packages/cli open-ketoan lên open-silk; lệnh kế toán ở lại open-ketoan, cắm vào CLI lõi. -->
+
+**Trạng thái:** Chấp nhận về hướng — chủ duyệt 2026-12-06 (ca CLL [`cll:0002`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/learning/cases/cll-0002.json), CAP-3, đường B → rút lên). Chi tiết từng lệnh chốt trong PR của S005-ML-3.
+**Liên quan:** PHASE-005 · 95 §2 ③ và §5 (`packages/cli` ⇒ S005-ML-3) · S005-ML-3, S005-BX-2 (`bizcity doctor --tim`, `bizcity dev link-core`) · `tools/tim-loi.mjs` (open-silk #428) · `examples/personal-assets/doctor.mjs` (hợp đồng check của doctor) · LANES §6 (FL-03b: doctor nhấc check `ledger`) · R-PLAT-1, R-PLAT-5, R-CORE-10.
+
+## 1. Bối cảnh
+
+- Lõi **chưa có** gói CLI. S005-ML-3 "`@bizcity/cli`: scaffold, module install / enable, doctor, scoreboard dx" vẫn ☐, chưa ai nhận. CLL-05 phải dừng ở `tools/tim-loi.mjs`, chưa thành `bizcity doctor --tim`.
+- open-ketoan **đã có** gói tên `@bizcity/cli` (`packages/cli`, lệnh `bizcity`). Trong đó có hai loại lệnh:
+  - **chung:** `module new / check / list`, `migrate`, `doctor`, khung điều phối, mã thoát `0` PASS · `1` FAIL · `2` SKIP;
+  - **kế toán:** `event check`, `flow check`, `explain`, `ledger verify`, `module accounting-check`, `library …`, `skills install`, `site …`, `evidence verify`.
+- **Trùng tên gói** `@bizcity/cli`: lõi làm gói cùng tên thì hai bản đè nhau trong một cây phụ thuộc.
+
+## 2. Quyết định
+
+**D1 — Lõi có gói `@bizcity/cli`** (`packages/cli` ở open-silk) với các lệnh chung:
+
+- `bizcity doctor` (theo hợp đồng check `{ id, title, run(ctx) → { status, message, remedy } }` của `examples/personal-assets/doctor.mjs`, có check `ledger` theo LANES §6 FL-03b);
+- `bizcity doctor --tim <từ khoá>` (gọi `search()` của `tools/tim-loi.mjs`, không viết lại);
+- `bizcity dev link-core <thư mục open-silk>` (PHASE-005 · 95 §2 ③ — chỉ máy dev, CI và bản phát hành vẫn dùng tgz ghim);
+- `bizcity module new / check / list`;
+- `bizcity migrate` (gọi `migrate()` của `@bizcity/server`, gồm vai chạy của ADR-0013).
+
+**D2 — Rút, không viết lại từ đầu.** Khung điều phối, `module new / check / list`, `doctor` lấy từ `open-ketoan/packages/cli` (ghi SHA nguồn). Mã rút phải:
+
+- bỏ chuỗi nghiệp vụ cứng (R-PLAT-1);
+- có test chạy thật;
+- được ghi app nguồn ở CHANGELOG mục "Đến từ app".
+
+**D3 — Lệnh của app cắm vào CLI lõi.** CLI lõi đọc lệnh mở rộng mà app khai. Cách khai cụ thể chốt trong PR S005-ML-3, ví dụ trường `cli` trong `bizcity.app.json`, hoặc tệp `bizcity.cli.mjs` ở gốc repo app.
+
+Lệnh kế toán **ở lại** open-ketoan. Lõi không chứa nghiệp vụ (R-CORE-8).
+
+**D4 — Hết trùng tên.** Khi lõi phát hành `@bizcity/cli`:
+
+- gói ở open-ketoan đổi tên (gợi ý `@open-ketoan/cli`), chỉ còn lệnh kế toán, cắm vào CLI lõi theo D3;
+- `npx bizcity …` ở open-ketoan vẫn chạy như cũ: CLI lõi gọi tiếp lệnh của app;
+- việc đổi tên làm ở open-ketoan theo R-FLOW của repo đó.
+
+**D5 — Không thêm phụ thuộc** ngoài thứ lõi đã có (R-PLAT-5). `pg` đã có ở `@bizcity/platform`.
+
+## 3. Ai làm
+
+| Việc | Ở đâu | Ai |
+|---|---|---|
+| S005-ML-3 (D1, D2, D3) | open-silk | lane R (nhận 2026-12-06) |
+| S005-BX-2 phần lệnh (`doctor --tim`, `dev link-core`) | open-silk | lane R, cùng ML-3 |
+| D4: đổi tên gói, cắm lệnh kế toán | open-ketoan | theo CLAIMS của open-ketoan, sau khi lõi phát hành |
+
+## 4. Nghiệm thu (bậc của ca `cll:0002`)
+
+**`verified`** — `@bizcity/cli` ở open-silk có test chạy thật cho:
+
+- [ ] `doctor` (đủ check, mã thoát 0 / 1 / 2);
+- [ ] `doctor --tim` cho cùng kết quả như `tools/tim-loi.mjs`;
+- [ ] `dev link-core` chỉ đổi máy dev;
+- [ ] `module new`;
+- [ ] một lệnh mở rộng giả của app chạy qua D3.
+
+**`published`** — có trong bản phát hành lõi.
+
+**`reused`** — một app **khác** open-ketoan (open-cake hoặc open-kiot) dùng `bizcity` từ lõi; open-ketoan đổi tên gói và cắm lệnh kế toán (D4).

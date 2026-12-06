@@ -13,6 +13,20 @@
   - checks that a Distribution `2.0.0` (outside the extension's `^1.0.0`) and a core `0.9.0` (outside `<0.9.0`) are refused.
 - Found L-188 (open): the module semver check ignores prerelease tags, so `0.8.0-beta.6` satisfies `>=0.8.0-beta.7`.
 
+### Docs (CLL-06 — first two Capability Learning cases decided; ADR-0013, ADR-0014; lane R)
+<!-- [2026-12-06 09:20 PM Johnny Chu - Chu Hoàng Anh] CLL-06 -->
+
+- ADR-0013 (case `cll:0001`, owner-approved 2026-12-06): `migrate({ runtimeRole })` of `@bizcity/server` will create the app runtime DB role (NOLOGIN, no BYPASSRLS, data grants only) so open-cake and open-kiot can delete their copied `ensureAppRole`. Not implemented yet.
+- ADR-0014 (case `cll:0002`): the core gets `@bizcity/cli` by extracting the generic commands of open-ketoan's CLI (doctor, `doctor --tim`, `dev link-core`, module, migrate); accounting commands stay in open-ketoan and plug in. Lane R takes S005-ML-3. Not implemented yet.
+- AGENTS.md "Core First" block and PR template updated to the bizcity-platform 1.3 copy (points to `tools/tim-loi.mjs` / `tools/ung-vien-loi.mjs`).
+
+### Added (S005-BX-1 / BX-2 lookup — core-candidate finder and core lookup; bizcity-platform PHASE-004 CLL-05a; lane T · R)
+<!-- [2026-12-06 08:32 PM Johnny Chu - Chu Hoàng Anh] S005-BX-1 / CLL-05a -->
+
+- `tools/tim-loi.mjs <keywords>` — step ① of Core First: search the core before writing. Indexes actions (`defineAction` / `defineListAction` id + title), exports of `packages/*/src` with their import path and doc line, `register*` / `define*` hooks, and CHANGELOG headings. Diacritic-insensitive, camelCase-aware, all keywords must match; common Vietnamese task words map to English code terms (`nhập` → import, `danh sách` → list…). No server, no permissions; `bizcity doctor --tim` (S005-ML-3, not built yet) will wrap its `search()`.
+- `tools/ung-vien-loi.mjs --apps <dirs>` — step ② of Core First: finds core candidates in app checkouts — files marked `@bizcity-core-candidate`, functions duplicated across ≥ 2 apps after normalisation (comments dropped, local names alpha-renamed, literals folded; member names kept), app functions identical to a core function, and app tables named like core tables. Read-only, deterministic report with digest: `docs/scoreboard/UNG-VIEN-LOI.md` + `ung-vien-loi.json`; `--check` runs in the test suite. Candidates are not decisions: the tool never opens Capability Learning cases. Complements `tools/kiem-repo-khach.mjs` (UAR-AT-30): that gate blocks whole-file copies of the core in customer repos; this one is advisory and works per function, so copy-then-edit still shows up.
+- First run on `main` (open-ketoan `bc4f4876`, open-cake `89cf4597`, open-kiot `4345fee4`): 1 candidate — `ensureAppRole` (NOLOGIN app DB role for RLS) copied in open-cake and open-kiot; 0 app copies of core functions; 28 open-ketoan tables share core names (legacy migrations the core took over, not a deletion task).
+- Tests: `packages/platform/test/ung-vien-loi.test.mjs`, `tim-loi.test.mjs` (10 cases, incl. negative cases: test / `node_modules` / below-threshold ignored, renamed method is not a duplicate, missing app checkout exits 1).
 
 ### Added (UAR-AT-30 — customer repositories only add, never copy the core; lane R)
 - 2026-12-08 — <!-- [2026-12-08 10:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 --> New `tools/kiem-repo-khach.mjs <repo> --loi <release dir | .tgz | source dir>… [--json]` (`opensilk check extension`) checks that a customer repository only adds to the core. It exits 0, 1 with the problems, or 2 on wrong usage. It fails when:

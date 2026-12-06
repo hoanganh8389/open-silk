@@ -1,0 +1,358 @@
+{
+  "format": "bizcity_core_candidates@1",
+  "tool": "tools/ung-vien-loi.mjs",
+  "version": "0.1.0",
+  "params": {
+    "min_tokens": 60,
+    "min_lines": 6
+  },
+  "core": {
+    "id": "open-silk",
+    "head": "cb982647",
+    "files": 243,
+    "units": 899
+  },
+  "apps": [
+    {
+      "id": "open-cake",
+      "head": "89cf4597",
+      "files": 168,
+      "units": 267,
+      "marked": 0,
+      "status": "ok"
+    },
+    {
+      "id": "open-ketoan",
+      "head": "bc4f4876",
+      "files": 1360,
+      "units": 3564,
+      "marked": 0,
+      "status": "ok"
+    },
+    {
+      "id": "open-kiot",
+      "head": "4345fee4",
+      "files": 24,
+      "units": 18,
+      "marked": 0,
+      "status": "ok"
+    }
+  ],
+  "totals": {
+    "candidates": 1,
+    "duplicate": 1,
+    "marked": 0,
+    "core_duplicate": 0,
+    "tables": 28
+  },
+  "candidates": [
+    {
+      "id": "UV-ee5c62267a",
+      "kind": "duplicate",
+      "apps": [
+        "open-cake",
+        "open-kiot"
+      ],
+      "lines": 12,
+      "score": 24,
+      "occurrences": [
+        {
+          "repo": "open-cake",
+          "file": "apps/api/src/migrate.ts",
+          "line": 19,
+          "end": 30
+        },
+        {
+          "repo": "open-kiot",
+          "file": "apps/api/src/migrate.ts",
+          "line": 23,
+          "end": 37
+        }
+      ],
+      "note": "cùng hàm ở 2 app — xét đường A / B (R-CORE-10)"
+    }
+  ],
+  "tables": [
+    {
+      "core_table": "action_requests",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "action_requests",
+          "file": "db/migrations/0035_action_requests.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "api_keys",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "api_keys",
+          "file": "db/migrations/0001_goc_nen_tang.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "app_installations",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "app_installations",
+          "file": "db/migrations/0051_ung_dung_ngoai.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "audit_logs",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "audit_logs",
+          "file": "db/migrations/0001_goc_nen_tang.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "business_documents",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "business_documents",
+          "file": "db/migrations/0158_so_chung_tu_chung.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "document_attachments",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "document_attachments",
+          "file": "db/migrations/0045_chung_tu_chung.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "document_links",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "document_links",
+          "file": "db/migrations/0045_chung_tu_chung.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "document_sequences",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "document_sequences",
+          "file": "db/migrations/0006_goc_so_cai.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "document_signatures",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "document_signatures",
+          "file": "db/migrations/0005_goc_chung_tu.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "document_versions",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "document_versions",
+          "file": "db/migrations/0045_chung_tu_chung.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "event_deliveries",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "event_deliveries",
+          "file": "db/migrations/0039_su_kien_mien.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "event_outbox",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "event_outbox",
+          "file": "db/migrations/0039_su_kien_mien.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "library_change_requests",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "library_change_requests",
+          "file": "db/migrations/0088_cau_hinh_thu_vien.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "library_settings",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "library_settings",
+          "file": "db/migrations/0088_cau_hinh_thu_vien.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "mcp_confirm_tokens",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "mcp_confirm_tokens",
+          "file": "db/migrations/0037_mcp_xac_nhan.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "module_registry",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "module_registry",
+          "file": "db/migrations/0052_registry_module.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "notification_reads",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "notification_reads",
+          "file": "db/migrations/0060_thong_bao.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "notifications",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "notifications",
+          "file": "db/migrations/0060_thong_bao.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "policy_registry",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "policy_registry",
+          "file": "db/migrations/0079_so_dang_ky_chinh_sach.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "setting_values",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "setting_values",
+          "file": "db/migrations/0074_gia_tri_cau_hinh.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "tenant_modules",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "tenant_modules",
+          "file": "db/migrations/0052_registry_module.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "tenant_role_rules",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "tenant_role_rules",
+          "file": "db/migrations/0075_vai_tro_don_vi.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "tenant_roles",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "tenant_roles",
+          "file": "db/migrations/0075_vai_tro_don_vi.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "tenant_secret_keys",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "tenant_secret_keys",
+          "file": "db/migrations/0184_tenant_secrets.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "tenant_secrets",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "tenant_secrets",
+          "file": "db/migrations/0184_tenant_secrets.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "tenants",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "tenants",
+          "file": "db/migrations/0001_goc_nen_tang.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "user_role_assignments",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "user_role_assignments",
+          "file": "db/migrations/0073_vai_tro_bo_sung.sql"
+        }
+      ]
+    },
+    {
+      "core_table": "users",
+      "apps": [
+        {
+          "repo": "open-ketoan",
+          "table": "users",
+          "file": "db/migrations/0001_goc_nen_tang.sql"
+        }
+      ]
+    }
+  ],
+  "digest": "0dd7be3c1f68d369"
+}
