@@ -59,6 +59,9 @@ export interface ModuleLifecycle {
   onEnable?: (ctx: LifecycleCtx, tenantId: string) => Promise<void> | void;
   /** Tắt cho tenant — KHÔNG xoá dữ liệu. */
   onDisable?: (ctx: LifecycleCtx, tenantId: string) => Promise<void> | void;
+  // [2026-12-07 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 — gỡ mềm cả bản cài: chạy TRƯỚC khi ghi sổ; ném ⇒ sổ giữ nguyên, lần gỡ sau chạy lại (phải idempotent). KHÔNG xoá schema / dữ liệu.
+  /** Gỡ module khỏi bản cài (gỡ mềm, giữ dữ liệu). Phải idempotent. */
+  onUninstall?: (ctx: LifecycleCtx) => Promise<void> | void;
   /** Sức khoẻ — vào /ready và màn Tình trạng nền tảng. */
   health?: (ctx: LifecycleCtx) => Promise<{ ok: boolean; detail?: string }> | { ok: boolean; detail?: string };
 }
