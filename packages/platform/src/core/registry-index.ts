@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { listEntities } from '../entity/entity.js';
 import { listScreens } from '../entity/screen.js';
 import { listCaches } from '../cache/cache.js';
-import { listDiagnostics } from '../system/diagnostics.js';
+import { diagnosticOverrides, listDiagnostics } from '../system/diagnostics.js';
 import { listActions, defineAction } from './actions.js';
 import { listModulePermissions } from './auth.js';
 import { listAxes } from './axes.js';
@@ -20,7 +20,7 @@ import { listItemTypes } from './item-types.js';
 import { listItemStepEventTypes } from './item-events.js';
 import { listJobDefs } from './jobs.js';
 import { registeredModules } from './module-lifecycle.js';
-import { listPorts } from './ports.js';
+import { listPorts, portOverrides } from './ports.js';
 import { listRoles } from './roles.js';
 import { settingsRegistry } from './settings.js';
 import { BUILD_VERSION } from './version.js';
@@ -135,7 +135,11 @@ export function checkRegistry(): string[] {
   for (const [key, m] of mods) for (const x of m.actions ?? []) {
     if (!listActions().some((a) => a.id === x.id)) out.push(`UAR_REGISTRY_UNMOUNTED action ${x.id}: declared by module "${key}" but not registered`);
   }
-  return out.sort();
+  // [2026-12-06 08:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 — hai registry còn THAY (không ném) khi trùng khoá: cổng (providePort) và phép kiểm (registerDiagnostics).
+  //   Thay mà không khai lý do (replaces) ⇒ UAR_REGISTRY_COLLISION. Các registry khác ném ngay lúc đăng ký (khác đối tượng cùng khoá).
+  for (const o of portOverrides()) if (!o.reason) out.push(`UAR_REGISTRY_COLLISION port ${o.port}: provided again by a different provider without { replaces }`);
+  for (const o of diagnosticOverrides()) if (!o.reason) out.push(`UAR_REGISTRY_COLLISION diagnostic ${o.code}: "${o.title}" replaced "${o.replacedTitle}" without replaces`);
+  return [...new Set(out)].sort();
 }
 
 const Desc = z.object({

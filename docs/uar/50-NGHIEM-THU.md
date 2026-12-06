@@ -17,7 +17,7 @@
 | AT-05 | R1 | không nạp mã ngoài artifact; symlink / path traversal bị chặn | dev-loader từ chối production | test `load-policy` | PARTIAL |
 | AT-06 | R1 | thiếu `DATABASE_URL` / cờ dev ở prod ⇒ không ready, không mở DB mặc định | `loadEnv` ném `EnvError` lúc import | test `config-preflight` | VERIFIED — `UAR_CONFIG_MISSING`, không rơi về CSDL mặc định (#319) |
 | AT-07 | R1 | lỗi ở mỗi bước ⇒ dọn dẹp; restart không chạy lại hook / migration | — | test `bootstrap-fault-injection` | VERIFIED — tiến trình thật (`at07-boot.test.mjs`): lỗi ở config / kế hoạch / chưa cài / lệch lock / lệch registry / lắp ráp / extend ⇒ đúng mã, tiến trình tự thoát, pool về 0; listen lỗi ⇒ START_FAILED, close() ⇒ STOPPED; khởi động lại hai lần ⇒ hook cài đặt không chạy lại, sổ migration không thêm dòng. Đột biến bỏ closeDb() khi extend lỗi ⇒ đỏ (bắt bằng CONN = 0) |
-| AT-08 | R2 | trùng action / menu / port / check bị phát hiện | mỗi registry tự xử lý | test `registry-collision` | UNKNOWN |
+| AT-08 | R2 | trùng action / menu / port / check bị phát hiện | registry ném khi khác đối tượng cùng khoá (action, hook, subscriber / job, màn + menu, thực thể, cache, trục, loại chứng từ, module, vai, tiền tố khoá API; quyền theo namespace module); cổng + phép kiểm bị thay không khai `replaces` ⇒ `checkRegistry()` báo `UAR_REGISTRY_COLLISION`, server bước 7: production dừng, dev cảnh báo (L-176); trùng đường HTTP ⇒ dừng | test `registry-collision` | VERIFIED — `packages/server/test/at08-collision.test.mjs`: ma trận 13 registry (khác đối tượng ⇒ ném nêu khoá, nạp lại cùng đối tượng ⇒ được) + tiến trình thật cho cổng / phép kiểm / đường HTTP (production dừng, kết nối về 0; dev cảnh báo; `replaces` / nạp lại ⇒ sạch; server sạch không phát hiện). Gỡ bản sửa ⇒ 2 ca đỏ <!-- [2026-12-06 08:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 --> |
 | AT-09 | R2 | khai một lần ⇒ meta / API / UI / MCP / docs nhất quán | `core.meta.*`, `defineScreen` | test `registry-snapshot` | PARTIAL |
 | AT-10 | R2 | snapshot / diff API nhận ra breaking change | — | `opensilk release check --api` | NOT_STARTED |
 | AT-11 | R2 | hook lỗi sau DDL / sổ ⇒ resume đúng, không "installed giả" | **L-UAR-1** | test `module-lifecycle-hook-failure` | VERIFIED — hook ném ⇒ không ghi sổ, lần sau chạy lại (#317, L-161) |
@@ -53,11 +53,11 @@ Trọng số theo đặc tả §18. Điểm chỉ tính ca `VERIFIED` trở lên
 | Nhóm | Tối đa | Ca | VERIFIED | Điểm hôm nay |
 |---|---:|---|---:|---:|
 | Runtime / Composer / Dependency | 25 | AT-01…07 | 4 | 14,3 |
-| API / Registry / Module lifecycle | 20 | AT-08…15 | 3 | 7,5 |
+| API / Registry / Module lifecycle | 20 | AT-08…15 | 4 | 10,0 |
 | Trust / Data / Upgrade | 30 | AT-16…25, 28 | 6 | 16,4 |
 | Distribution / Cross-app | 15 | AT-26, 27, 29…31 | 0 | 0 |
 | Portability / Release / Agent | 10 | AT-32…35 | 0 | 0 |
-| **Tổng** | **100** | | **13** | **38,2** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 07:20 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-16 --> |
+| **Tổng** | **100** | | **14** | **40,7** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-06 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 — sau khi gộp AT-16 (#381) --> |
 
 Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 
@@ -86,4 +86,5 @@ Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 | 2026-12-06 <!-- [2026-12-06 12:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-172 --> | nhánh `feat/uar-at19-migrate` | AT-19 | `node --test packages/server/test/at19-migrate.test.mjs` (3 tiến trình migrate thật) | 3/3; trước khi sửa L-172 ca 2 đỏ 3/3 lần; bỏ khoá ⇒ ca 1 đỏ | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> | nhánh `feat/uar-at07-boot` | AT-07 | `node --test packages/server/test/at07-boot.test.mjs` (mỗi kịch bản một tiến trình con, không process.exit) | 10/10; bỏ closeDb() khi extend lỗi ⇒ đỏ | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 --> | nhánh `feat/uar-at17-db-roles` | AT-17 | `node --test packages/server/test/at17-db-roles.test.mjs` (mỗi cấu hình vai một tiến trình con; vai riêng theo worktree) | 8/8; gỡ phần kiểm mới khỏi lõi ⇒ 4 ca đỏ (chủ bảng, CREATE schema, CREATEDB, vai đăng nhập) | cục bộ, không CI |
+| 2026-12-06 <!-- [2026-12-06 08:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 --> | nhánh `feat/uar-at08-collision` | AT-08 | `node --test packages/server/test/at08-collision.test.mjs` (ma trận trong tiến trình + mỗi kịch bản cổng / phép kiểm / đường HTTP một tiến trình con) | 6/6; gỡ bản sửa L-176 ⇒ 2 ca đỏ (cổng, phép kiểm) | cục bộ, không CI |
 | 2026-12-06 <!-- [2026-12-06 07:20 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-16 --> | nhánh `feat/uar-at16-isolation` | AT-16 | `node --test packages/server/test/at16-isolation.test.mjs` (server con, HTTP keep-alive, vai không đặc quyền riêng theo worktree) | 3/3; đột biến: không đặt lại đơn vị ⇒ 318/400 lẫn; site B dùng pool site A ⇒ 150/300 lẫn; bỏ đơn vị khi giao sự kiện ⇒ đỏ | cục bộ, không CI |

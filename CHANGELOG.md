@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-AT-08 — a port provided twice by different providers was replaced silently; L-176; lane R)
+- 2026-12-06 — <!-- [2026-12-06 08:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 --> `providePort(key, make, { replaces })` (`@bizcity/platform/core/ports`): providing the same port again with a different provider still replaces it, but is now recorded in `portOverrides()` and logs a warning unless `replaces` gives a reason. Providing the same provider again (same function or same source, as when an app is built several times in tests) stays silent. This follows the existing rule of `registerDiagnostics`.
+- `checkRegistry()` (`core/registry-index`) now reports `UAR_REGISTRY_COLLISION` for a port or a diagnostic check replaced without `replaces`.
+- `@bizcity/server` runs `checkRegistry()` after `extend` (step 7): in `production` a collision stops `createServer` with `UAR_REGISTRY_COLLISION` and closes the database pool; in `dev` readiness shows `registry: warn`. Readiness has the `registry` key only when there is a finding.
+- Test `packages/server/test/at08-collision.test.mjs`: 13 core registries reject a different object under the same key and accept the same object again; real child processes cover ports, diagnostic checks and duplicate HTTP routes. Without the fix, 2 cases fail.
+
+
 ### Fixed (UIF-CANON-3 — gate `kiem-uif-ung-dung` found by first use on open-ketoan; lane T)
 - 2026-12-06 — <!-- [2026-12-06 11:26 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-3 --> `--ghi` refused to create the FIRST debt ledger (every count looked like growth); the first write now records the current measure, only later writes compare. AC-3 no longer counts `migrations/` files (one-time backfills are history, not a running write path); AC-2 still scans them.
 ### Tests (UAR-AT-16 — two tenants and two sites in parallel do not mix; lane R)

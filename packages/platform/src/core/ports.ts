@@ -60,8 +60,24 @@ export function definePort<T>(name: string): PortKey<T> {
   if (!PORT_NAME_RE.test(name)) throw new Error(`Tên cổng chữ thường, số, gạch nối: "${name}"`);
   return { name };
 }
-/** Bên cấp gắn bản thật lúc khởi động. Gắn lại cùng tên thì thay (kiểm thử, nâng cấp nóng). */
-export function providePort<T>(key: PortKey<T>, make: (c: PortCall) => T): void { providers.set(key.name, make as (c: PortCall) => unknown); }
+// [2026-12-06 08:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 — trước đây gắn lại cùng tên thì THAY IM LẶNG: hai module cùng cấp một cổng ⇒ bên nạp sau thắng,
+//   không dấu vết. Nay theo đúng luật của registerDiagnostics: nạp lại cùng nhà cung cấp (cùng hàm / cùng mã nguồn — buildApp chạy nhiều lần trong test) ⇒ im lặng;
+//   nhà cung cấp KHÁC ⇒ vẫn thay nhưng ghi lại (portOverrides) và cảnh báo khi không khai `replaces`. Runner (@bizcity/server) đọc qua checkRegistry().
+const overrides: { port: string; reason: string | null }[] = [];
+/**
+ * Bên cấp gắn bản thật lúc khởi động. Gắn lại cùng tên: cùng nhà cung cấp ⇒ bỏ qua; nhà cung cấp khác ⇒ thay, ghi vào `portOverrides()`.
+ * Thay CÓ CHỦ Ý (kiểm thử, nâng cấp nóng, app thay cổng mặc định) thì khai `{ replaces: '<lý do>' }`.
+ */
+export function providePort<T>(key: PortKey<T>, make: (c: PortCall) => T, opts: { replaces?: string } = {}): void {
+  const old = providers.get(key.name);
+  if (old && old !== make && String(old) !== String(make)) {
+    overrides.push({ port: key.name, reason: opts.replaces ?? null });
+    if (!opts.replaces) console.warn(`[ports] cổng ${key.name} bị thay bởi một nhà cung cấp khác mà không khai replaces — xem portOverrides()`);
+  }
+  providers.set(key.name, make as (c: PortCall) => unknown);
+}
+/** Các lần một nhà cung cấp KHÁC thay cổng cùng tên (kể từ khi tiến trình chạy; clearPorts xoá). */
+export function portOverrides(): readonly { port: string; reason: string | null }[] { return overrides; }
 export function hasPort(key: PortKey<unknown> | string): boolean { return providers.has(typeof key === 'string' ? key : key.name); }
 /** Cổng bắt buộc: chưa có nhà cung cấp ⇒ CAPABILITY_MISSING (501) nêu tên cổng — module cần cổng mà app chưa lắp. */
 export function resolvePort<T>(key: PortKey<T>, call: PortCall): T {
@@ -77,4 +93,4 @@ export function findPort<T = unknown>(name: string, call: PortCall): T | undefin
 /** Chỉ cho kiểm thử: bỏ mọi nhà cung cấp. */
 // [2026-12-05 08:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02b — liệt kê cho facade registry (registry-index.ts), chỉ đọc
 export const listPorts = (): string[] => [...providers.keys()].sort();
-export function clearPorts(): void { providers.clear(); }
+export function clearPorts(): void { providers.clear(); overrides.length = 0; }

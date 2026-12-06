@@ -100,6 +100,7 @@ Dùng khung `Errors` + `findings` sẵn có (`@bizcity/contracts` findings, `Err
 | `UAR_SCHEMA_PENDING` / `_CHECKSUM` | còn migration chưa áp / tệp đã áp bị sửa | `opensilk migrate plan` |
 | `UAR_ROLE_PRIVILEGED` | vai runtime là superuser / BYPASSRLS / CREATEROLE (`fail` ở production); hoặc vai ĐĂNG NHẬP đặc quyền rồi `DB_SET_ROLE` xuống — `RESET ROLE` thoát được (`warn`, chỉ production) <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> | tách vai (§10.1 đặc tả); đăng nhập thẳng bằng vai không đặc quyền |
 | `UAR_ROLE_DDL` | vai runtime đổi được lược đồ: chủ bảng / view / sequence, có CREATE trên một schema, hoặc CREATEDB (`warn` mọi hồ sơ) <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> | chạy migration bằng vai chủ riêng; vai runtime chỉ được cấp DML |
+| `UAR_REGISTRY_COLLISION` | cổng / phép kiểm bị một nhà cung cấp KHÁC thay mà không khai `replaces` (production dừng ở bước 7; dev cảnh báo) <!-- [2026-12-06 08:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 --> | bỏ một bên, hoặc khai `{ replaces: "<lý do>" }` ở bên thay có chủ ý |
 | `UAR_MODULE_BLOCKED` | module phụ thuộc module lỗi | module gốc lỗi |
 
 ## 4. `createServer` — handle của Runner (`@bizcity/server`, S004-W3-1)
@@ -165,7 +166,7 @@ function freezeRegistry(): void;   // gọi ở bước 7 xong; define* sau đó
 ```
 
 - **Nguồn sự thật vẫn là registry chuyên biệt** đã có: `entity.ts:139`, `actions.ts:374`, `screen.ts:61`, `hooks.ts:35`, `events.ts:121`, `jobs.ts:62`, `settings.ts:80`, `ports.ts:57`, `auth.ts:75`, `roles.ts:28`, `document-spine.ts:40`, `axes.ts:46`, `cache.ts:114`, `diagnostics.ts:149`, `module-lifecycle.ts:32`. Facade chỉ có adapter đọc.
-- **Trùng khoá:** hôm nay mỗi registry tự xử lý (có cái ném, có cái ghi đè). Facade thêm `assertNoCollision()` chạy ở bước 7: trùng mà không khai `extends` / `replaces` ⇒ `UAR_REGISTRY_COLLISION` (UAR-AT-08).
+- **Trùng khoá:** <!-- [2026-12-06 08:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 --> phần lớn registry NÉM khi khác đối tượng cùng khoá (nạp lại cùng đối tượng thì bỏ qua). Hai registry THAY thay vì ném: cổng (`providePort`) và phép kiểm (`registerDiagnostics`) — thay có chủ ý thì khai `replaces`; thay không khai ⇒ ghi vào `portOverrides()` / `diagnosticOverrides()`. Facade `checkRegistry()` gom thành `UAR_REGISTRY_COLLISION`; server chạy ở bước 7 (sau `extend`): production dừng, dev cảnh báo ở readiness (`registry`). Trùng đường HTTP: Fastify ném lúc lắp (`FST_ERR_DUPLICATED_ROUTE`). Test: `packages/server/test/at08-collision.test.mjs`.
 - **Lưu ở đâu:** in-memory (tái tạo mỗi lần start); snapshot JSON + digest trong artifact và lockfile; **không** bảng DB. Trạng thái bền vững vẫn ở bảng sẵn có (`module_registry`, `tenant_modules`, settings, audit).
 - **Lộ ra:** action `core.meta.registry` (đọc, theo quyền và phạm vi; module tắt ⇒ ẩn tool ghi) bên cạnh `core.meta.entities / screens / menu / about` đã có. MCP liệt kê tool từ cùng nguồn (`listActions` đã ghi chú "cho /system/capabilities, MCP" nhưng chưa có route).
 
