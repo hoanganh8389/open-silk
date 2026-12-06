@@ -255,17 +255,7 @@ export interface ActionHttp {
 /** Action bất kỳ (đã xoá kiểu input / output) — cho registry và danh sách action của một module. */
 export type AnyActionDef = ActionDef<any, any>;
 
-// [2026-12-06 01:27 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5 — cổng sổ cứng (ctx.ledger) đã xoá ở lõi: ba hàm đăng ký dưới đây KHÔNG còn tác dụng (nhận và bỏ qua).
-//   Giữ để app đang gọi chúng lúc khởi động (open-ketoan apps/api/src/app.ts) lên được 0.8.0-beta.5 mà chưa phải sửa ngay; xoá hẳn ở 0.8.0-beta.6.
-/** @deprecated 0.8.0-beta.5: không còn tác dụng — cấp cổng của app bằng `providePort(LEDGER, …)`. Xoá ở 0.8.0-beta.6. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- chữ ký rộng có chủ đích: app cũ truyền hàm có tham số kiểu cũ, vẫn biên dịch được
-export function registerLedgerReader(_fn: (...args: any[]) => unknown): void {}
-/** @deprecated 0.8.0-beta.5: không còn tác dụng — cấp cổng của app bằng `providePort(LEDGER, …)`. Xoá ở 0.8.0-beta.6. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- như trên
-export function registerLedgerSubmitter(_fn: (...args: any[]) => unknown): void {}
-/** @deprecated 0.8.0-beta.5: không còn tác dụng — cấp cổng của app bằng `providePort(LEDGER, …)`. Xoá ở 0.8.0-beta.6. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- như trên
-export function registerLedgerCancelGate(_gate: { cancel(...args: any[]): unknown; get(...args: any[]): unknown; allocate(...args: any[]): unknown }): void {}
+// [2026-12-06 06:30 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.7: đã xoá ba hàm no-op registerLedgerReader / registerLedgerSubmitter / registerLedgerCancelGate (deprecated từ 0.8.0-beta.5). App cấp cổng sổ bằng `providePort(LEDGER, …)`, module gọi `ctx.port(LEDGER)`.
 
 /** Action khai quyền không có trong Core lẫn manifest module (gõ sai / module chưa khai) — app.ts dừng khởi động. */
 export function unknownActionPermissions(): { action: string; permission: string }[] {

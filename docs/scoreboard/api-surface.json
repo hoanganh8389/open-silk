@@ -1,10 +1,10 @@
 {
  "schema": "bizcity_api_surface@1",
  "$comment": "UAR-AT-10 — sinh bằng tools/api-surface.mjs --write; KHÔNG sửa tay. Phá vỡ ⇒ --check thoát 1.",
- "coreVersion": "0.8.0-beta.6",
+ "coreVersion": "0.8.0-beta.7",
  "consumers": {
   "open-ketoan": {
-   "ref": "origin/dev@7caf5ff1",
+   "ref": "origin/dev@3d81e1e",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -663,9 +663,6 @@
    "readCookie": {"kind":"function","sig":"8ed6a3f6a3f6337c","params":["!742bc7c431ffabcc","!473287f8298dba71"]},
    "redactSecrets": {"kind":"function","sig":"98e16eb0ff690174","params":["!e632b7095b0bf32c"]},
    "registerActions": {"kind":"function","sig":"129f49c102875c18","params":["!36aa756affa2f08b"]},
-   "registerLedgerCancelGate": {"kind":"function","sig":"129f49c102875c18","params":["!579ba8889be005c1"]},
-   "registerLedgerReader": {"kind":"function","sig":"129f49c102875c18","params":["!f03c3978da80f077"]},
-   "registerLedgerSubmitter": {"kind":"function","sig":"129f49c102875c18","params":["!f03c3978da80f077"]},
    "requestHash": {"kind":"function","sig":"547d1852bdb26d96","params":["!b23a6a8439c0dde5"]},
    "runAction": {"kind":"function","sig":"e83efa7e8a36f253","params":["!b07afde6cfb8f3f1","!b23a6a8439c0dde5","!9c478e760df9e1ce"]},
    "sameTx": {"kind":"function","sig":"7584562e5bf9f2e3","params":["!1aa32123675a3888","!1cc21d922ad36e69"]},
@@ -1159,6 +1156,7 @@
    "LoadDecision": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"hash":"!473287f8298dba71","key":"!473287f8298dba71","load":"!bf84d3d60e93cc95","result":"!4815fd00b67151ab","warning":"?473287f8298dba71"}},
    "LoadResult": {"kind":"type","sig":"8963da1857fc49d0"},
    "markModulesUnloaded": {"kind":"function","sig":"129f49c102875c18","params":["!95fd5e34e312d864"]},
+   "moduleDirEscapes": {"kind":"function","sig":"e9604b69fa94e728","params":["!473287f8298dba71","?473287f8298dba71"]},
    "moduleGate": {"kind":"function","sig":"c4a8a700fe352b26","params":["!5444db1618399858"]},
    "peekDisabledModules": {"kind":"function","sig":"4265fb3b9a525cae","params":["!473287f8298dba71"]},
    "readRegistry": {"kind":"function","sig":"8dce91366b81bbcd","params":[]},
@@ -1649,9 +1647,10 @@
    "canonicalJson": {"kind":"function","sig":"547d1852bdb26d96","params":["!b23a6a8439c0dde5"]},
    "computeLock": {"kind":"function","sig":"1b751ea1b6ba6c86","params":["!57377d360664b95c","?bb01459381ce580d"]},
    "createServer": {"kind":"function","sig":"236ad5b3ddb6ace3","params":["?b766118a0a1c1334"]},
-   "CreateServerOptions": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"actions":"?c0528065423a56ec","events":"?bf84d3d60e93cc95","extend":"?527c26de5661eb58","lock":"?0688c1f552812824","logger":"?a44281034f0f37d6","loops":"?2acedfcac03150e6","migrations":"?7cded63bf3338a12","moduleActions":"?bf84d3d60e93cc95","modules":"?e83c7074b3d831e2","observability":"?976c07e282884011","profile":"?4f38e7b0e1926b61","readinessChecks":"?b64767fe2c725661","service":"?473287f8298dba71","tracing":"?bf84d3d60e93cc95","version":"?473287f8298dba71"}},
+   "CreateServerOptions": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"actions":"?c0528065423a56ec","events":"?bf84d3d60e93cc95","extend":"?527c26de5661eb58","lock":"?0688c1f552812824","logger":"?a44281034f0f37d6","loops":"?2acedfcac03150e6","migrations":"?7cded63bf3338a12","moduleActions":"?bf84d3d60e93cc95","modules":"?e83c7074b3d831e2","observability":"?976c07e282884011","profile":"?4f38e7b0e1926b61","readinessChecks":"?b64767fe2c725661","root":"?473287f8298dba71","service":"?473287f8298dba71","tracing":"?bf84d3d60e93cc95","version":"?473287f8298dba71"}},
    "decideInstance": {"kind":"function","sig":"80fe820d69595300","params":["!68101f9264d5ad0a","!2ca57df38dff1e9c"]},
    "genReqId": {"kind":"function","sig":"547d1852bdb26d96","params":["!655bd66a5cda1996"]},
+   "installModules": {"kind":"function","sig":"72eeec81b86ac4b7","params":["!e83c7074b3d831e2","!6db0890e084b8b87"]},
    "InstanceEvent": {"kind":"type","sig":"6ae24acb3e5ecc4e"},
    "InstanceState": {"kind":"type","sig":"899218a5481d8f29"},
    "LEASE_CLASS": {"kind":"const","sig":"ce7009041a2f2d49"},
@@ -1668,6 +1667,7 @@
    "ServerStatus": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"checks":"!da57c00e8bb8f29d","modules":"!da57c00e8bb8f29d","registry":"!5eeb3f060ece16de","startedAt":"!5eeb3f060ece16de","state":"!68101f9264d5ad0a"}},
    "UarCode": {"kind":"type","sig":"1545c313280c6520"},
    "UarError": {"kind":"class","sig":"1c572a62e6ae0731","members":{"code":"!231aed9048e1d3fc","constructor":"!6069d44aaf294abd","details":"!d85e43e83b9f5b9d","remedy":"!8f7f9c5ac4ab8c0c"}},
+   "uninstallModules": {"kind":"function","sig":"f7b8c3041a7fe3ef","params":["!e83c7074b3d831e2","!95fd5e34e312d864","!9fffaeb6595bf4ac"]},
    "verifyLock": {"kind":"function","sig":"e9604b69fa94e728","params":["!0688c1f552812824","!0688c1f552812824"]},
    "withLease": {"kind":"function","sig":"f6007d114f7d87db","params":["!e60c7f56fd336cfa","!473287f8298dba71","!26ea676ff6a172bb"]}
   },
