@@ -7,8 +7,8 @@
 //   `assertItemCapability` / `itemTransition` là cổng mọi action vật phẩm phải qua, ẩn nút trên UI không phải bảo mật.
 //   Phiên bản: đăng ký lại cùng khoá phải tăng `version`; bản cũ giữ nguyên để chứng từ đã xác nhận trỏ về (R-STD-UIF-8, `type_version` trong keys).
 import {
-  GOLDEN_PROFILES, itemTypeDefSchema, validateItemType, UIF_MAX_EXTENDS_DEPTH,
-  type GoldenProfiles, type ItemTypeDef, type UifProfile, type UifTransition,
+  GOLDEN_PROFILES, itemTypeDefSchema, validateItemType, UIF_MAX_EXTENDS_DEPTH, ITEM_FIELDS_MAX,
+  type GoldenProfiles, type ItemField, type ItemTypeDef, type UifProfile, type UifTransition,
 } from '@bizcity/contracts';
 import { Errors } from './errors.js';
 
@@ -19,6 +19,8 @@ export interface RegisteredItemType {
   /** 1 = kế thừa thẳng hồ sơ vàng; 2 = kế thừa loại đã kế thừa hồ sơ… tối đa UIF_MAX_EXTENDS_DEPTH. */
   depth: number;
   warnings: string[];
+  /** [2026-12-06 01:36 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 — trường tuỳ biến ĐÃ TRẢI: của cha (kế thừa) + của loại này. */
+  fields: Record<string, ItemField>;
 }
 
 let golden: GoldenProfiles = GOLDEN_PROFILES;
@@ -63,10 +65,19 @@ export function defineItemType(raw: unknown): RegisteredItemType {
     const lacksTr = parent.def.transitions.filter((t) => !def.transitions.includes(t));
     if (lacksCap.length || lacksTr.length) throw Errors.validation(`Loại ${def.key} kế thừa ${parent.def.key} nhưng bỏ bớt: năng lực [${lacksCap.join(', ')}] chuyển [${lacksTr.join(', ')}]`, { lacksCap, lacksTr });
   }
+  // [2026-12-06 01:36 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 — trường tuỳ biến: kế thừa của cha; không đổi kiểu / bỏ bớt trường của cha; tổng ≤ ITEM_FIELDS_MAX
+  const fields: Record<string, ItemField> = { ...(parent?.fields ?? {}) };
+  for (const [n, f] of Object.entries(def.fields ?? {})) {
+    const p = fields[n];
+    if (p && (p.kind !== f.kind || JSON.stringify(p.values ?? []) !== JSON.stringify(f.values ?? []))) throw Errors.validation(`Loại ${def.key}: trường ${n} đã có ở ${parent!.def.key} với kiểu / giá trị khác — loại con không đổi trường của cha`, { field: n });
+    fields[n] = f;
+  }
+  if (Object.keys(fields).length > ITEM_FIELDS_MAX) throw Errors.validation(`Loại ${def.key}: ${Object.keys(fields).length} trường (kể cả kế thừa) vượt ${ITEM_FIELDS_MAX}`, { max: ITEM_FIELDS_MAX });
+  if (prior) for (const [n, f] of Object.entries(prior.fields)) if (!fields[n] || fields[n]!.kind !== f.kind) throw Errors.validation(`Loại ${def.key} v${def.version}: không bỏ / đổi kiểu trường ${n} của bản trước (giá trị đã lưu sẽ mồ côi) — thêm trường mới hoặc tạo loại mới`, { field: n });
   const findings = validateItemType(def, profile, golden);
   const fails = findings.filter((f) => f.level === 'fail');
   if (fails.length) throw Errors.validation(`Loại ${def.key} không đạt hồ sơ ${profile.id}: ${fails.map((f) => f.msg).join('; ')}`, { findings: fails });
-  const reg: RegisteredItemType = { def, profileId: profile.id, depth, warnings: findings.filter((f) => f.level === 'warn').map((f) => f.msg) };
+  const reg: RegisteredItemType = { def, profileId: profile.id, depth, fields, warnings: findings.filter((f) => f.level === 'warn').map((f) => f.msg) };
   types.set(def.key, [...(types.get(def.key) ?? []), reg]);
   return reg;
 }

@@ -57,6 +57,36 @@ export const itemTypeKeySchema = z.string().regex(/^[a-z][a-z0-9_]{1,39}(\.[a-z]
 const transitionSchema = z.object({
   id: key, from: key, to: key, capability: key, optional: z.boolean().optional(), link: z.enum(DOC_LINK_ROLES).optional(),
 }).strict();
+// [2026-12-06 01:36 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 — trường tuỳ biến THEO LOẠI (khai trong loại, giá trị ở entity_field_values — không bảng mới). Không tiền, không quan hệ (UIF-R07, SC-ENT-5).
+export const ITEM_FIELD_KINDS = ['text', 'number', 'date', 'bool', 'enum'] as const;
+export const ITEM_FIELDS_MAX = 20;
+export const itemFieldNameSchema = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/, 'tên trường: chữ thường, số, _');
+export const itemFieldSchema = z.object({
+  kind: z.enum(ITEM_FIELD_KINDS),
+  label: z.string().trim().min(1).max(120),
+  required: z.boolean().optional(),
+  /** text: độ dài tối đa (mặc định 200, trần 1000). */
+  max: z.number().int().min(1).max(1000).optional(),
+  /** enum: các giá trị cho phép. */
+  values: z.array(z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,39}$/)).min(1).max(50).optional(),
+}).strict().superRefine((f, ctx) => {
+  if (f.kind === 'enum' && !f.values?.length) ctx.addIssue({ code: 'custom', message: 'enum cần values' });
+  if (f.kind !== 'enum' && f.values) ctx.addIssue({ code: 'custom', message: 'values chỉ dành cho enum' });
+  if (f.kind !== 'text' && f.max !== undefined) ctx.addIssue({ code: 'custom', message: 'max chỉ dành cho text' });
+  if (f.values && new Set(f.values).size !== f.values.length) ctx.addIssue({ code: 'custom', message: 'values trùng' });
+});
+export type ItemField = z.infer<typeof itemFieldSchema>;
+const NUM_RE = /^-?[0-9]{1,14}(\.[0-9]{1,4})?$/;
+/** Khuôn giá trị của một trường: number là chuỗi thập phân chính xác (không float); date là YYYY-MM-DD; bool là boolean. */
+export function itemFieldValueSchema(f: ItemField): z.ZodType<string | boolean> {
+  switch (f.kind) {
+    case 'text': return z.string().max(f.max ?? 200);
+    case 'number': return z.string().regex(NUM_RE, 'số thập phân dạng "12.5" (tối đa 14 chữ số nguyên, 4 lẻ)');
+    case 'date': return z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/, 'ngày dạng YYYY-MM-DD').refine((v) => !Number.isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().startsWith(v), 'ngày không có thật');
+    case 'bool': return z.boolean();
+    case 'enum': return z.enum(f.values as [string, ...string[]]);
+  }
+}
 /** Khai báo một loại vật phẩm. `.strict()`: không SQL, không bảng, không mã chạy (R-STD-UIF-4, UIF-R07). */
 export const itemTypeDefSchema = z.object({
   key: itemTypeKeySchema,
@@ -68,6 +98,8 @@ export const itemTypeDefSchema = z.object({
   transitions: z.array(key).min(1).refine((a) => new Set(a).size === a.length, 'chuyển trùng'),
   extra_transitions: z.array(transitionSchema).optional(),
   keys: z.array(z.enum(UIF_TRACE_KEYS)).refine((a) => new Set(a).size === a.length, 'định danh trùng').optional(),
+  /** [2026-12-06 01:36 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 — trường tuỳ biến riêng của loại (≤ 20); loại con kế thừa và có thể thêm. */
+  fields: z.record(itemFieldNameSchema, itemFieldSchema).refine((o) => Object.keys(o).length <= ITEM_FIELDS_MAX, `tối đa ${ITEM_FIELDS_MAX} trường`).optional(),
 }).strict();
 export type ItemTypeDef = z.infer<typeof itemTypeDefSchema>;
 
