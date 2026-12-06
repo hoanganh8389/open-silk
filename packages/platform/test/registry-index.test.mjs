@@ -73,3 +73,23 @@ test('core.meta.registry: quyền devtools:read, không mở MCP / AI, đọc', 
   assert.equal(a.expose.ai, 'deny');
   assert.equal(a.expose.http.path, '/api/v1/meta/registry');
 });
+
+// [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 — loại vật phẩm + loại sự kiện bước vào facade registry.
+test('registry: item-type + item-event — khoá, chủ theo tiền tố, không lộ trường / năng lực; lọc theo kind; digest đổi khi đăng thêm', async () => {
+  const T = await import('../dist/core/item-types.js');
+  const E = await import('../dist/core/item-events.js');
+  T.clearItemTypes(); E.clearItemStepEvents();
+  const before = R.registrySnapshot({ kinds: ['item-type', 'item-event'] });
+  assert.deepEqual(before.items, []);
+  const p = T.listItemProfiles().find((x) => x.id === 'tool');
+  T.defineItemType({ key: 'rgi.display_equipment', extends: 'tool', capabilities: [...p.required], transitions: p.transitions.filter((t) => !t.optional).map((t) => t.id), keys: [...p.keys] });
+  const ev = E.registerItemStepEvent('rgi');
+  const s = R.registrySnapshot({ kinds: ['item-type', 'item-event'] });
+  assert.deepEqual(s.items.map((i) => [i.kind, i.key, i.ownerModule]), [['item-type', 'rgi.display_equipment', 'rgi'], ['item-event', ev, 'rgi']]);
+  assert.equal(ev, 'rgi.item.stepped');
+  for (const i of s.items) assert.deepEqual(Object.keys(i).sort(), ['dependencies', 'key', 'kind', 'lifecycleScope', 'ownerModule', 'requiredPermissions', 'version', 'visibility'], 'cùng khuôn mô tả, không trường lạ');
+  assert.notEqual(s.digest, before.digest);
+  assert.equal(s.counts['item-type'], 1);
+  assert.deepEqual(R.diffRegistry(before, s).added, ['item-event:rgi.item.stepped', 'item-type:rgi.display_equipment']);
+  T.clearItemTypes(); E.clearItemStepEvents();
+});

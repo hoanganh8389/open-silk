@@ -1,14 +1,14 @@
 // @bizcity-layer P module-sdk
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// TỆP SINH RA bởi tools/uif-sync-golden.mjs từ open-platform schema/item-lifecycle/golden-profiles.json (bizcity_item_lifecycle@1 1.1.0) — KHÔNG sửa tay.
+// TỆP SINH RA bởi tools/uif-sync-golden.mjs từ open-platform schema/item-lifecycle/golden-profiles.json (bizcity_item_lifecycle@1 1.2.0) — KHÔNG sửa tay.
 // [2026-12-05 07:26 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2 — sáu hồ sơ vòng đời vàng + sổ năng lực: nguồn chủ là open-platform.
 import type { GoldenProfiles } from './item-lifecycle.js';
 
 /** sha256 của JSON chuẩn hoá của bản chủ (bỏ $comment): test đối chiếu với open-platform khi có. */
-export const GOLDEN_SHA256 = '117b2db8185b71fb42ebe8a4e561b8b614441875102d5b646d23ee1d997adbe4';
+export const GOLDEN_SHA256 = 'fc7514df93eb052dedcd63d5c99045b0441bac80a3662426c808275fda124ba0';
 export const GOLDEN_PROFILES: GoldenProfiles = {
   "schema": "bizcity_item_lifecycle_golden@1",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "capabilities": [
     {
       "id": "purchase",

@@ -234,6 +234,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-06 01:30 AM · lane R · 0.8.0-beta.5 — xoá đợt B (S004-W2-8) <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — bàn giao beta.5 -->
+- PR: `feat/0-8-beta-4-xoa-ctx-ledger` (trạng thái: mở)
+- Tệp chung đã chạm: `package.json` + `packages/*/package.json` (0.8.0-beta.5); `CHANGELOG.md`; `docs/scoreboard/ranh-gioi.json` (R-SO 19 → 3; lane T chạy `--check`, không sửa); `packages/contracts/src/{documents,index}.ts` (bỏ `IngestResult`, `ledger-query`)
+- Số đã giữ / nhả: không
+- Kiểm: xem PR
+- Lane kia cần biết / cần làm: `ctx.ledger` không còn; kiểu `LedgerQuery`, `IngestResult` không còn ở `@bizcity/contracts`. App cần sổ thì tự cấp cổng (`providePort`) và gọi `ctx.port(KHOÁ)`. `registerLedger*` còn như no-op tới beta.6.
+- Việc kế tiếp của lane: open-ketoan bước 3b (bỏ ba lời gọi `registerLedger*` ở `app.ts` — chờ dòng PHASE-045 B3a) → beta.6 xoá no-op → đợt C (vai / quyền kế toán + migration 0012; diễn tập CSDL thật).
+
 ### 2026-12-06 01:08 AM · lane T · UIF — màn Hành trình mặt hàng: mockup chủ ĐÃ DUYỆT, lane I làm giao diện <!-- [2026-12-06 01:08 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI — bàn giao màn Hành trình mặt hàng cho lane I -->
 - Tài liệu + mockup (chủ duyệt 2026-12-06, kèm Q-UIF-14…17): `docs/ui/HANH-TRINH-ITEM.md`, `docs/ui/mockup-src/hanh-trinh-item.html` (`#j0`…`#j11`), ảnh `docs/ui/mockup-shots/ij*.png`. Checklist A (11 mục giao diện) và B (giải pháp mã) nằm trong tài liệu — **lane I làm A, lane T hỗ trợ B khi cần**. Chưa có dòng mã giao diện nào; chưa giữ chỗ ở CLAIMS (lane I giữ khi bắt đầu).
 - **Lõi đã xong, đã merge (lane I chỉ gọi):** `GET /api/v1/item-journey?item_id&cursor&limit` (action `core.item.journey`, quyền `documents:read`, chỉ đọc, MCP + trợ lý chỉ đọc; mặc định 50, tối đa 200).
@@ -1147,3 +1155,9 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 - Đã bắt kịp `main` @ `408b5a0` (#47 merge trong lúc viết). PR #45, #48 của lane R không chạm tệp nào của lane I; chúng đang xung đột với `main` ở đầu `CHANGELOG.md` (và #48 ở đầu LANES §8, `package.json`) do #47 — có từ trước lane I.
 - Lane kia cần biết / cần làm: sáu yêu cầu ở §9.4. Không có gì chặn việc đang làm của lane R (S004-W2-8, S005-ML-1) và lane T (S005-F3-3).
 - Việc kế tiếp của lane I: (chủ chốt Q-P6-2…5 lúc 02:47 PM) ⇒ S006-I0-2, I0-3 ⇒ S006-I1 (mã, merge ngoài cửa sổ đóng băng 0.7.0).
+
+### 2026-12-06 11:02 AM · lane T · UIF-OS-7 — làm hộ mã giao diện màn Hành trình + màn danh sách trường tuỳ biến, và thêm hai loại vào registry <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 -->
+- **Chủ giao trực tiếp lane T làm** (2026-12-06: "hoàn thiện Màn Hành trình và màn danh sách, registry cho loại sự kiện"); không phải lane T tự lấn. Lane I không cần làm lại: đọc `docs/ui/HANH-TRINH-ITEM.md` §6–7 (mục [~] = còn thiếu gì).
+- **Lane I — tệp mới trong `packages/web-shell/src`:** `journey-model.ts`, `journey.tsx`, `journey-css.tsx`, `item-fields-model.ts`, `item-fields.tsx` (+ 3 dòng `export *` cuối `index.ts`); test `hanh-trinh*.test.mjs`, `truong-tuy-bien.test.mjs`. Màn vẽ tiếng Việt thẳng như màn lane I khác (không thêm khoá vào `shell-messages`). **Chưa làm / việc của lane I:** chụp ảnh màn thật trên trình duyệt, gắn vào một app mẫu + menu, phím tắt (j11), mũi tên theo vai liên kết (j3), sơ đồ nhánh vòng đời (j8), ô nhập người giữ / nơi.
+- **Lane R — một tệp chạm:** `packages/platform/src/core/registry-index.ts`: thêm hai loại vào `REGISTRY_KINDS` (`item-type`, `item-event`) + hai dòng adapter, đọc `listItemTypes()` / `listItemStepEventTypes()`; một test mới trong `registry-index.test.mjs`. Thứ tự loại trong snapshot: hai loại mới đứng CUỐI nên digest của các loại cũ không đổi, nhưng **digest toàn snapshot đổi** khi app có đăng loại vật phẩm / sự kiện bước. Lane R rà nếu đang ghim digest registry ở đâu đó.
+- Báo: I · R.

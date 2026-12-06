@@ -2,7 +2,7 @@
   "$comment": "[2026-12-06 01:44 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6 — khai sáu loại, MỖI hồ sơ vàng một loại: chỉ là DỮ LIỆU (0 mã, 0 DDL). Đổi khoá mine.* thành khoá của bạn và thêm fields / extra_transitions khi cần.",
   "schema": "bizcity_item_lifecycle_app@1",
   "app": "{{appName}}",
-  "golden_version": "1.1.0",
+  "golden_version": "1.2.0",
   "types": [
     {
       "key": "mine.goods",

@@ -9,12 +9,25 @@
   - Background work: 60 interleaved events of two tenants; a subscriber that reads without a filter sees only the tenant of its event.
 - Mutations, each on the built core and then restored: not resetting `bizcity.tenant_id` when a connection changes tenant (318/400 responses mixed), giving site B the pool of site A (150/300 mixed), dropping the tenant from the event delivery context. Each one fails its case.
 
+### Added (UIF-OS-7 — Item Journey screen, custom-field list screen, registry kinds; lane T by owner order)
+- 2026-12-06 — <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 --> `@bizcity/web-shell`: `ItemJourneyScreen` (read-only; coverage always shown, `docs-only` draws no timeline, `partial` only when the server says so, unknown steps / broken state chains flagged in words, filters + selection in the URL) and `ItemFieldsTable` (per-type custom fields: table, .xlsx export, bulk import = read CSV / Excel paste → dry run → per-row errors → write). Pure models `journey-model`, `item-fields-model`. Tests: 12 + 5 (HTTP, real PostgreSQL) + 6; code-breaking mutations turn them red. Not yet: a browser screenshot of the real screens, shortcut keys, role arrows in the chain drawer, lifecycle diagram.
+- 2026-12-06 — <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 --> Registry facade (`core.meta.registry`) gains kinds `item-type` and `item-event` (key, owner module, version only — no fields, no capabilities). Touches lane R file `registry-index.ts` at the owner's request; noted in LANES.
+
+### Added (UIF-CANON-1/2 — canon + mold + gate for business code written on UIF; lane T)
+- 2026-12-06 — <!-- [2026-12-06 10:57 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-1 --> Owner decision: business code written from now on (accounting first) uses UIF from the core. Canon = standard `bizcity_item_lifecycle@1` 1.3.0 §2c, R-STD-UIF-17…22 (bizcity-platform). Gate `tools/kiem-uif-ung-dung.mjs --app <dir> [--strict|--ghi]`: static checks AC-1 declaration (+ `item-lifecycle-check --strict` when open-platform is present, else SKIP) · AC-2 no per-type tables · AC-3 no direct state/holder UPDATE outside `recordItemSteps` · AC-4 no money keys in the declaration · AC-5 golden-path test exists · AC-6 step event registered · AC-7 no copy of core runtime. Debt ledger `bizcity.uif-no.json` per rule and file: an existing app may owe, the count only goes down, a new file that breaks a rule fails; new code runs `--strict`. Self-test on 8 prepared apps (1 clean, 7 broken, each caught by exactly its rule). It is a pattern check, not proof the business is right — proof is the golden-path test on PostgreSQL.
+- 2026-12-06 — <!-- [2026-12-06 10:57 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-2 --> Template `templates/item-business-app` (`bizcity_template@1`): `item-lifecycle-app` + `AGENTS.md` (seven rules for people and AI agents) + `posting.mjs` (subscriber of `<module>.item.stepped` where the app posts to its own book; money from the app's source document, never from the core; rejects money keys; idempotent by event id) + `bizcity.uif-no.json` + `test/gate.test.mjs` (runs the gate on itself). `kiem-uif` gains UIF-C13 (gate self-test + template strict) and UIF-C14 (template golden paths on real PostgreSQL).
+
+### Added (UIF-OS-5b — custom-field list, export, bulk import; lane T)
+- 2026-12-06 — <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b --> Three `catalog.item` actions over per-type custom fields: `fields.table` (GET, `ai: read`: one type's items + field columns, keyset paging ≤ 200), `fields.export` (GET, .xlsx, ≤ 2000 rows, reusable as the import file) and `fields.import` (POST, `ai: propose`: up to 500 rows matched by item code, dry-run by default, all-or-nothing, per-row errors `ITEM_NOT_FOUND` / `TYPE_MISMATCH` / `ITEM_RETIRED` / `DUPLICATE_CODE` / `FIELD_*`; blank cell = skipped, clearing stays explicit). One validation + write rule shared with `fields.set` (no second rule). No money, no new table. Test: 6 on real PostgreSQL (+2); two code-breaking mutations (write despite errors; drop tenant filter) turn it red.
+
 ### Fixed (UAR-AT-17 — `/ready` role check misses schema rights and a privileged login role; L-175; lane R)
 - 2026-12-06 — <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> `checks.role` in `@bizcity/server` readiness now also reports:
   - `warn: UAR_ROLE_DDL` when the runtime role can change the schema: it owns a table, view or sequence, has `CREATE` on a schema, or has `CREATEDB` (all profiles).
   - `warn: UAR_ROLE_PRIVILEGED login role …` in `production` when the login role is superuser / BYPASSRLS / CREATEROLE and `DB_SET_ROLE` only switches down from it: `RESET ROLE` gets the privileged role back. Not reported in `dev`, where `freshDb` uses this setup on purpose.
   - Both are warnings, so existing apps that run as the table owner still deploy. The superuser / BYPASSRLS / CREATEROLE check on the runtime role is unchanged (`fail` in `production`).
 - Test `packages/server/test/at17-db-roles.test.mjs`: 8 cases, one child process per role setup on a real Postgres. Each result is checked against a real action on the runtime connection (a clean role gets 42501 on CREATE / DROP / ALTER and sees no rows of another tenant; a role with the right can really do it). Without the fix, 4 cases fail.
+### Changed (UIF-OS-5/6 follow-up — golden 1.2.0; lane T)
+- 2026-12-06 — <!-- [2026-12-06 10:10 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5/6 --> Golden profiles synced to open-platform standard 1.2.0 (`uif-sync-golden`); `item-lifecycle-app` template declares `golden_version` 1.2.0 (digest rewritten). `kiem-uif` 12/12 on real PostgreSQL, 0 SKIP.
 
 ### Tests (UAR-AT-07 — fault injection at each start-up step of `@bizcity/server`; lane R)
 - 2026-12-06 — <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> `packages/server/test/at07-boot.test.mjs` and the `fixtures/at07-boot.mjs` child process. Each scenario runs in its own process that never calls `process.exit`, so it can only end once nothing keeps the event loop alive.
@@ -28,6 +41,25 @@
 
 ### Added (UIF-OS-6 — `item-lifecycle-app` template; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:45 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6 --> `templates/item-lifecycle-app` (`bizcity_template@1`, digest written with `tools/opensilk-template.mjs`, which is lane I's tool and was **not** changed): the six golden lifecycles declared as **data** in `bizcity.item-lifecycle.json` (one type per profile, 0 code, 0 DDL), `item-types.mjs` (`loadItemTypes()`: parents first, then registers the `<module>.item.stepped` event), `step.mjs` (write-action template: gate first, the app's table after), README. Acceptance `test/golden-path.test.mjs` on real PostgreSQL: UIF-AT01 (declaration has no SQL; loading six types creates no table), each profile walks its full golden path through `recordItemSteps` with every step linked to the previous document, and negative cases (skipping a state, missing previous document, type not loaded). 8/8; an app created from the template into a folder **outside** the checkout (`OPENSILK_CORE`) also passes 8/8; the declaration passes `item-lifecycle-check --app --strict` once the app name is rendered. `kiem-uif` **UIF-C12**. Not yet: a server / screens in the template (library skeleton only), try-out on a real app (open-ketoan, UIF-KT-1).
+
+## [0.8.0-beta.5] — 2026-12-06
+<!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.5 — lane R; PHASE-004 · 50 §2 đợt B: XOÁ bí danh ctx.ledger và kiểu sổ khỏi @bizcity/contracts. Điều kiện: open-ketoan đã chuyển module sang ctx.port(LEDGER) (open-ketoan #937) và đưa kiểu sổ về @ketoan/ledger-port (bước 3a). -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn dùng `ctx.ledger`.** open-ketoan dùng cổng riêng `ctx.port(LEDGER)` (`@ketoan/ledger-port`) nên không bị ảnh hưởng. Nâng từ beta.3: không migration, không đổi phụ thuộc.
+>
+> **Đã xoá (đợt B, S004-W2-8):**
+> - `ctx.ledger.{query, submit, cancel, get, allocateDebt}` của `ActionContext` và cầu nối sang cổng tên `ledger`. App tự cấp cổng bằng `providePort(definePort(<tên>), …)` và module gọi `ctx.port(KHOÁ)`.
+> - kiểu `LedgerQuery`, `LedgerQueryRow`, `LedgerQueryGroup`, `ledgerQuerySchema` (`@bizcity/contracts`) và `IngestResult`: app kế toán giữ riêng.
+> - kiểu `LedgerReader`, `LedgerSubmitter`, `LedgerCancelGate`, `LedgerDocStatus`.
+>
+> **Còn một bản nữa:** `registerLedgerReader / Submitter / CancelGate` nay là **no-op** (@deprecated) để app còn gọi chúng lúc khởi động lên được beta.5 mà chưa sửa — xoá hẳn ở 0.8.0-beta.6.
+> Chữ ký của ba hàm no-op nhận hàm / đối tượng có tham số kiểu bất kỳ (`(...args: any[]) => unknown`) để mã cũ không báo `implicit any`; có test kiểu `packages/platform/test/types/ledger-noop.ts`.
+>
+> **Còn lại tới đợt C:** `core/authz-ketoan-legacy.ts`, `db/migrate-ketoan-legacy.ts` (vai / quyền kế toán, hook migration).
+
+### Đổi (S004-W2-8 — đợt B xoá; lane R)
+- 2026-12-06 — <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> Sổ nợ ranh giới `docs/scoreboard/ranh-gioi.json`: R-SO **19 → 3** (ba hàm no-op), tổng 43 → 27; còn R-VAI 22, R-TEP 2. Test `ports.test.mjs`: phép thử cầu nối `ctx.ledger` đổi thành "ctx.ledger không còn, cổng `ledger` của app chạy qua `ctx.port`, `registerLedger*` là no-op".
+
 ## [0.8.0-beta.4] — 2026-12-06
 
 <!-- [2026-12-06 01:01 AM Johnny Chu - Chu Hoàng Anh] S004 / UAR R2 — phát hành 0.8.0-beta.4 (chủ duyệt 2026-12-06) -->

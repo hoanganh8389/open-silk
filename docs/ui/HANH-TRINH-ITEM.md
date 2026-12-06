@@ -1,5 +1,7 @@
 # Màn Hành trình mặt hàng (Item Journey) — mockup CHỦ ĐÃ DUYỆT
 
+<!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 — chủ giao làm mã giao diện (2026-12-06): Checklist A/B ở §6–7 đã đánh dấu theo thực tế; [~] = làm một phần, ghi rõ còn thiếu gì -->
+
 <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI — tài liệu giao diện trước: mockup j0…j11 chờ chủ duyệt; chưa có mã giao diện -->
 
 <!-- [2026-12-06 12:33 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI — chủ duyệt mockup j0…j11 và Q-UIF-14…17 theo đề xuất -->
@@ -61,26 +63,26 @@ Mọi ô "chưa có" trong mockup vẽ khung nét đứt, nhãn "CHƯA CÓ", kh�
 - **Q-UIF-17** — so sánh phiên bản loại v2 → v3: làm ở màn này hay ở màn quản lý loại? Đề xuất: **màn quản lý loại**, màn này chỉ liên kết sang.
 
 ## 6. Checklist A — mã theo mockup (giao diện, lane I, sau khi duyệt)
-- [ ] A1 đầu màn: định danh, coverage, 6 ô tóm tắt (j1)
-- [ ] A2 dòng thời gian + nhóm theo chứng từ + bước đảo + bước lạ (j1, j2)
-- [ ] A3 ngăn kéo chuỗi chứng từ (j3)
-- [ ] A4 chi tiết bước (j4)
-- [ ] A5 chế độ docs-only (j5)
-- [ ] A6 bộ lọc + trạng thái URL (j6)
-- [ ] A7 bốn trạng thái + hai trạng thái tải thêm (j7)
-- [ ] A8 bản đồ vòng đời (j8)
-- [ ] A9 phạm vi chi nhánh (j9)
-- [ ] A10 điện thoại: sheet đáy, nút 44 px (j10)
-- [ ] A11 phím tắt, vòng focus 3 px, `aria-live` (j11)
+- [x] A1 đầu màn: định danh, coverage, 6 ô tóm tắt (j1)
+- [x] A2 dòng thời gian + nhóm theo chứng từ + bước đảo + bước lạ (j1, j2)
+- [~] A3 ngăn kéo chuỗi chứng từ (j3) — có ngăn (sheet), nút hiện / ẩn / ngoài app; CHƯA có mũi tên theo vai liên kết
+- [~] A4 chi tiết bước (j4) — có số bước, loại + phiên bản đã chụp, mục đích, nút mở chứng từ; CHƯA có bảng khoá định danh đầy đủ
+- [x] A5 chế độ docs-only (j5)
+- [x] A6 bộ lọc + trạng thái URL (j6) — lọc nhóm, ngày, mã chứng từ, bước đảo, bước lạ; người giữ / nơi qua URL (ô nhập riêng chưa có)
+- [x] A7 bốn trạng thái + hai trạng thái tải thêm (j7)
+- [~] A8 bản đồ vòng đời (j8) — danh sách trạng thái đã qua / hiện tại / cuối; CHƯA vẽ sơ đồ nhánh, CHƯA so sánh phiên bản
+- [x] A9 phạm vi chi nhánh (j9) — chỉ nói khi máy chủ báo partial; chuỗi ẩn không lộ mã
+- [~] A10 điện thoại: sheet đáy, nút 44 px (j10) — CSS một cột, nút 44 px, chuỗi trong Sheet; CHƯA chụp thử trên màn thật
+- [~] A11 phím tắt, vòng focus 3 px, `aria-live` (j11) — có vòng focus 3 px + aria-live + tôn trọng giảm chuyển động; CHƯA có phím tắt
 
 ## 7. Checklist B — giải pháp mã
-- [ ] B1 adapter gọi `GET /api/v1/item-journey` (phân trang, `branchScope` do máy chủ gắn)
-- [ ] B2 suy vai liên kết và chuỗi đứt ở máy khách từ `from`/`to` + hồ sơ vàng
-- [ ] B3 lỗi theo R-UX-6 (mã, thông điệp, cách sửa, mã trợ giúp)
-- [ ] B4 test giao diện: mỗi khung j1…j10 có trường hợp; mutation "bỏ nhãn coverage" phải đỏ
-- [ ] B5 gắn trường mới theo Q-UIF-14…17 (đã chốt): `state_labels` ở bizcity-platform; `actor`, `stateVerified`, `partial` tuỳ chọn ở `ITEM_JOURNEY` (open-silk); so sánh v2→v3 ở màn quản lý loại
+- [x] B1 adapter gọi `GET /api/v1/item-journey` (phân trang, `branchScope` do máy chủ gắn)
+- [x] B2 suy vai liên kết và chuỗi đứt ở máy khách từ `from`/`to` + hồ sơ vàng
+- [~] B3 lỗi theo R-UX-6 (mã, thông điệp, cách sửa, mã trợ giúp)
+- [x] B4 test giao diện: mỗi khung j1…j10 có trường hợp; mutation "bỏ nhãn coverage" phải đỏ
+- [x] B5 gắn trường mới theo Q-UIF-14…17 (đã chốt): `state_labels` ở bizcity-platform; `actor`, `stateVerified`, `partial` tuỳ chọn ở `ITEM_JOURNEY` (open-silk); so sánh v2→v3 ở màn quản lý loại
 
 ## 8. Evidence
 - Ảnh trong [`mockup-shots/`](mockup-shots/) (`ij0` … `ij11`), chụp bằng Edge headless: `node docs/ui/mockup-src/chup-hanh-trinh-item.mjs`.
 - Dữ liệu trong mockup là **dữ liệu minh hoạ** (nhãn góc phải mỗi khung); không phải số liệu thật.
-- Chưa chạy bộ kiểm thử giao diện nào vì chưa có mã (đúng quy tắc UI-first).
+- Mã giao diện: `packages/web-shell/src/journey{-model,-css}.ts(x)`, `journey.tsx`. Test: `test/hanh-trinh.test.mjs` (12, không CSDL), `test/hanh-trinh-http.test.mjs` (5, HTTP + PostgreSQL thật, KG-1). 4 lần phá mã (partial luôn nói, docs-only vẽ dòng, bỏ chữ bước lạ, lộ mã chuỗi ẩn) đều đỏ. **Chưa chụp ảnh màn thật trên trình duyệt** — mới chứng minh bằng hiển thị máy chủ + test; lần chụp đầu thuộc lane I.

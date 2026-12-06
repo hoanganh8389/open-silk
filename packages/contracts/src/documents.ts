@@ -410,23 +410,7 @@ export const ingestBatchSchema = z.object({
   documents: z.array(z.unknown()).min(1).max(200),
 });
 
-/** Kết quả xử lý một chứng từ. */
-export interface IngestResult {
-  docKey: string;
-  version: number;
-  /** pending: chứng từ đã lưu, đang chờ định khoản ở trạm ACC14. */
-  status: 'posted' | 'unchanged' | 'error' | 'pending';
-  /** Mã bút toán đã ghi. */
-  entryIds?: string[];
-  /** Định khoản lại: số bút toán giữ nguyên (không đổi) và số bút toán bị đảo. */
-  kept?: number;
-  /** Trong số bút toán giữ: số bút toán chỉ cập nhật thông tin đầu tại chỗ (số hoá đơn, diễn giải…). */
-  updated?: number;
-  reversed?: number;
-  error?: { code: string; message: string };
-  /** Lô: chứng từ bị cửa nạp từ chối đã giữ ở bể chờ (GET /api/v1/intake/:id, PHASE-021). */
-  intakeId?: string;
-}
+// [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5: IngestResult (kiểu kết quả nộp sổ) đã chuyển cho app kế toán — open-ketoan: @ketoan/ledger-port.
 
 /**
  * Chế độ định khoản theo loại chứng từ (cài ở trạm Định khoản tự động — ACC14):

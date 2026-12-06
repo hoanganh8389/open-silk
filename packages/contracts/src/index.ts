@@ -16,7 +16,7 @@ export * from './documents.js';
 export * from './money.js';
 export * from './decimal.js'; // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra
 // [2026-10-31 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-012 — ledger.query (PHASES 3.7, S012-2): xuất kiểu câu hỏi đọc sổ.
-export * from './ledger-query.js';
+// [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5: kiểu LedgerQuery / LedgerQueryRow / ledgerQuerySchema đã xoá khỏi gói chung — app kế toán giữ riêng (open-ketoan: @ketoan/ledger-port).
 // [2026-11-01 12:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — documents.* (PHASES 2.7): docRef, liên kết, phiên bản, đính kèm.
 export * from './doc-refs.js';
 export * from './spine.js'; // [2026-11-28 05:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 S002-2 — định danh chung trên dây (spine 1.2)
