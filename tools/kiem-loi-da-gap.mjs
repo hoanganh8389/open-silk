@@ -203,6 +203,50 @@ export function controlProofOf(rec, controls, shaOf) {
   if (!c) return 'none';
   return shaOf(c.test) === c.testSha ? 'red-green' : 'stale';
 }
+// [2026-12-07 04:30 PM Johnny Chu - Chu Hoàng Anh] FL-07 — xác nhận nguyên nhân gốc (quy ước bizcity-platform PHASE-003 · 40, #84): "người sửa ghi, người review duyệt".
+//   `rootCauseStatus: confirmed` CHỈ khi docs/trust/xac-nhan-nguyen-nhan.json có mục hợp lệ về HÌNH THỨC; công cụ KHÔNG kiểm danh tính (đảm bảo thật nằm ở lượt duyệt PR). Mục sai ⇒ giữ nguyên trạng thái cũ + `confirmationInvalid`. Không suy từ văn xuôi, không nạp hồi tố.
+const AGENT_NAME = /claude|copilot|codex|cursor|gemini|chatgpt|openai|anthropic|agent|\[bot\]|-bot\b/i;
+const nonEmpty = (v) => typeof v === 'string' && v.trim() !== '';
+export function confirmationOf(rec, entries = []) {
+  let valid = null; const invalid = [];
+  for (const e of Array.isArray(entries) ? entries : []) {
+    if (!e || e.failureId !== rec.failureId) continue;
+    if (e.revoked === true) { valid = null; continue; } // thu hồi chỉ HẠ trạng thái, nên luôn được nhận
+    const why = [];
+    if (!nonEmpty(e.confirmedBy)) why.push('thiếu confirmedBy');
+    if (!nonEmpty(e.proposedBy)) why.push('thiếu proposedBy');
+    if (nonEmpty(e.confirmedBy) && nonEmpty(e.proposedBy) && e.confirmedBy.trim().toLowerCase() === e.proposedBy.trim().toLowerCase()) why.push('người xác nhận trùng người đề nghị');
+    if (nonEmpty(e.confirmedBy) && AGENT_NAME.test(e.confirmedBy)) why.push('người xác nhận là agent');
+    if (!nonEmpty(e.confirmedAt) || !Number.isFinite(Date.parse(e.confirmedAt))) why.push('confirmedAt không hợp lệ');
+    if (!nonEmpty(e.prRef)) why.push('thiếu prRef');
+    if (!nonEmpty(e.rootCause)) why.push('thiếu rootCause');
+    const ev = e.evidence;
+    if (!ev || !nonEmpty(ev.ref) || !['red-green', 'alternative'].includes(ev.kind)) why.push('evidence thiếu hoặc sai kind');
+    else if (ev.kind === 'red-green' && rec.controlProof !== 'red-green') why.push(`đối chứng đỏ/xanh không còn hiệu lực (controlProof=${rec.controlProof})`);
+    if (why.length) invalid.push({ confirmedAt: nonEmpty(e.confirmedAt) ? clean(e.confirmedAt, 40) : null, why }); else valid = e;
+  }
+  return { valid, invalid };
+}
+/** Đọc tệp xác nhận. Vắng tệp ⇒ không mục nào, không lỗi. Hỏng / sai khuôn ⇒ không mục nào VÀ `error` (không bao giờ nới thành "có xác nhận"). */
+export function loadConfirmations(file) {
+  if (!existsSync(file)) return { entries: [], error: null };
+  try {
+    const j = JSON.parse(readFileSync(file, 'utf8'));
+    if (!j || !Array.isArray(j.entries)) throw new Error('thiếu mảng entries');
+    return { entries: j.entries, error: null };
+  } catch (e) { return { entries: [], error: clean(e.message, 120) }; }
+}
+/** Báo cáo xác nhận: mục không hợp lệ + mục mồ côi (failureId không có trong sổ). Dữ liệu từ tệp là không tin cậy: chỉ in mã + chữ đã làm sạch. */
+export function confirmationReport(recs, entries = []) {
+  const list = Array.isArray(entries) ? entries : [];
+  const ids = new Set(recs.map((r) => r.failureId));
+  return {
+    entries: list.length,
+    valid: recs.filter((r) => r.confirmation).length,
+    invalid: recs.filter((r) => r.confirmationInvalid?.length).map((r) => ({ failureId: r.failureId, problems: r.confirmationInvalid })),
+    orphans: [...new Set(list.filter((e) => e && !ids.has(e.failureId)).map((e) => clean(e.failureId, 60)))],
+  };
+}
 /** `opts.resolve(name) → mảng đường dẫn` (từ indexTests), `opts.receipts` = biên nhận chạy. Không truyền ⇒ test `unresolved`, không bản ghi nào thành verified. */
 export function knowledge(rows, opts = {}) {
   const rep = repeats(rows);
@@ -231,6 +275,11 @@ export function knowledge(rows, opts = {}) {
     };
     rec.missingTests = opts.resolve ? rec.tests.filter((n) => !(opts.resolve(n) ?? []).length) : []; // tên test nêu ở BẤT KỲ ô nào mà repo không còn (vd L-107)
     rec.controlProof = controlProofOf(rec, opts.controls ?? [], opts.shaOf ?? (() => null)); // chưa có đối chứng (test đỏ trên bản lỗi, xanh trên bản sửa): `verified` = test xanh ở commit đã ghi, chưa phải chứng minh bắt đúng lỗi
+    if (opts.confirmations) { // FL-07: chỉ tệp xác nhận mới đặt được `confirmed`; không có / sai ⇒ giữ unknown|hypothesis
+      const c = confirmationOf(rec, opts.confirmations);
+      if (c.valid) { rec.rootCauseStatus = 'confirmed'; rec.confirmation = { confirmedBy: clean(c.valid.confirmedBy, 80), proposedBy: clean(c.valid.proposedBy, 80), confirmedAt: c.valid.confirmedAt, prRef: clean(c.valid.prRef, 80), evidenceKind: c.valid.evidence.kind }; }
+      if (c.invalid.length) rec.confirmationInvalid = c.invalid;
+    }
     rec.receipts = (opts.receipts ?? []).filter((x) => x.failureId === rec.failureId);
     const ls = learningStateOf(rec, opts.receipts ?? []); rec.learningState = ls.state; rec.learningNote = ls.note;
     return rec;
@@ -296,13 +345,17 @@ export function d0Report(recs, meta = {}) {
   const by = (list, key) => Object.fromEntries([...new Set(list.map((r) => r[key] ?? '?'))].sort().map((k) => [k, list.filter((r) => (r[key] ?? '?') === k).length]));
   const fw01 = confirmed.length === 0
     ? NM('mẫu số = 0: không bản ghi nào có nguyên nhân gốc `confirmed` (không suy từ văn xuôi); chưa có cohort "confirmed eligible"', { numerator: 0, denominator: 0 })
-    : { status: 'measured', numerator: confirmed.filter(verified).length, denominator: confirmed.length, value: pct(confirmed.filter(verified).length, confirmed.length), unit: 'percent' };
+    : { status: 'measured', numerator: confirmed.filter(verified).length, denominator: confirmed.length, unit: 'percent',
+        // mẫu < 5: KHÔNG in phần trăm (1/1 = "100%" trông chắc chắn mà vô nghĩa); chỉ tử / mẫu số + cờ
+        ...(confirmed.length < 5 ? { smallSample: true, note: `mẫu n=${confirmed.length} (< 5): chưa đủ để kết luận; không in phần trăm, đọc tử / mẫu số` } : { value: pct(confirmed.filter(verified).length, confirmed.length) }) };
   const debt = fixed.filter((r) => !verified(r));
   return {
     schema: 'opensilk_fl_d0@1', source: 'docs/LOI-DA-GAP.md', ...meta, cohort: 'toàn bộ sổ tại commit này (không lọc theo thời gian)', exclusions: [], retries: 0, sampleSize: recs.length,
     metrics: {
       FW01: fw01,
-      FW02: NM('chưa có dấu thời gian "confirmed" và "verified / covered" trong dữ liệu; không dùng ngày mở dòng thay'),
+      FW02: confirmed.length
+        ? NM(`đã có confirmedAt cho ${confirmed.length} ca nhưng vẫn thiếu mốc "verified / covered" (biên nhận chưa ghi thời điểm xác nhận học xong); không dùng ngày mở dòng thay`, { confirmedWithTimestamp: confirmed.length })
+        : NM('chưa có dấu thời gian "confirmed" và "verified / covered" trong dữ liệu; không dùng ngày mở dòng thay'),
       FW03: NM('chưa có số lượt vận hành đủ điều kiện sau rollout (mẫu số); chuỗi lặp trong sổ là heuristic chữ, không phải FW03', { legacyRepeatPairs: recs.reduce((n, r) => n + r.repeatOf.length, 0) }),
       FW04: NM('0 biên nhận reuse độc lập (đọc / tìm / tải không tính)', { attempted: 0, successful: 0 }),
       'LDT-K22': NM('mẫu số "confirmed eligible" = 0; chưa tách tài sản mới đã review khỏi covered_existing', { numerator: 0, denominator: 0 }),
@@ -378,7 +431,9 @@ if (isMain) {
       receipts = [...receiptsFromEvidence(JSON.parse(readFileSync(EV, 'utf8')), knowledge(rows, { resolve }), shaOf), ...receipts]; }
     const CT = path.join(here, 'docs/trust/fl-doi-chung.json'); const controls = existsSync(CT) ? JSON.parse(readFileSync(CT, 'utf8')).controls ?? [] : [];
     const shaNow = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
-    const recs = knowledge(rows, { resolve, receipts, controls, shaOf: shaNow });
+    const XN = path.join(here, 'docs/trust/xac-nhan-nguyen-nhan.json');
+    const { entries: confirmations, error: confirmationFileError } = loadConfirmations(XN); // FL-07: tệp hỏng ⇒ KHÔNG ai confirmed (giữ hypothesis), báo lỗi
+    const recs = knowledge(rows, { resolve, receipts, controls, shaOf: shaNow, confirmations });
     if (flag('--thao-tac')) {
       const op = argv[argv.indexOf('--thao-tac') + 1] ?? ''; const MAP = path.join(here, 'docs/trust/fl-nang-luc.json');
       let map = null; try { map = JSON.parse(readFileSync(MAP, 'utf8')); } catch { map = null; }
@@ -394,7 +449,7 @@ if (isMain) {
     }
     if (flag('--d0')) {
       const git = (...a) => spawnSync('git', a, { cwd: here, encoding: 'utf8' }).stdout?.trim() ?? '';
-      const meta = { baseCommit: git('rev-parse', 'HEAD'), dirtyTree: git('status', '--porcelain', '--untracked-files=no').length > 0, node: process.version, formErrors: errors.length, sources: { trustEvidence: existsSync(EV), redGreenControls: existsSync(CT) } };
+      const meta = { baseCommit: git('rev-parse', 'HEAD'), dirtyTree: git('status', '--porcelain', '--untracked-files=no').length > 0, node: process.version, formErrors: errors.length, sources: { trustEvidence: existsSync(EV), redGreenControls: existsSync(CT), rootCauseConfirmations: existsSync(XN) }, confirmations: { ...confirmationReport(recs, confirmations), fileError: confirmationFileError } };
       console.log(JSON.stringify(d0Report(recs, meta), null, 2)); process.exit(errors.length ? 1 : 0);
     }
     console.log(JSON.stringify(recs, null, 2)); process.exit(errors.length ? 1 : 0);

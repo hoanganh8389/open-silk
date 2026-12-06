@@ -33,8 +33,14 @@ test('thao tác rủi ro có bằng chứng cũ ⇒ fail, ghi mã bài học, n�
   assert.equal(r.status, 'fail'); assert.match(r.message, /module\.upgrade: open-silk:L-9/); assert.match(r.remedy, /cannot be waived/);
 });
 
-test('trên sổ thật của repo: không crash, không "fail" vì lỗi công cụ; kết quả có đủ bốn thao tác', async () => {
+// [2026-12-07 05:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b — sửa test sổ thật: bản trước giả định sai "sổ thật không bao giờ fail". Biên nhận cũ của một thao tác risky là chặn THẬT (doctor fail đúng thiết kế); test chỉ đòi: công cụ đọc được sổ (không "unavailable"), và nếu fail thì phải nêu mã bài học + nói không miễn được.
+test('trên sổ thật của repo: công cụ đọc được sổ (không crash, không "unavailable"); pass nêu đủ bốn thao tác, fail nêu mã bài học và không miễn được', async () => {
   const r = await check.run({});
-  assert.ok(['pass', 'warn'].includes(r.status), `${r.status}: ${r.message}`);
+  assert.ok(['pass', 'fail'].includes(r.status), `warn = sổ không đọc được (công cụ hỏng), không chấp nhận: ${r.status}: ${r.message}`);
+  assert.doesNotMatch(r.message, /unavailable/, r.message);
   if (r.status === 'pass') for (const op of LEDGER_OPS) assert.match(r.message, new RegExp(op.replace('.', '\\.') + ': '));
+  else {
+    assert.match(r.message, /open-silk:L-\d+/, 'chặn phải dẫn mã bài học thật');
+    assert.match(r.remedy, /cannot be waived/);
+  }
 });

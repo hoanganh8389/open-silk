@@ -245,7 +245,11 @@ test('FL-AT17: có cohort confirmed ⇒ FW01 đo thật = verified / confirmed (
   const base = { ...recs[0] };
   const mk = (over) => ({ ...base, ...over });
   const d = T.d0Report([mk({ rootCauseStatus: 'confirmed', learningState: 'verified' }), mk({ rootCauseStatus: 'confirmed', learningState: 'candidate' }), mk({ rootCauseStatus: 'hypothesis', learningState: 'verified' })]);
-  assert.equal(d.metrics.FW01.status, 'measured'); assert.deepEqual([d.metrics.FW01.numerator, d.metrics.FW01.denominator, d.metrics.FW01.value], [1, 2, 50]);
+  assert.equal(d.metrics.FW01.status, 'measured'); assert.deepEqual([d.metrics.FW01.numerator, d.metrics.FW01.denominator], [1, 2]);
+  // [2026-12-06 07:30 PM Johnny Chu - Chu Hoàng Anh] FL-07 — mẫu < 5 KHÔNG in phần trăm; từ 5 trở lên mới in
+  assert.equal(d.metrics.FW01.value, undefined, 'n=2 < 5: không in phần trăm'); assert.equal(d.metrics.FW01.smallSample, true);
+  const five = T.d0Report([...Array(5)].map((_, i) => mk({ rootCauseStatus: 'confirmed', learningState: i < 2 ? 'verified' : 'candidate' })));
+  assert.deepEqual([five.metrics.FW01.numerator, five.metrics.FW01.denominator, five.metrics.FW01.value], [2, 5, 40]); assert.equal(five.metrics.FW01.smallSample, undefined);
 });
 
 test('FL-05: báo cáo D0 sinh tất định; sổ thật không có nguyên nhân confirmed nên FW01 not_measured', async () => {
@@ -348,4 +352,100 @@ test('FL-03b: CLI --thao-tac trên sổ thật in JSON thuần; thao tác lạ t
   const map = JSON.parse(readFileSync(new URL('../../../docs/trust/fl-nang-luc.json', import.meta.url), 'utf8'));
   const { LEDGER_OPS } = await import(new URL('../../../examples/personal-assets/doctor.mjs', import.meta.url).href);
   for (const op of LEDGER_OPS) assert.ok(map.operations[op], `doctor hỏi "${op}" nhưng bản đồ không có`);
+});
+
+// [2026-12-07 04:30 PM Johnny Chu - Chu Hoàng Anh] FL-07 — xác nhận nguyên nhân gốc: chỉ tệp xác nhận hợp lệ mới đặt được `confirmed`; công cụ kiểm HÌNH THỨC, không kiểm danh tính.
+const FL7_SHA = 'a'.repeat(64);
+const FL7_CTRL = { failureId: 'open-silk:L-01', test: 'packages/x/test/a.test.mjs', testSha: FL7_SHA, red: { fail: 1, failed: ['ca 1'] }, green: { exit: 0, fail: 0, tests: 3 } };
+const FL7_ENTRY = (over = {}) => ({ failureId: 'open-silk:L-01', proposedBy: 'nguoi-sua', confirmedBy: 'nguoi-duyet', confirmedAt: '2026-12-07T09:00:00Z', prRef: 'open-silk#1',
+  rootCause: 'một câu nguyên nhân', evidence: { kind: 'red-green', ref: 'docs/trust/fl-doi-chung.json' }, ...over });
+const fl7kn = (entries, extra = {}) => kn(FIXED, { resolve: resolveOne, controls: [FL7_CTRL], shaOf: () => FL7_SHA, confirmations: entries, ...extra })[0];
+
+test('FL7-01: mục hợp lệ (đối chứng đỏ/xanh) ⇒ rootCauseStatus confirmed + confirmedAt; D0 FW01 có mẫu số nhưng ghi "mẫu nhỏ"', () => {
+  const r = fl7kn([FL7_ENTRY()]);
+  assert.equal(r.controlProof, 'red-green');
+  assert.equal(r.rootCauseStatus, 'confirmed');
+  assert.equal(r.confirmation.confirmedBy, 'nguoi-duyet'); assert.equal(r.confirmation.confirmedAt, '2026-12-07T09:00:00Z');
+  assert.equal(r.confirmationInvalid, undefined);
+  const d = T.d0Report([r]);
+  assert.equal(d.metrics.FW01.status, 'measured'); assert.equal(d.metrics.FW01.denominator, 1);
+  assert.equal(d.metrics.FW01.smallSample, true); assert.match(d.metrics.FW01.note, /chưa đủ để kết luận/);
+  assert.equal(d.metrics.FW01.value, undefined, 'n=1: KHÔNG in "100%"');
+  assert.equal(d.metrics.FW02.status, 'not_measured'); assert.match(d.metrics.FW02.reason, /thiếu mốc "verified/); // có confirmedAt vẫn chưa đủ cho FW02
+});
+
+test('FL7-02: bằng chứng thay thế (alternative) có ref ⇒ chấp nhận; người SỬA là agent vẫn được (chỉ người XÁC NHẬN bị cấm là agent)', () => {
+  const r = kn(FIXED, { resolve: resolveOne, confirmations: [FL7_ENTRY({ proposedBy: 'claude-code', evidence: { kind: 'alternative', ref: 'tái hiện trên commit cũ rồi biến mất sau sửa' } })] })[0];
+  assert.equal(r.rootCauseStatus, 'confirmed');
+});
+
+test('FL7-03 (ca âm): mỗi mục sai hình thức ⇒ GIỮ hypothesis + confirmationInvalid nêu lý do, không im lặng', () => {
+  const cases = [
+    ['cùng một người (không phân biệt hoa thường)', { confirmedBy: 'Nguoi-Sua' }, /trùng người đề nghị/],
+    ['người xác nhận là agent (claude)', { confirmedBy: 'claude-code' }, /là agent/],
+    ['người xác nhận là agent (copilot)', { confirmedBy: 'GitHub-Copilot' }, /là agent/],
+    ['người xác nhận là bot', { confirmedBy: 'dependabot[bot]' }, /là agent/],
+    ['confirmedAt không phải ngày', { confirmedAt: 'hôm qua' }, /confirmedAt không hợp lệ/],
+    ['thiếu prRef', { prRef: '' }, /thiếu prRef/],
+    ['thiếu rootCause', { rootCause: '   ' }, /thiếu rootCause/],
+    ['evidence.kind lạ', { evidence: { kind: 'tin-toi', ref: 'x' } }, /evidence thiếu hoặc sai kind/],
+    ['evidence thiếu ref', { evidence: { kind: 'alternative', ref: '' } }, /evidence thiếu hoặc sai kind/],
+    ['thiếu confirmedBy', { confirmedBy: undefined }, /thiếu confirmedBy/],
+    ['thiếu proposedBy', { proposedBy: undefined }, /thiếu proposedBy/],
+  ];
+  for (const [name, over, re] of cases) {
+    const r = fl7kn([FL7_ENTRY(over)]);
+    assert.equal(r.rootCauseStatus, 'hypothesis', name);
+    assert.equal(r.confirmation, undefined, name);
+    assert.match(r.confirmationInvalid.flatMap((x) => x.why).join(' | '), re, name);
+  }
+});
+
+test('FL7-04 (ca âm): evidence red-green nhưng đối chứng không còn (none / stale) ⇒ không confirmed', () => {
+  const none = kn(FIXED, { resolve: resolveOne, confirmations: [FL7_ENTRY()] })[0]; // không truyền controls
+  assert.equal(none.controlProof, 'none'); assert.equal(none.rootCauseStatus, 'hypothesis'); assert.match(none.confirmationInvalid[0].why.join(' '), /controlProof=none/);
+  const stale = fl7kn([FL7_ENTRY()], { shaOf: () => 'b'.repeat(64) }); // tệp test đã đổi sau đối chứng
+  assert.equal(stale.controlProof, 'stale'); assert.equal(stale.rootCauseStatus, 'hypothesis'); assert.match(stale.confirmationInvalid[0].why.join(' '), /controlProof=stale/);
+});
+
+test('FL7-05: không có tệp / mảng rỗng / văn xuôi "đã xác nhận nguyên nhân" ⇒ KHÔNG BAO GIỜ confirmed (không suy từ chữ, không nạp hồi tố)', () => {
+  for (const confirmations of [undefined, []]) {
+    const r = kn(row('L-01', 'HD · P2', '`a.test.mjs`', '**đã sửa**', { nn: 'đã xác nhận nguyên nhân gốc: sai khoá' }), { resolve: resolveOne, confirmations })[0];
+    assert.notEqual(r.rootCauseStatus, 'confirmed');
+  }
+});
+
+test('FL7-06: thu hồi (revoked) đưa về hypothesis; xác nhận hợp lệ MỚI hơn thì confirmed lại; mục của ca khác không ảnh hưởng', () => {
+  const rv = { failureId: 'open-silk:L-01', revoked: true, reason: 'nguyên nhân sai' };
+  assert.equal(fl7kn([FL7_ENTRY(), rv]).rootCauseStatus, 'hypothesis');
+  assert.equal(fl7kn([FL7_ENTRY(), rv, FL7_ENTRY({ confirmedAt: '2026-12-08T09:00:00Z' })]).rootCauseStatus, 'confirmed');
+  assert.equal(fl7kn([FL7_ENTRY({ failureId: 'open-silk:L-99' })]).rootCauseStatus, 'hypothesis');
+});
+
+test('FL7-07: confirmationReport nêu mục mồ côi (failureId không có trong sổ), mục không hợp lệ, và đếm mục hợp lệ', () => {
+  const entries = [FL7_ENTRY({ confirmedBy: 'nguoi-sua' }), FL7_ENTRY({ failureId: 'open-silk:L-404' })];
+  const rep = T.confirmationReport([fl7kn(entries)], entries);
+  assert.equal(rep.entries, 2); assert.equal(rep.valid, 0);
+  assert.deepEqual(rep.orphans, ['open-silk:L-404']);
+  assert.equal(rep.invalid[0].failureId, 'open-silk:L-01');
+  const ok = fl7kn([FL7_ENTRY()]); assert.equal(T.confirmationReport([ok], [FL7_ENTRY()]).valid, 1);
+});
+
+test('FL7-08: loadConfirmations — vắng tệp ⇒ rỗng không lỗi; JSON hỏng / thiếu entries ⇒ rỗng + error (không bao giờ nới thành có xác nhận)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'xn-'));
+  assert.deepEqual(T.loadConfirmations(path.join(dir, 'khong-co.json')), { entries: [], error: null });
+  writeFileSync(path.join(dir, 'hong.json'), '{ không phải json'); const a = T.loadConfirmations(path.join(dir, 'hong.json'));
+  assert.deepEqual(a.entries, []); assert.ok(a.error);
+  writeFileSync(path.join(dir, 'thieu.json'), '{"entries":"x"}'); const b = T.loadConfirmations(path.join(dir, 'thieu.json'));
+  assert.deepEqual(b.entries, []); assert.match(b.error, /entries/);
+  writeFileSync(path.join(dir, 'ok.json'), JSON.stringify({ entries: [FL7_ENTRY()] })); assert.equal(T.loadConfirmations(path.join(dir, 'ok.json')).entries.length, 1);
+});
+
+test('FL7-09: tệp thật docs/trust/xac-nhan-nguyen-nhan.json luôn hợp lệ: đọc được, không mục mồ côi, không mục sai hình thức; `--d0` phản ánh đúng số mục đã nạp', () => {
+  const r = spawnSync(process.execPath, [TOOL, '--d0'], { encoding: 'utf8', timeout: 60_000 });
+  const d = JSON.parse(r.stdout);
+  assert.equal(d.sources.rootCauseConfirmations, true);
+  assert.equal(d.confirmations.fileError, null);
+  assert.deepEqual(d.confirmations.orphans, []); assert.deepEqual(d.confirmations.invalid, []);
+  if (d.confirmations.valid === 0) assert.equal(d.metrics.FW01.status, 'not_measured'); // chưa ai xác nhận ⇒ không có mẫu số, không ghi 0%
 });
