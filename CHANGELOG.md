@@ -4,6 +4,12 @@
 
 ### Fixed (UIF-CANON-3 — gate `kiem-uif-ung-dung` found by first use on open-ketoan; lane T)
 - 2026-12-06 — <!-- [2026-12-06 11:26 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-3 --> `--ghi` refused to create the FIRST debt ledger (every count looked like growth); the first write now records the current measure, only later writes compare. AC-3 no longer counts `migrations/` files (one-time backfills are history, not a running write path); AC-2 still scans them.
+### Tests (UAR-AT-16 — two tenants and two sites in parallel do not mix; lane R)
+- 2026-12-06 — <!-- [2026-12-06 07:20 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-16 --> `packages/server/test/at16-isolation.test.mjs` with the `fixtures/at16-server.mjs` child process: a real `@bizcity/server`, real HTTP, and a runtime role that cannot bypass RLS. The test route reads without a `tenant_id` filter on purpose.
+  - Two tenants: 400 interleaved requests, 40 at a time, on a 10-connection pool. Every response sees only its own tenant, inside and outside a transaction. Writing to the other tenant is refused by RLS; writing to its own tenant works.
+  - Two sites (`SITE_MODE=multi`, two databases, the same tenant id) resolved by host name: every response sees only its own database. An unknown host gets 404.
+  - Background work: 60 interleaved events of two tenants; a subscriber that reads without a filter sees only the tenant of its event.
+- Mutations, each on the built core and then restored: not resetting `bizcity.tenant_id` when a connection changes tenant (318/400 responses mixed), giving site B the pool of site A (150/300 mixed), dropping the tenant from the event delivery context. Each one fails its case.
 
 ### Added (UIF-OS-7 — Item Journey screen, custom-field list screen, registry kinds; lane T by owner order)
 - 2026-12-06 — <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 --> `@bizcity/web-shell`: `ItemJourneyScreen` (read-only; coverage always shown, `docs-only` draws no timeline, `partial` only when the server says so, unknown steps / broken state chains flagged in words, filters + selection in the URL) and `ItemFieldsTable` (per-type custom fields: table, .xlsx export, bulk import = read CSV / Excel paste → dry run → per-row errors → write). Pure models `journey-model`, `item-fields-model`. Tests: 12 + 5 (HTTP, real PostgreSQL) + 6; code-breaking mutations turn them red. Not yet: a browser screenshot of the real screens, shortcut keys, role arrows in the chain drawer, lifecycle diagram.
