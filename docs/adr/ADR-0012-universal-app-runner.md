@@ -2,7 +2,7 @@
 
 <!-- [2026-12-05 03:25 PM Johnny Chu - Chu Hoàng Anh] ADR-0012 — UAR-00: app nghiệp vụ chạy trên lõi đã phát hành, không chép lõi, không tự viết bootstrap. ĐỀ XUẤT -->
 
-**Trạng thái:** Đề xuất. Q-UAR-1 và Q-UAR-2…6 **đã chốt** (Q-UAR-2…6: chủ duyệt theo gợi ý 2026-12-05, xem §5.0). Phần còn lại của ADR vẫn là đề xuất cho tới khi có mã và nghiệm thu từng bước. <!-- [2026-12-05 07:16 PM Johnny Chu - Chu Hoàng Anh] UAR-Q -->
+**Trạng thái:** Đề xuất. Q-UAR-1, Q-UAR-2…6 và Q-UAR-7 (§6, 2026-12-07) **đã chốt** (Q-UAR-2…6: chủ duyệt theo gợi ý 2026-12-05, xem §5.0). Phần còn lại của ADR vẫn là đề xuất cho tới khi có mã và nghiệm thu từng bước. <!-- [2026-12-05 07:16 PM Johnny Chu - Chu Hoàng Anh] UAR-Q -->
 **Chuẩn phải khớp:** `bizcity_app@1` (bizcity-platform `schema/spine/app-manifest.schema.json`, `additionalProperties: false`). Muốn thêm khối `runner` thì phải có PR chuẩn ở bizcity-platform **trước**.
 **Liên quan:** [docs/uar/](../uar/README.md) · PHASE-004 W3-1…4 · PHASE-005 · 50 (ML-1…4), · 90 (UC) · open-cake PHASE-019 · TE-0 (TE0-6, TE0-7) · R-CORE-2, R-CORE-10, R-PLAT-3, R-PLAT-5, R-PLAT-6.
 
@@ -120,7 +120,11 @@ Mỗi câu: **gợi ý** (một phương án, có lý do) · **vấn đề cụ 
 - **Nếu duyệt:** R1b (đợt kế) = worker + close + observability vào server; bàn giao cho open-ketoan danh sách tệp xoá được sau LOI-0.8.
 - **Nếu không:** server chỉ lắp HTTP; app tự bật worker như hôm nay.
 
-## 6. Q-UAR-7 — Gỡ module (uninstall) cho UAR-AT-15 — **chờ chủ duyệt**
+## 6. Q-UAR-7 — Gỡ module (uninstall) cho UAR-AT-15 — **đã duyệt (2026-12-07)**
+
+<!-- [2026-12-07 02:40 AM Johnny Chu - Chu Hoàng Anh] UAR-Q7 — chủ duyệt: "duyệt Q-UAR-7" (2026-12-07). -->
+
+**Chủ duyệt theo gợi ý** (gỡ mềm, không migration lõi; câu phụ theo gợi ý: gỡ **không** đòi mọi đơn vị tắt trước — kết quả nêu số đơn vị đang bật). Việc kéo theo: một PR lane R (`uninstallModules`, `onUninstall`, bước `reinstall`, sửa lỗ hổng `dir`) + test `module-ops-retry` ⇒ AT-15.
 
 <!-- [2026-12-07 02:10 AM Johnny Chu - Chu Hoàng Anh] UAR-Q7 — chủ chọn 2026-12-07: "làm AT-09 trước, viết đề xuất gỡ module cho AT-15 để duyệt trước khi viết mã". -->
 
