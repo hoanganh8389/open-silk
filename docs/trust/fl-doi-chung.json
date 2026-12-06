@@ -1,0 +1,15 @@
+{
+  "$comment": "FL-02 — đối chứng đỏ/xanh cho bài học trong docs/LOI-DA-GAP.md: đưa lỗi trở lại ⇒ test phải ĐỎ đúng ca; trả bản sửa ⇒ XANH. Đọc bởi tools/kiem-loi-da-gap.mjs (controlProof). Chỉ đúng khi tệp test còn nguyên sha256 này. Không dữ liệu khách.",
+  "controls": [
+    {
+      "failureId": "open-silk:L-82",
+      "test": "packages/platform/test/action-negative.test.mjs",
+      "testSha": "e7d0615685f8f71b855489350a5e76d4a1475312dc88fe1f8a8258cbe7747a66",
+      "commit": "7f9a1304c8944a3c7b1957fdd6e28596cda2bb93",
+      "mutation": { "file": "packages/platform/src/core/actions.ts", "line": 526, "change": "if (prev.actor !== (auth?.actor ?? 'public')) → if (false && prev.actor !== (auth?.actor ?? 'public')) — bỏ so sánh người gọi" },
+      "red": { "exit": 1, "tests": 7, "pass": 6, "fail": 1, "failed": ["khoá idempotency theo người gọi: người khác cùng đơn vị dùng trùng khoá ⇒ không nhận phản hồi của người kia"] },
+      "green": { "exit": 0, "tests": 7, "pass": 7, "fail": 0 },
+      "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-06T08:20:00Z"
+    }
+  ]
+}

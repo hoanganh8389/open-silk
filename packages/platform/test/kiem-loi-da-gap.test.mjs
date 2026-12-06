@@ -205,3 +205,26 @@ test('FL-02: dòng nêu hai test ⇒ phải có biên nhận cho CẢ hai', () =
   const both = T.receiptsFromEvidence(EV({ files: { ...EV().files, 'packages/x/test/b.test.mjs': { sha: 'S1', exit: 0, tests: [{ name: 'c', status: 'pass' }] } } }), recs, () => 'S1');
   assert.equal(kn(md, { resolve, receipts: both })[0].learningState, 'verified');
 });
+
+// [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] FL-02 — đối chứng đỏ/xanh (docs/trust/fl-doi-chung.json): chỉ 'red-green' khi lỗi đưa lại làm test ĐỎ đúng ca và bản sửa XANH, và tệp test chưa đổi.
+const CTRL = (o = {}) => ({ failureId: 'open-silk:L-01', test: 'packages/x/test/a.test.mjs', testSha: 'S1', red: { fail: 1, failed: ['ca'] }, green: { exit: 0, tests: 3, fail: 0 }, ...o });
+const ctl = (c, shaNow = 'S1') => kn(FIXED, { resolve: resolveOne, controls: [c], shaOf: () => shaNow })[0].controlProof;
+
+test('FL-02: đối chứng hợp lệ ⇒ red-green; tệp test đổi ⇒ stale; không đỏ / bản sửa không xanh / sai test ⇒ none', () => {
+  assert.equal(ctl(CTRL()), 'red-green');
+  assert.equal(ctl(CTRL(), 'S2'), 'stale');
+  assert.equal(ctl(CTRL({ red: { fail: 0, failed: [] } })), 'none', 'lỗi đưa lại mà test không đỏ ⇒ không phải đối chứng');
+  assert.equal(ctl(CTRL({ green: { exit: 1, tests: 3, fail: 1 } })), 'none');
+  assert.equal(ctl(CTRL({ test: 'packages/x/test/b.test.mjs' })), 'none');
+  assert.equal(kn(FIXED, { resolve: resolveOne })[0].controlProof, 'none', 'không có dữ liệu đối chứng ⇒ none');
+});
+
+test('FL-02: đối chứng trên sổ thật — L-82 red-green, tệp dữ liệu khớp sha hiện tại', async () => {
+  const { readFileSync } = await import('node:fs'); const { createHash } = await import('node:crypto');
+  const root = new URL('../../../', import.meta.url);
+  const rows = T.parse(readFileSync(new URL('docs/LOI-DA-GAP.md', root), 'utf8')); T.check(rows);
+  const controls = JSON.parse(readFileSync(new URL('docs/trust/fl-doi-chung.json', root), 'utf8')).controls;
+  const idx = T.indexTests(fileURLToPath(root));
+  const k = T.knowledge(rows, { resolve: (n) => idx.get(n) ?? [], controls, shaOf: (p) => createHash('sha256').update(readFileSync(new URL(p, root))).digest('hex') }).find((x) => x.legacyId === 'L-82');
+  assert.equal(k.controlProof, 'red-green');
+});
