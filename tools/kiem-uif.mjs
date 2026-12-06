@@ -13,6 +13,8 @@
 //   UIF-C8 record       [UIF-OS-4b] cổng ghi `recordItemStep(s)` chạy THẬT trên PostgreSQL: chạy `packages/platform/test/item-record.test.mjs` (chuỗi TSCĐ bảy bước + trace.lookup, idempotency, ITEM_STATE tuỳ chọn, dry-run, huỷ cả giao dịch, tách lô sự kiện). Không có TEST_DATABASE_URL ⇒ **SKIP**, không PASS.
 //   UIF-C10 guide       [UIF-OS-4d] ba mẫu trong `docs/guides/ITEM-LIFECYCLE.md` chạy THẬT trên PostgreSQL (`item-guide.test.mjs`): tài liệu không được lệch mã. [2026-12-06 01:21 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d
 //   UIF-C11 fields      [UIF-OS-5] trường tuỳ biến THEO LOẠI của mặt hàng chạy THẬT trên PostgreSQL (`packages/catalog/test/item-fields.test.mjs`): khai trong loại, giá trị ở entity_field_values (không bảng mới), phiên bản loại ghim, không tiền / quan hệ. [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5
+//   UIF-C13 app-gate    [UIF-CANON-1] cổng canon `tools/kiem-uif-ung-dung.mjs`: tự thử 8 app dựng sẵn + khuôn item-business-app qua --strict.
+//   UIF-C14 business    [UIF-CANON-2] `templates/item-business-app`: sáu đường vàng + người nhận ghi sổ + cổng, trên PostgreSQL thật.
 //   UIF-C12 template    [UIF-OS-6] `templates/item-lifecycle-app`: sáu loại = DỮ LIỆU (0 mã, 0 DDL — UIF-AT01), mỗi hồ sơ đi hết đường vàng qua cổng ghi THẬT trên PostgreSQL + ca âm. [2026-12-06 01:45 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6
 //   UIF-C9 journey      [UIF-OS-4c] `core.item.journey` chạy THẬT trên PostgreSQL (cùng cách C8): không có cổng ITEM_JOURNEY ⇒ coverage "docs-only" trung thực (Q-UIF-12), khuôn mục không tiền / tài khoản, thứ tự cũ → mới, phân trang, cô lập đơn vị, branchScope chuyển cho cổng. **SKIP** không CSDL.
 //   UIF-C6 no-type-table  không bảng nào theo loại: migration của lõi + catalog không tạo bảng danh mục theo loại; 0912 chỉ ALTER cc_items (R-STD-UIF-4, chủ chốt 2026-12-05).
@@ -165,6 +167,14 @@ runDbSuite('UIF-C8.record', 'packages/platform/test/item-record.test.mjs', 12, '
 runDbSuite('UIF-C10.guide', 'packages/platform/test/item-guide.test.mjs', 3, 'ba mẫu của docs/guides/ITEM-LIFECYCLE.md chạy được: hàng hoá có đảo, CCDC có người giữ + serial, bảo toàn số lượng');
 runDbSuite('UIF-C11.fields', 'packages/catalog/test/item-fields.test.mjs', 6, 'trường tuỳ biến theo loại: khai báo, đầu-cuối, ca âm, phiên bản ghim, không bảng mới');
 runDbSuite('UIF-C12.template', 'templates/item-lifecycle-app/test/golden-path.test.mjs', 8, 'template item-lifecycle-app: sáu hồ sơ vàng khai thành dữ liệu (UIF-AT01) đi hết đường vàng qua cổng thật + ca âm');
+runDbSuite('UIF-C14.business-template', 'templates/item-business-app/test/golden-path.test.mjs', 8, 'template item-business-app: sáu hồ sơ vàng + người nhận ghi sổ của app (khuôn nghiệp vụ kế toán / kho / POS trên UIF)');
+// [2026-12-06 12:45 PM Johnny Chu - Chu Hoàng Anh] UIF-CANON-1 — UIF-C13: cổng kiem-uif-ung-dung tự thử trên 8 app dựng sẵn (đúng phải qua, mỗi sai bị bắt đúng luật) + khuôn nghiệp vụ qua chính cổng đó (strict).
+{
+  const st = spawnSync(process.execPath, [path.join(CORE, 'tools/kiem-uif-ung-dung.mjs'), '--self-test'], { encoding: 'utf8' });
+  const tp = spawnSync(process.execPath, [path.join(CORE, 'tools/kiem-uif-ung-dung.mjs'), '--app', path.join(CORE, 'templates/item-business-app'), '--strict'], { encoding: 'utf8', env: { ...process.env, BIZCITY_PLATFORM_DIR: '' } });
+  const ok = st.status === 0 && tp.status === 0;
+  add('UIF-C13.app-gate', ok ? 'PASS' : 'FAIL', ok ? 'cổng canon UIF: self-test 8 app dựng sẵn + khuôn item-business-app qua --strict' : `cổng canon UIF lỗi: self-test thoát ${st.status}, khuôn thoát ${tp.status}`, ok ? [] : [(st.stdout + tp.stdout).split(String.fromCharCode(10)).filter((l) => l.startsWith('✗')).slice(0, 4).join(' | ')]);
+}
 runDbSuite('UIF-C9.journey', 'packages/platform/test/item-journey.test.mjs', 7, 'hành trình theo mặt hàng: docs-only trung thực, khuôn không tiền, thứ tự, phân trang, cô lập, branchScope');
 
 /* UIF-C6 */

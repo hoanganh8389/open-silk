@@ -21,3 +21,10 @@ export * from './evidence.js';
 // [2026-12-06 12:15 AM Johnny Chu - Chu Hoàng Anh] DT-UI-5 — biên nhận thiết lập: mô hình thuần + thành phần
 export * from './setup-model.js';
 export * from './setup-receipt.js';
+// [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 — màn Hành trình mặt hàng: mô hình thuần + thành phần + kiểu
+export * from './journey-model.js';
+export * from './journey.js';
+export * from './journey-css.js';
+// [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 — danh sách trường tuỳ biến theo loại: bảng + xuất + nhập hàng loạt
+export * from './item-fields-model.js';
+export * from './item-fields.js';
