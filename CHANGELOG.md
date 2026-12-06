@@ -8,6 +8,8 @@
   - `warn: UAR_ROLE_PRIVILEGED login role …` in `production` when the login role is superuser / BYPASSRLS / CREATEROLE and `DB_SET_ROLE` only switches down from it: `RESET ROLE` gets the privileged role back. Not reported in `dev`, where `freshDb` uses this setup on purpose.
   - Both are warnings, so existing apps that run as the table owner still deploy. The superuser / BYPASSRLS / CREATEROLE check on the runtime role is unchanged (`fail` in `production`).
 - Test `packages/server/test/at17-db-roles.test.mjs`: 8 cases, one child process per role setup on a real Postgres. Each result is checked against a real action on the runtime connection (a clean role gets 42501 on CREATE / DROP / ALTER and sees no rows of another tenant; a role with the right can really do it). Without the fix, 4 cases fail.
+### Changed (UIF-OS-5/6 follow-up — golden 1.2.0; lane T)
+- 2026-12-06 — <!-- [2026-12-06 10:10 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5/6 --> Golden profiles synced to open-platform standard 1.2.0 (`uif-sync-golden`); `item-lifecycle-app` template declares `golden_version` 1.2.0 (digest rewritten). `kiem-uif` 12/12 on real PostgreSQL, 0 SKIP.
 
 ### Tests (UAR-AT-07 — fault injection at each start-up step of `@bizcity/server`; lane R)
 - 2026-12-06 — <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> `packages/server/test/at07-boot.test.mjs` and the `fixtures/at07-boot.mjs` child process. Each scenario runs in its own process that never calls `process.exit`, so it can only end once nothing keeps the event loop alive.
