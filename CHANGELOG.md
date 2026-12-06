@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-AT-21 — staging never sends real invoices, payments, messages or mail; lane R)
+- 2026-12-07 — <!-- [2026-12-07 06:45 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 --> New core egress gate (`@bizcity/platform/core/egress`, re-exported by `@bizcity/server`):
+  - `OPENSILK_ENV=staging` neutralizes all outbound effects and cannot be overridden: `OPENSILK_EGRESS=live` on staging refuses to boot (`UAR_EGRESS_STAGING_LIVE`). `OPENSILK_EGRESS=neutral` turns it on elsewhere.
+  - `OPENSILK_EGRESS_ALLOW` lists sandbox targets as `<kind>` or `<kind>:<host[:port]>` (kinds: `mail`, `notify`, `peer`, `http`). Nothing is allowed by default, not even loopback. Bad entries refuse to boot (`UAR_EGRESS_INVALID`).
+  - When neutral: transactional mail is not sent but the flow continues; external notification channels are not called and no "sent" row is written; peer deliveries stay `pending` without using an attempt and are retried after 10 minutes; `fetch` and `http(s).request` (including named ESM imports) throw `UAR_EGRESS_NEUTRALIZED` before connecting.
+  - The runner installs the process guard before modules load, adds `checks.egress` to readiness and `egress` to `status()`. Code that opens raw sockets calls `assertEgress(kind, target)` itself.
+  - Non-breaking: `ServerStatus.egress` and `PeerDispatchResult.neutralized` are optional; `UarCode` is unchanged (config errors are `EgressConfigError` with their own `code`).
+  - Runbook: `docs/trust/TE-0-KIEM-KE.md` §13c. Test: `packages/server/test/at21-staging-neutral.test.mjs` (real processes; six mutations turn it red).
+
+
 ### Added (UAR-AT-20 — isolated restore drill with reconciliation and RPO / RTO; lane R)
 - 2026-12-07 — <!-- [2026-12-07 04:15 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 --> `backupSite` now opens a REPEATABLE READ transaction, exports its snapshot, and runs `pg_dump --snapshot` on it. Inside the same snapshot it takes a fingerprint of every table (row count plus a constant-memory sum of row hashes) and of the schema. The result is written to `<file>.manifest.json` with the dump's sha256. Writes that land during the backup are in neither the file nor the fingerprint.
   - New `drillRestore(site, { backupId?, keep? })`:

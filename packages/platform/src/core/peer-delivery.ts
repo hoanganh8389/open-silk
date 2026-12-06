@@ -25,6 +25,7 @@ import { logError } from './logger.js';
 import { instanceOrUndefined, selfInstance } from './instance.js';
 import { siteMode } from '../db/site.js';
 import { currentRequest } from './request-context.js';
+import { egressFetch, egressPermit, egressTarget } from './egress.js';
 import { PING_EVENT_TYPE, RECEIPT_EVENT_TYPE, SYNC_CONTRACT, classifyResponse, signHmac, type DeliveryEnvelope, type PingReceipt, type SendClass, type SendResponse, type SyncEvent, type SyncTarget } from './sync-wire.js';
 
 // [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch — ADR-0003 §5 "đích lỗi liên tiếp thì tạm ngắt, đích khác không bị ảnh hưởng":
@@ -220,7 +221,8 @@ export function peerRetryDelayMs(lane: Pick<Lane, 'baseDelayMs' | 'maxDelayMs'>,
 }
 
 /** `paused` = số kênh đang ngắt mạch nên lượt này không nhận việc. */
-export interface PeerDispatchResult { done: number; retry: number; dead: number; crash: number; skipped: number; lost: number; paused: number }
+// [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — `neutralized`: việc giao bị giữ lại vì egress trung hoà (staging) — không gửi, không tính lần thử.
+export interface PeerDispatchResult { done: number; retry: number; dead: number; crash: number; skipped: number; lost: number; paused: number; neutralized?: number }
 
 // [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch — trạng thái theo (site, kênh), trong bộ nhớ tiến trình (không bảng mới):
 //   đóng ⇒ lỗi tạm liên tiếp ≥ breakerAfter ⇒ MỞ (không nhận việc tới openUntil) ⇒ hết hạn ⇒ NỬA MỞ (nhận đúng MỘT việc để dò) ⇒ xong ⇒ đóng;
@@ -314,7 +316,7 @@ async function settle(consumer: string, c: ClaimedDelivery, o: Outcome): Promise
 async function send(lane: Lane, p: Extract<Prepared, { url: string }>): Promise<SendResponse> {
   let res: Response;
   try {
-    res = await fetch(p.url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(lane.timeoutMs), headers: p.headers, body: p.body });
+    res = await egressFetch('peer', p.url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(lane.timeoutMs), headers: p.headers, body: p.body });
   } catch (err) {
     const e = err as Error & { cause?: { code?: string } };
     const code = e.cause?.code ?? '';
@@ -327,6 +329,8 @@ async function send(lane: Lane, p: Extract<Prepared, { url: string }>): Promise<
   const retryAfter = ra && /^\d+$/.test(ra.trim()) ? Number(ra.trim()) : undefined;
   return { status: res.status, receipt, ...(retryAfter !== undefined ? { retryAfter } : {}) };
 }
+
+const NEUTRAL_HOLD_MS = 10 * 60_000;
 
 async function runOne(r: Registered, c: ClaimedDelivery, out: PeerDispatchResult): Promise<Signal> {
   const { ch, lane } = r;
@@ -343,6 +347,14 @@ async function runOne(r: Registered, c: ClaimedDelivery, out: PeerDispatchResult
   }
   const p = await ch.prepare(c);
   if ('skip' in p) { await record(p.skip === 'done' ? { status: 'done' } : { status: 'skipped' }, p.skip); return { net: 'none' }; }
+  // [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — staging trung hoà: KHÔNG gửi; trả việc về như chưa nhận (không tính lần thử, không tính lần nhận ⇒
+  //   không tiến tới dead / crash), hẹn lại sau NEUTRAL_HOLD_MS. Dòng giữ nguyên để khi bản này trở thành bản thật (không còn staging) thì giao tiếp.
+  if (!egressPermit('peer', egressTarget(p.url))) {
+    const r2 = await sql`UPDATE event_deliveries SET started_attempts = started_attempts - 1, locked_until = NULL, lease_token = NULL, next_at = ${dbAfterMs(NEUTRAL_HOLD_MS)}
+       WHERE consumer = ${ch.id} AND event_id = ${c.event_id}::uuid AND lease_token = ${c.lease_token}::uuid AND status = 'pending'`.execute(db);
+    if (Number(r2.numAffectedRows ?? 0) === 1) out.neutralized = (out.neutralized ?? 0) + 1; else out.lost += 1;
+    return { net: 'none' };
+  }
   const resp = await send(lane, p);
   const cls = ch.classify(resp, c, p);
   if (cls.class === 'done') { await record({ status: 'done', receipt: 'status' in resp ? resp.receipt : undefined }, 'done'); return { net: 'ok' }; }
@@ -383,7 +395,7 @@ export function setPeerLogger(log: typeof peerLog): void { peerLog = log; }
  * `concurrency` việc cùng lúc.
  */
 export async function dispatchPeersOnce(opts: { instances?: string[]; channels?: string[] } = {}): Promise<PeerDispatchResult> {
-  const out: PeerDispatchResult = { done: 0, retry: 0, dead: 0, crash: 0, skipped: 0, lost: 0, paused: 0 };
+  const out: PeerDispatchResult = { done: 0, retry: 0, dead: 0, crash: 0, skipped: 0, lost: 0, paused: 0, neutralized: 0 };
   const want = opts.instances ? new Set(opts.instances.map(peerConsumer)) : opts.channels ? new Set(opts.channels) : null;
   const list = [...channels.values()].filter((r) => !want || want.has(r.ch.id));
   await Promise.all(list.map(async (r) => {

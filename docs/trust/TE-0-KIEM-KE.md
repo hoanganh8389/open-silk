@@ -204,6 +204,27 @@ Mã thoát: 0 được deploy · 1 không deploy · 2 dùng sai lệnh. `--json`
 
 Test: `packages/platform/test/at20-drill-restore.test.mjs` (pg_dump / pg_restore thật trong container máy thử).
 
+### 13c. Trung hoà staging — không gửi hoá đơn / thanh toán / tin thật <!-- [2026-12-07 06:45 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 -->
+
+**Mục đích:** bản staging thường chạy trên dữ liệu thật (khôi phục từ sao lưu, §13b). Nó không được gửi thư, tin Zalo, webhook, hoá đơn điện tử hay lệnh thanh toán tới người / dịch vụ thật. Cách làm theo docs/uar/30 §4: một cổng cho mọi tác động ra ngoài, chặn mặc định.
+
+1. **Bật.** Đặt `OPENSILK_ENV=staging` cho tiến trình (Runner `@bizcity/server`).
+   - Không ghi đè được: `OPENSILK_ENV=staging` + `OPENSILK_EGRESS=live` ⇒ không khởi động (`UAR_EGRESS_STAGING_LIVE`).
+   - Môi trường khác muốn trung hoà (máy dev chạy bản sao dữ liệu thật): `OPENSILK_EGRESS=neutral`.
+2. **Bị chặn khi trung hoà.**
+   - Thư giao dịch (mời, đặt lại mật khẩu, xác nhận): không gửi; luồng vẫn chạy như đã gửi.
+   - Kênh thông báo ngoài (email, zalo, webhook): không gửi, không ghi dòng "đã gửi".
+   - Giao tới bản cài khác (peer): việc giao giữ nguyên ở `pending`, không tính lần thử, hẹn lại sau 10 phút — không tiến tới `dead`.
+   - Mã app / module / SDK gọi mạng bằng `fetch` hoặc `http(s).request` (kể cả `import { request } from 'node:https'`): lỗi `UAR_EGRESS_NEUTRALIZED` trước khi mở kết nối. Kéo dữ liệu từ peer (sync pull) cũng bị chặn theo cách này.
+   - Gói tự mở socket (`net` / `tls` trực tiếp, SMTP thô): lõi không chặn được — gói đó phải gọi `assertEgress(kind, target)` của `@bizcity/server` trước khi gửi. Kết nối Postgres không bị ảnh hưởng.
+3. **Cho phép đích sandbox.** `OPENSILK_EGRESS_ALLOW` — danh sách phân cách dấu phẩy, mỗi mục `<loại>` hoặc `<loại>:<host[:cổng]>`, loại ∈ `mail` · `notify` · `peer` · `http`. Ví dụ: `http:sandbox-hoadon.example.vn,peer:10.0.0.5:8443`. Không có mặc định nào được phép, kể cả 127.0.0.1. Mục sai ⇒ không khởi động (`UAR_EGRESS_INVALID`).
+4. **Kiểm.**
+   - Readiness có `checks.egress = pass: neutral (staging) — … allowed: …`; `server.status().egress = 'neutral'`.
+   - Mỗi (loại, đích) bị chặn ghi một dòng `[egress] neutralized: blocked …` ra stderr (không người nhận, không nội dung); `egressStats()` đếm.
+5. **Danh mục tác động ngoài của app.** App khai trong runbook triển khai của mình các đích sandbox cần mở (cổng hoá đơn điện tử, cổng thanh toán, Zalo OA thử); mọi đích còn lại bị chặn.
+
+Test: `packages/server/test/at21-staging-neutral.test.mjs` (tiến trình thật; đối chứng + staging + cấu hình sai).
+
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 
 Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.

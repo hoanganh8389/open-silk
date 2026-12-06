@@ -11,6 +11,7 @@
  */
 import type { Db } from '../db/client.js';
 import { notificationChannelSender } from './notify-rules.js';
+import { egressPermit } from './egress.js';
 
 export type MailKind = 'invite' | 'password_reset' | 'signup_verify';
 /** Một thư giao dịch (đã dựng nội dung theo ngôn ngữ đơn vị). `link` chứa mã một lần — bộ gửi chỉ đưa vào thư. */
@@ -35,6 +36,16 @@ export function registerMailer(m: Mailer | null): void { mailer = m; }
 
 /** Bộ gửi đang dùng: đã đăng ký ⇒ bộ đó; không thì kênh `email` của thông báo (nếu có); không thì null. */
 export function currentMailer(): Mailer | null {
+  const m = baseMailer();
+  return m && neutralized(m);
+}
+// [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — staging trung hoà: thư giao dịch KHÔNG đi (mời / đặt lại mật khẩu / xác nhận), luồng vẫn chạy như đã gửi;
+//   một dòng cảnh báo cho (mail) không địa chỉ, không liên kết. OPENSILK_EGRESS_ALLOW=mail cho máy thư sandbox.
+const neutralized = (m: Mailer): Mailer => ({
+  configured: (trx, tenantId) => m.configured(trx, tenantId),
+  send: async (trx, mail) => { if (egressPermit('mail', '')) await m.send(trx, mail); },
+});
+function baseMailer(): Mailer | null {
   if (mailer) return mailer;
   const ch = notificationChannelSender('email');
   if (!ch) return null;

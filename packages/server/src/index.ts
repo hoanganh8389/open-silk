@@ -20,12 +20,15 @@ import { genReqId, registerObservability } from './observability.js';
 import type { AppLoop } from './lease.js';
 import type { InstallOptions, InstallReport, UninstallReport } from '@bizcity/platform/core/module-lifecycle';
 import { acceptsTraffic, decideInstance, type InstanceEvent, type InstanceState } from './state.js';
+import { egressConfig, installEgressGuard, type EgressConfig, type EgressMode } from '@bizcity/platform/core/egress';
 
 export { UarError, type UarCode } from './errors.js';
 export { computeLock, verifyLock, lockDigest, canonicalJson, type AppLock, type LockInput } from './lock.js';
 export { genReqId, metricsTokenOk } from './observability.js';
 export { leased, withLease, LEASE_CLASS, type AppLoop, type LeasePool, type LeaseResult } from './lease.js';
 export { decideInstance, acceptsTraffic, type InstanceState, type InstanceEvent } from './state.js';
+// [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — module gửi ra ngoài bằng socket riêng (không fetch / http) gọi assertEgress trước khi gửi
+export { assertEgress, egressMode, egressStats, EgressConfigError, EgressNeutralizedError, type EgressKind, type EgressMode } from '@bizcity/platform/core/egress';
 
 /** Module chạy trên Runner — ModuleDef của `@bizcity/module-sdk` thoả kiểu này. */
 export interface ServerModule {
@@ -92,6 +95,8 @@ export interface ServerStatus {
   checks: Record<string, string>;
   // [2026-12-05 11:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02c — digest snapshot registry của bản đã lắp (đưa vào computeLock({ registry }) để khoá).
   registry: string | null;
+  // [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — `neutral` (OPENSILK_ENV=staging hoặc OPENSILK_EGRESS=neutral): thư, thông báo ngoài, giao peer, fetch / http(s) bị chặn trừ OPENSILK_EGRESS_ALLOW
+  egress?: EgressMode;
 }
 
 export interface ServerHandle {
@@ -129,6 +134,11 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   };
 
   preflightConfig();
+  // [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — trung hoà staging: đọc cấu hình TRƯỚC khi nạp mã nào có thể gửi ra ngoài; neutral ⇒ gắn chặn fetch / http(s)
+  //   ở mức tiến trình ngay (module nạp sau cũng bị chặn). Không gỡ ở close(): tiến trình staging vẫn là staging.
+  //   Cấu hình sai ⇒ EgressConfigError (code UAR_EGRESS_STAGING_LIVE | UAR_EGRESS_INVALID) — không mở rộng UarCode (bề mặt API của 0.8 betas).
+  const egress: EgressConfig = egressConfig();
+  if (egress.mode === 'neutral') installEgressGuard();
   // [2026-12-06 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01c — vòng nền hợp lệ: tên duy nhất dạng <module>.<tên>, chu kỳ ≥ 100 ms, có `events: true`. Kiểm trước khi nạp lõi.
   validateLoops(opts);
   validateReadinessChecks(opts); // [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 — kiểm khai báo trước khi nạp lõi
@@ -254,6 +264,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
         checks.schema = pending.length ? `fail: UAR_SCHEMA_PENDING ${pending.length} migration(s) not applied (${pending.slice(0, 3).join(', ')}${pending.length > 3 ? ', …' : ''}) — run the migrate operation` : 'pass';
       } catch (e) { checks.schema = `fail: ${(e as { code?: string }).code ?? (e as Error).message}`; }
     }
+    if (egress.mode === 'neutral') checks.egress = `pass: neutral${egress.staging ? ' (staging)' : ''} — outbound mail, notifications, peer deliveries and HTTP are blocked; allowed: ${egress.allow.join(', ') || 'none'}`;
     if (opts.lock) checks.lock = lockDrift.length ? `warn: UAR_LOCK_DRIFT ${lockDrift.join('; ')}` : 'pass';
     checks.modules = refused.length ? `warn: ${refused.join('; ')}` : 'pass';
     if (registryFindings.length) checks.registry = `warn: ${registryFindings.join('; ')}`; // UAR-AT-08 — chỉ có khoá khi có phát hiện
@@ -323,7 +334,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
       const r = await readiness();
       if (!r.ok || Object.values(r.checks).some((v) => v.startsWith('warn'))) move('degrade');
     },
-    status: () => ({ state, startedAt, modules: { ...moduleState }, checks: { ...lastChecks }, registry: registryDigest }),
+    status: () => ({ state, startedAt, modules: { ...moduleState }, checks: { ...lastChecks }, registry: registryDigest, egress: egress.mode }),
     readiness,
     async close() {
       if (closed) return;
