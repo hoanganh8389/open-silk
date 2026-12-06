@@ -183,6 +183,27 @@ Chủ duyệt 2026-12-07 (UAR-AT-22): cổng phát hành lõi (§13) **giữ** c
 
 Mã thoát: 0 được deploy · 1 không deploy · 2 dùng sai lệnh. `--json` cho máy đọc: `{ ok, scope, blockers: [{ id, status, reason }], problems, rubric, commit }`. Hệ quả: app còn blocker (hôm nay: `app:personal-assets`, mà `core` cũng vậy) chưa deploy được qua cổng này cho tới khi sửa. App chưa có phạm vi trong thước đo (open-ketoan, open-cake) cũng bị chặn tới khi khai phép kiểm. Test: `packages/platform/test/at22-deploy-gate.test.mjs`.
 
+### 13b. Diễn tập khôi phục cách ly (RPO / RTO) — `drillRestore` <!-- [2026-12-07 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 -->
+
+**Mục đích:** chứng minh một bản sao lưu khôi phục được và đúng nội dung, mà không chạm site đang chạy. `restoreSite` (§ TE0-5) thì thay database của site; còn `drillRestore` chỉ khôi phục vào một database riêng rồi xoá đi.
+
+1. **Sao lưu có vân.** `backupSite(site)` mở giao dịch REPEATABLE READ, xuất ảnh chụp, rồi chạy `pg_dump --snapshot` trên đúng ảnh đó. Trong cùng ảnh chụp, nó đo vân của mọi bảng (số dòng + tổng băm từng dòng, bộ nhớ hằng) và vân lược đồ, rồi ghi `<tệp>.manifest.json` kèm sha256 của tệp.
+   - Site vẫn ghi trong lúc sao lưu: phần ghi sau ảnh chụp không vào tệp, cũng không vào vân.
+   - Database rất lớn có thể tắt việc đo vân bằng `fingerprint: false`. Bản đó không diễn tập được.
+2. **Diễn tập.** `drillRestore(site, { backupId?, keep? })`:
+   - kiểm sha256 tệp;
+   - khôi phục vào `<db>_dt_<giờ>`. Database này cách ly: không cấp quyền nối cho PUBLIC, vai cha của các site hay vai app;
+   - đo vân bản khôi phục và so với manifest;
+   - xoá database cách ly, trừ khi đặt `keep: true`.
+3. **Kết quả:** `{ ok, rtoMs, rpoMs, snapshotAt, tables, rows, mismatches[] }`.
+   - **RTO** = thời gian khôi phục + đối soát.
+   - **RPO** = tuổi của ảnh chụp lúc diễn tập, tức lượng dữ liệu sẽ mất nếu phải khôi phục từ bản này ngay bây giờ.
+   - Lệch ⇒ `ok: false`, nêu đúng bảng. Tệp đổi sau khi ghi manifest ⇒ từ chối trước khi khôi phục.
+   - Bản sao lưu cũ không có manifest ⇒ `SITE_BACKUP_NOT_FOUND`; cần sao lưu lại.
+4. **Nhịp đề xuất:** diễn tập bản mới nhất sau mỗi lần sao lưu định kỳ; ghi `rtoMs` / `rpoMs` vào nhật ký vận hành. Ngưỡng RPO / RTO do chủ đặt theo từng app (chưa chốt).
+
+Test: `packages/platform/test/at20-drill-restore.test.mjs` (pg_dump / pg_restore thật trong container máy thử).
+
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 
 Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.
