@@ -16,7 +16,7 @@
  * Không có đường nạp mã từ ngoài mã nguồn: module là import tĩnh trong mã đã dựng (ADR-0011 D3, không drop-in).
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { db, type Db } from '../db/client.js';
@@ -43,6 +43,40 @@ export function hashModuleDir(dir: string): string {
     h.update(r).update('\0').update(String(buf.length)).update('\0').update(buf);
   }
   return `sha256:${h.digest('hex')}`;
+}
+
+// [2026-12-07 09:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 (L-181) — hashModuleDir chỉ băm TỆP THẬT (Dirent.isFile): symlink bị bỏ qua ⇒ `index.mjs` / `.sql` là symlink
+//   trỏ ra ngoài thư mục module không nằm trong băm, cũng không nằm trong bizcity.lock.json ⇒ đổi mã ngoài đó không ai thấy, Runner vẫn nạp. Băm giữ nguyên (không lệch sổ
+//   của bản cài đang chạy); thay vào đó cổng này liệt kê chỗ thoát, Runner / installModules / bộ nạp dev từ chối module có chỗ thoát.
+/**
+ * Chỗ mã của module THOÁT khỏi phạm vi được băm: symlink (kể cả junction Windows) trỏ ra ngoài thư mục module, symlink gãy,
+ * và — khi có `root` (gốc artifact) — thư mục module (sau khi giải symlink) nằm ngoài gốc. Bỏ node_modules như hashModuleDir.
+ * Symlink trỏ VÀO trong thư mục module thì được (đích đã nằm trong băm). Không đi theo symlink thư mục (không lặp vô hạn).
+ * Rỗng ⇒ mọi byte mã module dùng đều nằm trong băm.
+ */
+export function moduleDirEscapes(dir: string, root?: string): string[] {
+  const out: string[] = [];
+  let real: string;
+  try { real = realpathSync(dir); } catch { return [`${dir}: thư mục không có`]; }
+  const within = (p: string, base: string): boolean => { const r = path.relative(base, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
+  if (root !== undefined) {
+    let realRoot: string;
+    try { realRoot = realpathSync(root); } catch { return [`${root}: gốc artifact không có`]; }
+    if (!within(real, realRoot)) out.push(`${dir}: thư mục module trỏ tới ${real}, ngoài gốc artifact ${realRoot}`);
+  }
+  const walk = (d: string): void => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      const rel = path.relative(real, p).split(path.sep).join('/');
+      if (e.isSymbolicLink()) {
+        let target: string;
+        try { target = realpathSync(p); } catch { out.push(`${rel}: symlink gãy`); continue; }
+        if (!within(target, real)) out.push(`${rel}: symlink trỏ ra ngoài thư mục module (${target})`);
+      } else if (e.isDirectory() && e.name !== 'node_modules') walk(p);
+    }
+  };
+  walk(real);
+  return out;
 }
 
 export interface RegistryRow {

@@ -13,7 +13,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { hashModuleDir } from '@bizcity/platform/core/module-registry';
+import { hashModuleDir, moduleDirEscapes } from '@bizcity/platform/core/module-registry';
 import { Errors } from '@bizcity/platform/core/errors';
 import { defineAction } from '@bizcity/platform/core/actions';
 import { defineEntity, field } from '@bizcity/platform/entity/entity';
@@ -107,6 +107,9 @@ export function createDropInLoader(opts: { dir: string; lockFile: string }) {
       const skip = (reason: string) => { skipped.push({ key: e.key, reason }); log(`module ${e.key}: SKIPPED — ${reason}`); };
       if (!existsSync(mdir)) { skip(`folder ${e.dir} is gone — put it back or remove the lock entry`); continue; }
       if (!inside(mdir)) { skip(`folder ${e.dir} resolves outside ${dir}`); continue; }
+      // [2026-12-07 09:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 L-181 — symlink trỏ ra ngoài thư mục module (vd index.mjs → ../../ngoài.mjs) không nằm trong băm ⇒ không nạp
+      const esc = moduleDirEscapes(mdir, dir);
+      if (esc.length) { skip(`code reaches outside the module folder — ${esc.join("; ")} (UAR_MODULE_ESCAPE); copy the files in instead of linking them`); continue; }
       const hash = hashModuleDir(mdir);
       if (hash !== e.hash) { skip(`code changed since install (hash ${hash.slice(7, 19)} ≠ ${e.hash.slice(7, 19)}) — review it, then run "modules install ${e.key}" again`); continue; }
       try {
