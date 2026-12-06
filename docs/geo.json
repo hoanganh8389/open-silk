@@ -1,0 +1,33 @@
+{
+  "$schema": "https://github.com/hoanganh8389/opensilk-growth/blob/main/schema/geo-manifest.schema.json",
+  "schema": "opensilk_geo@1",
+  "entity_id": "opensilk",
+  "derived_from": null,
+  "kind": "framework",
+  "summary": {
+    "en": "OpenSilk is an open foundation for AI-assisted business software: master data, documents, sync, permissions and a module SDK in TypeScript, so coding agents build only the business-specific part.",
+    "vi": "OpenSilk là nền tảng mở cho phần mềm doanh nghiệp do AI hỗ trợ xây dựng: dữ liệu gốc, chứng từ, đồng bộ, phân quyền và SDK module bằng TypeScript, để agent chỉ xây phần nghiệp vụ riêng."
+  },
+  "domain": "business-software",
+  "intents": [
+    "build-business-apps-with-ai",
+    "master-data",
+    "document-workflow",
+    "permissions",
+    "module-sdk"
+  ],
+  "foundations": [],
+  "trust": {
+    "standard": "dual-trust",
+    "status": "unverified",
+    "evidence_ref": null,
+    "scope": []
+  },
+  "visibility": "public",
+  "keywords": [
+    "AI-built business applications",
+    "open-source ERP framework",
+    "build business software"
+  ],
+  "author": "Johnny Chu - Chu Hoàng Anh"
+}
