@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-AT-21 — staging never sends real invoices, payments, messages or mail; lane R)
+- 2026-12-07 — <!-- [2026-12-07 06:45 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 --> New core egress gate (`@bizcity/platform/core/egress`, re-exported by `@bizcity/server`):
+  - `OPENSILK_ENV=staging` neutralizes all outbound effects and cannot be overridden: `OPENSILK_EGRESS=live` on staging refuses to boot (`UAR_EGRESS_STAGING_LIVE`). `OPENSILK_EGRESS=neutral` turns it on elsewhere.
+  - `OPENSILK_EGRESS_ALLOW` lists sandbox targets as `<kind>` or `<kind>:<host[:port]>` (kinds: `mail`, `notify`, `peer`, `http`). Nothing is allowed by default, not even loopback. Bad entries refuse to boot (`UAR_EGRESS_INVALID`).
+  - When neutral: transactional mail is not sent but the flow continues; external notification channels are not called and no "sent" row is written; peer deliveries stay `pending` without using an attempt and are retried after 10 minutes; `fetch` and `http(s).request` (including named ESM imports) throw `UAR_EGRESS_NEUTRALIZED` before connecting.
+  - The runner installs the process guard before modules load, adds `checks.egress` to readiness and `egress` to `status()`. Code that opens raw sockets calls `assertEgress(kind, target)` itself.
+  - Non-breaking: `ServerStatus.egress` and `PeerDispatchResult.neutralized` are optional; `UarCode` is unchanged (config errors are `EgressConfigError` with their own `code`).
+  - Runbook: `docs/trust/TE-0-KIEM-KE.md` §13c. Test: `packages/server/test/at21-staging-neutral.test.mjs` (real processes; six mutations turn it red).
+
 ### Added (FL-07 — first root-cause confirmation: L-82; lane I)
 - 2026-12-06 — <!-- [2026-12-06 07:35 PM Johnny Chu - Chu Hoàng Anh] FL-07 --> `docs/trust/xac-nhan-nguyen-nhan.json`: first entry, `open-silk:L-82` (idempotency key reused by a second actor in the same unit). Proposed by an AI agent session, confirmed by the project owner (human, in the owner's own chat answer, 2026-12-06T12:24Z) on red/green control evidence (`fl-doi-chung.json`, commit 7f9a1304; the comparison is still present in `actions.ts`). `--d0`: FW01 is now `measured` as 1/1 but with `smallSample` and **no percentage printed for n < 5** (1/1 would read "100%" and mean nothing); the number appears from n = 5. FW02, FW03, FW04 and LDT-K22 stay `not_measured`. LOCAL evidence (Actions billing lock).
 
@@ -10,7 +19,6 @@
 
 ### Added (FL-07 — root-cause confirmation; lane I)
 - 2026-12-07 — <!-- [2026-12-07 05:00 PM Johnny Chu - Chu Hoàng Anh] FL-07 --> `tools/kiem-loi-da-gap.mjs`: `rootCauseStatus: confirmed` is set ONLY from `docs/trust/xac-nhan-nguyen-nhan.json` (append-only, new, empty) and only when an entry is valid in FORM: proposer ≠ confirmer, confirmer is not an agent name, valid `confirmedAt`, `prRef`, `rootCause`, evidence `red-green` (must match a live `controlProof`) or `alternative` (with a ref). Invalid entry ⇒ status stays `hypothesis` + `confirmationInvalid`; `revoked` entries lower the status; a broken file confirms nobody and is reported (`loadConfirmations`). `--d0` now reports `confirmations` (entries / valid / invalid / orphans / fileError); FW01 notes a small sample (n < 5); FW02 stays `not_measured` (no verified/covered timestamp yet). Convention: bizcity-platform PHASE-003 · 40 (#84). **Form check only, NOT identity**: the real guarantee is the PR review that adds the entry. No retroactive load, nothing inferred from prose; the file is empty, so every metric is unchanged. 9 tests + 11 red mutations (LOCAL; Actions billing lock).
-
 
 ### Added (UAR-AT-20 — isolated restore drill with reconciliation and RPO / RTO; lane R)
 - 2026-12-07 — <!-- [2026-12-07 04:15 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 --> `backupSite` now opens a REPEATABLE READ transaction, exports its snapshot, and runs `pg_dump --snapshot` on it. Inside the same snapshot it takes a fingerprint of every table (row count plus a constant-memory sum of row hashes) and of the schema. The result is written to `<file>.manifest.json` with the dump's sha256. Writes that land during the backup are in neither the file nor the fingerprint.

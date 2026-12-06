@@ -28,6 +28,7 @@ import { Errors } from './errors.js';
 import { defineSubscriber, type EventEnvelope, type SubscriberDef } from './events.js';
 import { audiencesOf, markNotificationsRead, myNotifications, sendNotification } from './notify.js';
 import { extraAuthz } from './security/role-assignments.js';
+import { egressPermit } from './egress.js';
 
 export const NOTIFY_CHANNELS = ['in_app', 'email', 'zalo', 'webhook'] as const;
 export type NotifyChannel = (typeof NOTIFY_CHANNELS)[number];
@@ -163,6 +164,9 @@ export function defineNotificationRule(rule: NotificationRuleDef): SubscriberDef
         for (const u of await users(ctx.tx, e)) await sendNotification(ctx.tx, ctx.tenantId, rule.module, { to: { userId: u }, ...base, dedupeKey: `rule:${rule.id}:${e.id}:${u}` });
         return;
       }
+      // [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — staging trung hoà: không gửi ra kênh ngoài, không ghi dòng gửi (bảng chỉ nhận sent | skipped có lý do cũ);
+      //   việc giao của outbox vẫn chốt xong ⇒ không thử lại, không gửi bù khi bật lại. Đếm ở egressStats().
+      if (!egressPermit('notify', channel)) return;
       const sender = senders.get(channel);
       const ready = !!sender && await sender.configured(ctx.tx, ctx.tenantId);
       for (const userId of await users(ctx.tx, e)) {
