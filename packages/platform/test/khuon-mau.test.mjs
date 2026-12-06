@@ -30,7 +30,8 @@ const code = async (p) => { try { await p; return 'OK'; } catch (e) { if (!(e in
 test('khuôn trong repo: minimal-app + personal-assets hợp lệ, khớp lõi, digest đúng (đổi tệp khuôn ⇒ chạy `digest --write`)', async () => {
   const all = await T.listTemplates([path.join(ROOT, 'templates'), path.join(ROOT, 'examples')]);
   const ids = all.map((t) => `${t.id}:${t.ok ? 'ok' : t.error?.code ?? 'không khớp lõi'}`).sort();
-  assert.deepEqual(ids, ['minimal-app:ok', 'personal-assets:ok'], 'lỗi TPL-4 ⇒ chạy: node tools/opensilk-template.mjs digest <thư mục> --write');
+  // [2026-12-06 01:48 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6 — thêm template item-lifecycle-app vào sổ khuôn của repo (lane T chỉ sửa danh sách kỳ vọng này, không sửa công cụ)
+  assert.deepEqual(ids, ['item-lifecycle-app:ok', 'minimal-app:ok', 'personal-assets:ok'], 'lỗi TPL-4 ⇒ chạy: node tools/opensilk-template.mjs digest <thư mục> --write');
   const pa = await T.checkTemplate(path.join(ROOT, 'examples', 'personal-assets'));
   for (const f of ['approval.json', 'modules.lock.json', 'EVIDENCE.md']) assert.equal(pa.files.includes(f), false, `${f} là của bản đang chạy, không đi theo khuôn`);
 });

@@ -45,7 +45,7 @@ Chấm lean (số bảng, một nguồn chủ, LEAN-1…5, lệch dữ liệu) c
 | UIF-OS-3b | action `catalog.item-type.*` (draft → duyệt → publish, Q-UIF-6) — chỉ khi làm bước 4 | sau bước 4 |
 | UIF-OS-4 | chuyển ghi `document_links` + `keys` lên bản ghi, outbox, idempotency | cổng `ctx.documents.link`; chạy PostgreSQL thật |
 | UIF-OS-5 | trường tuỳ biến theo loại, form / danh sách / MCP tự sinh | **xong phần lõi** <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 -->: `fields` trong loại + `catalog.item.fields[.set]` (MCP có), giá trị ở `entity_field_values`, UIF-C11. Chưa: cột danh sách và nhập / xuất từ trường tuỳ biến; chuẩn open-platform thêm `fields` (1.2.0) |
-| UIF-OS-6 | template khai sáu hồ sơ; thử UIF-AT01 trên app thật | sau 2b |
+| UIF-OS-6 | template khai sáu hồ sơ; thử UIF-AT01 trên app thật | **xong phần template** <!-- [2026-12-06 01:45 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6 -->: [`templates/item-lifecycle-app`](../../../templates/item-lifecycle-app/README.md), UIF-C12 (8/8 PostgreSQL thật; tạo ra thư mục ngoài repo vẫn 8/8). Chưa: thử trên app thật (open-ketoan, UIF-KT-1) |
 | facade registry | đăng `item-type` vào `registry-index.ts` (`REGISTRY_KINDS`) | cần lane R (UAR-02b) duyệt — **chưa chạm tệp đó** |
 
 ## 4. Rủi ro / chưa kiểm
