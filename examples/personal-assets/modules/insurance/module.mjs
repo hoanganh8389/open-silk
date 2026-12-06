@@ -34,7 +34,7 @@ export default function insurance({ defineEntity, field, defineScreen, defineMod
   });
   return defineModule({
     manifest, actions: Object.values(Policy.actions),
-    requires: { core: '>=0.7.0 <1.0.0' }, entities: [Policy], screens: [PolicyScreen],
+    requires: { core: '>=0.8.0-beta.0 <1.0.0' }, entities: [Policy], screens: [PolicyScreen],
     migrations: new URL('./migrations/', import.meta.url),
   });
 }

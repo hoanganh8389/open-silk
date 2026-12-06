@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Changed (L-188 — module version ranges now honour prerelease tags; owner chose option a; lane R)
+- 2026-12-08 — <!-- [2026-12-08 05:30 PM Johnny Chu - Chu Hoàng Anh] L-188 --> `satisfies` (`@bizcity/module-sdk`, `@bizcity/platform/core/module-plan`) compares prerelease tags per semver §11: `beta.2 < beta.10 < 1.0.0`.
+  - It follows node-semver: a prerelease version satisfies a range only if the same comparator set has a prerelease bound on the same major.minor.patch.
+  - Before, the `-beta.N` part was ignored, so `0.8.0-beta.6` satisfied `>=0.8.0-beta.7`.
+- **Behaviour change:** `requires.core: "^0.8.0"` no longer matches a `0.8.0-beta.N` core. Declare `">=0.8.0-beta.0 <0.9.0"` while the core is in beta. open-ketoan, open-cake and open-kiot-ts declare no `requires.core` (checked).
+- New optional `satisfies(version, range, { includePrerelease })` compares order only. Module discovery uses it to detect upgrades to prerelease versions.
+- Templates (`minimal-app`, `item-business-app`, `item-lifecycle-app`) and `examples/personal-assets` now declare `compat.core: ">=0.8.0-beta.0 <0.9.0"`. The `insurance` module declares `>=0.8.0-beta.0 <1.0.0`, and the `personal-assets` digest was rewritten.
+
+
 ### Added (UAR-AT-31 — core, Distribution and extension versioned independently, pinned in the lock; lane R)
 - 2026-12-08 — <!-- [2026-12-08 03:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 --> `bizcity.lock.json` (`computeLock`) pins all three parts of a customer app:
   - the core: `core.version` plus the new optional `coreDigest`, a hash of the installed platform and server builds, so a rebuilt or replaced core with the same version number is drift;
