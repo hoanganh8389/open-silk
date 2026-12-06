@@ -225,6 +225,27 @@ Test: `packages/platform/test/at20-drill-restore.test.mjs` (pg_dump / pg_restore
 
 Test: `packages/server/test/at21-staging-neutral.test.mjs` (tiến trình thật; đối chứng + staging + cấu hình sai).
 
+### 13d. Nâng lõi trên bản sao; khôi phục không đè giao dịch mới <!-- [2026-12-07 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 -->
+
+**Nâng lõi trên bản sao (trước mỗi lần nâng thật).**
+1. Chép database của site (bản sao lưu gần nhất, hoặc `CREATE DATABASE … TEMPLATE`).
+2. Chạy `node tools/dien-tap/dien-tap.mjs --server <url quản trị> --nguon <bản chép> --ho-so core --lenh-migrate "<lệnh migrate của app>"`. Lệnh migrate là thao tác thật của app, vd `node ops.mjs migrate` (gọi `migrate()` của `@bizcity/server` với bản lõi mới).
+3. Đạt khi B1–B4 đều đạt:
+   - B1: nâng cấp không chạm dữ liệu cũ;
+   - B2: chạy lại thì giống hệt;
+   - B3: quay lui (khôi phục) thì giống hệt trước nâng cấp;
+   - B4: nâng cấp lại tái lập được.
+   Database nguồn không bị chạm.
+4. Lõi thêm bảng hay cột mới ⇒ người viết migration thêm mục W vào `tools/dien-tap/do-bat-bien.mjs`: bảng mới rỗng, cột mới là mặc định, backfill có chủ đích thì khai ra. Thiếu mục W thì diễn tập báo lệch (L-184).
+
+**Khôi phục không đè giao dịch mới.** `restoreSite(site, bản)` chặn ghi rồi so database đang chạy với manifest của bản sao lưu (§13b).
+- Không có gì mới ⇒ khôi phục.
+- Có giao dịch ghi sau sao lưu, lược đồ đổi, hoặc bản không có manifest ⇒ từ chối: `SiteRestoreNewerDataError`, mã `SITE_RESTORE_FAILED`, `newerData` nêu bảng. Site mở lại nguyên trạng.
+- Muốn lùi thật (vd sau nâng cấp lỗi) ⇒ người vận hành xác nhận `discardNewer: true`. Kết quả có `discarded`; database cũ giữ phần mới ở `previousDb`.
+- Cách an toàn hơn: sao lưu lại ngay trước khi khôi phục, rồi khôi phục bản đó.
+
+Test: `packages/platform/test/at28-core-upgrade-drill.test.mjs`, `packages/platform/test/at28-restore-guard.test.mjs`.
+
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 
 Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.

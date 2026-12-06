@@ -109,7 +109,13 @@ test('TE0-5: sao lưu → đổi dữ liệu và lược đồ → khôi phục 
   assert.deepEqual(await q1(base, 'SELECT datname FROM pg_database WHERE datname LIKE $1', [`${siteDb}\\_kp\\_%`]), [], 'không để lại database tạm');
 
   // 4. khôi phục bản tốt
-  const r = await B.restoreSite(slug, bk.id, { drainMs: 0 });
+  // [2026-12-07 08:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 — bộ công cụ ở đây không có dumpAt ⇒ bản sao lưu không manifest ⇒ không đối chiếu được giao dịch mới ⇒ từ chối,
+  //   site nguyên vẹn; đây là lùi sau sự cố (dữ liệu đổi là phần hỏng) ⇒ người vận hành xác nhận discardNewer.
+  await assert.rejects(B.restoreSite(slug, bk.id, { drainMs: 0 }), (e) => e.name === 'SiteRestoreNewerDataError' && /thiếu manifest/.test(e.newerData[0]));
+  assert.deepEqual((await duLieu(siteUrl)).map((x) => x.id), [1, 3, 9], 'từ chối ⇒ dữ liệu hiện tại không bị chạm');
+  assert.equal((await q1(ctlUrl, 'SELECT status FROM sites WHERE id = $1', [siteId]))[0].status, 'active');
+  const r = await B.restoreSite(slug, bk.id, { drainMs: 0, discardNewer: true });
+  assert.deepEqual(r.discarded, ['(không đối chiếu được: thiếu manifest)']);
   assert.equal(r.backupId, bk.id);
   assert.match(r.previousDb, new RegExp(`^${siteDb}_cu_`));
   assert.equal(r.schemaChanged, false);

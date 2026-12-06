@@ -300,6 +300,15 @@ export async function listBackups(ref?: string): Promise<BackupRecord[]> {
   return r.rows.map((b) => ({ id: b.id, siteId: b.site_id, slug: b.slug, file: b.file, bytes: Number(b.bytes), tables: b.tables, schemaVersion: b.schema_version, reason: b.reason, createdAt: b.created_at.toISOString() }));
 }
 
+// [2026-12-07 08:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 — so database đang chạy với manifest của tệp sao lưu (vân dữ liệu + lược đồ, cùng hàm đo của diễn tập). Trả mục lệch; rỗng = không có gì mới.
+async function newerThanBackup(dbName: string, file: string): Promise<string[]> {
+  let manifest: BackupManifest;
+  try { manifest = JSON.parse(await readFile(manifestPath(file), 'utf8')) as BackupManifest; } catch { return ['(không đối chiếu được: thiếu manifest)']; }
+  const c = new pg.Client({ connectionString: adminUrlFor(dbName) });
+  await c.connect();
+  try { return compareFingerprints(manifest, await fingerprintDatabase(c)); } finally { await c.end(); }
+}
+
 async function ddl(c: pg.Client, template: string, ...args: string[]): Promise<void> {
   const r = await c.query<{ q: string }>('SELECT format($1, VARIADIC $2::text[]) AS q', [template, args]);
   await c.query(r.rows[0]!.q);
@@ -308,6 +317,11 @@ async function ddl(c: pg.Client, template: string, ...args: string[]): Promise<v
 export interface RestoreSiteOptions {
   /** Đợi bộ đệm tên miền của ứng dụng hết hạn sau khi chặn site (mặc định 35 giây). */
   drainMs?: number;
+  // [2026-12-07 08:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 — KHÔNG khôi phục đè giao dịch mới: sau khi chặn ghi, đo vân database đang chạy và so với manifest của bản sao lưu.
+  //   Lệch (có ghi sau sao lưu) hoặc bản không có manifest ⇒ từ chối (SiteRestoreNewerDataError), site mở lại nguyên trạng — trừ khi người vận hành
+  //   xác nhận bỏ phần mới bằng `discardNewer: true` (vd lùi sau một nâng cấp lỗi). Database cũ vẫn giữ ở `previousDb` như trước.
+  /** Xác nhận bỏ dữ liệu ghi sau bản sao lưu (bảng lệch nằm ở `discarded` của kết quả). Mặc định false ⇒ lệch thì từ chối. */
+  discardNewer?: boolean;
   log?: (m: string) => void;
 }
 
@@ -320,6 +334,13 @@ export interface RestoreResult {
   schemaVersion: string | null;
   /** Lược đồ của bản khôi phục khác bản ghi trong registry trước đó → chạy `site migrate` nếu ứng dụng mới hơn. */
   schemaChanged: boolean;
+  /** UAR-AT-28 — bảng có dữ liệu ghi sau bản sao lưu đã bị bỏ (chỉ khi `discardNewer: true`; rỗng = không mất gì). Bản không manifest ⇒ `['(không đối chiếu được: thiếu manifest)']`. */
+  discarded?: string[];
+}
+
+/** UAR-AT-28 — khôi phục bị từ chối vì database đang chạy có dữ liệu mới hơn bản sao lưu (hoặc không đối chiếu được). `code` vẫn là SITE_RESTORE_FAILED. */
+export class SiteRestoreNewerDataError extends SiteBackupError {
+  constructor(readonly newerData: string[], message: string) { super('SITE_RESTORE_FAILED', message); this.name = 'SiteRestoreNewerDataError'; }
 }
 
 /** Khôi phục một site từ một bản sao lưu của chính nó (xem đầu tệp). Site khác không bị chạm. */
@@ -376,6 +397,13 @@ export async function restoreSite(ref: string, backupId: string, opts: RestoreSi
     const drain = opts.drainMs ?? 35_000;
     if (drain > 0) { log(`  ${site.slug}: chặn site, đợi ${Math.round(drain / 1000)} giây…`); await sleep(drain); }
 
+    // 3b. [2026-12-07 08:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 — ghi đã dừng: database đang chạy còn đúng bằng bản sao lưu không? Lệch = có giao dịch mới ⇒ không đè nếu chưa xác nhận.
+    const newer = await newerThanBackup(site.db_name, b.file);
+    if (newer.length && !opts.discardNewer) {
+      throw new SiteRestoreNewerDataError(newer, `Không khôi phục đè ${site.slug}: database đang chạy khác bản ${b.id} (${newer.slice(0, 5).join('; ')}${newer.length > 5 ? `; … ${newer.length - 5} mục nữa` : ''}) — dữ liệu ghi sau sao lưu sẽ mất. Sao lưu lại rồi khôi phục bản mới, hoặc xác nhận bỏ phần mới bằng discardNewer`);
+    }
+    if (newer.length) log(`  ${site.slug}: bỏ dữ liệu mới hơn bản sao lưu theo xác nhận (${newer.length} mục) — database cũ giữ ở ${oldDb}`);
+
     // 4. ngắt kết nối, đổi tên hai database (thử lại khi còn kết nối mới chen vào)
     for (let attempt = 1; ; attempt++) {
       await admin.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()', [site.db_name]);
@@ -403,7 +431,7 @@ export async function restoreSite(ref: string, backupId: string, opts: RestoreSi
       [site.id, schemaVersion, b.id, oldDb]);
     invalidateSiteCache();
     log(`  ${site.slug}: xong — database cũ giữ ở ${oldDb}`);
-    return { siteId: site.id, slug: site.slug, backupId: b.id, previousDb: oldDb, schemaVersion, schemaChanged: schemaVersion !== site.schema_version };
+    return { siteId: site.id, slug: site.slug, backupId: b.id, previousDb: oldDb, schemaVersion, schemaChanged: schemaVersion !== site.schema_version, discarded: newer };
   } catch (err) {
     if (!swapped) {
       await ddl(admin, 'DROP DATABASE IF EXISTS %I WITH (FORCE)', tmpDb).catch(() => undefined);
