@@ -267,6 +267,21 @@ Bản phát hành cũ (trước 0.8.0-beta.8) chỉ có `SHA256SUMS`, nên công
 
 Test: `packages/platform/test/at33-release-check.test.mjs`, `templates/tarball-app/test/upgrade.test.mjs`.
 
+### 13f. Repo khách chỉ thêm, không chép lõi — `kiem-repo-khach` <!-- [2026-12-08 10:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 -->
+
+Repo khách (app hay phần mở rộng chạy trên lõi hoặc trên một Distribution) chỉ được thêm thuộc tính, action và bảng của mình. Mẫu: `templates/extension-app` (computer-shop-extension, 10-KIEN-TRUC §5).
+
+**Kiểm.** `node tools/kiem-repo-khach.mjs <repo> --loi <nguồn> [--loi <nguồn>…] [--json]` (= `opensilk check extension`; thoát 0 / 1 / 2). `<nguồn>` là thư mục phát hành (mọi .tgz), một .tgz, hoặc thư mục nguồn. Thêm `--loi` cho gói Distribution. Bộ kiểm báo lỗi khi:
+- một tệp của repo trùng băm với một tệp trong gói (so sau khi bỏ BOM, đổi CRLF → LF, bỏ khoảng trắng cuối). Bỏ qua tệp giấy phép và tệp dưới 64 byte;
+- SQL của repo ALTER / DROP / TRUNCATE / tạo lại bảng lõi, INSERT / UPDATE / DELETE vào bảng lõi, tạo INDEX / TRIGGER / POLICY / RULE trên bảng lõi, GRANT / REVOKE trên bảng lõi, hoặc thay / xoá hàm lõi. Bảng và hàm lõi lấy từ migration trong gói. Tham chiếu (`REFERENCES`, `SELECT`) được phép;
+- tên migration của repo xếp trước migration cuối của lõi. Trình chạy xếp chung mọi nguồn theo tên tệp, nên migration app đánh số từ `0100` (L-187);
+- module dùng khoá của lõi (`core`, `catalog`, `system`, `platform`, `server`, `bizcity`), hoặc khai action ngoài tiền tố `<khoá>.`;
+- `defineEntity` khai thực thể không thuộc module của repo. Thực thể lõi chỉ được mở rộng.
+
+**Giới hạn.** So băm là so nguyên tệp. Chép rồi sửa vài dòng thì phần ① không bắt; phần SQL và khoá vẫn bắt việc sửa lõi. `extendEntity` chưa có ở `@bizcity/module-sdk`, nên mẫu giữ thuộc tính ở bảng riêng theo mã hàng.
+
+Test: `node --test templates/extension-app/test/extension.test.mjs`. Test so vân lược đồ public của CSDL chỉ có lõi với CSDL có lõi + repo: phải giống hệt.
+
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 
 Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.

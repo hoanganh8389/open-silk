@@ -10,7 +10,7 @@ main.mjs              createServer(...) and start: the whole bootstrap
 ops.mjs               deploy-time operations: migrate, install modules
 modules.mjs           the static module list + the app's migration folder
 modules/hello/        one module: bizcity.module.json + module.mjs (imports only @bizcity/module-sdk)
-migrations/           the app's own SQL migrations, applied after the core's
+migrations/           the app's own SQL migrations, numbered from 0100 (the runner sorts core 00xx and app files together by name)
 ```
 
 ## Run it

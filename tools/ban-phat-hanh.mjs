@@ -21,9 +21,11 @@ export const MANIFEST_SCHEMA = 'bizcity_release_manifest@1';
 export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 export const sha512Integrity = (buf) => `sha512-${createHash('sha512').update(buf).digest('base64')}`;
 
-/** Đọc một tệp trong .tgz (gói npm: mọi tệp dưới `package/`). Trả Buffer hoặc null. */
-export function readFromTgz(tgz, inner) {
+// [2026-12-08 09:00 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 — bộ đọc tar tách ra để kiem-repo-khach băm MỌI tệp trong gói lõi.
+/** Mọi tệp thường trong .tgz (gói npm: dưới `package/`): [{ name, body: Buffer }]. */
+export function tgzEntries(tgz) {
   const tar = gunzipSync(readFileSync(tgz));
+  const out = [];
   let longName = null;
   for (let off = 0; off + 512 <= tar.length;) {
     const h = tar.subarray(off, off + 512);
@@ -32,14 +34,19 @@ export function readFromTgz(tgz, inner) {
     const size = parseInt(str(124, 136).trim() || '0', 8);
     const type = String.fromCharCode(h[156] || 48);
     const prefix = str(345, 500);
-    let name = longName ?? (prefix ? `${prefix}/${str(0, 100)}` : str(0, 100));
+    const name = longName ?? (prefix ? `${prefix}/${str(0, 100)}` : str(0, 100));
     longName = null;
     const body = tar.subarray(off + 512, off + 512 + size);
     if (type === 'L') longName = body.toString('utf8').replace(/\0.*$/s, '');
-    else if ((type === '0' || type === '\0') && name === inner) return Buffer.from(body);
+    else if (type === '0' || type === '\0') out.push({ name, body: Buffer.from(body) });
     off += 512 + Math.ceil(size / 512) * 512;
   }
-  return null;
+  return out;
+}
+
+/** Đọc một tệp trong .tgz. Trả Buffer hoặc null. */
+export function readFromTgz(tgz, inner) {
+  return tgzEntries(tgz).find((e) => e.name === inner)?.body ?? null;
 }
 
 /** Thư mục cài của `dep` nhìn từ `fromDir` (luật tìm node_modules của Node, đi ngược lên). */
