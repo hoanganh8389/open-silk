@@ -1,0 +1,15 @@
+{
+  "name": "opensilk-tarball-app",
+  "private": true,
+  "type": "module",
+  "description": "An Open Silk app in its own repository: manifest + modules only, the core comes from release tarballs (UAR-AT-01).",
+  "scripts": {
+    "migrate": "node ops.mjs migrate",
+    "install-modules": "node ops.mjs install",
+    "start": "node main.mjs"
+  },
+  "dependencies": {
+    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.6/bizcity-server-0.8.0-beta.6.tgz",
+    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.6/bizcity-module-sdk-0.8.0-beta.6.tgz"
+  }
+}
