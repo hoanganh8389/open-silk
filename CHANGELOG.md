@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF-OS-4g — UIF-AT14 perf measurement; lane T)
+- 2026-12-06 — `packages/platform/test/item-perf.test.mjs` + `kiem-uif` UIF-C16.perf: real PostgreSQL, published load 30 chains × 7 steps = 210 calls of `recordItemSteps`. Asserts no N+1 (7-step batch = 27 queries vs 10 for one step), latency does not grow with table size, the four trace/read queries have a usable index (EXPLAIN with seqscan off), and 0 new tables. Measured on a dev machine: p50 ~480 ms, p95 ~560 ms — that is a Windows+Docker artifact (~50 ms per write statement; a bare `pg` insert is ~6 ms), so absolute numbers are a marker of the machine, not an SLA (bound 2000 ms). UIF-C15 now covers AT14; AT09 and AT13 remain unproven in the core.
 ### Added (FL-02 — red/green control; lane I)
 - 2026-12-06 — <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] FL-02 --> `docs/trust/fl-doi-chung.json` + `controlProof`: `red-green` only when re-introducing the bug turns the declared test RED on the right case and the fix turns it GREEN, and the test file's sha256 is unchanged (`stale` otherwise, `none` without data). First control: L-82 (idempotency key shared across actors) — bug re-introduced at `actions.ts:526` ⇒ 6/7 pass, only "khoá idempotency theo người gọi" red; restored ⇒ 7/7 green. 2 new tests.
 
