@@ -124,13 +124,21 @@ export function peekDisabledModules(tenantId: string): Set<string> | undefined {
 const gated = new Set<string>();
 /** registerModules gọi: action `<key>.…` và màn `<key>.…` của module này theo trạng thái bật / tắt ở đơn vị. */
 export function gateModule(key: string): void { gated.add(key); }
+// [2026-12-07 12:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 — module có mã (import, khai thực thể / màn / nguồn tìm lúc import) nhưng Runner KHÔNG nạp
+//   (chưa cài / băm lệch ở dev): trước đây màn, menu, thực thể, nguồn tìm, snapshot registry vẫn nêu nó dù API của nó không gắn (404) và bảng có thể chưa có.
+//   Coi như TẮT ở MỌI đơn vị (kể cả khi không có đơn vị) ⇒ mọi đường đã theo luật bật / tắt (L-177) tự theo.
+const unloaded = new Set<string>();
+/** Runner gọi với khoá module có trong mã nhưng không nạp. Gọi lại ⇒ thay tập cũ. */
+export function markModulesUnloaded(keys: readonly string[]): void { unloaded.clear(); for (const k of keys) unloaded.add(k); }
+/** Module có mã nhưng không nạp ở tiến trình này. */
+export const unloadedModules = (): ReadonlySet<string> => unloaded;
 /** Chỉ cho test. */
-export function resetGatedModules(): void { gated.clear(); }
+export function resetGatedModules(): void { gated.clear(); unloaded.clear(); }
 /** Module (đã đăng ký vòng đời) đang TẮT ở đơn vị — rỗng khi không có đơn vị hoặc không module nào được gác. */
 export async function disabledGatedModules(tenantId: string | undefined, trx: Db = db): Promise<Set<string>> {
-  if (!tenantId || !gated.size) return new Set();
+  if (!tenantId || !gated.size) return new Set(unloaded); // UAR-AT-09 L-179: module không nạp ⇒ tắt ở mọi nơi
   const off = await disabledModules(tenantId, trx);
-  return new Set([...off].filter((k) => gated.has(k)));
+  return new Set([...unloaded, ...[...off].filter((k) => gated.has(k))]);
 }
 /** Chặn action của module đã tắt ở đơn vị ⇒ MODULE_DISABLED. Mã action dạng `<khoá module>.…` (STD-ACT-6). */
 export async function assertModuleEnabled(actionId: string, tenantId: string | undefined): Promise<void> {
@@ -140,6 +148,7 @@ export async function assertModuleEnabled(actionId: string, tenantId: string | u
 //   (core.document.* theo docRef `<module>.<loại>:…`, cổng `<module>.…`) dùng chung luật với runAction.
 /** Module `key` (đã đăng ký vòng đời) đang tắt ở đơn vị ⇒ MODULE_DISABLED. Không có đơn vị / module chưa được gác ⇒ cho qua. */
 export async function assertModuleKeyEnabled(key: string, tenantId: string | undefined, trx: Db = db): Promise<void> {
+  if (unloaded.has(key)) throw Errors.moduleDisabled(key); // UAR-AT-09 L-179
   if (!tenantId || !gated.has(key)) return;
   if ((await disabledModules(tenantId, trx)).has(key)) throw Errors.moduleDisabled(key);
 }

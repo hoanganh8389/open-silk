@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-AT-09 — surfaces listed modules that the runner did not load; L-179; lane R)
+- 2026-12-07 — <!-- [2026-12-07 01:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 --> When `@bizcity/server` skips a module (not installed, or code changed since install in dev), the core now treats it as disabled for every tenant: `core.meta.entities`, `core.meta.screens`, `core.meta.menu`, `core.search` and the registry snapshot no longer list its entities and screens. Before, the UI got screens whose API returned 404, and `core.search` failed with 500 for every user because it queried the missing table. `core.meta.entities` also hides entities of a module disabled for the tenant, like screens and menu already did. New `markModulesUnloaded()` / `unloadedModules()` in `core/module-registry`.
+
 ### Added (UIF-OS-4e — AT06 value split recipe; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:33 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4e --> Guide sample 4 (`docs/guides/ITEM-LIFECYCLE.md`, test in `item-guide.test.mjs`, `UIF-C10` now 4 tests): one purchase line → N unit cards, **value** split with the single existing `allocate` (R-MONEY-3: largest remainder, the remainder goes to the earlier cards; never a hand-written "last card takes the rest"). The core keeps no money (UIF-R07) and needs no new function: the gate side of AT06 (one document, many units, resend, batch split) was already covered on real PostgreSQL. Found while checking a proposed core helper; no code added to the core.
 ### Added (UIF-OS-2c — wire the app gate; lane T)

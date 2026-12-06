@@ -171,6 +171,8 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   }
   const okMods = (plan.order as ServerModule[]).filter((m) => moduleState[m.manifest.key]?.startsWith('loaded'));
   registerModules(okMods as never);
+  // [2026-12-07 12:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 — module có mã nhưng không nạp ⇒ lõi coi như tắt ở mọi đơn vị: màn / menu / thực thể / tìm / snapshot không nêu nó.
+  core.markModulesUnloaded((plan.order as ServerModule[]).map((m) => m.manifest.key).filter((k) => !okMods.some((m) => m.manifest.key === k)));
 
   // Bước 7–8 — lắp Fastify từ mảnh lõi.
   // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — truy vết bật TRƯỚC khi tạo Fastify (undici gắn lúc initTracing); lỗi ở đây thì pool chưa mở thêm gì ngoài pool của lõi.
@@ -381,7 +383,7 @@ async function loadCore() {
     registerRequestContext: rc.registerRequestContext, registerErrorHandler: http.registerErrorHandler, authPlugin: auth.authPlugin,
     mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
     entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, checkRegistry: ri.checkRegistry, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,
-    moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, BUILD_VERSION: version.BUILD_VERSION,
+    moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, markModulesUnloaded: reg.markModulesUnloaded, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, BUILD_VERSION: version.BUILD_VERSION,
     pool: client.pool, metrics: met.metrics, renderMetrics: met.renderMetrics, collect: met.collect,
     initTracing: tr.initTracing, shutdownTracing: tr.shutdownTracing, startServerSpan: tr.startServerSpan, runInScope: tr.runInScope,
     endServerSpan: tr.endServerSpan, currentTraceId: tr.currentTraceId, Errors: err.Errors, loggerOptions: lg.loggerOptions,

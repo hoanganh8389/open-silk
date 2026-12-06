@@ -13,7 +13,7 @@ import type { Permission } from '../core/auth.js';
 import { MONEY_SCALE } from '@bizcity/contracts';
 import { listDefJson } from '../core/list.js';
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — màn / menu của module đã tắt ở đơn vị bị ẩn
-import { disabledGatedModules } from '../core/module-registry.js';
+import { disabledGatedModules, unloadedModules } from '../core/module-registry.js';
 import { entityExtensions, getEntity, refDisplayOf, type EntityDef, type FieldDef } from './entity.js';
 
 export type ScreenView = 'list' | 'form' | 'detail';
@@ -217,7 +217,8 @@ export const screensMetaAction = defineAction({
   async handler(ctx, { key }) {
     const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: màn của module đã tắt ⇒ không có (như thiếu quyền)
     const list = listScreens().filter((s) => (!key || s.key === key) && !off.has(s.key.split('.')[0]!)).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
-    const disabled = off.size ? listScreens().filter((s) => (!key || s.key === key) && off.has(s.key.split('.')[0]!) && ctx.can(readPermOf(s))).map((s) => ({ key: s.key, module: s.key.split('.')[0]! })) : [];
+    // [2026-12-07 12:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 — module KHÔNG NẠP (chưa cài) không phải "đang tắt": không nêu ở disabled (giao diện không mời bật một phân hệ không chạy)
+    const disabled = off.size ? listScreens().filter((s) => (!key || s.key === key) && off.has(s.key.split('.')[0]!) && !unloadedModules().has(s.key.split('.')[0]!) && ctx.can(readPermOf(s))).map((s) => ({ key: s.key, module: s.key.split('.')[0]! })) : [];
     return { screens: list as Record<string, unknown>[], ...(disabled.length ? { disabled } : {}) };
   },
 });

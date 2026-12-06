@@ -18,6 +18,7 @@ import { isKnownPermission, type Permission } from '../core/auth.js';
 import { Errors } from '../core/errors.js';
 import { defineListAction, maskValue, type ColType, type ListColumn, type ListDef } from '../core/list.js';
 import { registerSearchSource } from '../core/search.js';
+import { disabledGatedModules } from '../core/module-registry.js';
 import { readSheet, SheetReadError, SHEET_BG_MAX_BYTES, SHEET_BG_MAX_ROWS, SHEET_MAX_BYTES, SHEET_MAX_ROWS } from '../core/sheet-read.js';
 import { rememberImportMapping } from '../core/user-meta.js';
 import { xlsxWorkbook } from '../core/xlsx.js';
@@ -914,5 +915,9 @@ export function entityMeta(def: EntityDef, app?: string) {
 export const entitiesMetaAction = defineAction({
   id: 'core.meta.entities', title: 'Danh mục thực thể', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({}), output: z.object({ entities: z.array(z.record(z.string(), z.unknown())) }), expose: { http: { method: 'GET', path: '/api/v1/meta/entities' }, mcp: true, ai: 'read' },
-  async handler(ctx) { return { entities: listEntities().filter((e) => ctx.can(e.permissions.read)).map((e) => entityMeta(e)) }; },
+  // [2026-12-07 12:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 — thực thể của module đã tắt ở đơn vị / không nạp ⇒ không nêu (như màn, menu, tìm). Trước đây vẫn nêu: giao diện dựng form cho API 404 / bị chặn.
+  async handler(ctx) {
+    const off = await disabledGatedModules(ctx.tenant?.id || undefined);
+    return { entities: listEntities().filter((e) => ctx.can(e.permissions.read) && !off.has(e.key.split('.')[0]!)).map((e) => entityMeta(e)) };
+  },
 });
