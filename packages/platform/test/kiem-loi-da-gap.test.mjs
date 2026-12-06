@@ -173,3 +173,35 @@ test('G11: `--json` giữ stdout là JSON thuần dù sổ có lỗi (lỗi ra s
   const r = spawnSync(process.execPath, [TOOL, '--tep', path.join(dir, 'a.md'), '--no', path.join(dir, 'no.json'), '--json'], { encoding: 'utf8' });
   assert.equal(r.status, 1); assert.doesNotThrow(() => JSON.parse(r.stdout)); assert.match(r.stderr, /LDG-1\.khuon/);
 });
+
+// [2026-12-06 03:30 PM Johnny Chu - Chu Hoàng Anh] FL-02 — biên nhận suy từ bằng chứng Trust ĐÃ CÓ (trust-evidence.json), không kho mới:
+//   PASS cần exit 0 + có ca + mọi ca pass; cây mã bẩn / tệp test đổi sau lần đo (stale) / mọi test của dòng phải có biên nhận ⇒ mới verified.
+const EV = (over = {}) => ({ commit: 'abc12345def', at: '2026-12-06T00:00:00Z', dirty: false, db: true, files: { 'packages/x/test/a.test.mjs': { sha: 'S1', exit: 0, tests: [{ name: 'c1', status: 'pass' }] } }, ...over });
+const evState = (ev, md = FIXED, shaNow = 'S1') => {
+  const recs = kn(md, { resolve: resolveOne });
+  const receipts = T.receiptsFromEvidence(ev, recs, () => shaNow);
+  return kn(md, { resolve: resolveOne, receipts })[0];
+};
+
+test('FL-02: bằng chứng Trust hợp lệ ⇒ verified, ghi rõ chưa có đối chứng; id biên nhận gắn commit', () => {
+  const a = evState(EV());
+  assert.equal(a.learningState, 'verified'); assert.equal(a.controlProof, 'none'); assert.match(a.learningNote, /abc12345.*chưa có đối chứng/);
+});
+
+test('FL-02: fail / không có ca / ca skip / cây bẩn / tệp test đổi (stale) ⇒ KHÔNG verified', () => {
+  const f = (o) => ({ 'packages/x/test/a.test.mjs': { sha: 'S1', exit: 0, tests: [{ name: 'c1', status: 'pass' }], ...o } });
+  assert.notEqual(evState(EV({ files: f({ exit: 1 }) })).learningState, 'verified', 'exit ≠ 0');
+  assert.notEqual(evState(EV({ files: f({ tests: [] }) })).learningState, 'verified', 'không ca nào');
+  assert.notEqual(evState(EV({ files: f({ tests: [{ name: 'c', status: 'skip' }] }) })).learningState, 'verified', 'ca bị bỏ qua');
+  assert.notEqual(evState(EV({ dirty: true })).learningState, 'verified', 'cây mã chưa commit');
+  const st = evState(EV(), FIXED, 'S2'); assert.notEqual(st.learningState, 'verified'); assert.match(st.learningNote, /tệp test đã đổi/);
+});
+
+test('FL-02: dòng nêu hai test ⇒ phải có biên nhận cho CẢ hai', () => {
+  const md = row('L-01', 'HD · P2', '`a.test.mjs` và `b.test.mjs`', '**đã sửa**');
+  const resolve = (n) => [`packages/x/test/${n}`]; const recs = kn(md, { resolve });
+  const one = T.receiptsFromEvidence(EV(), recs, () => 'S1');
+  assert.equal(kn(md, { resolve, receipts: one })[0].learningState, 'candidate');
+  const both = T.receiptsFromEvidence(EV({ files: { ...EV().files, 'packages/x/test/b.test.mjs': { sha: 'S1', exit: 0, tests: [{ name: 'c', status: 'pass' }] } } }), recs, () => 'S1');
+  assert.equal(kn(md, { resolve, receipts: both })[0].learningState, 'verified');
+});
