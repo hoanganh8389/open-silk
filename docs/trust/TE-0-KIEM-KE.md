@@ -246,6 +246,42 @@ Test: `packages/server/test/at21-staging-neutral.test.mjs` (tiến trình thật
 
 Test: `packages/platform/test/at28-core-upgrade-drill.test.mjs`, `packages/platform/test/at28-restore-guard.test.mjs`.
 
+### 13e. Bộ phát hành có kiểm: SHA256SUMS, manifest, SBOM <!-- [2026-12-07 11:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-33 -->
+
+**Đóng gói.** `node tools/dong-goi.mjs <phiên bản> <thư mục ra>` ghi ra, cạnh các `.tgz`:
+- `SHA256SUMS`: cùng khuôn `sha256sum`; gồm các `.tgz`, SBOM và manifest. Trước đây tệp này làm tay lúc đăng Release.
+- `release-manifest.json` (`bizcity_release_manifest@1`): phiên bản, commit nguồn (`dirty` nếu cây nguồn có thay đổi chưa commit), từng gói (tệp, byte, sha256, integrity npm, phụ thuộc @bizcity), sổ migration lõi (tên + checksum như `db/migrate.ts`), vân `docs/scoreboard/api-surface.json`.
+- `sbom.cdx.json`: CycloneDX 1.5 — gói @bizcity và mọi phụ thuộc chạy thật (đệ quy, đúng phiên bản đang cài, giấy phép, purl) cùng đồ thị phụ thuộc. Peer (vd `react` của web-shell) không tính.
+
+Không ghi giờ, nên cùng nguồn và cùng cây phụ thuộc cho cùng tệp. Đóng gói xong, `dong-goi` tự kiểm và dừng nếu không đạt. Đăng Release thì tải lên đủ cả ba tệp; `dirty: true` thì không đăng.
+
+**Kiểm.** `node tools/kiem-ban-phat-hanh.mjs <thư mục> [--json]` (= `opensilk release check`; thoát 0 / 1 / 2) kiểm:
+- manifest đúng khuôn, có commit;
+- mỗi tệp có trên đĩa, sha256 và integrity khớp, có trong `SHA256SUMS` (không thừa, không thiếu);
+- `package.json` trong tgz: đúng tên và phiên bản, không `workspace:`, không điều kiện `development`, @bizcity/* trỏ tệp của cùng bản;
+- SBOM có đủ gói và mọi phụ thuộc chạy thật.
+
+Bản phát hành cũ (trước 0.8.0-beta.8) chỉ có `SHA256SUMS`, nên công cụ báo thiếu manifest.
+
+**Cài mới và nâng cấp app từ tarball.** Đường đã thử: `templates/tarball-app`, cài bằng URL Release → `node ops.mjs migrate` → `node ops.mjs install` → `node main.mjs`. Nâng cấp = đổi URL phụ thuộc sang bản mới → `pnpm install` → `migrate` → `install` (module không đổi thì `unchanged`) → start. Với pnpm 11 cần `blockExoticSubdeps: false` trong `pnpm-workspace.yaml` của app (L-186; template đã có sẵn).
+
+Test: `packages/platform/test/at33-release-check.test.mjs`, `templates/tarball-app/test/upgrade.test.mjs`.
+
+### 13f. Repo khách chỉ thêm, không chép lõi — `kiem-repo-khach` <!-- [2026-12-08 10:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 -->
+
+Repo khách (app hay phần mở rộng chạy trên lõi hoặc trên một Distribution) chỉ được thêm thuộc tính, action và bảng của mình. Mẫu: `templates/extension-app` (computer-shop-extension, 10-KIEN-TRUC §5).
+
+**Kiểm.** `node tools/kiem-repo-khach.mjs <repo> --loi <nguồn> [--loi <nguồn>…] [--json]` (= `opensilk check extension`; thoát 0 / 1 / 2). `<nguồn>` là thư mục phát hành (mọi .tgz), một .tgz, hoặc thư mục nguồn. Thêm `--loi` cho gói Distribution. Bộ kiểm báo lỗi khi:
+- một tệp của repo trùng băm với một tệp trong gói (so sau khi bỏ BOM, đổi CRLF → LF, bỏ khoảng trắng cuối). Bỏ qua tệp giấy phép và tệp dưới 64 byte;
+- SQL của repo ALTER / DROP / TRUNCATE / tạo lại bảng lõi, INSERT / UPDATE / DELETE vào bảng lõi, tạo INDEX / TRIGGER / POLICY / RULE trên bảng lõi, GRANT / REVOKE trên bảng lõi, hoặc thay / xoá hàm lõi. Bảng và hàm lõi lấy từ migration trong gói. Tham chiếu (`REFERENCES`, `SELECT`) được phép;
+- tên migration của repo xếp trước migration cuối của lõi. Trình chạy xếp chung mọi nguồn theo tên tệp, nên migration app đánh số từ `0100` (L-187);
+- module dùng khoá của lõi (`core`, `catalog`, `system`, `platform`, `server`, `bizcity`), hoặc khai action ngoài tiền tố `<khoá>.`;
+- `defineEntity` khai thực thể không thuộc module của repo. Thực thể lõi chỉ được mở rộng.
+
+**Giới hạn.** So băm là so nguyên tệp. Chép rồi sửa vài dòng thì phần ① không bắt; phần SQL và khoá vẫn bắt việc sửa lõi. `extendEntity` chưa có ở `@bizcity/module-sdk`, nên mẫu giữ thuộc tính ở bảng riêng theo mã hàng.
+
+Test: `node --test templates/extension-app/test/extension.test.mjs`. Test so vân lược đồ public của CSDL chỉ có lõi với CSDL có lõi + repo: phải giống hệt.
+
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 
 Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.

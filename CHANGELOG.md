@@ -10,6 +10,27 @@
 - First run on `main` (open-ketoan `bc4f4876`, open-cake `89cf4597`, open-kiot `4345fee4`): 1 candidate — `ensureAppRole` (NOLOGIN app DB role for RLS) copied in open-cake and open-kiot; 0 app copies of core functions; 28 open-ketoan tables share core names (legacy migrations the core took over, not a deletion task).
 - Tests: `packages/platform/test/ung-vien-loi.test.mjs`, `tim-loi.test.mjs` (10 cases, incl. negative cases: test / `node_modules` / below-threshold ignored, renamed method is not a duplicate, missing app checkout exits 1).
 
+### Added (UAR-AT-30 — customer repositories only add, never copy the core; lane R)
+- 2026-12-08 — <!-- [2026-12-08 10:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 --> New `tools/kiem-repo-khach.mjs <repo> --loi <release dir | .tgz | source dir>… [--json]` (`opensilk check extension`) checks that a customer repository only adds to the core. It exits 0, 1 with the problems, or 2 on wrong usage. It fails when:
+  - a file has the same hash as a file in a core or Distribution package (line endings normalized; license files and files under 64 bytes skipped);
+  - SQL alters, drops, recreates, writes to, indexes, triggers, sets policies or grants on a core table, or replaces a core function;
+  - a module uses a core key or declares an action outside its own prefix;
+  - `defineEntity` redefines an entity the repository does not own.
+- New sample `templates/extension-app` (computer-shop-extension): two actions and its own `mod_computer_specs` schema with row-level security, nothing else.
+- `tools/ban-phat-hanh.mjs` exports `tgzEntries(tgz)` (all files in a tarball); `readFromTgz` now uses it.
+- Test: `templates/extension-app/test/extension.test.mjs` packs the core and installs the sample outside the monorepo. It compares the public schema of a core-only database with a core-plus-extension database: they must be identical. It also checks that seven mutations are caught.
+- `templates/tarball-app` migration renamed to `0100_tarball_app_notes.sql`: the runner sorts core (`00xx`) and app migrations together by file name, so `0001_` ran between core migrations (L-187). The checker now rejects app migrations that sort before the core's last one.
+
+
+### Added (UAR-AT-33 — release bundle with checksums, manifest and SBOM; install and upgrade from tarball; lane R)
+- 2026-12-07 — <!-- [2026-12-07 11:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-33 --> `tools/dong-goi.mjs` now writes `SHA256SUMS` (previously made by hand), `release-manifest.json` and `sbom.cdx.json` next to the tarballs, then checks the bundle and stops if the check fails.
+  - The manifest (`bizcity_release_manifest@1`) records the source commit, each tarball's sha256 and npm integrity, the core migration checksums and the API-surface fingerprint.
+  - The SBOM is CycloneDX 1.5 and lists every runtime dependency at its installed version, transitively. The output has no timestamps, so packing again gives the same files.
+- New `tools/kiem-ban-phat-hanh.mjs <dir> [--json]` (`opensilk release check`) verifies a release folder. It checks checksums, integrity, each tarball's `package.json` (no `workspace:`, no `development` condition, `@bizcity/*` pointing at the same release) and SBOM coverage.
+- `templates/tarball-app` ships `pnpm-workspace.yaml` with `blockExoticSubdeps: false`: pnpm 11 refuses URL sub-dependencies, so `pnpm install` from a GitHub Release failed (L-186). Owner decision (2026-12-07): this per-app setting is the supported install path; release packaging stays as it is.
+- Tests: `packages/platform/test/at33-release-check.test.mjs`, and `templates/tarball-app/test/upgrade.test.mjs`, which installs the published 0.8.0-beta.7 and verifies its SHA256SUMS, then upgrades offline to the new bundle with data kept.
+
+
 ### Changed (UAR-AT-28 — restore never silently overwrites newer transactions; core upgrade drill works across 0.7 → 0.8; lane R)
 - 2026-12-07 — <!-- [2026-12-07 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 --> `restoreSite` now compares the running database with the backup manifest after writes are blocked. **Behaviour change:**
   - If anything was written after the backup (rows, edits, schema), or the backup has no manifest, it refuses with `SiteRestoreNewerDataError` (`code: SITE_RESTORE_FAILED`, `newerData` lists the tables) and reopens the site unchanged.
