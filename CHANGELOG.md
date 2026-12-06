@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.8] — 2026-12-06
+<!-- [2026-12-06 11:03 PM Johnny Chu - Chu Hoàng Anh] ADR-0013 (cll:0001) — PHÁT HÀNH 0.8.0-beta.8 — lane R; bản lõi đầu tiên có điểm học từ app (sổ học năng lực, ca cll:0001) -->
+
+> **Pre-release, no breaking change for apps.** Contains every change merged into `main` after beta.7 (sections below, lanes R / T / I).
+>
+> **Đến từ app: open-cake, open-kiot.** `migrate({ runtimeRole })` (ADR-0013, case `cll:0001`) creates and grants the app runtime DB role, so the two apps can delete their copied `ensureAppRole` when they move to this version.
+>
+> `docs/scoreboard/api-surface.json` was re-taken in #432 (`@bizcity/server › migrate` gained an optional field). Trust re-measured for this tag (`trust-scoreboard --run / --ratchet / --gate`); the beta.7 re-measure (#425) was dropped in favour of this one.
+
+
 ### Added (ADR-0013 — the core creates the app runtime DB role at migrate; case `cll:0001`; lane R)
 <!-- [2026-12-06 10:14 PM Johnny Chu - Chu Hoàng Anh] ADR-0013 (cll:0001) -->
 
