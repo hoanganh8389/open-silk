@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Added (FL-07 — root-cause confirmation; lane I)
+- 2026-12-07 — <!-- [2026-12-07 05:00 PM Johnny Chu - Chu Hoàng Anh] FL-07 --> `tools/kiem-loi-da-gap.mjs`: `rootCauseStatus: confirmed` is set ONLY from `docs/trust/xac-nhan-nguyen-nhan.json` (append-only, new, empty) and only when an entry is valid in FORM: proposer ≠ confirmer, confirmer is not an agent name, valid `confirmedAt`, `prRef`, `rootCause`, evidence `red-green` (must match a live `controlProof`) or `alternative` (with a ref). Invalid entry ⇒ status stays `hypothesis` + `confirmationInvalid`; `revoked` entries lower the status; a broken file confirms nobody and is reported (`loadConfirmations`). `--d0` now reports `confirmations` (entries / valid / invalid / orphans / fileError); FW01 notes a small sample (n < 5); FW02 stays `not_measured` (no verified/covered timestamp yet). Convention: bizcity-platform PHASE-003 · 40 (#84). **Form check only, NOT identity**: the real guarantee is the PR review that adds the entry. No retroactive load, nothing inferred from prose; the file is empty, so every metric is unchanged. 9 tests + 11 red mutations (LOCAL; Actions billing lock).
+
+
 ### Added (UAR-AT-20 — isolated restore drill with reconciliation and RPO / RTO; lane R)
 - 2026-12-07 — <!-- [2026-12-07 04:15 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 --> `backupSite` now opens a REPEATABLE READ transaction, exports its snapshot, and runs `pg_dump --snapshot` on it. Inside the same snapshot it takes a fingerprint of every table (row count plus a constant-memory sum of row hashes) and of the schema. The result is written to `<file>.manifest.json` with the dump's sha256. Writes that land during the backup are in neither the file nor the fingerprint.
   - New `drillRestore(site, { backupId?, keep? })`:
