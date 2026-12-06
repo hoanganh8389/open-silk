@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Tests (UAR-AT-07 — fault injection at each start-up step of `@bizcity/server`; lane R)
+- 2026-12-06 — <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> `packages/server/test/at07-boot.test.mjs` and the `fixtures/at07-boot.mjs` child process. Each scenario runs in its own process that never calls `process.exit`, so it can only end once nothing keeps the event loop alive.
+  - A failure at config, module plan, not-installed module, lock drift, registry drift, assembly (duplicate action id) or `extend` gives the right error code; the process exits on its own and the core pool has 0 connections.
+  - A listen failure (busy port) gives `START_FAILED`, then `close()` gives `STOPPED`.
+  - Two restarts with an installed module do not re-run its install hook and add no migration rows.
+- Mutation: removing `closeDb()` on `extend` failure fails the test. It is caught by the "pool has 0 connections" check, not by "exits on its own": `pg` closes idle clients after 10 s, so the process still ends.
+
 ### Added (UIF-OS-5 — per-type custom fields; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 --> An item type may declare `fields` (≤ 20; kinds `text` `number` `date` `bool` `enum`; **no money, no relation** — UIF-R07 / SC-ENT-5). Child types inherit and may add, never retype a parent field; a new version may only add fields (stored values must not be orphaned). Values live in the existing `entity_field_values` (`type.<name>`), **no new table, no migration**. `catalog.item.fields` (GET, MCP + assistant read) returns label / kind / required / value per field plus `missing_required`, read by the item's **pinned** type version (a type not loaded ⇒ `TYPE_NOT_LOADED`, never an empty list); `catalog.item.fields.set` (PUT, MCP) validates against the pinned type (unknown field, wrong kind, out-of-enum, impossible date, over-long text, malformed decimal), `null` clears except required fields, retired items are read-only. `number` is an exact decimal string, never a float. 4 PostgreSQL tests; three mutations (drop required guard, drop version pin, drop tenant filter) each turn a test red; `kiem-uif` **UIF-C11**. Not yet: list columns from custom fields, import/export of them, the type-definition standard (`fields` in the app file — bizcity-platform 1.2.0).
 
