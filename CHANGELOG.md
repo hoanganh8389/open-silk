@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF-OS-4f — AT coverage matrix; lane T)
+- 2026-12-06 — `kiem-uif` UIF-C15.coverage: maps UIF-AT01…AT16 to the core check that proves each (13), and states plainly the three the core does not prove (AT09 money lives in the app per UIF-R07; AT13 upgrade/restore and AT14 load numbers have no evidence yet). Goes red if a proving check disappears or fails.
+
 ### Added (UIF-OS-4e — AT06 value split recipe; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:33 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4e --> Guide sample 4 (`docs/guides/ITEM-LIFECYCLE.md`, test in `item-guide.test.mjs`, `UIF-C10` now 4 tests): one purchase line → N unit cards, **value** split with the single existing `allocate` (R-MONEY-3: largest remainder, the remainder goes to the earlier cards; never a hand-written "last card takes the rest"). The core keeps no money (UIF-R07) and needs no new function: the gate side of AT06 (one document, many units, resend, batch split) was already covered on real PostgreSQL. Found while checking a proposed core helper; no code added to the core.
 ### Added (UIF-OS-2c — wire the app gate; lane T)
