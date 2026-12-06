@@ -68,3 +68,17 @@ test('Mẫu 3 — một dòng mua 3 cái tách ba thẻ serial: tổng các ph�
     assert.ok(S);
   });
 });
+
+// [2026-12-06 01:32 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4e — Mẫu 4: một dòng mua nhiều đơn vị, chia GIÁ TRỊ cho từng thẻ bằng `allocate` (R-MONEY-3, MỘT hàm; không tự viết "thẻ cuối nhận phần dư").
+//   Lõi KHÔNG giữ tiền (UIF-R07): app chia bằng allocate rồi ghi vào bảng của mình; lõi chỉ giữ số lượng / định danh từng đơn vị. Phần dư (đơn vị nhỏ nhất) vào các thẻ ĐỨNG TRƯỚC.
+test('Mẫu 4 — chia giá trị một dòng cho N thẻ bằng allocate: tổng khớp tuyệt đối, dư vào thẻ đứng trước; số lượng giữ bằng assertQtyConserved', async () => {
+  const m = await import('@bizcity/contracts');
+  const dong = m.allocate(10000000, [1, 1, 1]);                           // đồng, bước 1
+  assert.deepEqual(dong, [3333334, 3333333, 3333333]); assert.equal(dong.reduce((a, b) => a + b, 0), 10000000);
+  const xu = m.allocate(1000000000, [1, 1, 1]);                           // 10.000.000,00 tính bằng xu
+  assert.deepEqual(xu, [333333334, 333333333, 333333333]); assert.equal(xu.reduce((a, b) => a + b, 0), 1000000000);
+  assert.deepEqual(m.allocate(5000, [1]), [5000], 'một đơn vị nhận cả dòng (hành vi cũ giữ nguyên)');
+  for (const n of [2, 3, 7, 11, 200]) { const p = m.allocate(99999999, Array(n).fill(1)); assert.equal(p.reduce((a, b) => a + b, 0), 99999999, `n=${n} bảo toàn`); assert.ok(Math.max(...p) - Math.min(...p) <= 1, `n=${n} chênh tối đa 1 đơn vị nhỏ nhất`); }
+  assert.throws(() => m.allocate(100.5, [1, 1]), RangeError, 'tổng không nguyên bị từ chối, không đoán');
+  const q = m.assertQtyConserved('3', ['1', '1', '1']); assert.equal(q.ok, true);
+});

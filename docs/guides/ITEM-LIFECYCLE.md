@@ -21,12 +21,13 @@ defineAction({ id: 'myapp.item.step', permission: 'documents:write', effect: 'wr
 ```
 Một bước = `{ typeKey, typeVersion, transition, fromState, doc, prev?, keys: { item_id, qty, uom, purpose, location?, lot?, serial?, holder?, asset_id?, production_order? }, tracking?, requireState? }`. **Không có trường tiền / giá / tài khoản** — định khoản là của app (UIF-R07). `qty` là chuỗi thập phân dương (`"3"`, `"0.5"`); đảo bằng bước có `link = reverses`, không dùng số âm.
 
-## 3. Ba mẫu (chạy được: `UIF-C10`)
+## 3. Bốn mẫu (chạy được: `UIF-C10`)
 | Mẫu | Điều cần học | Mã |
 |---|---|---|
 | 1 — hàng hoá: mua → nhập kho → tồn → bán → **khách trả** | bước sau nối chứng từ bước trước bằng `prev`; khách trả **đảo** bước bán (`reverses`); thiếu `prev` ⇒ bị chặn | `item-guide.test.mjs` › Mẫu 1 |
 | 2 — CCDC: cấp phát → bàn giao, có `serial`, `holder` | `tracking: ['serial']` thì mọi bước phải có `serial`; khoá không thuộc loại (ví dụ `production_order`) bị chặn | Mẫu 2 |
 | 3 — một dòng mua 3 cái tách ba thẻ serial | `assertQtyConserved(total, parts)` — tổng các phần phải bằng đúng tổng; lệch thì **app dừng trước khi ghi** | Mẫu 3 |
+| 4 — chia **giá trị** của dòng cho từng thẻ | lõi không giữ tiền (UIF-R07): app dùng `allocate` của `@bizcity/contracts` (R-MONEY-3, **một hàm**, dư lớn nhất, phần dư vào thẻ đứng trước) rồi ghi vào bảng của mình; **không** tự viết "thẻ cuối nhận phần dư". Khoá duy nhất theo `(dòng nguồn, số thứ tự đơn vị)` ở bảng của app chặn ghi trùng khi gửi lại / đồng thời | Mẫu 4 |
 
 ## 4. Lỗi hay gặp và cách sửa
 | Mã `reason` | Nghĩa | Sửa |

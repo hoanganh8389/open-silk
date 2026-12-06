@@ -11,7 +11,7 @@
 //   UIF-C5 version      phiên bản loại: không đăng ký lại cùng version, bản cũ còn đọc được, kế thừa ≤ 3 tầng và không bỏ bớt của cha (R-STD-UIF-8, Q-UIF-2).
 //   UIF-C7 step         [UIF-OS-4a] kiểm MỘT bước vòng đời (validateItemStep, thuần): cả 40 chuyển bắt buộc của sáu hồ sơ qua khi khai đúng; 14 ca âm bị chặn đúng `reason` (BAD_TRANSITION, CAPABILITY_OFF, KEYS_MISSING / UNEXPECTED, LINK_*, tiền / tài khoản lọt vào khoá…); số thập phân chính xác + bảo toàn số lượng (UIF-AT06).
 //   UIF-C8 record       [UIF-OS-4b] cổng ghi `recordItemStep(s)` chạy THẬT trên PostgreSQL: chạy `packages/platform/test/item-record.test.mjs` (chuỗi TSCĐ bảy bước + trace.lookup, idempotency, ITEM_STATE tuỳ chọn, dry-run, huỷ cả giao dịch, tách lô sự kiện). Không có TEST_DATABASE_URL ⇒ **SKIP**, không PASS.
-//   UIF-C10 guide       [UIF-OS-4d] ba mẫu trong `docs/guides/ITEM-LIFECYCLE.md` chạy THẬT trên PostgreSQL (`item-guide.test.mjs`): tài liệu không được lệch mã. [2026-12-06 01:21 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d
+//   UIF-C10 guide       [UIF-OS-4d] bốn mẫu trong `docs/guides/ITEM-LIFECYCLE.md` chạy THẬT trên PostgreSQL (`item-guide.test.mjs`): tài liệu không được lệch mã. [2026-12-06 01:21 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d
 //   UIF-C11 fields      [UIF-OS-5] trường tuỳ biến THEO LOẠI của mặt hàng chạy THẬT trên PostgreSQL (`packages/catalog/test/item-fields.test.mjs`): khai trong loại, giá trị ở entity_field_values (không bảng mới), phiên bản loại ghim, không tiền / quan hệ. [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5
 //   UIF-C13 app-gate    [UIF-CANON-1] cổng canon `tools/kiem-uif-ung-dung.mjs`: tự thử 8 app dựng sẵn + khuôn item-business-app qua --strict.
 //   UIF-C14 business    [UIF-CANON-2] `templates/item-business-app`: sáu đường vàng + người nhận ghi sổ + cổng, trên PostgreSQL thật.
@@ -164,7 +164,7 @@ function runDbSuite(id, file, minTests, what) {
   add(id, f.length ? 'FAIL' : 'PASS', f.length ? f.join('; ') : `${pass}/${tests} test PostgreSQL thật qua — ${what}`, f);
 }
 runDbSuite('UIF-C8.record', 'packages/platform/test/item-record.test.mjs', 12, 'cổng ghi: AT04/05/06/07/08/10/11/12/15, dry-run, huỷ giao dịch, tách lô');
-runDbSuite('UIF-C10.guide', 'packages/platform/test/item-guide.test.mjs', 3, 'ba mẫu của docs/guides/ITEM-LIFECYCLE.md chạy được: hàng hoá có đảo, CCDC có người giữ + serial, bảo toàn số lượng');
+runDbSuite('UIF-C10.guide', 'packages/platform/test/item-guide.test.mjs', 4, 'bốn mẫu của docs/guides/ITEM-LIFECYCLE.md chạy được: hàng hoá có đảo, CCDC có người giữ + serial, bảo toàn số lượng');
 runDbSuite('UIF-C11.fields', 'packages/catalog/test/item-fields.test.mjs', 6, 'trường tuỳ biến theo loại: khai báo, đầu-cuối, ca âm, phiên bản ghim, không bảng mới');
 runDbSuite('UIF-C12.template', 'templates/item-lifecycle-app/test/golden-path.test.mjs', 8, 'template item-lifecycle-app: sáu hồ sơ vàng khai thành dữ liệu (UIF-AT01) đi hết đường vàng qua cổng thật + ca âm');
 runDbSuite('UIF-C14.business-template', 'templates/item-business-app/test/golden-path.test.mjs', 8, 'template item-business-app: sáu hồ sơ vàng + người nhận ghi sổ của app (khuôn nghiệp vụ kế toán / kho / POS trên UIF)');
