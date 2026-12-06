@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (FL-03b — doctor-ledger real-ledger test; lane I)
+- 2026-12-07 — <!-- [2026-12-07 05:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> `examples/personal-assets/test/doctor-ledger.test.mjs`: the "real ledger" test (#404) wrongly assumed the real ledger never fails. A stale receipt on a risky operation is a REAL block (doctor `fail` is by design): since `migrate.test.mjs` changed after the last `trust-evidence.json` run, `migrate.apply` is blocked on `main`. The test now requires only that the tool read the ledger (no `unavailable`), and that a `fail` cites a real lesson id and says it cannot be waived. The stale evidence itself is NOT refreshed here.
+
 ### Added (FL-07 — root-cause confirmation; lane I)
 - 2026-12-07 — <!-- [2026-12-07 05:00 PM Johnny Chu - Chu Hoàng Anh] FL-07 --> `tools/kiem-loi-da-gap.mjs`: `rootCauseStatus: confirmed` is set ONLY from `docs/trust/xac-nhan-nguyen-nhan.json` (append-only, new, empty) and only when an entry is valid in FORM: proposer ≠ confirmer, confirmer is not an agent name, valid `confirmedAt`, `prRef`, `rootCause`, evidence `red-green` (must match a live `controlProof`) or `alternative` (with a ref). Invalid entry ⇒ status stays `hypothesis` + `confirmationInvalid`; `revoked` entries lower the status; a broken file confirms nobody and is reported (`loadConfirmations`). `--d0` now reports `confirmations` (entries / valid / invalid / orphans / fileError); FW01 notes a small sample (n < 5); FW02 stays `not_measured` (no verified/covered timestamp yet). Convention: bizcity-platform PHASE-003 · 40 (#84). **Form check only, NOT identity**: the real guarantee is the PR review that adds the entry. No retroactive load, nothing inferred from prose; the file is empty, so every metric is unchanged. 9 tests + 11 red mutations (LOCAL; Actions billing lock).
 
