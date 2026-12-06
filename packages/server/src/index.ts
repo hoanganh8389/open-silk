@@ -197,6 +197,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   // [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] L-169 — chẩn đoán L1 của lõi (core.trust.summary…) phải kiểm ĐÚNG nguồn migration mà app này chạy, không phải thư mục mặc định của lõi
   registerMigrationSources(sources);
   let lastChecks: Record<string, string> = {};
+  let registryFindings: string[] = []; // UAR-AT-08 — điền ở bước 7 (sau extend)
   async function readiness(): Promise<{ ok: boolean; checks: Record<string, string> }> {
     const checks: Record<string, string> = {};
     try {
@@ -234,6 +235,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     }
     if (opts.lock) checks.lock = lockDrift.length ? `warn: UAR_LOCK_DRIFT ${lockDrift.join('; ')}` : 'pass';
     checks.modules = refused.length ? `warn: ${refused.join('; ')}` : 'pass';
+    if (registryFindings.length) checks.registry = `warn: ${registryFindings.join('; ')}`; // UAR-AT-08 — chỉ có khoá khi có phát hiện
     const health = await moduleHealth(okMods as never);
     for (const [k, h] of Object.entries(health as Record<string, { ok: boolean; detail?: string }>)) if (!h.ok) checks[`module:${k}`] = `warn: unhealthy ${h.detail ?? ''}`.trim();
     // [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 — kiểm của app chạy song song, có hạn giờ; lỗi / quá hạn = không đạt
@@ -273,6 +275,16 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
       throw new UarError('UAR_LOCK_DRIFT', 'the running code does not match bizcity.lock.json', [d], 'Rebuild the lock with computeLock({ registry: server.status().registry }) from reviewed sources.');
     }
     lockDrift.push(d);
+  }
+  // [2026-12-06 08:15 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 — bước 7 (docs/uar/20 §6): trùng khoá registry. Phần lớn registry đã NÉM lúc đăng ký (khác đối tượng
+  //   cùng khoá); cổng và phép kiểm thì thay. Thay không khai `replaces` ⇒ UAR_REGISTRY_COLLISION: production dừng, dev cảnh báo ở readiness.
+  //   Phát hiện khác của facade (UAR_REGISTRY_FOREIGN / UNMOUNTED) chỉ cảnh báo.
+  registryFindings = core.checkRegistry();
+  const collisions = registryFindings.filter((f) => f.startsWith('UAR_REGISTRY_COLLISION'));
+  if (collisions.length && profile === 'production') {
+    await app.close().catch(() => {}); await closeDb().catch(() => {});
+    throw new UarError('UAR_REGISTRY_COLLISION', 'two providers claim the same registry key', collisions,
+      'Remove one of them, or declare { replaces: "<reason>" } on the one that replaces the other on purpose.');
   }
 
   let closed = false;
@@ -368,7 +380,7 @@ async function loadCore() {
     db: client.db, closeDb: client.closeDb, pendingMigrations: migrate.pendingMigrations, registerMigrationSources: migrate.registerMigrationSources, PLATFORM_MIGRATIONS_DIR: paths.PLATFORM_MIGRATIONS_DIR,
     registerRequestContext: rc.registerRequestContext, registerErrorHandler: http.registerErrorHandler, authPlugin: auth.authPlugin,
     mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
-    entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,
+    entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, checkRegistry: ri.checkRegistry, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,
     moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, BUILD_VERSION: version.BUILD_VERSION,
     pool: client.pool, metrics: met.metrics, renderMetrics: met.renderMetrics, collect: met.collect,
     initTracing: tr.initTracing, shutdownTracing: tr.shutdownTracing, startServerSpan: tr.startServerSpan, runInScope: tr.runInScope,
