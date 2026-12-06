@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (FL-02 — red/green control; lane I)
+- 2026-12-06 — <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] FL-02 --> `docs/trust/fl-doi-chung.json` + `controlProof`: `red-green` only when re-introducing the bug turns the declared test RED on the right case and the fix turns it GREEN, and the test file's sha256 is unchanged (`stale` otherwise, `none` without data). First control: L-82 (idempotency key shared across actors) — bug re-introduced at `actions.ts:526` ⇒ 6/7 pass, only "khoá idempotency theo người gọi" red; restored ⇒ 7/7 green. 2 new tests.
+
 ### Added (FL-02 — receipts from existing Trust evidence; lane I)
 - 2026-12-06 — <!-- [2026-12-06 03:30 PM Johnny Chu - Chu Hoàng Anh] FL-02 --> `tools/kiem-loi-da-gap.mjs --json` derives run receipts from the existing `docs/trust/trust-evidence.json` (no new store): PASS needs exit 0, ≥ 1 case, all cases pass; dirty tree, a test file changed since the measurement (`stale`, sha256) or any declared test without a receipt ⇒ not `verified`. New `controlProof: 'none'` — `verified` means "test green at the recorded commit", not yet proof it catches the bug (no red-on-buggy-version control). 3 new tests.
 
