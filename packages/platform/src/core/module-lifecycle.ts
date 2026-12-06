@@ -58,13 +58,15 @@ export interface InstallOptions {
   policy?: 'dev' | 'production';
 }
 /** `blocked`: module không cài vì module nó cần (requires.modules) vừa lỗi ở lượt này — `by` là các module đó. Mỗi module bị chặn vẫn có một dòng `errors` mở đầu bằng `<khoá>: `. */
-export interface InstallReport { order: string[]; installed: string[]; upgraded: { key: string; from: string; to: string }[]; unchanged: string[]; errors: string[]; blocked: { key: string; by: string[] }[] }
+export interface InstallReport { order: string[]; installed: string[]; /** UAR-AT-15: dòng đã gỡ được cài lại. */ reinstalled?: string[]; upgraded: { key: string; from: string; to: string }[]; unchanged: string[]; errors: string[]; blocked: { key: string; by: string[] }[] }
 
 // [2026-12-05 04:20 PM Johnny Chu - Chu Hoàng Anh] UAR-03 (R-PLAT-6) — luật chọn bước cài là hàm thuần có vector (test module-lifecycle-uar); trước đây rải if trong vòng lặp.
-export type InstallStep = 'install' | 'upgrade' | 'unchanged' | 'rehash' | 'immutable';
+export type InstallStep = 'install' | 'reinstall' | 'upgrade' | 'unchanged' | 'rehash' | 'immutable';
 /** Chọn bước cho một module từ dòng sổ hiện có (hoặc không có), phiên bản + băm mới, chính sách. */
-export function decideInstall(row: { version: string; build_hash: string | null } | undefined, ver: string, hash: string, policy: 'dev' | 'production'): InstallStep {
+export function decideInstall(row: { version: string; build_hash: string | null; status?: string } | undefined, ver: string, hash: string, policy: 'dev' | 'production'): InstallStep {
   if (!row) return 'install';
+  // [2026-12-07 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 — dòng đã GỠ (status 'disabled') ⇒ cài lại: về 'active', chạy onInstall lần nữa, dữ liệu cũ còn nguyên (bản / băm theo mã hiện tại).
+  if (row.status === 'disabled') return 'reinstall';
   if (row.version !== ver) return 'upgrade';
   if (row.build_hash === hash) return 'unchanged';
   return policy === 'production' ? 'immutable' : 'rehash';
@@ -80,7 +82,7 @@ export async function installModules(mods: readonly LifecycleModule[], opts: Ins
   const log = opts.log ?? (() => {});
   const policy = opts.policy ?? (process.env.NODE_ENV === 'production' ? 'production' : 'dev');
   const { order, errors } = planModules(mods);
-  const rep: InstallReport = { order: order.map((m) => m.manifest.key), installed: [], upgraded: [], unchanged: [], errors: [...errors], blocked: [] };
+  const rep: InstallReport = { order: order.map((m) => m.manifest.key), installed: [], reinstalled: [], upgraded: [], unchanged: [], errors: [...errors], blocked: [] };
   // [2026-12-05 04:20 PM Johnny Chu - Chu Hoàng Anh] UAR-03 L-UAR-2 — tập module hỏng ở lượt này; trước đây `continue` chỉ bỏ module lỗi, module cần nó phía sau vẫn cài.
   const failed = new Set<string>();
   const fail = (key: string, msg: string): void => { failed.add(key); rep.errors.push(`${key}: ${msg}`); };
@@ -91,7 +93,7 @@ export async function installModules(mods: readonly LifecycleModule[], opts: Ins
     if (by.length) { rep.blocked.push({ key, by }); fail(key, `bị chặn — module cần nó lỗi ở lượt cài này: ${by.join(', ')} (UAR_MODULE_BLOCKED)`); continue; }
     const hash = m.dir ? hashModuleDir(m.dir) : opts.hashOf?.(m);
     if (!hash || !/^sha256:[0-9a-f]{64}$/.test(hash)) { fail(key, 'thiếu băm thư mục mã (khai `dir` hoặc truyền hashOf) — không ghi băm giả'); continue; }
-    const row = await db.selectFrom('module_registry').select(['version', 'build_hash']).where('key', '=', key).executeTakeFirst();
+    const row = await db.selectFrom('module_registry').select(['version', 'build_hash', 'status']).where('key', '=', key).executeTakeFirst();
     const step = decideInstall(row, ver, hash, policy);
     if (step === 'immutable') { fail(key, `cùng phiên bản ${ver} nhưng mã đã đổi (băm khác bản đã cài) — production không nhận; nâng phiên bản module (MODULE_IMMUTABLE)`); continue; }
     if (m.migrations) {
@@ -109,6 +111,12 @@ export async function installModules(mods: readonly LifecycleModule[], opts: Ins
         await m.lifecycle?.onInstall?.(ctxOf(m, db, log));
         await db.insertInto('module_registry').values({ key, kind: 'module', version: ver, build_hash: hash, history: JSON.stringify([{ at, by: opts.by, action: 'install', to: ver }]) }).execute();
         rep.installed.push(key);
+      } else if (step === 'reinstall') {
+        // [2026-12-07 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 — cài lại module đã gỡ: hook trước, sổ sau (như install)
+        await m.lifecycle?.onInstall?.(ctxOf(m, db, log));
+        await sql`UPDATE module_registry SET status = 'active', version = ${ver}, build_hash = ${hash}, updated_at = now(),
+          history = history || ${JSON.stringify([{ at, by: opts.by, action: 'reinstall', from: row!.version, to: ver }])}::jsonb WHERE key = ${key}`.execute(db);
+        rep.reinstalled!.push(key);
       } else if (step === 'upgrade') {
         const from = row!.version;
         await m.lifecycle?.onUpgrade?.(ctxOf(m, db, log), { from, to: ver });
@@ -121,6 +129,55 @@ export async function installModules(mods: readonly LifecycleModule[], opts: Ins
         rep.unchanged.push(key);
       }
     } catch (e) { fail(key, `hook vòng đời lỗi — sổ chưa ghi, lần cài sau chạy lại hook: ${msgOf(e)}`); }
+  }
+  return rep;
+}
+
+// [2026-12-07 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 (ADR-0012 §6, chủ duyệt 2026-12-07) — GỠ MỀM: không DROP schema / bảng / vai / dữ liệu; không có purge ở lõi.
+export interface UninstallReport {
+  uninstalled: string[];
+  /** Đã gỡ từ trước ⇒ không làm gì (gỡ lại an toàn). */
+  unchanged: string[];
+  /** Module đang cài khác cần nó (requires.modules) và không gỡ cùng lượt ⇒ không gỡ. */
+  blocked: { key: string; by: string[] }[];
+  errors: string[];
+  /** Số đơn vị đang BẬT module lúc gỡ (chỉ báo — gỡ không đòi tắt trước, R-GATE-9). */
+  enabledTenants: Record<string, number>;
+}
+/**
+ * Gỡ các module `keys` khỏi bản cài. `mods` = mọi module có trong mã (để biết ai cần ai). Thứ tự: module cần nó gỡ trước.
+ * Mỗi module: chưa cài ⇒ lỗi; đã gỡ ⇒ unchanged; module ĐANG CÀI khác cần nó mà không gỡ cùng lượt ⇒ blocked (nêu tên);
+ * onUninstall (ném ⇒ sổ giữ nguyên) rồi ghi `status = 'disabled'` + history. Lần start sau Runner không nạp module (decideLoad), mọi mặt ẩn nó (L-179).
+ * Chạy bằng vai migration như installModules, không chạy lúc start. Không ném — lỗi nằm trong `errors`.
+ */
+export async function uninstallModules(mods: readonly LifecycleModule[], keys: readonly string[], opts: { by: string; log?: (s: string) => void }): Promise<UninstallReport> {
+  const log = opts.log ?? (() => {});
+  const rep: UninstallReport = { uninstalled: [], unchanged: [], blocked: [], errors: [], enabledTenants: {} };
+  const want = new Set(keys);
+  const byKey = new Map(mods.map((m) => [m.manifest.key, m]));
+  for (const k of want) if (!byKey.has(k)) rep.errors.push(`${k}: không có trong mã — không biết module nào cần nó, không gỡ`);
+  const rows = new Map((await db.selectFrom('module_registry').select(['key', 'version', 'status']).execute()).map((r) => [r.key, r]));
+  const active = (k: string) => rows.get(k)?.status === 'active' || rows.get(k)?.status === 'installed';
+  // thứ tự theo kế hoạch của CẢ bộ mã (lập kế hoạch riêng tập gỡ sẽ báo thiếu phụ thuộc và bỏ module), đảo ngược: module cần nó gỡ trước
+  const planned = planModules(mods).order.filter((m) => want.has(m.manifest.key));
+  const order = [...planned, ...mods.filter((m) => want.has(m.manifest.key) && !planned.includes(m))]; // module lỗi kế hoạch vẫn gỡ được
+  for (const m of [...order].reverse()) {
+    const key = m.manifest.key;
+    const row = rows.get(key);
+    if (!row) { rep.errors.push(`${key}: chưa cài — không có gì để gỡ`); continue; }
+    if (row.status === 'disabled') { rep.unchanged.push(key); continue; }
+    const by = dependentsOf(key, mods.filter((x) => active(x.manifest.key))); // module gỡ trước trong lượt này đã thành 'disabled' ⇒ không còn chặn
+    if (by.length) { rep.blocked.push({ key, by }); rep.errors.push(`${key}: ${by.join(', ')} đang cài và cần nó — gỡ các module đó trước hoặc cùng lượt (UAR_MODULE_BLOCKED)`); continue; }
+    try {
+      await m.lifecycle?.onUninstall?.(ctxOf(m, db, log));
+      const at = new Date().toISOString();
+      await sql`UPDATE module_registry SET status = 'disabled', updated_at = now(),
+        history = history || ${JSON.stringify([{ at, by: opts.by, action: 'uninstall', from: row.version }])}::jsonb WHERE key = ${key}`.execute(db);
+      rows.set(key, { ...row, status: 'disabled' });
+      rep.uninstalled.push(key);
+      rep.enabledTenants[key] = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM tenants t WHERE NOT EXISTS
+        (SELECT 1 FROM tenant_modules x WHERE x.tenant_id = t.id AND x.module_key = ${key} AND x.enabled = false)`.execute(db)).rows[0]?.n ?? 0);
+    } catch (e) { rep.errors.push(`${key}: hook gỡ lỗi — sổ chưa ghi, lần gỡ sau chạy lại hook: ${e instanceof Error ? e.message : String(e)}`); }
   }
   return rep;
 }
