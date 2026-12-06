@@ -9,14 +9,28 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // [2026-11-27 11:31 PM Johnny Chu - Chu Hoàng Anh] C2 — dời từ bizcity-platform sang open-core; Release ở repo open-core
 const REPO = 'hoanganh8389/open-silk'; // [2026-11-29 09:38 PM Johnny Chu - Chu Hoàng Anh] BRAND — repo đổi tên open-core → open-silk (tên cũ GitHub tự chuyển hướng)
 // [2026-11-29 09:44 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② — `--goc <tiền tố>`: phụ thuộc @bizcity/* giữa các gói trỏ `<tiền tố><tệp>` thay URL Release
 //   (ma trận làn tgz: `file:<thư mục ra>/` — không thì gói lồng tải bản Release CŨ về, hai bản lõi trong một app).
 const gi = process.argv.indexOf('--goc'); const GOC = gi > 0 ? process.argv[gi + 1] : null;
-const [ver, outArg = 'dist-release'] = process.argv.slice(2).filter((x, i, a) => x !== '--goc' && a[i - 1] !== '--goc');
+const FLAGS = ['--goc', '--cho-phep-pha-api']; // cờ có giá trị (bỏ khỏi tham số vị trí)
+const [ver, outArg = 'dist-release'] = process.argv.slice(2).filter((x, i, a) => !FLAGS.includes(x) && !FLAGS.includes(a[i - 1]));
 if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(ver ?? '')) { console.error('Cần phiên bản dạng 0.2.0'); process.exit(2); }
+// [2026-12-07 08:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-10 — cổng phát hành: bề mặt API app thật đang dùng (docs/scoreboard/api-surface.json) không được phá vỡ im lặng.
+//   Phá vỡ ⇒ dừng, trừ khi người phát hành ghi lý do: `--cho-phep-pha-api "<lý do>"` (ghi vào release note). Chủ ý đổi API: chạy api-surface --write, rà diff trong PR.
+{
+  const ri = process.argv.indexOf('--cho-phep-pha-api');
+  const why = ri > 0 ? process.argv[ri + 1] : null;
+  const tool = path.join(path.dirname(fileURLToPath(import.meta.url)), 'api-surface.mjs');
+  try { execFileSync(process.execPath, [tool, '--check'], { stdio: 'inherit' }); }
+  catch {
+    if (!why) { console.error('Dừng: bề mặt API có thay đổi phá vỡ (xem trên). Sửa lại, hoặc chạy lại với --cho-phep-pha-api "<lý do>" và ghi lý do vào release note.'); process.exit(1); }
+    console.warn(`Cho phép phá vỡ API: ${why}`);
+  }
+}
 
 /** Thứ tự đóng gói = thứ tự phụ thuộc (gói sau chỉ cần URL của gói trước). */
 // [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — thêm @bizcity/catalog (Common Catalog, lane T; phụ thuộc contracts + platform + module-sdk)
