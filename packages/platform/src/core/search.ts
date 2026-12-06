@@ -15,6 +15,7 @@ import { defineAction, type AnyActionDef } from './actions.js';
 import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
 import { listEngine, listScopeOf, listViewerOf, type ListDef, type ListRow } from './list.js';
+import { disabledGatedModules } from './module-registry.js';
 
 export interface SearchSource {
   list: ListDef;
@@ -60,10 +61,18 @@ export const searchAction = defineAction({
     const pick = only === undefined ? null : new Set(Array.isArray(only) ? only : only.split(','));
     const viewer = listViewerOf(ctx);
     const groups = [];
+    // [2026-12-06 10:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 — nguồn của module ĐÃ TẮT ở đơn vị (mã danh sách `<module>.…`) bị bỏ như nguồn không có quyền:
+    //   trước đây action danh sách của module bị chặn (runAction) nhưng tìm đa nguồn vẫn trả dòng của nó. Danh sách chung (core.document.list) lọc theo dòng ở list engine.
+    const off = await disabledGatedModules(ctx.tenant.id || undefined, ctx.data.tx as Db);
     for (const s of listSearchSources()) {
       if (pick && !pick.has(s.list.id)) continue;
       if (!viewer.can(s.list.permission)) continue; // không có quyền đọc danh sách ⇒ bỏ cả nguồn, không nêu tên
-      const page = await listEngine.run(ctx.data.tx as Db, ctx.tenant.id, s.list, { q, limit: per, count: 'none', sums: false }, listScopeOf(s.list, ctx), viewer);
+      if (off.has(s.list.id.split('.')[0]!)) continue;
+      // [2026-12-06 10:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-178 — chạy trong runAs của danh sách như action danh sách (list.ts DX-P1): thực thể của module
+      //   (storage.module, bảng ở mod_<khoá>) chỉ đọc được bằng vai mod_<khoá>_rw. Trước đây tìm chạy thẳng bằng vai app ⇒ "permission denied for schema mod_<khoá>"
+      //   ⇒ CẢ lượt tìm lỗi với mọi người dùng ngay khi một module khai thực thể có cột search.
+      const go = (tx: Db) => listEngine.run(tx, ctx.tenant.id, s.list, { q, limit: per, count: 'none', sums: false }, listScopeOf(s.list, ctx), viewer);
+      const page = s.list.runAs ? await s.list.runAs(ctx.data.tx as Db, go) : await go(ctx.data.tx as Db);
       if (!page.data.length) continue;
       groups.push({
         source: s.list.id, label: s.label ?? s.list.label, more: page.meta.nextCursor !== null,

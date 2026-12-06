@@ -50,7 +50,7 @@ import { resolvePort, type PortCall, type PortKey } from './ports.js';
 import { readSetting } from './settings.js';
 import { moduleSecretDecls, secretsFor, type SecretsApi } from './secrets.js';
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — chặn action của module đã tắt
-import { assertModuleEnabled } from './module-registry.js';
+import { assertModuleEnabled, disabledGatedModules } from './module-registry.js';
 // [2026-11-09 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51a (B5a, 26 §4.1 ①): ctx.libraries — kiểm theo thư viện dùng chung trong action
 import { flushLibraryUsageIfDue, makeLibraryContext, type ActionLibraries } from './libraries/context.js';
 import { isHighRiskPermission, isKnownPermission, MUST_CHANGE_PASSWORD_ACTIONS, passwordChangeRequired, type AuthContext, type Permission } from './auth.js';
@@ -533,6 +533,9 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
         }
       }
       const portCall: PortCall = { tx: trx, auth, tenantId, actionId: def.id, effect: def.effect, dryRun };
+      // [2026-12-06 10:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 — cổng của module đã tắt (tên cổng `<module>.…`, cùng luật chủ = tiền tố như action STD-ACT-6)
+      //   ⇒ MODULE_DISABLED. ctx.port đồng bộ nên đọc tập module tắt trước (đệm; rỗng ngay khi không module nào được gác).
+      const portOff = await disabledGatedModules(tenantId || undefined, trx);
       const ctxMeta = makeMeta(def.id, responseMeta);
       const ctx: ActionContext = {
         actor: { id: auth?.actor ?? 'public', name: auth?.actorName ?? '', kind: auth?.kind ?? 'user' },
@@ -563,7 +566,11 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
             });
           },
         },
-        port: (key) => resolvePort(key, portCall),
+        port: (key) => {
+          const owner = key.name.split('.')[0]!;
+          if (portOff.has(owner)) throw Errors.moduleDisabled(owner);
+          return resolvePort(key, portCall);
+        },
         settings: { get: (key) => readSetting(trx, tenantId, def.id.split('.')[0]!, key) },
         // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: ctx.secrets — module = tiền tố id action, chỉ tên đã khai, action đọc không ghi được (đóng góp)
         secrets: secretsFor(trx, { tenantId, module: def.id.split('.')[0]!, actor: auth?.actor ?? 'public', declared: moduleSecretDecls(def.id.split('.')[0]!), readOnly: def.effect !== 'write' }),
