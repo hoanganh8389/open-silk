@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (FL-05 — D0 scoreboard report; lane I)
+- 2026-12-06 — <!-- [2026-12-06 06:00 PM Johnny Chu - Chu Hoàng Anh] FL-05 --> `node tools/kiem-loi-da-gap.mjs --d0`: deterministic D0 report for FW01–04 / LDT-K22 / learning debt / reporting health (`opensilk_fl_d0@1`). No denominator ⇒ `not_measured` with a reason (never 0% / 100%); legacy P / M / repeat counts are labelled as proxy, not FW outcomes. Baseline committed as `docs/trust/FL-D0-2026-12-06.json`. 3 new tests (FL-AT17).
+
 ### Added (UIF-OS-4g — UIF-AT14 perf measurement; lane T)
 - 2026-12-06 — `packages/platform/test/item-perf.test.mjs` + `kiem-uif` UIF-C16.perf: real PostgreSQL, published load 30 chains × 7 steps = 210 calls of `recordItemSteps`. Asserts no N+1 (7-step batch = 27 queries vs 10 for one step), latency does not grow with table size, the four trace/read queries have a usable index (EXPLAIN with seqscan off), and 0 new tables. Measured on a dev machine: p50 ~480 ms, p95 ~560 ms — that is a Windows+Docker artifact (~50 ms per write statement; a bare `pg` insert is ~6 ms), so absolute numbers are a marker of the machine, not an SLA (bound 2000 ms). UIF-C15 now covers AT14; AT09 and AT13 remain unproven in the core.
 ### Added (FL-02 — red/green control; lane I)

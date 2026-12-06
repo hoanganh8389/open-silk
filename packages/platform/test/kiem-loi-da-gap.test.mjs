@@ -228,3 +228,31 @@ test('FL-02: đối chứng trên sổ thật — L-82 red-green, tệp dữ li�
   const k = T.knowledge(rows, { resolve: (n) => idx.get(n) ?? [], controls, shaOf: (p) => createHash('sha256').update(readFileSync(new URL(p, root))).digest('hex') }).find((x) => x.legacyId === 'L-82');
   assert.equal(k.controlProof, 'red-green');
 });
+
+// [2026-12-06 06:00 PM Johnny Chu - Chu Hoàng Anh] FL-05 (FL-AT17) — D0: không mẫu số ⇒ not_measured (không 0% / 100%); số legacy không đội lốt FW; sinh tất định.
+test('FL-AT17: không có "confirmed eligible" ⇒ FW01 / FW02 / FW03 / FW04 / LDT-K22 đều not_measured, kèm lý do; không ghi 0% hay 100%', () => {
+  const d = T.d0Report(kn(FIXED + row('L-02', 'HD · P1', 'nhớ', 'luật'), { resolve: resolveOne }));
+  for (const id of ['FW01', 'FW02', 'FW03', 'FW04', 'LDT-K22']) {
+    assert.equal(d.metrics[id].status, 'not_measured', id); assert.ok(d.metrics[id].reason.length > 10, id); assert.equal(d.metrics[id].value, undefined, `${id} không có giá trị`);
+  }
+  assert.deepEqual([d.metrics.FW01.numerator, d.metrics.FW01.denominator], [0, 0]);
+  assert.equal(d.learningDebt.confirmedEligibleOverdue.status, 'not_measured');
+  assert.match(d.learningDebt.note, /KHÔNG phải learning debt/); assert.match(d.legacyProxy.note, /KHÔNG phải FW01/);
+});
+
+test('FL-AT17: có cohort confirmed ⇒ FW01 đo thật = verified / confirmed (chỉ bản ghi confirmed tính); thiếu biên nhận không được tính', () => {
+  const recs = kn(FIXED, { resolve: resolveOne, receipts: [RECEIPT] });
+  const base = { ...recs[0] };
+  const mk = (over) => ({ ...base, ...over });
+  const d = T.d0Report([mk({ rootCauseStatus: 'confirmed', learningState: 'verified' }), mk({ rootCauseStatus: 'confirmed', learningState: 'candidate' }), mk({ rootCauseStatus: 'hypothesis', learningState: 'verified' })]);
+  assert.equal(d.metrics.FW01.status, 'measured'); assert.deepEqual([d.metrics.FW01.numerator, d.metrics.FW01.denominator, d.metrics.FW01.value], [1, 2, 50]);
+});
+
+test('FL-05: báo cáo D0 sinh tất định; sổ thật không có nguyên nhân confirmed nên FW01 not_measured', async () => {
+  const { readFileSync } = await import('node:fs');
+  const rows = T.parse(readFileSync(new URL('../../../docs/LOI-DA-GAP.md', import.meta.url), 'utf8')); T.check(rows);
+  const a = JSON.stringify(T.d0Report(T.knowledge(rows))); const b = JSON.stringify(T.d0Report(T.knowledge(rows)));
+  assert.equal(a, b); const d = JSON.parse(a);
+  assert.equal(d.metrics.FW01.status, 'not_measured'); assert.equal(d.sampleSize, rows.length);
+  assert.equal(d.reportingHealth.ledgerRowsParsed, rows.length); assert.equal(d.reportingHealth.adapterHealth.status, 'not_measured');
+});
