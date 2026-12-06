@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Tests (UAR-AT-16 — two tenants and two sites in parallel do not mix; lane R)
+- 2026-12-06 — <!-- [2026-12-06 07:20 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-16 --> `packages/server/test/at16-isolation.test.mjs` with the `fixtures/at16-server.mjs` child process: a real `@bizcity/server`, real HTTP, and a runtime role that cannot bypass RLS. The test route reads without a `tenant_id` filter on purpose.
+  - Two tenants: 400 interleaved requests, 40 at a time, on a 10-connection pool. Every response sees only its own tenant, inside and outside a transaction. Writing to the other tenant is refused by RLS; writing to its own tenant works.
+  - Two sites (`SITE_MODE=multi`, two databases, the same tenant id) resolved by host name: every response sees only its own database. An unknown host gets 404.
+  - Background work: 60 interleaved events of two tenants; a subscriber that reads without a filter sees only the tenant of its event.
+- Mutations, each on the built core and then restored: not resetting `bizcity.tenant_id` when a connection changes tenant (318/400 responses mixed), giving site B the pool of site A (150/300 mixed), dropping the tenant from the event delivery context. Each one fails its case.
+
 ### Fixed (UAR-AT-17 — `/ready` role check misses schema rights and a privileged login role; L-175; lane R)
 - 2026-12-06 — <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> `checks.role` in `@bizcity/server` readiness now also reports:
   - `warn: UAR_ROLE_DDL` when the runtime role can change the schema: it owns a table, view or sequence, has `CREATE` on a schema, or has `CREATEDB` (all profiles).
