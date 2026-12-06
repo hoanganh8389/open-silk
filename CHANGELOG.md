@@ -7,7 +7,7 @@
   - The manifest (`bizcity_release_manifest@1`) records the source commit, each tarball's sha256 and npm integrity, the core migration checksums and the API-surface fingerprint.
   - The SBOM is CycloneDX 1.5 and lists every runtime dependency at its installed version, transitively. The output has no timestamps, so packing again gives the same files.
 - New `tools/kiem-ban-phat-hanh.mjs <dir> [--json]` (`opensilk release check`) verifies a release folder. It checks checksums, integrity, each tarball's `package.json` (no `workspace:`, no `development` condition, `@bizcity/*` pointing at the same release) and SBOM coverage.
-- `templates/tarball-app` ships `pnpm-workspace.yaml` with `blockExoticSubdeps: false`: pnpm 11 refuses URL sub-dependencies, so `pnpm install` from a GitHub Release failed (L-186, open; the long-term fix needs an owner decision).
+- `templates/tarball-app` ships `pnpm-workspace.yaml` with `blockExoticSubdeps: false`: pnpm 11 refuses URL sub-dependencies, so `pnpm install` from a GitHub Release failed (L-186). Owner decision (2026-12-07): this per-app setting is the supported install path; release packaging stays as it is.
 - Tests: `packages/platform/test/at33-release-check.test.mjs`, and `templates/tarball-app/test/upgrade.test.mjs`, which installs the published 0.8.0-beta.7 and verifies its SHA256SUMS, then upgrades offline to the new bundle with data kept.
 
 
