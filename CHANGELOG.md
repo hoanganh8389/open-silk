@@ -2,6 +2,28 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-AT-17 — `/ready` role check misses schema rights and a privileged login role; L-175; lane R)
+- 2026-12-06 — <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> `checks.role` in `@bizcity/server` readiness now also reports:
+  - `warn: UAR_ROLE_DDL` when the runtime role can change the schema: it owns a table, view or sequence, has `CREATE` on a schema, or has `CREATEDB` (all profiles).
+  - `warn: UAR_ROLE_PRIVILEGED login role …` in `production` when the login role is superuser / BYPASSRLS / CREATEROLE and `DB_SET_ROLE` only switches down from it: `RESET ROLE` gets the privileged role back. Not reported in `dev`, where `freshDb` uses this setup on purpose.
+  - Both are warnings, so existing apps that run as the table owner still deploy. The superuser / BYPASSRLS / CREATEROLE check on the runtime role is unchanged (`fail` in `production`).
+- Test `packages/server/test/at17-db-roles.test.mjs`: 8 cases, one child process per role setup on a real Postgres. Each result is checked against a real action on the runtime connection (a clean role gets 42501 on CREATE / DROP / ALTER and sees no rows of another tenant; a role with the right can really do it). Without the fix, 4 cases fail.
+### Changed (UIF-OS-5/6 follow-up — golden 1.2.0; lane T)
+- 2026-12-06 — <!-- [2026-12-06 10:10 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5/6 --> Golden profiles synced to open-platform standard 1.2.0 (`uif-sync-golden`); `item-lifecycle-app` template declares `golden_version` 1.2.0 (digest rewritten). `kiem-uif` 12/12 on real PostgreSQL, 0 SKIP.
+
+### Tests (UAR-AT-07 — fault injection at each start-up step of `@bizcity/server`; lane R)
+- 2026-12-06 — <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> `packages/server/test/at07-boot.test.mjs` and the `fixtures/at07-boot.mjs` child process. Each scenario runs in its own process that never calls `process.exit`, so it can only end once nothing keeps the event loop alive.
+  - A failure at config, module plan, not-installed module, lock drift, registry drift, assembly (duplicate action id) or `extend` gives the right error code; the process exits on its own and the core pool has 0 connections.
+  - A listen failure (busy port) gives `START_FAILED`, then `close()` gives `STOPPED`.
+  - Two restarts with an installed module do not re-run its install hook and add no migration rows.
+- Mutation: removing `closeDb()` on `extend` failure fails the test. It is caught by the "pool has 0 connections" check, not by "exits on its own": `pg` closes idle clients after 10 s, so the process still ends.
+
+### Added (UIF-OS-5 — per-type custom fields; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 --> An item type may declare `fields` (≤ 20; kinds `text` `number` `date` `bool` `enum`; **no money, no relation** — UIF-R07 / SC-ENT-5). Child types inherit and may add, never retype a parent field; a new version may only add fields (stored values must not be orphaned). Values live in the existing `entity_field_values` (`type.<name>`), **no new table, no migration**. `catalog.item.fields` (GET, MCP + assistant read) returns label / kind / required / value per field plus `missing_required`, read by the item's **pinned** type version (a type not loaded ⇒ `TYPE_NOT_LOADED`, never an empty list); `catalog.item.fields.set` (PUT, MCP) validates against the pinned type (unknown field, wrong kind, out-of-enum, impossible date, over-long text, malformed decimal), `null` clears except required fields, retired items are read-only. `number` is an exact decimal string, never a float. 4 PostgreSQL tests; three mutations (drop required guard, drop version pin, drop tenant filter) each turn a test red; `kiem-uif` **UIF-C11**. Not yet: list columns from custom fields, import/export of them, the type-definition standard (`fields` in the app file — bizcity-platform 1.2.0).
+
+### Added (UIF-OS-6 — `item-lifecycle-app` template; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:45 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6 --> `templates/item-lifecycle-app` (`bizcity_template@1`, digest written with `tools/opensilk-template.mjs`, which is lane I's tool and was **not** changed): the six golden lifecycles declared as **data** in `bizcity.item-lifecycle.json` (one type per profile, 0 code, 0 DDL), `item-types.mjs` (`loadItemTypes()`: parents first, then registers the `<module>.item.stepped` event), `step.mjs` (write-action template: gate first, the app's table after), README. Acceptance `test/golden-path.test.mjs` on real PostgreSQL: UIF-AT01 (declaration has no SQL; loading six types creates no table), each profile walks its full golden path through `recordItemSteps` with every step linked to the previous document, and negative cases (skipping a state, missing previous document, type not loaded). 8/8; an app created from the template into a folder **outside** the checkout (`OPENSILK_CORE`) also passes 8/8; the declaration passes `item-lifecycle-check --app --strict` once the app name is rendered. `kiem-uif` **UIF-C12**. Not yet: a server / screens in the template (library skeleton only), try-out on a real app (open-ketoan, UIF-KT-1).
+
 ## [0.8.0-beta.5] — 2026-12-06
 <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.5 — lane R; PHASE-004 · 50 §2 đợt B: XOÁ bí danh ctx.ledger và kiểu sổ khỏi @bizcity/contracts. Điều kiện: open-ketoan đã chuyển module sang ctx.port(LEDGER) (open-ketoan #937) và đưa kiểu sổ về @ketoan/ledger-port (bước 3a). -->
 
@@ -32,7 +54,6 @@
   - Three jobs at once on an **empty** database: before the fix this case failed 3 times out of 3.
   - A job killed in the middle of a file: the file is not recorded, and a job started right away waits, then applies the file exactly once. Removing the lock makes case 1 fail.
 - 2026-12-06 — <!-- [2026-12-06 01:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-173 --> **Also fixed (L-173):** PostgreSQL does not notice a dead client while a statement is still running (`client_connection_check_interval` is 0 by default), so a crashed migrate job kept the lock until its statement ended (about 30 s in the test). `runMigrations` now sets `client_connection_check_interval = '2s'` on its own session; it is ignored on PostgreSQL < 14 or where unsupported. The re-run job now finishes in about 3 s; without the setting the test fails at 29.7 s.
-
 ### Added (UIF-OS-4d — dev guide, runnable examples, step-event registry; lane T)
 - 2026-12-06 — <!-- [2026-12-06 01:24 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d --> `docs/guides/ITEM-LIFECYCLE.md` (four steps, the write-action template, three samples, error table, optional ports) with the three samples running for real on PostgreSQL (`item-guide.test.mjs`, `kiem-uif` **UIF-C10**: goods with a customer-return reversal, tool with serial + holder, quantity conservation). `@bizcity/platform/core/item-events`: `registerItemStepEvent(module)` / `listItemStepEventTypes()` — Q-UIF-10 = C, so shared receivers (reconciliation, Trust) can subscribe to the exact `<module>.item.stepped` strings; in-process, no table; module name is validated. 3 pure tests. `kiem-uif` 10 PASS · 0 FAIL · 0 SKIP. This closes UIF-OS-4; the screen is lane I (handoff in LANES.md).
 
