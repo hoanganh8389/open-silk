@@ -169,6 +169,20 @@ git add docs/trust && git commit                                                
 
 **Điều cần biết:** sau mọi thay đổi mã dưới 4 thư mục trên, gắn thẻ đòi đo lại (cổng báo "mã đã đổi sau lần đo"). Đây là ý định (bằng chứng phải đúng bản phát hành) nhưng là việc thêm cho lane R. Thoát hiểm: không có — cổng không có cờ bỏ qua; muốn hạ baseline phải sửa `trust-baseline.json` bằng tay và qua duyệt (git diff thấy).
 
+### 13a. Cổng triển khai theo app — `node tools/trust-scoreboard.mjs --deploy app:<tên> [--json]` <!-- [2026-12-07 01:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 -->
+
+Chủ duyệt 2026-12-07 (UAR-AT-22): cổng phát hành lõi (§13) **giữ** cách "chỉ chặn thoái lui"; thêm một cổng **chặt** riêng cho từng app, dùng lúc đưa một bản app lên (Open-Setup gọi trước khi deploy).
+
+**Chặn (không deploy):**
+- mọi phép kiểm **bắt buộc** của phạm vi đó ở trạng thái FAIL · BLOCKED · UNKNOWN · SKIPPED, hoặc WARN không phải nợ nâng cấp đã chấp nhận — **kể cả blocker đã có ở baseline**;
+- nợ nâng cấp của phạm vi quá hạn hôm nay;
+- phạm vi chưa có phép kiểm nào trong thước đo;
+- chưa đo, đo theo thước đo khác, hoặc mã đổi sau lần đo.
+
+**Không chặn:** phép kiểm không bắt buộc, N/A có lý do, nợ nâng cấp còn hạn.
+
+Mã thoát: 0 được deploy · 1 không deploy · 2 dùng sai lệnh. `--json` cho máy đọc: `{ ok, scope, blockers: [{ id, status, reason }], problems, rubric, commit }`. Hệ quả: app còn blocker (hôm nay: `app:personal-assets`, mà `core` cũng vậy) chưa deploy được qua cổng này cho tới khi sửa. App chưa có phạm vi trong thước đo (open-ketoan, open-cake) cũng bị chặn tới khi khai phép kiểm. Test: `packages/platform/test/at22-deploy-gate.test.mjs`.
+
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 
 Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.
