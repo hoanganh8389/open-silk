@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (FL-03b — ledger lookup attached to the sample doctor; lane I)
+- 2026-12-06 — <!-- [2026-12-06 07:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> `node tools/kiem-loi-da-gap.mjs --thao-tac <start|migrate.apply|module.upgrade|action.write>` + map `docs/trust/fl-nang-luc.json`: operation → queries → usable / stale / reference_only cases and a gate (`risk_sensitive`, `blocked`, `waivable:false`). New `ledger` check in `examples/personal-assets/doctor.mjs`: ledger unreadable ⇒ **warn** (degraded, NOT a pass); risky operation with blocking evidence ⇒ **fail**, cannot be waived; no match ⇒ pass but says "not proof of safety". No remote fetch; `/ready` and `server.start()` untouched (ADR-0012). Not done: lane R must lift the check into generic `bizcity doctor` (LANES §6 request). Evidence is LOCAL (Actions billing lock); red controls run for 5 mutations.
+
+### Fixed (FL-03 — L-181; lane I)
+- 2026-12-06 — <!-- [2026-12-06 07:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> L-181: the text cleaner in `kiem-loi-da-gap.mjs` (shipped in #400) used `/s+/g` instead of `/\s+/g` plus a stray NUL byte, turning every letter "s" in summaries into a space. Fixed with a test (red when the bug is reintroduced); `resolverFor` now resolves full test paths exactly and basenames to all duplicates (false blockers for L-142/L-143 removed).
+
 ### Added (UAR-AT-15 — soft module uninstall, Q-UAR-7; lane R)
 - 2026-12-07 — <!-- [2026-12-07 04:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 L-180 --> `uninstallModules(mods, keys, { by })` in `core/module-lifecycle`: an install-time operation (like `installModules`, not run at start) that sets `module_registry.status = 'disabled'`. It never drops the module's schema, tables, roles or data, and there is no purge operation. It refuses while another installed module requires the module (`UAR_MODULE_BLOCKED`, unless both are uninstalled in the same call), runs the new optional `onUninstall` hook before recording (a failing hook leaves the registry unchanged so a retry runs it again), treats a second uninstall as `unchanged`, and reports how many tenants still had the module enabled. `installModules` gains a `reinstall` step for an uninstalled row: it runs `onInstall` again and returns to `active`, and the old data is still there.
 
