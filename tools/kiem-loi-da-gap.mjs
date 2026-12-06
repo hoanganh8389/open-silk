@@ -170,7 +170,7 @@ export function learningStateOf(rec, receipts = []) {
   const usable = (x) => x.result === 'PASS' && x.commit && x.runId && !x.dirty && !x.stale;
   const allFound = rec.testRefs.length > 0 && rec.testRefs.every((t) => t.status === 'found');
   const goodFor = (t) => mine.find((x) => x.path === t.paths[0] && usable(x));
-  if (allFound && rec.testRefs.every(goodFor)) { const g = goodFor(rec.testRefs[0]); return { state: 'verified', note: `biên nhận ${g.provenance ?? '?'} · ${rec.testRefs.map((t) => t.paths[0]).join(' + ')} · commit ${String(g.commit).slice(0, 8)} · chưa có đối chứng (test trên bản lỗi)` }; }
+  if (allFound && rec.testRefs.every(goodFor)) { const g = goodFor(rec.testRefs[0]); return { state: 'verified', note: `biên nhận ${g.provenance ?? '?'} · ${rec.testRefs.map((t) => t.paths[0]).join(' + ')} · commit ${String(g.commit).slice(0, 8)} · ${rec.controlProof === 'red-green' ? 'có đối chứng đỏ/xanh' : rec.controlProof === 'stale' ? 'đối chứng cũ (test đã đổi)' : 'chưa có đối chứng (test trên bản lỗi)'}` }; }
   const stale = mine.find((x) => x.stale); const dirty = mine.find((x) => x.dirty);
   if (stale) return { state: 'candidate', note: `biên nhận cũ: tệp test đã đổi sau lần đo (${stale.path})` };
   if (dirty) return { state: 'candidate', note: 'biên nhận đo trên cây mã chưa commit' };
@@ -190,6 +190,13 @@ export function receiptsFromEvidence(ev, records, shaOf) {
       provenance: ev.db ? 'LOCAL+DB' : 'LOCAL', dirty: ev.dirty === true, stale: shaOf(t.paths[0]) !== f.sha });
   }
   return out;
+}
+/** Đối chứng đỏ/xanh (docs/trust/fl-doi-chung.json): đưa lỗi trở lại ⇒ test ĐỎ đúng ca, trả bản sửa ⇒ XANH. 'red-green' | 'stale' (tệp test đã đổi) | 'none'. */
+export function controlProofOf(rec, controls, shaOf) {
+  const paths = rec.testRefs.filter((t) => t.status === 'found').map((t) => t.paths[0]);
+  const c = controls.find((x) => x.failureId === rec.failureId && paths.includes(x.test) && x.red?.fail >= 1 && x.red.failed?.length > 0 && x.green?.exit === 0 && x.green.fail === 0 && x.green.tests > 0);
+  if (!c) return 'none';
+  return shaOf(c.test) === c.testSha ? 'red-green' : 'stale';
 }
 /** `opts.resolve(name) → mảng đường dẫn` (từ indexTests), `opts.receipts` = biên nhận chạy. Không truyền ⇒ test `unresolved`, không bản ghi nào thành verified. */
 export function knowledge(rows, opts = {}) {
@@ -218,7 +225,7 @@ export function knowledge(rows, opts = {}) {
       repeatOf: rep.filter(([, b]) => b === r.id).map(([a]) => a), repeatedBy: rep.filter(([a]) => a === r.id).map(([, b]) => b),
     };
     rec.missingTests = opts.resolve ? rec.tests.filter((n) => !(opts.resolve(n) ?? []).length) : []; // tên test nêu ở BẤT KỲ ô nào mà repo không còn (vd L-107)
-    rec.controlProof = 'none'; // chưa có đối chứng (test đỏ trên bản lỗi, xanh trên bản sửa): `verified` = test xanh ở commit đã ghi, chưa phải chứng minh bắt đúng lỗi
+    rec.controlProof = controlProofOf(rec, opts.controls ?? [], opts.shaOf ?? (() => null)); // chưa có đối chứng (test đỏ trên bản lỗi, xanh trên bản sửa): `verified` = test xanh ở commit đã ghi, chưa phải chứng minh bắt đúng lỗi
     rec.receipts = (opts.receipts ?? []).filter((x) => x.failureId === rec.failureId);
     const ls = learningStateOf(rec, opts.receipts ?? []); rec.learningState = ls.state; rec.learningNote = ls.note;
     return rec;
@@ -278,7 +285,9 @@ if (isMain) {
     const EV = path.join(here, 'docs/trust/trust-evidence.json');
     if (existsSync(EV)) { const shaOf = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
       receipts = [...receiptsFromEvidence(JSON.parse(readFileSync(EV, 'utf8')), knowledge(rows, { resolve }), shaOf), ...receipts]; }
-    console.log(JSON.stringify(knowledge(rows, { resolve, receipts }), null, 2)); process.exit(errors.length ? 1 : 0);
+    const CT = path.join(here, 'docs/trust/fl-doi-chung.json'); const controls = existsSync(CT) ? JSON.parse(readFileSync(CT, 'utf8')).controls ?? [] : [];
+    const shaNow = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
+    console.log(JSON.stringify(knowledge(rows, { resolve, receipts, controls, shaOf: shaNow }), null, 2)); process.exit(errors.length ? 1 : 0);
   }
   // [2026-12-05 02:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — `--app <tên>`: phép kiểm A09 của bảng điểm Trust (thoát 1 nếu có bài học "đã sửa" mà test không còn)
   if (argv.includes('--app')) {
