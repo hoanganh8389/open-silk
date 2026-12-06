@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+### Added (ADR-0013 — the core creates the app runtime DB role at migrate; case `cll:0001`; lane R)
+<!-- [2026-12-06 10:14 PM Johnny Chu - Chu Hoàng Anh] ADR-0013 (cll:0001) -->
+
+Đến từ app: open-cake, open-kiot.
+
+- `migrate({ runtimeRole })` of `@bizcity/server` (default: env `APP_RUNTIME_ROLE`; the parameter wins). After the migrations it creates the role if missing (`NOLOGIN NOSUPERUSER NOBYPASSRLS`), grants it to the migration login, and grants `USAGE` on schema `public`, DML on all tables, `USAGE, SELECT` on all sequences and `EXECUTE` on all functions. No DDL, no ownership.
+- The name is checked against `^[a-z_][a-z0-9_]{1,62}# Changelog
+
+ before any connection (`RUNTIME_ROLE_INVALID`); SQL is built with `format('%I')`. An existing role that is superuser or BYPASSRLS stops the step (`RUNTIME_ROLE_PRIVILEGED`). Running it twice is safe. `createServer()` / `start()` never create roles.
+- New module `@bizcity/platform/db/runtime-role` (`ensureRuntimeRole`, `assertRuntimeRoleName`).
+- Test: `packages/server/test/cll0001-runtime-role.test.mjs` covers ADR-0013 §4 with real processes on a real Postgres. The app runs with `DB_SET_ROLE` set to the new role; `/ready` role check passes, DDL is refused (42501), RLS hides other tenants.
+- open-cake and open-kiot can now delete `ensureAppRole` and pass `runtimeRole` (their `CAKE_APP_ROLE` / `KIOT_APP_ROLE`).
+
 ### Added (UAR-AT-31 — core, Distribution and extension versioned independently, pinned in the lock; lane R)
 - 2026-12-08 — <!-- [2026-12-08 03:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 --> `bizcity.lock.json` (`computeLock`) pins all three parts of a customer app:
   - the core: `core.version` plus the new optional `coreDigest`, a hash of the installed platform and server builds, so a rebuilt or replaced core with the same version number is drift;
@@ -16,7 +29,7 @@
 ### Docs (CLL-06 — first two Capability Learning cases decided; ADR-0013, ADR-0014; lane R)
 <!-- [2026-12-06 09:20 PM Johnny Chu - Chu Hoàng Anh] CLL-06 -->
 
-- ADR-0013 (case `cll:0001`, owner-approved 2026-12-06): `migrate({ runtimeRole })` of `@bizcity/server` will create the app runtime DB role (NOLOGIN, no BYPASSRLS, data grants only) so open-cake and open-kiot can delete their copied `ensureAppRole`. Not implemented yet.
+- ADR-0013 (case `cll:0001`, owner-approved 2026-12-06): `migrate({ runtimeRole })` of `@bizcity/server` will create the app runtime DB role (NOLOGIN, no BYPASSRLS, data grants only) so open-cake and open-kiot can delete their copied `ensureAppRole`. Implemented: see the ADR-0013 block above.
 - ADR-0014 (case `cll:0002`): the core gets `@bizcity/cli` by extracting the generic commands of open-ketoan's CLI (doctor, `doctor --tim`, `dev link-core`, module, migrate); accounting commands stay in open-ketoan and plug in. Lane R takes S005-ML-3. Not implemented yet.
 - AGENTS.md "Core First" block and PR template updated to the bizcity-platform 1.3 copy (points to `tools/tim-loi.mjs` / `tools/ung-vien-loi.mjs`).
 
