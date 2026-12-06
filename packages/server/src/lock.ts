@@ -5,14 +5,21 @@
 //   migrationChecksum của lõi (CRLF ⇒ LF); danh sách tệp = planMigrations của lõi. digest = sha256 của JSON canonical, không gồm generatedAt.
 //   verifyLock là hàm thuần: so lock đã khoá với lock tính lại ⇒ danh sách lệch có mã (UAR_LOCK_DRIFT); Runner quyết định chặn (production) hay cảnh báo.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export interface LockModule { key: string; version: string; hash: string | null; requires: Record<string, string> }
 export interface LockMigration { source: string; file: string; sha256: string }
 export interface AppLock {
   schema: 'bizcity_app_lock@1';
   app: { id: string; version: string };
+  // [2026-12-08 01:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 — `coreDigest`: vân mã lõi đang cài (dist của platform + server). Cùng số phiên bản mà khác mã (bản dựng lại, gói bị thay) vẫn bị bắt.
+  //   Trường riêng (không thêm vào `core`) để kiểu `core` của bản đã phát hành giữ nguyên.
   core: { version: string };
+  coreDigest?: string;
+  // [2026-12-08 01:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 — Distribution (repo khách dựng trên open-ketoan…): ghim id + phiên bản + vân, độc lập với lõi và với module của app. null = app độc lập.
+  distribution?: LockDistribution | null;
   modules: LockModule[];
   migrations: LockMigration[];
   toolchain: { node: string };
@@ -22,10 +29,14 @@ export interface AppLock {
   generatedAt?: string;
 }
 
+export interface LockDistribution { id: string; version: string; digest?: string }
+
 export interface LockInput {
   app: { id: string; version: string };
   modules?: readonly { manifest: { key: string; version: string }; requires?: { modules?: Record<string, string> }; dir?: string }[];
   migrations?: readonly { name: string; dir: string }[];
+  /** Distribution app dựng trên: id + phiên bản; `dir` = thư mục gói đã cài (vân mã = hashModuleDir). Bỏ trống = không ghi khối distribution. */
+  distribution?: { id: string; version: string; dir?: string } | null;
   /** digest registry của bản đã lắp (server.status().registry) — có thì khoá luôn hình dạng action / entity / quyền… */
   registry?: string;
 }
@@ -43,11 +54,27 @@ export function lockDigest(lock: Omit<AppLock, 'digest'> & { digest?: string }):
   return `sha256:${createHash('sha256').update(canonicalJson(body)).digest('hex')}`;
 }
 
+// [2026-12-08 01:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 — vân mã lõi: băm dist của @bizcity/platform và @bizcity/server (+ package.json), cùng phép hashModuleDir.
+//   Thiếu dist (chạy từ src khi phát triển) ⇒ phần đó bỏ qua; không có phần nào ⇒ không ghi digest (không so).
+function coreDigest(platformDir: string, hash: (dir: string) => string): string | undefined {
+  const serverDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const parts: string[] = [];
+  for (const [name, dir] of [['platform', platformDir], ['server', serverDir]] as const) {
+    const dist = path.join(dir, 'dist');
+    if (!existsSync(dist)) continue;
+    parts.push(`${name} ${hash(dist)} ${createHash('sha256').update(readFileSync(path.join(dir, 'package.json'))).digest('hex')}`);
+  }
+  return parts.length ? `sha256:${createHash('sha256').update(parts.join('\n')).digest('hex')}` : undefined;
+}
+
 /** Tính lock từ tham số chạy app trên lõi đang cài. Không chạm CSDL. */
 export async function computeLock(input: LockInput, opts: { now?: () => Date } = {}): Promise<AppLock> {
-  const [{ planMigrations, migrationChecksum }, { PLATFORM_MIGRATIONS_DIR }, { hashModuleDir }, { BUILD_VERSION }] = await Promise.all([
+  const [{ planMigrations, migrationChecksum }, { PLATFORM_MIGRATIONS_DIR }, { hashModuleDir }, { BUILD_VERSION }, { PACKAGE_DIR }] = await Promise.all([
     import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths'), import('@bizcity/platform/core/module-registry'), import('@bizcity/platform/core/version'),
+    import('@bizcity/platform/core/app-root'),
   ]);
+  const cd = coreDigest(PACKAGE_DIR, hashModuleDir);
+  const dist = input.distribution;
   const modules: LockModule[] = (input.modules ?? []).map((m) => ({
     key: m.manifest.key, version: m.manifest.version, hash: m.dir ? hashModuleDir(m.dir) : null,
     requires: Object.fromEntries(Object.entries(m.requires?.modules ?? {}).sort(([a], [b]) => a.localeCompare(b))),
@@ -55,7 +82,8 @@ export async function computeLock(input: LockInput, opts: { now?: () => Date } =
   const migrations: LockMigration[] = planMigrations({ sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, ...(input.migrations ?? [])] })
     .map((p) => ({ source: p.source, file: p.file, sha256: migrationChecksum(readFileSync(p.full, 'utf8')) }));
   const body: Omit<AppLock, 'digest'> = {
-    schema: 'bizcity_app_lock@1', app: { id: input.app.id, version: input.app.version }, core: { version: BUILD_VERSION.kernel },
+    schema: 'bizcity_app_lock@1', app: { id: input.app.id, version: input.app.version }, core: { version: BUILD_VERSION.kernel }, ...(cd ? { coreDigest: cd } : {}),
+    ...(dist !== undefined ? { distribution: dist ? { id: dist.id, version: dist.version, ...(dist.dir ? { digest: hashModuleDir(dist.dir) } : {}) } : null } : {}),
     modules, migrations, toolchain: { node: process.versions.node.split('.')[0]! },
     ...(input.registry ? { registry: input.registry } : {}),
   };
@@ -72,6 +100,18 @@ export function verifyLock(locked: AppLock, actual: AppLock): string[] {
   if (lockDigest(locked) !== locked.digest) out.push('lock file content does not match its digest (edited by hand?)');
   if (locked.app.id !== actual.app.id) out.push(`app id ${locked.app.id} ≠ ${actual.app.id}`);
   if (locked.core.version !== actual.core.version) out.push(`core ${locked.core.version} locked, ${actual.core.version} installed`);
+  else if (locked.coreDigest && actual.coreDigest && locked.coreDigest !== actual.coreDigest) out.push(`core ${locked.core.version}: installed code differs from the locked build (same version, different files)`);
+  // [2026-12-08 01:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 — Distribution: chỉ so khi lock có khối distribution
+  if (locked.distribution !== undefined) {
+    const ld = locked.distribution, ad = actual.distribution ?? null;
+    if (ld && !ad) out.push(`distribution ${ld.id}@${ld.version} locked but not present`);
+    else if (!ld && ad) out.push(`distribution ${ad.id}@${ad.version} present but the lock has none`);
+    else if (ld && ad) {
+      if (ld.id !== ad.id) out.push(`distribution ${ld.id} locked, ${ad.id} present`);
+      else if (ld.version !== ad.version) out.push(`distribution ${ld.id} ${ld.version} locked, ${ad.version} installed`);
+      else if (ld.digest && ad.digest && ld.digest !== ad.digest) out.push(`distribution ${ld.id}@${ld.version}: installed code differs from the locked build`);
+    }
+  }
   const lm = new Map(locked.modules.map((m) => [m.key, m])), am = new Map(actual.modules.map((m) => [m.key, m]));
   for (const [k, m] of lm) {
     const a = am.get(k);

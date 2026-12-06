@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-AT-31 — core, Distribution and extension versioned independently, pinned in the lock; lane R)
+- 2026-12-08 — <!-- [2026-12-08 03:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 --> `bizcity.lock.json` (`computeLock`) pins all three parts of a customer app:
+  - the core: `core.version` plus the new optional `coreDigest`, a hash of the installed platform and server builds, so a rebuilt or replaced core with the same version number is drift;
+  - the Distribution: the new optional `distribution` block, `{ id, version, digest }`;
+  - every module, as before.
+- `computeLock({ distribution })` and `createServer({ distribution })` are new optional inputs. `verifyLock` names the drifted part: core, Distribution, or a module. Locks without these fields are not compared on them.
+- Test: `packages/server/test/at31-version-matrix.test.mjs` installs a demo Distribution and a customer extension from tarballs outside the monorepo, then:
+  - upgrades the core (`0.8.1`), the Distribution (`1.1.0`) and the extension (`1.0.1`) one at a time. Each time, only that part drifts and changes in the lock, and upgrading the core changes no extension file;
+  - checks that a Distribution `2.0.0` (outside the extension's `^1.0.0`) and a core `0.9.0` (outside `<0.9.0`) are refused.
+- Found L-188 (open): the module semver check ignores prerelease tags, so `0.8.0-beta.6` satisfies `>=0.8.0-beta.7`.
+
+
 ### Added (UAR-AT-30 — customer repositories only add, never copy the core; lane R)
 - 2026-12-08 — <!-- [2026-12-08 10:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 --> New `tools/kiem-repo-khach.mjs <repo> --loi <release dir | .tgz | source dir>… [--json]` (`opensilk check extension`) checks that a customer repository only adds to the core. It exits 0, 1 with the problems, or 2 on wrong usage. It fails when:
   - a file has the same hash as a file in a core or Distribution package (line endings normalized; license files and files under 64 bytes skipped);

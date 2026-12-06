@@ -69,3 +69,33 @@ test('registry trong lock: vào digest; hai bên có registry khác nhau ⇒ l�
   assert.ok(S.verifyLock(a, b).some((x) => /^registry sha256:aaaa.* locked, sha256:bbbb.* running/.test(x)));
   assert.deepEqual(S.verifyLock(a, { ...none }), []);
 });
+
+// [2026-12-08 01:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 — ba phiên bản độc lập trong lock: lõi (phiên bản + vân mã), Distribution (id, phiên bản, vân), module của app
+test('UAR-AT-31 lock ghim lõi (coreDigest) + Distribution; đổi từng phần ⇒ lệch nêu đúng phần đó', async () => {
+  const relock = (l, patch) => { const b = { ...l, ...patch }; return { ...b, digest: S.lockDigest(b) }; };
+  const distDir = tmp({ 'index.mjs': 'export const v = 1;\n', 'package.json': '{"name":"demo-dist","version":"1.0.0"}\n' });
+  const mod = { manifest: { key: 'ext-mod', version: '1.0.0' }, requires: { modules: { 'dist-mod': '^1.0.0' } }, dir: tmp({ 'index.js': 'export default 1;\n' }) };
+  const base = await S.computeLock({ app, modules: [mod], distribution: { id: 'demo-dist', version: '1.0.0', dir: distDir } });
+  assert.match(base.coreDigest, /^sha256:[0-9a-f]{64}$/, 'chạy từ dist ⇒ có vân mã lõi');
+  assert.deepEqual(Object.keys(base.distribution).sort(), ['digest', 'id', 'version']);
+  assert.equal(base.distribution.version, '1.0.0');
+  assert.deepEqual(base.modules[0].requires, { 'dist-mod': '^1.0.0' });
+  assert.deepEqual(S.verifyLock(base, await S.computeLock({ app, modules: [mod], distribution: { id: 'demo-dist', version: '1.0.0', dir: distDir } })), [], 'tính lại ⇒ khớp');
+
+  // lõi: cùng phiên bản, khác mã ⇒ lệch; khác phiên bản ⇒ chỉ báo phiên bản
+  assert.deepEqual(S.verifyLock(relock(base, { coreDigest: 'sha256:' + '0'.repeat(64) }), base), [`core ${base.core.version}: installed code differs from the locked build (same version, different files)`]);
+  assert.deepEqual(S.verifyLock(relock(base, { core: { version: '0.0.1' }, coreDigest: 'sha256:' + '0'.repeat(64) }), base), [`core 0.0.1 locked, ${base.core.version} installed`]);
+  // Distribution: phiên bản / mã / vắng / có mà lock không có
+  const d11 = await S.computeLock({ app, modules: [mod], distribution: { id: 'demo-dist', version: '1.1.0', dir: distDir } });
+  assert.deepEqual(S.verifyLock(base, d11), ['distribution demo-dist 1.0.0 locked, 1.1.0 installed']);
+  writeFileSync(path.join(distDir, 'index.mjs'), 'export const v = 2;\n');
+  const dCode = await S.computeLock({ app, modules: [mod], distribution: { id: 'demo-dist', version: '1.0.0', dir: distDir } });
+  assert.deepEqual(S.verifyLock(base, dCode), ['distribution demo-dist@1.0.0: installed code differs from the locked build']);
+  assert.deepEqual(S.verifyLock(base, await S.computeLock({ app, modules: [mod], distribution: null })), ['distribution demo-dist@1.0.0 locked but not present']);
+  const standalone = await S.computeLock({ app, modules: [mod], distribution: null });
+  assert.equal(standalone.distribution, null);
+  assert.deepEqual(S.verifyLock(standalone, d11), ['distribution demo-dist@1.1.0 present but the lock has none']);
+  // lock cũ (không có khối distribution / coreDigest) ⇒ không so hai phần đó
+  const { distribution: _d, coreDigest: _c, ...old } = base;
+  assert.deepEqual(S.verifyLock({ ...old, digest: S.lockDigest(old) }, dCode), []);
+});
