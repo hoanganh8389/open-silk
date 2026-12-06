@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF-OS-2c — wire the app gate; lane T)
+- 2026-12-06 — `pnpm run kiem-uif-ung-dung -- --app <thư mục>`; template `item-business-app` ships `ci/uif-gate.yml` (copy to `.github/workflows/`) so a new app fails CI on a UIF rule break. Digest rewritten.
+
 ### Fixed (UAR-AT-14 — a disabled module was still reachable through core paths; L-177, L-178; lane R)
 - 2026-12-06 — <!-- [2026-12-06 10:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 --> When a module is disabled for a tenant, these core paths now block it too (`MODULE_DISABLED`) or hide its rows. Before, only the module's own actions were blocked:
   - `ctx.port(KEY)` for a port named `<module>.…`, called from another module's action.
