@@ -14,6 +14,33 @@
 >
 > **Sổ nợ ranh giới:** 3 → **0** (R-SO 3 → 0). `kiem-ranh-gioi --strict` đạt: lõi sạch.
 
+### Added (UAR-AT-22 — strict per-app deploy gate; lane R)
+- 2026-12-07 — <!-- [2026-12-07 02:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 --> `node tools/trust-scoreboard.mjs --deploy app:<name> [--json]`, approved by the owner on 2026-12-07. The core release gate (`--gate`) still blocks only regressions against the baseline. The new deploy gate is strict for one app scope.
+  - It blocks when:
+    - any mandatory check is FAIL, BLOCKED, UNKNOWN or SKIPPED, or WARN without an accepted upgrade debt, including blockers already in the baseline;
+    - an accepted debt is past due;
+    - the scope has no checks in the rubric;
+    - the evidence is missing, was measured with another rubric, or the code changed since it was measured.
+  - It does not block for optional checks, N/A with a reason, or debts still within their due date.
+  - Exit code 0 means deploy, 1 means do not deploy, 2 means usage error. `--json` returns `{ ok, scope, blockers, problems }` for Open-Setup.
+  - Today both `app:personal-assets` and `core` are refused (existing blockers). Apps without a rubric scope (open-ketoan, open-cake) are refused until checks are declared.
+  - Docs: `docs/trust/TE-0-KIEM-KE.md` §13a. Test: `packages/platform/test/at22-deploy-gate.test.mjs`.
+
+### Added (UAR-AT-01 — an app in its own repository, core from release tarballs; lane R)
+- 2026-12-07 — <!-- [2026-12-07 01:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-01 --> `@bizcity/server` now exports the deploy-time operations `installModules(modules, { by, policy? })` and `uninstallModules(modules, keys, { by })`, next to `migrate`. An app outside the monorepo no longer imports `@bizcity/platform/core/module-lifecycle` to install its modules. Start still never installs.
+  - New reference app `templates/tarball-app`:
+    - `package.json` lists only `@bizcity/server` and `@bizcity/module-sdk`;
+    - `main.mjs` is the whole bootstrap (under 30 lines);
+    - `ops.mjs` runs migrate and install;
+    - one module imports only the SDK.
+  - Test `templates/tarball-app/test/tarball.test.mjs`, end to end on an empty Postgres database:
+    - packs the current core, installs the app in a temporary folder outside the repository with `pnpm install --offline`, then runs migrate;
+    - a production start before install is refused;
+    - after install, the module action answers 200;
+    - installing again reports unchanged;
+    - it also checks that no core code is copied into the app.
+  - Known gap (L-182, open): a bad core configuration (for example a short `JWT_SECRET` in production) prints an `EnvError` stack instead of one `UAR_CONFIG_MISSING` line, because `@bizcity/module-sdk` loads the core configuration on import.
+
 ### Fixed (S004-W2-7 — test chung của đợt C; lane R)
 - 2026-12-06 — <!-- [2026-12-06 04:20 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> `packages/platform/test/migrate.test.mjs`: test "CSDL cũ + runMigrations() không tham số" (thêm ở beta.6) đỏ trên Postgres thật vì chỉ khai `isApplied`. Hook này chỉ được `pendingMigrations` dùng; `runMigrations` ghi nhận tệp gốc qua `beforeApply`, như `ketoanLegacyHooks` vẫn làm. Test nay khai cả hai. Mã lõi không đổi. Gói tgz của beta.6 không chứa test nên không bị ảnh hưởng.
 

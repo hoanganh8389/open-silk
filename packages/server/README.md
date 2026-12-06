@@ -38,7 +38,7 @@ process.on('SIGTERM', () => server.close());
   await migrate({ migrations: [{ name: 'my-app', dir: './db/migrations' }] });
   ```
 
-- Install or upgrade modules at start. Use `installModules` as a separate operation.
+- Install or upgrade modules at start. Use the separate operations `installModules(modules, { by })` and `uninstallModules(modules, keys, { by })` from `@bizcity/server` (soft uninstall: data and schema stay, installing again reactivates). A full example app in its own repository: `templates/tarball-app`.
 - Load code from outside the static module list.
 
 ## Observability, events and shutdown <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UAR-01b -->

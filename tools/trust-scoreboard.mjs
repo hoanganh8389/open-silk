@@ -238,6 +238,27 @@ export function gateDecision(x) {
   for (const c of x.checks) if (c.status === 'WARN' && c.debt && c.debtUntil && x.today > c.debtUntil) problems.push(`nợ nâng cấp ${c.id} quá hạn ${c.debtUntil} (hôm nay ${x.today}) — app phải nâng, hoặc chủ gia hạn trong thước đo`);
   return { ok: !problems.length, problems, lines };
 }
+// [2026-12-07 01:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 — CỔNG TRIỂN KHAI theo app (chủ duyệt 2026-12-07: cổng phát hành lõi giữ "chỉ chặn thoái lui",
+//   thêm cổng chặt riêng cho từng app khi deploy — Open-Setup gọi trước khi đưa bản lên). Khác --gate: KHÔNG so baseline — mọi phép kiểm BẮT BUỘC của phạm vi
+//   không PASS (FAIL · BLOCKED · UNKNOWN · SKIPPED · WARN không phải nợ đã chấp nhận) ⇒ không deploy, kể cả blocker đã có từ trước.
+/**
+ * Quyết định triển khai một phạm vi (`app:<tên>` hoặc `core`). in: { rubric, evidence, scope, s: scoreScope(...) | null, codeHashNow, today, checks }.
+ * out: { ok, scope, blockers: [{ id, status, reason }], problems[] } — `problems` gồm cả blocker, mỗi dòng nêu cách sửa.
+ * Bảo thủ: phạm vi không có trong thước đo, chưa đo, đo theo thước đo khác, mã đổi sau lần đo ⇒ không deploy (không bao giờ ngầm cho qua).
+ */
+export function deployDecision(x) {
+  const problems = []; const fix = 'node tools/trust-scoreboard.mjs --run, rồi commit docs/trust';
+  const known = new Set(x.rubric.checks.map((c) => c.scope));
+  if (!known.has(x.scope)) return { ok: false, scope: x.scope, blockers: [], problems: [`phạm vi ${x.scope} chưa có phép kiểm nào trong thước đo ${x.rubric.version} — khai phép kiểm cho app trong docs/trust/trust-rubric.json trước khi deploy qua cổng`] };
+  if (!x.evidence) return { ok: false, scope: x.scope, blockers: [], problems: [`chưa có bằng chứng đo — chạy: ${fix}`] };
+  if (x.evidence.rubric !== x.rubric.version) problems.push(`bằng chứng đo theo thước đo ${x.evidence.rubric}, hiện hành ${x.rubric.version} — đo lại: ${fix}`);
+  if (x.evidence.codeHash !== x.codeHashNow) problems.push(`mã đã đổi sau lần đo — bằng chứng không nói về bản này; đo lại: ${fix}`);
+  const blockers = (x.s?.blockers ?? []).map((c) => ({ id: c.id, status: c.status, reason: c.reason }));
+  for (const b of blockers) problems.push(`phép kiểm bắt buộc ${b.id} ${b.status} — ${b.reason}`);
+  for (const c of x.checks) if (c.scope === x.scope && c.status === 'WARN' && c.debt && c.debtUntil && x.today > c.debtUntil) problems.push(`nợ nâng cấp ${c.id} quá hạn ${c.debtUntil} (hôm nay ${x.today}) — app phải nâng, hoặc chủ gia hạn trong thước đo`);
+  return { ok: !problems.length, scope: x.scope, blockers, problems };
+}
+
 /** --ratchet: chỉ nâng baseline khi không thoái lui (cùng thước đo); đổi thước đo ⇒ cho ghi lại (người duyệt qua git diff). */
 export function ratchetDecision(baseline, rubricVersion, scopes) {
   const next = { rubric: rubricVersion, scopes: Object.fromEntries(Object.entries(scopes).map(([k, s]) => [k, scopeSummary(s)])) };
@@ -303,6 +324,20 @@ if (isMain) {
   }
   const md = render(rubric, evidence, current);
   // [2026-12-05 05:11 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 10 — --gate (cổng phát hành) · --ratchet (nâng baseline)
+  // [2026-12-07 01:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 — --deploy <phạm vi> [--json]: cổng triển khai chặt theo app (deployDecision)
+  const di = process.argv.indexOf('--deploy');
+  if (di > 0) {
+    const scope = process.argv[di + 1];
+    if (!scope || scope.startsWith('--')) { console.log('Dùng: node tools/trust-scoreboard.mjs --deploy app:<tên> [--json]'); process.exit(2); }
+    const results = Object.fromEntries(rubric.checks.map((c) => [c.id, checkResult(c, evidence, current)]));
+    const s = rubric.checks.some((c) => c.scope === scope) ? scoreScope(rubric, scope, results) : null;
+    const checks = rubric.checks.map((c) => ({ id: c.id, scope: c.scope, status: results[c.id].status, debt: !!results[c.id].debt, debtUntil: c.debt?.until }));
+    const d = deployDecision({ rubric, evidence, scope, s, codeHashNow: codeHashNow(), today: new Date().toISOString().slice(0, 10), checks });
+    if (process.argv.includes('--json')) process.stdout.write(`${JSON.stringify({ ...d, rubric: rubric.version, commit: evidence?.commit ?? null })}
+`);
+    else { for (const p of d.problems) console.log(`  ✗ ${p}`); console.log(`trust-scoreboard --deploy ${scope}: ${d.problems.length} vấn đề — ${d.ok ? 'ĐẠT (được deploy)' : 'KHÔNG ĐẠT (không deploy)'}`); }
+    process.exit(d.ok ? 0 : 1);
+  }
   if (process.argv.includes('--gate') || process.argv.includes('--ratchet')) {
     const results = Object.fromEntries(rubric.checks.map((c) => [c.id, checkResult(c, evidence, current)]));
     const scopes = Object.fromEntries([...new Set(rubric.checks.map((c) => c.scope))].map((sc) => [sc, scoreScope(rubric, sc, results)]));

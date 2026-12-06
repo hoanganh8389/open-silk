@@ -10,7 +10,7 @@
 
 | ID | Gate | Kịch bản rút gọn | Mã liên quan hôm nay | Lệnh dự kiến | Trạng thái |
 |---|---|---|---|---|---|
-| AT-01 | R1 | repo ngoài monorepo, chỉ manifest + module, cài từ tgz, không vendor lõi | `templates/minimal-app` (đang dò checkout qua `core.mjs`) | `node --test templates/minimal-app/test/tarball.test.mjs` | PARTIAL — phép thử cục bộ đạt (app ngoài monorepo, lõi từ tarball, `main.mjs` 9 dòng); chưa RELEASED, chưa chạy tự động |
+| AT-01 | R1 | repo ngoài monorepo, chỉ manifest + module, cài từ tgz, không vendor lõi | `templates/tarball-app` (package.json chỉ `@bizcity/server` + `@bizcity/module-sdk`, `main.mjs` ≤ 30 dòng, `ops.mjs` migrate / install); `installModules` / `uninstallModules` xuất từ `@bizcity/server` | `node --test templates/tarball-app/test/tarball.test.mjs` | VERIFIED <!-- [2026-12-07 12:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-01 --> — đóng gói lõi hiện tại, cài app ở thư mục tạm ngoài repo bằng `pnpm install --offline`, CSDL trống: migrate → start trước khi cài ⇒ UAR_MODULE_NOT_INSTALLED → install → action module 200, readiness database / schema / modules pass → cài lại unchanged; không vendor (không `../..`, chỉ import mặt tiền, @bizcity/* nằm trong app). Chưa RELEASED (tag beta chưa phát hành). Còn mở L-182: cấu hình sai in vết EnvError |
 | AT-02 | R1 | một lệnh start; shutdown giải phóng pool / worker | — | `opensilk start` + test `server-lifecycle` | PARTIAL — start / close / STOPPED (#319); close() dừng runtime sự kiện rồi đóng HTTP / pool (R1b); chưa có worker job có lease |
 | AT-03 | R1 | thiếu dep / sai bản / vòng / trùng khoá ⇒ lỗi có mã | `planModules().errors` | test `compose-errors` | VERIFIED — `UAR_MODULE_PLAN` (#319, `packages/server/test/server.test.mjs`) |
 | AT-04 | R1 | cùng đầu vào ⇒ cùng digest; sửa lock ⇒ chặn | — | test `lock-digest` | VERIFIED — lock tất định, đảo thứ tự module không đổi digest, sửa lock / mã / migration ⇒ lệch (#329, `lock.test.mjs`) |
@@ -31,7 +31,7 @@
 | AT-19 | R2 | hai thao tác nâng cấp cùng DB bị tuần tự hoá | `pg_advisory_lock(727001)` | test `upgrade-concurrency` | VERIFIED — thao tác migrate, tiến trình thật (`at19-migrate.test.mjs`): 3 job cùng lúc trên CSDL có lõi và trên CSDL TRỐNG ⇒ mỗi tệp áp một lần; SIGKILL giữa tệp ⇒ chưa ghi sổ, job chạy lại chờ rồi áp một lần. Sửa kèm L-172 (khoá trước DDL sổ migration). Chưa kiểm: cài module đồng thời (`installModules`) |
 | AT-20 | R2 | backup → restore DB cô lập → đối soát; đo RPO / RTO | `db/site-backup.ts` | runbook + `tools/dien-tap` | UNKNOWN |
 | AT-21 | R2 | staging không gửi hoá đơn / thanh toán / tin thật | — | runbook trung hoà | NOT_STARTED |
-| AT-22 | R2 | check bắt buộc FAIL / BLOCKED / UNKNOWN / SKIPPED ⇒ không deploy | TE-1 trust scoreboard | `node tools/trust-scoreboard.mjs --gate` | PARTIAL |
+| AT-22 | R2 | check bắt buộc FAIL / BLOCKED / UNKNOWN / SKIPPED ⇒ không deploy | `deployDecision` + `node tools/trust-scoreboard.mjs --deploy app:<tên> [--json]` (cổng triển khai chặt theo app; cổng phát hành lõi `--gate` giữ chặn thoái lui — chủ duyệt 2026-12-07); TE-0 §13a | `node --test packages/platform/test/at22-deploy-gate.test.mjs` | VERIFIED <!-- [2026-12-07 01:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 --> — mỗi trạng thái không-PASS của phép kiểm bắt buộc chặn (kể cả blocker đã có ở baseline mà --gate cho qua); không bắt buộc / N/A / nợ còn hạn không chặn; nợ quá hạn, phạm vi lạ, chưa đo, thước đo lệch, mã đổi ⇒ chặn; CLI mã thoát khớp --json trên thước đo thật. Open-Setup chưa gọi (repo khác) |
 | AT-23 | R2 | SelfFix low-risk dry-run + recheck; high-risk từ chối | SelfFix ABSENT (TE-0) | — | NOT_STARTED |
 | AT-24 | R2 | liveness ≠ readiness; optional ⇒ DEGRADED | template app (tự viết) | test `health-contract` | VERIFIED — liveness không chạm CSDL; readiness theo trạng thái (#319) |
 | AT-25 | R2 | drain: thôi nhận việc, outbox / inbox không mất / trùng | open-ketoan `startEventRuntime` + thứ tự đóng | test `graceful-drain` | VERIFIED — tiến trình con thật, hiệu ứng trong CSDL qua `ctx.tx`. **Outbox** (`at25-outbox.test.mjs`, #358): hai tiến trình 30 sự kiện ⇒ mỗi sự kiện đúng một lần; SIGKILL giữa handler ⇒ huỷ, còn chờ, giao lại đúng một lần; close() chờ việc đang chạy. **Sổ nhận** (`at25-inbox.test.mjs`): hai tiến trình 30 gói ⇒ mỗi gói đúng một lần; SIGKILL ⇒ huỷ, gói còn chờ, xử lý lại đúng một lần. Giới hạn: đóng êm chỉ đo ở outbox (vòng sổ nhận dừng bằng cùng cơ chế `startEventRuntime`, không test riêng); thứ tự bên trong close() chưa chứng minh riêng; hiệu ứng NGOÀI CSDL vẫn "ít nhất một lần" |
@@ -52,12 +52,12 @@ Trọng số theo đặc tả §18. Điểm chỉ tính ca `VERIFIED` trở lên
 
 | Nhóm | Tối đa | Ca | VERIFIED | Điểm hôm nay |
 |---|---:|---|---:|---:|
-| Runtime / Composer / Dependency | 25 | AT-01…07 | 5 | 17,9 |
+| Runtime / Composer / Dependency | 25 | AT-01…07 | 6 | 21,4 |
 | API / Registry / Module lifecycle | 20 | AT-08…15 | 8 | 20,0 |
-| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 6 | 16,4 |
+| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 7 | 19,1 |
 | Distribution / Cross-app | 15 | AT-26, 27, 29…31 | 0 | 0 |
 | Portability / Release / Agent | 10 | AT-32…35 | 0 | 0 |
-| **Tổng** | **100** | | **19** | **54,2** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-07 10:45 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 L-181 + UAR-AT-10 --> |
+| **Tổng** | **100** | | **21** | **60,5** (điểm nhóm = tối đa × ca VERIFIED / số ca) <!-- [2026-12-07 01:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 --> |
 
 Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 
@@ -93,3 +93,5 @@ Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 | 2026-12-07 <!-- [2026-12-07 04:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 L-180 --> | nhánh `feat/uar-at15-uninstall` | AT-15 | `node --test packages/platform/test/module-ops-retry.test.mjs` + `node --test packages/server/test/at15-uninstalled.test.mjs` (mỗi bước server một tiến trình con, production) | 2/2 + 1/1; năm đột biến đỏ; trước bản sửa L-180 module không `dir` đã gỡ vẫn được nạp | cục bộ, không CI |
 | 2026-12-07 <!-- [2026-12-07 08:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-10 --> | nhánh `feat/uar-at10-api-diff` | AT-10 | `node --test packages/platform/test/api-surface.test.mjs`; `node tools/api-surface.mjs --check`; so beta.5 (tarball) ↔ main bằng `--root` + `--file` | 3/3; ba đột biến đỏ; beta.5 → main: phá vỡ 1, thêm 56 | cục bộ, không CI |
 | 2026-12-07 <!-- [2026-12-07 10:45 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 L-181 --> | nhánh `feat/uar-at05-load-policy` | AT-05 | `node --test packages/platform/test/at05-load-policy.test.mjs` + `node --test packages/server/test/at05-load-policy.test.mjs` (Runner production / dev, mỗi bước một tiến trình con) | 4/4 (+1 bỏ qua: symlink tệp cần quyền trên Windows) + 1/1; bốn đột biến đỏ (tắt dò symlink, tắt kiểm gốc, tắt từ chối production, tắt bỏ qua ở bộ nạp dev); trước bản sửa L-181 junction `lib` → ngoài, thêm sau khi cài: băm không đổi, production nạp | cục bộ |
+| 2026-12-07 <!-- [2026-12-07 12:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-01 --> | nhánh `feat/uar-at01-tarball-app` | AT-01 | `node --test templates/tarball-app/test/tarball.test.mjs` (dong-goi `--goc file:` → app ở thư mục tạm ngoài repo → `pnpm install --offline --ignore-workspace` → CSDL trống, production) | 1/1 (≈ 28 s); hai đột biến đỏ (app import `@bizcity/platform/…`; server không chặn module chưa cài — test cũ treo, đã thêm hạn chờ 30 s); phép thử tìm ra: thiếu thao tác cài module ở `@bizcity/server` (đã thêm), L-182 (mở) | cục bộ |
+| 2026-12-07 <!-- [2026-12-07 01:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 --> | nhánh `feat/uar-at22-deploy-gate` | AT-22 | `node --test packages/platform/test/at22-deploy-gate.test.mjs` + `trust-scoreboard.test.mjs` | 6/6 + 10/10; bốn đột biến đỏ (bỏ qua blocker, cho phạm vi lạ, bỏ kiểm mã đổi, bỏ kiểm nợ quá hạn); số thật hôm nay: `--deploy app:personal-assets` và `--deploy core` đều KHÔNG ĐẠT (blocker có sẵn + mã đổi sau lần đo) | cục bộ |
