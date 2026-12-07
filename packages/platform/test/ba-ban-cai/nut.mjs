@@ -14,7 +14,8 @@ const { db } = await import('../../dist/db/client.js');
 
 const cfg = JSON.parse(process.env.NUT_CFG);
 for (const s of cfg.sources) S.registerPeerSource({ instance: s.instance, on: s.on, keys: async () => ({ active: { k: cfg.key } }) });
-for (const p of cfg.peers) P.registerPeer({ instance: p.instance, url: p.url, on: p.on, key: async () => ({ keyId: 'k', secret: cfg.key }), lane: { baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000, maxAttempts: 200 } });
+// [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] L-101 — khung viết trước ngắt mạch (S002-4b, mặc định 5 lỗi ⇒ ngắt 30 s): nhịp thử 200 ms đủ 5 lỗi trước khi bên gửi kịp phát hết gói ⇒ gói sau không được thử trong 30 s ⇒ hết giờ trên máy chậm. Ngắt mạch ngắn cho khung (vẫn dùng thật).
+for (const p of cfg.peers) P.registerPeer({ instance: p.instance, url: p.url, on: p.on, key: async () => ({ keyId: 'k', secret: cfg.key }), lane: { breakerBaseMs: 500, breakerMaxMs: 2_000, baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000, maxAttempts: 200, breakerBaseMs: 200, breakerMaxMs: 600 } });
 
 if (cfg.role === 'ke-toan') {
   X.registerInboxHandler({ type: 'thu.don.da-gui', module: 'ke', async handle(ctx, e) {

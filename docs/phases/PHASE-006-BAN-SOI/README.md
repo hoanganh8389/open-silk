@@ -4,7 +4,7 @@
 
 > **Trạng thái:** ◐ thiết kế **đã chốt** (Q-P6-1…5, 2026-11-29); đang làm S006-I0-3 / I1. <!-- [2026-11-29 02:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-2…5 (2026-11-29 02:47 PM): "chốt và tiếp" — nhận cả bốn đề xuất --> <!-- [2026-11-29 02:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-1 (2026-11-29 02:40 PM): "commit và mở lane 3" -->
 > **Lane:** I (mới, [LANES §9](../LANES.md)). **Giữ chỗ:** [CLAIMS](../CLAIMS.md) · ADR-0006 (đề xuất).
-> **Tài liệu:** [10 · Thiết kế](10-THIET-KE.md) · [20 · Lớp cache chung](20-CACHE-CHUNG.md) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> · [CHECKLIST](CHECKLIST.md) · [ADR-0006](../../adr/ADR-0006-ban-soi.md) · [ADR-0007](../../adr/ADR-0007-cache-chung.md).
+> **Tài liệu:** [10 · Thiết kế](10-THIET-KE.md) · [20 · Lớp cache chung](20-CACHE-CHUNG.md) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> · [40 · Hoàn thiện lane I](40-HOAN-THIEN-LANE-I.md) <!-- [2026-12-02 02:08 PM Johnny Chu - Chu Hoàng Anh] LANE-I-HT --> · [CHECKLIST](CHECKLIST.md) · [ADR-0006](../../adr/ADR-0006-ban-soi.md) · [ADR-0007](../../adr/ADR-0007-cache-chung.md).
 > **Nguồn yêu cầu:** bản thiết kế "Open-Core — Business Application Framework" (2026-11-29) §7 và Wave 4 (INS-0…INS-4); [tuyên ngôn](../../FOUNDATION.md) giá trị 10 "Observable by Design", **FND-12**, kịch bản nghiệm thu 6. <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION -->
 
 ## 1. Việc này để làm gì

@@ -17,6 +17,8 @@ import type { Role } from '../roles.js';
 import { db, type Db } from '../../db/client.js';
 import { currentSiteId, siteScopedKey } from '../../db/site.js';
 import { getSetting } from '../settings.js';
+// [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — đệm bật / tắt qua lớp cache chung
+import { defineCache } from '../../cache/cache.js';
 import { listModulePermissions } from '../auth.js';
 import { authorize } from './engine.js';
 import { buildCatalog, codePermissions, type CatalogEntry } from './catalog.js';
@@ -45,7 +47,10 @@ export interface ShadowDiff { at: string; siteId?: string; tenantId: string; use
 
 const counters: Record<ShadowResult, number> = { match: 0, only_legacy: 0, only_engine: 0, skipped_admin: 0, error: 0 };
 const recent: ShadowDiff[] = [];
-const enabledCache = new Map<string, { on: boolean; at: number }>();
+// [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — đệm bật / tắt shadow dời sang defineCache (ADR-0007, R-STD-CACHE-1): lõi ghép site vào khoá, giữ hạn 15 giây,
+//   hiện ở listCaches / Bàn soi, CACHE=off đọc thẳng cấu hình. catalogCache GIỮ nguyên: chỉ nhớ danh mục tính từ quyền khai trong mã (không đọc dữ liệu, đổi khi số quyền đổi) — miễn R-STD-CACHE-1, xem 20-CACHE-CHUNG §7.
+const enabledCache = defineCache<boolean>({ name: 'core.authz.shadow-enabled', scope: 'site', ttlMs: CACHE_MS, max: 10_000,
+  invalidatedBy: ['khoá cấu hình bizcity.authz.shadow đổi (hết hạn 15 giây; forgetShadowEnabled ở tiến trình đổi)'] });
 let catalogCache: { size: number; map: Map<string, CatalogEntry> } | null = null;
 
 const zero = (): Record<ShadowResult, number> => ({ match: 0, only_legacy: 0, only_engine: 0, skipped_admin: 0, error: 0 });
@@ -71,23 +76,22 @@ export function resetShadowStats(): void {
   for (const k of Object.keys(counters) as ShadowResult[]) counters[k] = 0;
   recent.length = 0;
   byTenant.clear();
-  enabledCache.clear();
+  // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — defineCache: forgetAll thay clear
+  enabledCache.forgetAll();
 }
 
 /** Bỏ đệm bật / tắt (vừa đổi khoá cấu hình ở tiến trình này). */
 export function forgetShadowEnabled(tenantId?: string): void {
-  if (tenantId) enabledCache.delete(siteScopedKey(tenantId)); else enabledCache.clear();
+  // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — khoá là mã đơn vị, site do lõi ghép
+  if (tenantId) enabledCache.forget(tenantId); else enabledCache.forgetAll();
 }
 
 /** Khoá `bizcity.authz.shadow` = on cho đơn vị? Lỗi đọc → tắt (shadow không được làm hỏng yêu cầu). */
 export async function shadowEnabled(tenantId: string, conn: Db = db): Promise<boolean> {
-  const key = siteScopedKey(tenantId);
-  const hit = enabledCache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.on;
-  let on = false;
-  try { on = (await getSetting(conn, tenantId, SHADOW_KEY)).value === 'on'; } catch { on = false; }
-  enabledCache.set(key, { on, at: Date.now() });
-  return on;
+  // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — qua defineCache; lỗi đọc vẫn đệm "tắt" 15 giây như cũ (không đọc lại liên tục khi CSDL lỗi)
+  return enabledCache.wrap(tenantId, {}, async () => {
+    try { return (await getSetting(conn, tenantId, SHADOW_KEY)).value === 'on'; } catch { return false; }
+  });
 }
 
 function catalog(): Map<string, CatalogEntry> {

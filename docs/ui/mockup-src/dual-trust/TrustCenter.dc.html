@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>03 Trung tâm tin cậy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1b2430}
+a{color:#1d5fd1}a:hover{color:#123f8f}
+.mk{background:#1b2430;color:#fff;font-size:13px;padding:8px 24px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:500;white-space:nowrap}
+.card{background:#fff;border:1px solid #e3e7ec;border-radius:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #c9d1db;background:#fff;color:#1b2430;font:500 14px Inter,sans-serif;cursor:pointer}
+.nav a{display:flex;padding:10px 14px;border-radius:8px;color:#3a4553;text-decoration:none;font-size:14px}
+.nav a.on{background:#e8effc;color:#123f8f;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:#5b6675;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid #e3e7ec}
+td{padding:11px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+.nv{background:#eef1f5;color:#3a4553}
+.na{background:#f3f0fa;color:#4b3a7a}
+.un{background:#fff4e0;color:#7a4500}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#f6f7f9;display:flex;flex-direction:column">
+  <div class="mk">MOCKUP — thiết kế đề xuất · dữ liệu demo · không phải ảnh chụp runtime, không phải bằng chứng</div>
+  <header style="height:64px;background:#fff;border-bottom:1px solid #e3e7ec;display:flex;align-items:center;gap:16px;padding:0 24px;font-weight:700;font-size:17px">Tài sản cá nhân <span class="chip nv">Dữ liệu demo</span></header>
+  <div style="flex:1;display:flex;min-height:0">
+    <nav class="nav" style="width:232px;background:#fff;border-right:1px solid #e3e7ec;padding:16px 12px;display:flex;flex-direction:column;gap:4px" aria-label="Điều hướng chính">
+      <a href="Main.dc.html">Tổng quan</a><a href="Main.dc.html">Tài sản</a><a href="Main.dc.html">Bảo hiểm</a><a href="TrustCenter.dc.html" class="on">Trung tâm tin cậy</a>
+    </nav>
+    <main style="flex:1;padding:28px 40px;display:flex;flex-direction:column;gap:20px;min-width:0">
+      <div style="display:flex;align-items:flex-end;gap:16px">
+        <div style="flex:1">
+          <h1 style="margin:0;font-size:28px">Trung tâm tin cậy</h1>
+          <p style="margin:6px 0 0;color:#5b6675;font-size:15px">Phép kiểm nào đã chạy, kết quả ra sao, còn thiếu gì. Không chấm điểm phần trăm; một cổng hỏng không bị điểm khác che đi.</p>
+        </div>
+        <button class="btn">Chạy lại các phép kiểm chỉ đọc</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;flex:1;min-height:0">
+        <section class="card" style="padding:22px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <h2 style="margin:0;font-size:18px;flex:1">Kỹ thuật · OpenSilk</h2>
+            <span class="chip un">Chưa đủ bằng chứng</span>
+          </div>
+          <p style="margin:0;font-size:13px;color:#5b6675">Môi trường: Demo · Phiên bản: OpenSilk 0.8.0-beta.1 · Kiểm lần cuối: chưa chạy</p>
+          <table>
+            <thead><tr><th>Phép kiểm</th><th>Trạng thái</th><th>Nguồn</th></tr></thead>
+            <tbody>
+              <tr><td>Ứng dụng sẵn sàng</td><td><span class="chip nv">Chưa kiểm chứng</span></td><td>/health/ready</td></tr>
+              <tr><td>Tình trạng module (Tài sản, Bảo hiểm)</td><td><span class="chip nv">Chưa kiểm chứng</span></td><td>core.module.list</td></tr>
+              <tr><td>Biên nhận cho mỗi lần ghi</td><td><span class="chip nv">Chưa kiểm chứng</span></td><td>meta.receipt</td></tr>
+              <tr><td>Phân quyền theo không gian</td><td><span class="chip nv">Chưa kiểm chứng</span></td><td>test DX-AT-05</td></tr>
+              <tr><td>Sao lưu và khôi phục</td><td><span class="chip un">Không có nguồn</span></td><td>chưa có bản diễn tập</td></tr>
+            </tbody>
+          </table>
+          <p style="margin:0;font-size:13px;color:#5b6675">Test phát hành đạt không có nghĩa dữ liệu của bạn đã được kiểm chứng.</p>
+        </section>
+        <section class="card" style="padding:22px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <h2 style="margin:0;font-size:18px;flex:1">Nghiệp vụ · Open-Kế toán</h2>
+            <span class="chip un">Chưa xác định phạm vi</span>
+          </div>
+          <p style="margin:0;font-size:13px;color:#5b6675">App phải chọn một trong ba: phạm vi kế toán quyết định cần những phép kiểm nào.</p>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #e3e7ec;border-radius:10px;font-size:14px"><input type="radio" name="acc" style="margin-top:3px"><span><strong>Không áp dụng</strong> — theo dõi tài sản cá nhân, không ghi sổ. Kiểm nguồn dữ liệu và cách tính.</span></label>
+            <label style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #e3e7ec;border-radius:10px;font-size:14px"><input type="radio" name="acc" style="margin-top:3px"><span><strong>Cần kế toán, chưa kết nối</strong> — đây là điều kiện chưa đạt, không phải "không áp dụng".</span></label>
+            <label style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #e3e7ec;border-radius:10px;font-size:14px"><input type="radio" name="acc" style="margin-top:3px"><span><strong>Đã kết nối</strong> — số đã ghi sổ chỉ lấy từ Open-Kế toán, kèm truy vết chứng từ → bút toán.</span></label>
+          </div>
+          <table>
+            <thead><tr><th>Phép kiểm</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr><td>Đặc tả nghiệp vụ tài sản (phiên bản)</td><td><span class="chip nv">Chưa kiểm chứng</span></td></tr>
+              <tr><td>Đối chiếu sổ</td><td><span class="chip na">Không áp dụng nếu chọn mục 1</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

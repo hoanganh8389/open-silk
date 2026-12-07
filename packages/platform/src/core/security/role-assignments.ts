@@ -50,7 +50,9 @@ export async function extraAuthz(userId: string, conn: Db = db, authzVersion?: n
   return byTime.get(userId, {}, () => loadExtraAuthz(userId, conn));
 }
 
-async function loadExtraAuthz(userId: string, conn: Db): Promise<ExtraAuthz> {
+// [2026-12-05 03:25 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3 — xuất để core.roles.assign / revoke đọc quyền hiện tại của người được gán, thẳng CSDL, không đệm (R-USER-34)
+/** Đọc thẳng CSDL (không đệm) vai bổ sung + vai riêng còn hiệu lực hôm nay của người dùng. */
+export async function loadExtraAuthz(userId: string, conn: Db): Promise<ExtraAuthz> {
   const { rows } = await sql<{ role: Role | null; tenant_role_id: string | null; base_role: Role | null }>`
     SELECT a.role, a.tenant_role_id::text, r.base_role
       FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
@@ -76,15 +78,24 @@ export async function extraRoles(userId: string, conn: Db = db): Promise<Role[]>
   return (await extraAuthz(userId, conn)).roles;
 }
 
-/** Bỏ đệm của người dùng (vừa gán / thu hồi vai trò). */
-export function forgetRoles(userId: string): void {
+// [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — huỷ đệm SAU commit: xoá ngay (như cũ) VÀ xoá lại khi giao dịch commit — yêu cầu khác đọc giữa lúc xoá và lúc commit
+//   (thấy dòng cũ, nạp lại vào đệm) không còn giữ giá trị cũ tới hết hạn. Truyền ctx của action (ctx.afterCommit); không truyền ⇒ như cũ.
+/** Nơi đăng ký việc chạy sau commit — ActionContext có sẵn (`ctx`). */
+interface AfterCommit { afterCommit(fn: () => void | Promise<void>): void }
+
+/** Bỏ đệm của người dùng (vừa gán / thu hồi vai trò). Gọi trong action ⇒ truyền `ctx` để xoá lại sau commit. */
+export function forgetRoles(userId: string, after?: AfterCommit): void {
+  // [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — after ⇒ xoá lại sau commit
+  after?.afterCommit(() => { byVersion.forget(userId); byTime.forget(userId); });
   // [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 — đệm vai trò bổ sung dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; giữ hai chế độ cũ (cùng authz_version + cùng ngày / 15 s)
   byVersion.forget(userId);
   byTime.forget(userId);
 }
 
 /** Bỏ đệm của mọi người dùng (vừa đổi vai trò / luật của đơn vị). */
-export function forgetAllRoles(): void {
+export function forgetAllRoles(after?: AfterCommit): void {
+  // [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — after ⇒ xoá lại sau commit
+  after?.afterCommit(() => { byVersion.forgetAll(); byTime.forgetAll(); });
   byVersion.forgetAll();
   byTime.forgetAll();
 }

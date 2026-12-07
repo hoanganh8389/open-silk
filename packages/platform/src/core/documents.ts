@@ -16,7 +16,7 @@
  * Tệp được ghi ra ổ trước khi giao dịch chốt: giao dịch huỷ thì còn tệp mồ côi trên ổ (không có dòng trỏ tới), không lộ dữ liệu.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DOC_LINK_ROLES, DOC_REF_RE, SIGN_ROLE_RE, type AttachmentRef, type DocLinkRole, type DocRef, type DocumentLink, type DocumentSignature, type DocumentVersion, type FileInput } from '@bizcity/contracts';
 import { sql } from 'kysely';
@@ -45,6 +45,11 @@ export function registerDocumentNumberer(fn: DocumentNumberer): void {
 
 /** Tệp đính kèm tối đa 15 MB (như đính kèm Mua hàng trước đây). */
 export const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+// [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — tệp tạm: chỉ giữ tới khi việc dùng nó xong, rồi xoá khỏi ổ (removeTemporary); dòng siêu dữ liệu giữ (archived_at)
+/** Loại tệp tạm: được lớn tới MAX_TEMP_ATTACHMENT_BYTES và được xoá khỏi ổ bằng documents.removeTemporary. */
+// [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — 'list-export': tệp xuất nền của một người, giữ 7 ngày rồi xoá (core/list-export.ts)
+export const TEMP_ATTACHMENT_KINDS: readonly string[] = ['import-upload', 'list-export'];
+export const MAX_TEMP_ATTACHMENT_BYTES = 64 * 1024 * 1024;
 const SERIES_RE = /^[A-Z][A-Z0-9]{0,9}$/;
 const KIND_RE = /^[a-z][a-z0-9_-]{0,39}$/;
 /** Thư mục tệp của đơn vị: attachments (tệp gửi từ 0045) hoặc dinh-kem (tệp Mua hàng gửi trước 0046, giữ nguyên chỗ). */
@@ -145,7 +150,8 @@ export const documents = {
   },
 
   /** Đính tệp vào chứng từ. Cùng nội dung (sha256) đã đính vào chứng từ này và chưa gỡ → trả lại tệp cũ. */
-  async attach(tx: Db, tenantId: string, docRef: string, file: FileInput, meta: { kind?: string; note?: string }, actor: string): Promise<AttachmentRef & { created: boolean }> {
+  // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — tệp TẠM (loại trong TEMP_ATTACHMENT_KINDS, vd tệp nhập nền) được lớn hơn 15 MB tới 64 MB (meta.maxBytes)
+  async attach(tx: Db, tenantId: string, docRef: string, file: FileInput, meta: { kind?: string; note?: string; maxBytes?: number }, actor: string): Promise<AttachmentRef & { created: boolean }> {
     assertRef(docRef);
     const kind = meta.kind ?? 'other';
     if (!KIND_RE.test(kind)) throw Errors.validation(`Loại tệp "${kind}" chỉ gồm chữ thường, số, gạch ngang / gạch dưới (vd contract-scan)`);
@@ -153,7 +159,11 @@ export const documents = {
     if (!fileName || fileName.length > 200) throw Errors.validation('Tên tệp 1–200 ký tự');
     const data = Buffer.from(file.data);
     if (!data.length) throw Errors.validation('Tệp rỗng');
-    if (data.length > MAX_ATTACHMENT_BYTES) throw Errors.validation(`Tệp quá ${MAX_ATTACHMENT_BYTES / 1024 / 1024} MB`);
+    if (meta.maxBytes !== undefined && (!TEMP_ATTACHMENT_KINDS.includes(kind) || !Number.isInteger(meta.maxBytes) || meta.maxBytes > MAX_TEMP_ATTACHMENT_BYTES)) {
+      throw Errors.validation(`maxBytes chỉ cho tệp tạm (${TEMP_ATTACHMENT_KINDS.join(', ')}), tối đa ${MAX_TEMP_ATTACHMENT_BYTES / 1024 / 1024} MB`);
+    }
+    const max = meta.maxBytes ?? MAX_ATTACHMENT_BYTES;
+    if (data.length > max) throw Errors.validation(`Tệp quá ${max / 1024 / 1024} MB`);
     const sha256 = createHash('sha256').update(data).digest('hex');
     const same = await tx.selectFrom('document_attachments').select(ATTACHMENT_COLS).where('tenant_id', '=', tenantId).where('doc_ref', '=', docRef)
       .where('sha256', '=', sha256).where('archived_at', 'is', null).executeTakeFirst();
@@ -205,6 +215,19 @@ export const documents = {
     const u = await tx.updateTable('document_attachments').set({ archived_at: new Date().toISOString(), archived_by: actor })
       .where('tenant_id', '=', tenantId).where('id', '=', id).returning('archived_at').executeTakeFirstOrThrow();
     return { ...toAttachment(r), archivedAt: iso(u.archived_at) };
+  },
+
+  // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — xoá tệp TẠM khỏi ổ khi việc dùng nó xong: dòng siêu dữ liệu giữ lại (gỡ = archived_at, STD-DATA-9),
+  //   nội dung trên ổ xoá (tệp người dùng tải lên để nhập không giữ lâu — Q-N-5). Chỉ loại trong TEMP_ATTACHMENT_KINDS; tệp chứng từ thường không xoá được bằng đường này.
+  /** Gỡ + xoá nội dung trên ổ của một tệp tạm. Trả true khi vừa gỡ / vừa xoá được gì đó. Loại không phải tệp tạm ⇒ VALIDATION. */
+  async removeTemporary(tx: Db, tenantId: string, id: string, actor: string): Promise<boolean> {
+    const r = await tx.selectFrom('document_attachments').select(['kind', 'storage_path', 'storage_root', 'archived_at']).where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+    if (!r) return false;
+    if (!TEMP_ATTACHMENT_KINDS.includes(r.kind)) throw Errors.validation(`Tệp loại ${r.kind} không phải tệp tạm — không xoá khỏi ổ`);
+    if (!r.archived_at) await tx.updateTable('document_attachments').set({ archived_at: new Date().toISOString(), archived_by: actor }).where('tenant_id', '=', tenantId).where('id', '=', id).execute();
+    // nuot-loi: tệp đã không còn trên ổ (lần xoá trước / dọn tay) = đúng trạng thái mong muốn
+    const gone = await unlink(path.join(attachmentRoot(tenantId, r.storage_root as 'attachments' | 'dinh-kem'), r.storage_path)).then(() => true, () => false);
+    return gone || !r.archived_at;
   },
 
   // [2026-11-01 03:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — documents.signatures (STD-DOC-8, 0048): ký theo vai trên chứng từ module, gắn phiên bản lúc ký

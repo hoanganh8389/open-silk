@@ -9,7 +9,8 @@
  * Luật (bizcity_ux@1 §1, SC-UX-1): màu CHỈ dùng token `var(--…)`, không mã hex — app phải nạp tokens.css của bizcity_ux@1. Chỉ định kiểu lớp của dashboard / chân trang / trạng thái thẻ —
  * lớp của ListScreen, FormSheet… thuộc lane T.
  */
-import { createElement, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
+import { styleEl } from './style-el.js';
 
 /** Màu: chỉ token, KHÔNG dự phòng hex (SC-UX-1). Phông: có dự phòng tên phông (không phải màu). */
 const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
@@ -70,5 +71,6 @@ export const DASHBOARD_CSS = `
 
 /** Chèn CSS của dashboard + chân trang một lần. */
 export function DashboardStyles(): ReactElement {
-  return createElement('style', { 'data-bz': 'dashboard', dangerouslySetInnerHTML: { __html: DASHBOARD_CSS } });
+  // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
+  return styleEl('dashboard', DASHBOARD_CSS);
 }

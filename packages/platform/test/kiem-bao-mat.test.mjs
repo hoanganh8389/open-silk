@@ -51,3 +51,18 @@ test('không báo nhầm: tham số sql``, chú thích, lý do bỏ qua, action 
   const secret = run(repo({ 'cau-hinh.ts': `const k = '${FAKE_KEY}'; // kiem-bao-mat: bỏ qua — thử` }));
   assert.equal(secret.status, 1, 'bí mật không bỏ qua bằng chú thích');
 });
+
+// [2026-12-05 11:15 PM Johnny Chu - Chu Hoàng Anh] UAR-03 (LOI-DA-GAP L-168) — repo git: tệp MỚI chưa commit vẫn bị quét; tệp bị .gitignore thì không
+test('repo git: tệp chưa theo dõi vẫn bị quét (--check thoát 1); tệp trong .gitignore không bị quét', () => {
+  const dir = repo({ 'packages/x/src/sach.ts': 'export const a = 1;\n', '.gitignore': 'bo-qua/\n' });
+  const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
+  git('init', '-q'); git('add', '-A'); git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'goc');
+  const bad = 'await client.query(`DELETE FROM t WHERE id = ${id}`);\n';
+  mkdirSync(path.join(dir, 'bo-qua'), { recursive: true });
+  writeFileSync(path.join(dir, 'bo-qua', 'x.ts'), bad);
+  assert.equal(run(dir).status, 0, 'tệp bị ignore không bị quét');
+  writeFileSync(path.join(dir, 'packages/x/src/moi.ts'), bad);
+  const r = run(dir);
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /SEC-5\.query-concat ✗ \S*moi\.ts:1/);
+});

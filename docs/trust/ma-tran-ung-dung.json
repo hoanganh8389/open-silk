@@ -1,0 +1,9 @@
+{
+  "_note": "Ma trận app × bản lõi đã phát hành (T04/A04). Thêm app = thêm MỘT dòng ở apps; công cụ tools/ma-tran-ban-phat-hanh.mjs tự chạy. mode: 'a04' = test của app chạy trên lõi phát hành qua OPENSILK_CORE (cần core.mjs, TPL-5); 'ngoai' = repo ngoài (open-cake, open-ketoan, …) — CHƯA chạy được trên lõi khác (chưa có UAR-05) ⇒ ô ghi SKIPPED, không tính đạt.",
+  "cores": { "latest": 2, "them": [] },
+  "apps": [
+    { "id": "personal-assets", "mode": "a04", "dir": "examples/personal-assets" },
+    { "id": "open-cake", "mode": "ngoai", "env": "OPENSILK_CAKE_DIR", "ghi_chu": "chờ UAR-05A" },
+    { "id": "open-ketoan", "mode": "ngoai", "env": "OPENSILK_KETOAN_DIR", "ghi_chu": "chờ UAR-05B (hiện nhúng lõi trong repo)" }
+  ]
+}

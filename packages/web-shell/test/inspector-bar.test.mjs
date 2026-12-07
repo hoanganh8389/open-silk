@@ -111,3 +111,16 @@ test('CSS chỉ token, không mã hex (SC-UX-1); có bản điện thoại (Q-I5
   assert.deepEqual([...new Set(ids)].sort(), ['core.inspect.caches', 'core.inspect.links', 'core.inspect.trace', 'core.inspect.traces']);
   assert.ok(!/\bfetch\(/.test(src), 'không fetch riêng — chỉ qua call của app');
 });
+
+// [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — thẻ Đệm: số của đơn vị này (lõi lọc), vùng dùng chung hiện "dùng chung" thay cỡ
+test('thẻ Đệm: tiêu đề "Của đơn vị này"; vùng dùng chung (size null) ⇒ "dùng chung", vùng đơn vị ⇒ cỡ / trần', () => {
+  const caches = [
+    { name: 'core.authz.extra-roles', scope: 'tenant', size: 2, max: 1000, ttlMs: 300000, hits: 4, misses: 1, invalidatedBy: ['forgetRoles'], tenantView: true },
+    { name: 'core.workflow.defs', scope: 'global', size: null, max: 1000, ttlMs: 300000, hits: 9, misses: 1, invalidatedBy: ['nạp lại tệp'], tenantView: true },
+  ];
+  const html = renderToStaticMarkup(h(InspectorBar, { call: async () => ({}), initial: { traces: [{ traceId: T, root: detail.root }], enabled: true, detail, open: true, tab: 'cache', caches } }));
+  assert.match(html, /Của đơn vị này \(core\.inspect\.caches\)/);
+  assert.ok(!/Toàn tiến trình/.test(html));
+  assert.match(html, /core\.workflow\.defs<\/td><td[^>]*>global<\/td><td[^>]*><span title="[^"]*Vận hành">dùng chung<\/span>/);
+  assert.match(html, /core\.authz\.extra-roles<\/td><td[^>]*>tenant<\/td><td[^>]*>2 \/ 1000<\/td>/);
+});

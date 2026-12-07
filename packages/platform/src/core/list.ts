@@ -9,8 +9,15 @@ import { sql, type RawBuilder } from 'kysely';
 import type { Db } from '../db/client.js';
 import type { Permission } from './auth.js';
 import { Errors } from './errors.js';
+import { disabledGatedModules } from './module-registry.js';
+import { xlsxWorkbook } from './xlsx.js';
+// [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — dạng xuất của danh sách
+export const LIST_EXPORT_FORMATS = ['csv', 'json', 'ndjson', 'xlsx'] as const;
+export type ListExportFormat = (typeof LIST_EXPORT_FORMATS)[number];
 import { defineAction, type ActionContext, type AnyActionDef } from './actions.js';
 import { formatListQuery, parseListQuery, type ListFilter, type ListOp, type ListQuery } from './list-query.js';
+// [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — xuất nền (R-STD-LIST-8): <module>.<thực thể>.export-start xếp việc ở core/list-export.ts (chỉ dùng trong handler ⇒ vòng import an toàn)
+import { startListExport } from './list-export.js';
 
 export type ColType = 'text' | 'number' | 'money' | 'qty' | 'date' | 'datetime' | 'enum' | 'status' | 'bool' | 'item' | 'partner' | 'contact' | 'branch' | 'user';
 export interface ListColumn {
@@ -33,6 +40,9 @@ export interface ListDef {
   exportPermission?: Permission;
   /** Bảng / khung nhìn nguồn (định danh do mã khai). */
   from: string;
+  // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — nguồn là bảng của module (mod_<khoá>): truy vấn danh sách / xuất chạy trong vai của module (defineEntity truyền onTable)
+  /** Chạy truy vấn của danh sách / xuất trong `runAs` (vd vai mod_<khoá>_rw). Không khai ⇒ chạy thẳng trên giao dịch của action. */
+  runAs?: <T>(tx: Db, fn: (tx: Db) => Promise<T>) => Promise<T>;
   idSql?: string;
   tenantSql?: string;
   columns: ListColumn[];
@@ -41,7 +51,8 @@ export interface ListDef {
   defaultWhere?: { unlessField: string; sql: string }[];
   /** Tên phạm vi của vai → cột SQL: `{ orgUnits: 'org_unit_code' }`. Phạm vi `null` / không có = không giới hạn; `[]` = không thấy gì. */
   scope?: Record<string, string>;
-  exportFormats?: ('csv' | 'json' | 'ndjson')[];
+  // [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — xlsx (ô số thật, core/xlsx.ts)
+  exportFormats?: ListExportFormat[];
   http?: { path: string };
   // [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — móc chạy SAU truy vấn trang: gắn thêm trường suy ra theo lô (vd nhãn của cột tham chiếu, một truy vấn / cột / trang — không N+1).
   /** Chỉ thêm khoá mới vào dòng (không sửa cột đã khai); xuất (export) chỉ ghi cột đã khai nên không mang các khoá này. */
@@ -53,6 +64,23 @@ export type ListRow = Record<string, unknown>;
 export interface ListPageResult { data: ListRow[]; meta: { nextCursor: string | null; total?: number; sums?: Record<string, number>; query: ListQuery; masked?: string[] } }
 
 export const EXPORT_MAX_ROWS = 10_000;
+// [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — trần xuất nền (đo trên máy dev, 8 cột: 200 000 dòng csv / json / ndjson; xlsx dựng cả trang tính trong bộ nhớ ⇒ trần riêng)
+/** Trần dòng của xuất nền (csv · json · ndjson). */
+export const EXPORT_BG_MAX_ROWS = 200_000;
+/** Trần dòng của xuất nền dạng xlsx (trang tính dựng trọn trong bộ nhớ trước khi nén). */
+export const EXPORT_BG_MAX_ROWS_XLSX = 100_000;
+export const exportBgMaxRows = (format: ListExportFormat): number => (format === 'xlsx' ? EXPORT_BG_MAX_ROWS_XLSX : EXPORT_BG_MAX_ROWS);
+/** Tuỳ chọn của bước dựng tệp xuất: trần dòng, cỡ trang đọc, lỗi khi vượt trần. */
+export interface ExportOpts { maxRows?: number; pageSize?: number; tooLarge?: (max: number) => Error }
+/** Tệp xuất dạng byte (xuất nền lưu thẳng vào kho tệp, không qua base64). */
+export interface ExportFile { format: ListExportFormat; filename: string; contentType: string; data: Buffer; rowCount: number; masked?: string[]; filterHash: string }
+// Danh sách có xuất (theo id) — việc xuất nền tìm lại ListDef theo id lúc chạy.
+const exportable = new Map<string, ListDef>();
+/** ListDef có xuất theo id (đã khai qua defineListAction). */
+export const exportableList = (id: string): ListDef | undefined => exportable.get(id);
+/** Bộ lọc đã chuẩn hoá (bỏ con trỏ, cỡ trang, tổng) — đầu vào của filterHash. */
+export const cleanExportQuery = (query: ListQuery): ListQuery => parseListQuery(formatListQuery({ ...query, cursor: undefined, limit: undefined, sums: undefined }));
+export const exportFilterHash = (query: ListQuery): string => createHash('sha256').update(JSON.stringify(cleanExportQuery(query))).digest('hex').slice(0, 16);
 const ORD: ListOp[] = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'between'];
 const TEXTOPS: ListOp[] = ['eq', 'ne', 'in', 'nin', 'prefix', 'like'];
 const defaultOps = (t: ColType): ListOp[] => (['number', 'money', 'qty', 'date', 'datetime'].includes(t) ? [...ORD, 'null'] : t === 'bool' ? ['eq'] : t === 'enum' || t === 'status' ? ['eq', 'ne', 'in', 'nin'] : TEXTOPS);
@@ -88,7 +116,7 @@ export function listDefJson(def: ListDef) {
   return {
     contract: 'bizcity_list@1', id: def.id, label: def.label, permission: def.permission, ...(def.exportPermission ? { exportPermission: def.exportPermission } : {}),
     columns: def.columns.map((c) => ({ field: c.field, type: c.type, label: c.label, filter: opsOf(c), ...(c.sort ? { sort: true } : {}), ...(c.search ? { search: true } : {}), ...(c.sum ? { sum: true } : {}), ...(c.permission ? { permission: c.permission } : {}) })),
-    defaultSort: def.defaultSort, ...(def.exportPermission ? { exportFormats: def.exportFormats ?? ['csv', 'json', 'ndjson'] } : {}),
+    defaultSort: def.defaultSort, ...(def.exportPermission ? { exportFormats: def.exportFormats ?? [...LIST_EXPORT_FORMATS] } : {}),
   };
 }
 
@@ -168,6 +196,12 @@ export const listEngine = {
       const allowed = scope[name];
       if (allowed) wheres.push(allowed.length ? sql<boolean>`${sql.raw(col)} IN (${sql.join([...allowed])})` : sql<boolean>`false`);
     }
+    // [2026-12-06 10:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 — danh sách chung nhiều module (vd core.document.list: cột `module`) ẩn dòng của module ĐÃ TẮT
+    //   ở đơn vị — cùng luật với runAction; dữ liệu còn nguyên, bật lại là thấy. Áp cho danh sách, xuất và tìm (core.search chạy qua đây).
+    if (def.scope?.modules) {
+      const off = await disabledGatedModules(tenantId, tx);
+      if (off.size) wheres.push(sql<boolean>`${sql.ref(def.scope.modules)} NOT IN (${sql.join([...off])})`);
+    }
     const filters = query.filters ?? [];
     for (const d of def.defaultWhere ?? []) if (!filters.some((f) => f.field === d.unlessField)) wheres.push(sql<boolean>`${sql.raw(d.sql)}`);
     for (const f of filters) wheres.push(cond(def, f));
@@ -216,7 +250,8 @@ export const listEngine = {
     const nextCursor = rows.length > limit && last
       ? enc({ s: sig, v: keys.map((k) => { const v = last[alias(k.field)]; return v instanceof Date ? v.toISOString() : v ?? null; }) })
       : null;
-    const meta: ListPageResult['meta'] = { nextCursor, query: parseListQuery(formatListQuery({ ...query, cursor: undefined })) };
+    // [2026-12-05 02:03 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — trang > 200 dòng (chỉ xuất nền, maxLimit) không ghi vào meta.query (khuôn truy vấn công khai: limit 1–200)
+    const meta: ListPageResult['meta'] = { nextCursor, query: parseListQuery(formatListQuery({ ...query, cursor: undefined, ...(limit > 200 ? { limit: undefined } : {}) })) };
     if (query.count === 'exact') meta.total = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM ${sql.raw(def.from)} WHERE ${base}`.execute(tx)).rows[0]!.n);
     if (query.sums) {
       const sumCols = def.columns.filter((c) => c.sum && (!c.sumOnlyWith || filters.some((f) => f.field === c.sumOnlyWith && f.op === 'eq')));
@@ -246,35 +281,53 @@ export const listEngine = {
     return { data, meta };
   },
 
-  /** Xuất theo đúng bộ lọc (R-STD-LIST-7): tới 10 000 dòng; lớn hơn ⇒ chờ việc nền (R-STD-LIST-8). */
-  async export(tx: Db, tenantId: string, def: ListDef, query: ListQuery, scope: ListScope, viewer: Viewer | undefined, format: 'csv' | 'json' | 'ndjson', who: { tenant: string; actor: string }) {
+  /** Xuất theo đúng bộ lọc (R-STD-LIST-7): tới 10 000 dòng; lớn hơn ⇒ xuất nền `<module>.<thực thể>.export-start` (R-STD-LIST-8). */
+  // [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — dạng trả về giữ nguyên (bizcity_list_export@1 · content utf8 / base64); dựng tệp ở exportFile
+  async export(tx: Db, tenantId: string, def: ListDef, query: ListQuery, scope: ListScope, viewer: Viewer | undefined, format: ListExportFormat, who: { tenant: string; actor: string }, opts: ExportOpts = {}) {
+    const { data, ...f } = await listEngine.exportFile(tx, tenantId, def, query, scope, viewer, format, who, opts);
+    const encoding: 'utf8' | 'base64' = format === 'xlsx' ? 'base64' : 'utf8';
+    return { format: f.format, filename: f.filename, contentType: f.contentType, content: data.toString(encoding), encoding, rowCount: f.rowCount, ...(f.masked?.length ? { masked: f.masked } : {}), filterHash: f.filterHash };
+  },
+
+  /**
+   * Dựng tệp xuất (byte) theo đúng bộ lọc + phạm vi + che cột của người xem. Mặc định trần EXPORT_MAX_ROWS (xuất chạy ngay); xuất nền truyền
+   * maxRows = exportBgMaxRows(format) + pageSize lớn hơn. Vượt trần ⇒ opts.tooLarge(max) hoặc NOT_READY EXPORT_TOO_LARGE.
+   */
+  async exportFile(tx: Db, tenantId: string, def: ListDef, query: ListQuery, scope: ListScope, viewer: Viewer | undefined, format: ListExportFormat, who: { tenant: string; actor: string }, opts: ExportOpts = {}): Promise<ExportFile> {
+    const max = opts.maxRows ?? EXPORT_MAX_ROWS;
+    const pageSize = opts.pageSize ?? 200;
     const rows: ListRow[] = []; let masked: string[] | undefined; let cursor: string | undefined;
-    const q: ListQuery = { ...query, cursor: undefined, limit: 200, sums: false, count: 'none' };
+    const q: ListQuery = { ...query, cursor: undefined, limit: pageSize, sums: false, count: 'none' };
     for (;;) {
-      const p = await listEngine.run(tx, tenantId, def, { ...q, ...(cursor ? { cursor } : {}) }, scope, viewer);
+      const p = await listEngine.run(tx, tenantId, def, { ...q, ...(cursor ? { cursor } : {}) }, scope, viewer, { maxLimit: pageSize });
       // [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — xuất chỉ ghi cột đã khai (dòng danh sách có thêm `id` cho màn)
-      rows.push(...p.data.map((r) => Object.fromEntries(def.columns.map((c) => [c.field, r[c.field]])) as ListRow)); masked = p.meta.masked;
-      if (rows.length > EXPORT_MAX_ROWS) throw Errors.notReady(`Danh sách có hơn ${EXPORT_MAX_ROWS} dòng — thu hẹp bộ lọc; xuất nền cho tệp lớn chưa có (S003-11)`, { reason: 'EXPORT_TOO_LARGE', max: EXPORT_MAX_ROWS });
+      for (const r of p.data) rows.push(Object.fromEntries(def.columns.map((c) => [c.field, r[c.field]])) as ListRow);
+      masked = p.meta.masked;
+      if (rows.length > max) throw opts.tooLarge?.(max) ?? Errors.notReady(`Danh sách có hơn ${max} dòng — thu hẹp bộ lọc`, { reason: 'EXPORT_TOO_LARGE', max });
       if (!p.meta.nextCursor) break;
       cursor = p.meta.nextCursor;
     }
     const cols = def.columns.map((c) => ({ field: c.field, type: c.type, label: c.label }));
     const generatedAt = new Date().toISOString();
     const stem = `${def.id.replace(/\.list$/, '')}-${generatedAt.slice(0, 10)}`;
-    const cleanQuery = parseListQuery(formatListQuery({ ...query, cursor: undefined, limit: undefined, sums: undefined }));
-    let content: string; let contentType: string;
-    if (format === 'json') {
-      content = JSON.stringify({ contract: 'bizcity_list_export@1', list: def.id, tenant: who.tenant, generatedAt, generatedBy: who.actor, query: cleanQuery, columns: cols, total: rows.length, ...(masked?.length ? { masked } : {}), rows });
+    const cleanQuery = cleanExportQuery(query);
+    let data: Buffer; let contentType: string;
+    // [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — xlsx: một trang tính, cột số ⇒ ô số thật; ô bị che giữ dạng chữ
+    if (format === 'xlsx') {
+      data = xlsxWorkbook({ sheet: def.label, columns: def.columns.map((c) => ({ label: c.label, kind: NUM_TYPES.includes(c.type) ? 'number' as const : 'text' as const })), rows: rows.map((r) => def.columns.map((c) => r[c.field])) });
+      contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    } else if (format === 'json') {
+      data = Buffer.from(JSON.stringify({ contract: 'bizcity_list_export@1', list: def.id, tenant: who.tenant, generatedAt, generatedBy: who.actor, query: cleanQuery, columns: cols, total: rows.length, ...(masked?.length ? { masked } : {}), rows }), 'utf8');
       contentType = 'application/json';
     } else if (format === 'ndjson') {
-      content = [JSON.stringify({ contract: 'bizcity_list_export@1', list: def.id, tenant: who.tenant, generatedAt, generatedBy: who.actor, query: cleanQuery, columns: cols }), ...rows.map((r) => JSON.stringify(r))].join('\n') + '\n';
+      data = Buffer.from([JSON.stringify({ contract: 'bizcity_list_export@1', list: def.id, tenant: who.tenant, generatedAt, generatedBy: who.actor, query: cleanQuery, columns: cols }), ...rows.map((r) => JSON.stringify(r))].join('\n') + '\n', 'utf8');
       contentType = 'application/x-ndjson';
     } else {
       const cell = csvCell;
-      content = '﻿' + [cols.map((c) => cell(c.label)).join(','), ...rows.map((r) => cols.map((c) => cell(r[c.field])).join(','))].join('\r\n') + '\r\n';
+      data = Buffer.from('﻿' + [cols.map((c) => cell(c.label)).join(','), ...rows.map((r) => cols.map((c) => cell(r[c.field])).join(','))].join('\r\n') + '\r\n', 'utf8');
       contentType = 'text/csv; charset=utf-8';
     }
-    return { format, filename: `${stem}.${format}`, contentType, content, rowCount: rows.length, ...(masked?.length ? { masked } : {}), filterHash: createHash('sha256').update(JSON.stringify(cleanQuery)).digest('hex').slice(0, 16) };
+    return { format, filename: `${stem}.${format}`, contentType, data, rowCount: rows.length, ...(masked?.length ? { masked } : {}), filterHash: exportFilterHash(query) };
   },
 };
 
@@ -285,42 +338,67 @@ const scopeOf = (def: ListDef, ctx: ActionContext): ListScope => {
   return s;
 };
 const viewerOf = (ctx: ActionContext): Viewer => ({ can: (p) => ctx.can(p) });
+// [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 — tìm đa thực thể (core/search.ts) chạy danh sách với đúng phạm vi + người xem như action danh sách
+export const listScopeOf = scopeOf;
+export const listViewerOf = viewerOf;
 
 /**
- * Khai danh sách ⇒ hai action: `<id>` (danh sách, đọc) và `<module>.<thực thể>.export` (xuất, ghi bằng chứng, quyền xuất riêng). App đưa cả hai vào `mountActions`.
+ * Khai danh sách ⇒ action: `<id>` (danh sách, đọc), `<module>.<thực thể>.export` (xuất ngay ≤ 10 000 dòng, ghi bằng chứng, quyền xuất riêng) và
+ * `<module>.<thực thể>.export-start` (xuất nền, core/list-export.ts). App đưa cả ba vào `mountActions`.
  * Danh sách đọc được qua MCP (chỉ đọc); xuất không mở cho AI (ai: 'deny').
  */
-export function defineListAction(def: ListDef): { list: AnyActionDef; export?: AnyActionDef; def: ListDef } {
+export function defineListAction(def: ListDef): { list: AnyActionDef; export?: AnyActionDef; exportStart?: AnyActionDef; def: ListDef } {
   validateListDef(def);
   const [mod, entity] = def.id.split('.') as [string, string];
   const path = def.http?.path ?? `/api/v1/${entity.replace(/_/g, '-')}`;
   const list = defineAction({
     id: def.id, title: def.label, permission: def.permission, effect: 'read', idempotency: 'natural',
     description: `Danh sách ${def.label} theo bizcity_list@1.`,
-    input: z.object({}).passthrough(), output: z.object({ data: z.array(z.record(z.unknown())), meta: z.record(z.unknown()) }),
+    input: z.object({}).passthrough(), output: z.object({ data: z.array(z.record(z.string(), z.unknown())), meta: z.record(z.string(), z.unknown()) }),
     expose: { http: { method: 'GET', path, query: z.object({}).passthrough() }, mcp: true, ai: 'read' },
     async handler(ctx, input) {
-      const page = await listEngine.run(ctx.data.tx, ctx.tenant.id, def, parseListQuery(input as Record<string, string>), scopeOf(def, ctx), viewerOf(ctx));
+      const go = (tx: Db) => listEngine.run(tx, ctx.tenant.id, def, parseListQuery(input as Record<string, string>), scopeOf(def, ctx), viewerOf(ctx));
+      const page = def.runAs ? await def.runAs(ctx.data.tx, go) : await go(ctx.data.tx); // DX-P1
       return page as unknown as { data: ListRow[]; meta: Record<string, unknown> };
     },
   });
   if (!def.exportPermission) return { list, def };
-  const formats = def.exportFormats ?? ['csv', 'json', 'ndjson'];
+  const formats = def.exportFormats ?? [...LIST_EXPORT_FORMATS];
+  exportable.set(def.id, def); // [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — việc xuất nền tìm lại ListDef theo id
+  const startId = `${mod}.${entity}.export-start`;
   const exp = defineAction({
     id: `${mod}.${entity}.export`, title: `Xuất ${def.label}`, permission: def.exportPermission, effect: 'write', idempotency: 'natural', sideEffects: ['analysis'],
     description: `Xuất ${def.label} theo đúng bộ lọc (${formats.join(' · ')}), tối đa ${EXPORT_MAX_ROWS} dòng.`,
-    input: z.object({ format: z.enum(['csv', 'json', 'ndjson']) }).passthrough(),
-    output: z.object({ format: z.string(), filename: z.string(), contentType: z.string(), content: z.string(), rowCount: z.number(), masked: z.array(z.string()).optional(), filterHash: z.string() }),
-    expose: { http: { method: 'GET', path: `${path}/export`, query: z.object({ format: z.enum(['csv', 'json', 'ndjson']) }).passthrough() }, mcp: false, ai: 'deny' },
+    input: z.object({ format: z.enum(LIST_EXPORT_FORMATS) }).passthrough(),
+    output: z.object({ format: z.string(), filename: z.string(), contentType: z.string(), content: z.string(), encoding: z.enum(['utf8', 'base64']), rowCount: z.number(), masked: z.array(z.string()).optional(), filterHash: z.string() }),
+    expose: { http: { method: 'GET', path: `${path}/export`, query: z.object({ format: z.enum(LIST_EXPORT_FORMATS) }).passthrough() }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'list', objectId: () => def.id },
     async handler(ctx, input) {
-      const { format, ...rest } = input as { format: 'csv' | 'json' | 'ndjson' } & Record<string, string>;
+      const { format, ...rest } = input as { format: ListExportFormat } & Record<string, string>;
       if (!formats.includes(format)) throw Errors.validation(`Danh sách ${def.label} không xuất ${format} (được: ${formats.join(', ')})`, { field: 'format' });
       const t = await ctx.data.tx.selectFrom('tenants').select('code').where('id', '=', ctx.tenant.id).executeTakeFirstOrThrow();
-      const r = await listEngine.export(ctx.data.tx, ctx.tenant.id, def, parseListQuery(rest), scopeOf(def, ctx), viewerOf(ctx), format, { tenant: t.code, actor: ctx.actor.id });
+      // [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — quá 10 000 dòng ⇒ vẫn từ chối, kèm details.background + tên action xuất nền (như nhập nền)
+      const tooLarge = (max: number) => Errors.notReady(`Danh sách có hơn ${max} dòng — xuất ở nền (${startId}) hoặc thu hẹp bộ lọc`, { reason: 'EXPORT_TOO_LARGE', max, background: true, action: startId });
+      const go = (tx: Db) => listEngine.export(tx, ctx.tenant.id, def, parseListQuery(rest), scopeOf(def, ctx), viewerOf(ctx), format, { tenant: t.code, actor: ctx.actor.id }, { tooLarge });
+      const r = def.runAs ? await def.runAs(ctx.data.tx, go) : await go(ctx.data.tx); // DX-P1
       ctx.evidence.note('list', def.id); ctx.evidence.note('format', format); ctx.evidence.note('rows', r.rowCount); ctx.evidence.note('filterHash', r.filterHash);
       return r;
     },
   });
-  return { list, export: exp, def };
+  // [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — xuất nền: cùng quyền + đầu vào với export; kiểm ngay (dạng, bộ lọc, ước số dòng ≤ trần nền) rồi xếp việc
+  //   bizcity.platform.list-export (subject export:<người> ⇒ mỗi người một việc chạy, việc sau xếp hàng). Không mở cho trợ lý / MCP.
+  const exportStart = defineAction({
+    id: startId, title: `Xuất ${def.label} ở nền`, permission: def.exportPermission, effect: 'write', idempotency: 'required', sideEffects: ['analysis'],
+    description: `Xuất ${def.label} ở nền theo đúng bộ lọc (${formats.join(' · ')}), tới ${EXPORT_BG_MAX_ROWS} dòng (xlsx ${EXPORT_BG_MAX_ROWS_XLSX}); xong có chuông + tệp tải bằng đường dẫn ký.`,
+    input: z.object({ format: z.enum(LIST_EXPORT_FORMATS) }).passthrough(),
+    output: z.object({ jobEventId: z.string(), format: z.string(), estimatedRows: z.number() }),
+    expose: { http: { method: 'POST', path: `${path}/export-jobs` }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'list', objectId: () => def.id },
+    async handler(ctx, input) {
+      const { format, ...rest } = input as { format: ListExportFormat } & Record<string, string>;
+      if (!formats.includes(format)) throw Errors.validation(`Danh sách ${def.label} không xuất ${format} (được: ${formats.join(', ')})`, { field: 'format' });
+      return startListExport(ctx, def, format, parseListQuery(rest), scopeOf(def, ctx), viewerOf(ctx));
+    },
+  });
+  return { list, export: exp, exportStart, def };
 }

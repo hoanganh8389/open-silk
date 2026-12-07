@@ -1,7 +1,7 @@
 {
   "name": "open-core",
   "private": true,
-  "version": "0.7.4",
+  "version": "0.8.0-beta.10",
   "description": "Open Silk — sợi chỉ đỏ của dữ liệu doanh nghiệp, by BizCity. Lõi chạy (repo open-silk: @bizcity/platform, @bizcity/contracts, @bizcity/server…): một nguồn, mọi gói chung một số phiên bản. GPL-2.0-or-later.",
   "license": "GPL-2.0-or-later",
   "type": "module",
@@ -10,14 +10,16 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "pnpm --filter @bizcity/contracts run build && pnpm --filter @bizcity/accounting-contracts run build && pnpm --filter @bizcity/platform run build && pnpm --filter @bizcity/module-sdk run build && pnpm --filter @bizcity/catalog run build && pnpm --filter @bizcity/web-shell run build",
+    "build": "pnpm --filter @bizcity/contracts run build && pnpm --filter @bizcity/platform run build && pnpm --filter @bizcity/module-sdk run build && pnpm --filter @bizcity/server run build && pnpm --filter @bizcity/testing run build && pnpm --filter @bizcity/catalog run build && pnpm --filter @bizcity/web-shell run build",
     "typecheck": "pnpm run build && pnpm --filter @bizcity/platform run typecheck",
-    "test": "node tools/kiem-khung.mjs && node tools/kiem-tien.mjs --check && node tools/kiem-lien-ket.mjs && node tools/kiem-bao-mat.mjs --check && node tools/kiem-ranh-gioi.mjs --check && node tools/kiem-ranh-gioi.mjs --strict && node tools/scoreboard.mjs --check && node tools/scoreboard-dx.mjs --check && pnpm run build && node tools/kiem-mo-hinh.mjs && tsc -p packages/platform/test/types && tsc -p packages/platform/test/types-ketoan && tsc -p packages/platform/tsconfig.core-only.json && node --test --test-concurrency=1 \"packages/platform/test/*.test.mjs\" \"packages/web-shell/test/*.test.mjs\" \"packages/catalog/test/*.test.mjs\"",
+    "test": "node tools/kiem-khung.mjs && node tools/kiem-tien.mjs --check && node tools/kiem-lien-ket.mjs && node tools/kiem-bao-mat.mjs --check && node tools/kiem-ranh-gioi.mjs --check && node tools/kiem-ranh-gioi.mjs --strict && node tools/scoreboard.mjs --check && node tools/scoreboard-dx.mjs --check && pnpm run build && node tools/kiem-uif.mjs && node tools/kiem-mo-hinh.mjs && tsc -p packages/platform/test/types && tsc -p packages/platform/tsconfig.core-only.json && node --test --test-concurrency=1 \"packages/platform/test/*.test.mjs\" \"packages/web-shell/test/*.test.mjs\" \"packages/catalog/test/*.test.mjs\" \"packages/server/test/*.test.mjs\" \"packages/testing/test/*.test.mjs\" \"packages/cli/test/*.test.mjs\" \"examples/personal-assets/test/*.test.mjs\" \"templates/*/test/*.test.mjs\"",
     "kiem": "node tools/kiem-khung.mjs",
     "dong-goi": "node tools/dong-goi.mjs",
     "ma-tran": "node tools/ma-tran-app.mjs",
     "kiem-luoc-do": "node tools/kiem-luoc-do.mjs",
-    "scoreboard": "node tools/scoreboard.mjs"
+    "scoreboard": "node tools/scoreboard.mjs",
+    "trust": "node tools/trust-scoreboard.mjs",
+    "kiem-uif-ung-dung": "node tools/kiem-uif-ung-dung.mjs"
   },
   "devDependencies": {
     "@types/node": "20.17.6",

@@ -33,7 +33,7 @@ export interface InspectorLimits {
 }
 
 export const DEFAULT_INSPECTOR_LIMITS: Readonly<InspectorLimits> = Object.freeze({
-  maxTraces: 50, maxSpans: 500, maxSql: 300, maxCache: 300, maxAgeMs: 15 * 60_000, slowMs: 100, duplicateMin: 2, n1Min: 5,
+  maxTraces: 50, maxSpans: 500, maxSql: 300, maxCache: 300, maxAgeMs: 15 * 60_000, slowMs: 100, duplicateMin: 3, n1Min: 5,
 });
 
 export interface SqlEntry {
@@ -434,6 +434,7 @@ export function getInspectorTrace(traceId: string, filter: TraceFilter = {}): Tr
 }
 
 // Bật theo cấu hình (env.ts đã cấm 'dev' ở bản thật). Không cần app gọi gì thêm.
-if (env.INSPECTOR === 'dev') enableInspector();
+// [2026-12-01 08:50 PM Johnny Chu - Chu Hoàng Anh] S006-I5 Q-I5-3 — ngưỡng "câu trùng" lấy từ INSPECTOR_DUP_MIN (mặc định 3); trước: 2, cứng
+if (env.INSPECTOR === 'dev') enableInspector({ duplicateMin: env.INSPECTOR_DUP_MIN });
 // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — bản chạy thật: bật chế độ lấy mẫu nhưng KHÔNG thu gì cho tới khi người vận hành đặt cờ (core.inspect.sample)
-else if (env.INSPECTOR === 'sampled') enableInspector({ mode: 'sampled' });
+else if (env.INSPECTOR === 'sampled') enableInspector({ mode: 'sampled', duplicateMin: env.INSPECTOR_DUP_MIN });

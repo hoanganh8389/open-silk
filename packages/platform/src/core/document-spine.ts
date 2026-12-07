@@ -31,7 +31,7 @@ export interface DocumentTypeDef {
   /** Loại phản chiếu: trạng thái của app → sáu nhóm chuẩn (STD-DOC-4). */
   mirror?: { statuses: Record<string, StatusGroup> };
   /** Khoá meta được phép (như register_meta): không khai = không nhận meta. */
-  meta?: z.AnyZodObject;
+  meta?: z.ZodObject;
 }
 
 // Khớp doc_ref (spine 1.2): phần loại cho gạch dưới (cake.order_request); loại quản lý còn phải khớp workflow (chỉ gạch nối).

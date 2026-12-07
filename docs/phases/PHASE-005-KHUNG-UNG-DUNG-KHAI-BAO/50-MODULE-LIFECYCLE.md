@@ -92,3 +92,22 @@ Cài đặt hệ thống › **Phân hệ**: danh sách module là một `define
 - Mỗi module hiện phiên bản, trạng thái, phụ thuộc, health.
 - Bật / tắt theo tenant là action (`core.module.enable`), có nhật ký.
 - Màn này nằm cạnh "Tình trạng nền tảng" (f5).
+
+<!-- [2026-12-04 08:18 PM Johnny Chu - Chu Hoàng Anh] DX-LOADER — chủ chốt 2026-12-04: "gom bộ nạp module về @bizcity/module-sdk" -->
+## 7. Bộ nạp drop-in khi dev (`@bizcity/module-sdk/dev-loader`)
+
+**Vì sao.** Đặc tả DX/AX §5.4 đã chứng minh module drop-in trên hai app mẫu (personal-assets #280, minimal-app #304). Mỗi app giữ một bản `modules.mjs` (lock, kiểm băm, đưa SDK) và một bản lệnh `modules install`, nên hai bản sẽ lệch dần. Chủ dự án chốt ngày 2026-12-04: gom về một chỗ ở `@bizcity/module-sdk`.
+
+**Chốt thiết kế:**
+
+| # | Quyết định |
+|---|---|
+| L-1 | Đường vào riêng `@bizcity/module-sdk/dev-loader`; mặt tiền `@bizcity/module-sdk` của module **không** xuất nó. Module không bao giờ import bộ nạp. |
+| L-2 | `createDropInLoader({ dir, lockFile })` trả về: `folders()`, `readLock()`, `inspect(key, appActionIds)` (= `inspectModuleDir` + ngữ cảnh lấy từ lock), `install(key, { by, appActionIds, dryRun })`, `load({ log })`. |
+| L-3 | Hành vi giữ nguyên như hai app mẫu. Chỉ thư mục có trong lock mới được import, chỉ từ `dir`, và băm mã phải khớp **trước** khi import; lệch thì bỏ qua module đó, app vẫn chạy. Module nhận SDK công khai (`export default (sdk) => defineModule(…)`). `install` bắt buộc có người duyệt (`by`); `dryRun` không ghi gì; cài lại cùng mã thì không ghi lại. Khuôn lock giữ nguyên, lock cũ vẫn đọc được. |
+| L-4 | **Không lọt vào production.** `load()` và `install()` từ chối khi `NODE_ENV=production` (lỗi có mã, kèm cách sửa). Cài và nạp module ở production đi đường vòng đời của lõi (`installModules`, `module_registry`) với module đã khai trong mã đã build (ADR-0011 D3), không qua thư mục thả. |
+| L-5 | Lõi không đổi: bộ nạp chỉ dùng thứ đã có (`inspectModuleDir`, `hashModuleDir`, `defineEntity`, `defineScreen`, `defineModule`). Cài, cổng module, lược đồ `mod_<key>`, bật / tắt vẫn là của lõi. |
+| L-6 | App mẫu giữ một tệp mỏng `modules.mjs`: chọn thư mục / tệp lock (biến môi trường cho test) rồi gọi `createDropInLoader`. Lệnh `run.mjs modules …` chỉ còn phần in ra. Khuôn `minimal-app` lên 0.2.0 (đổi tệp ⇒ digest mới); `personal-assets` lên 0.2.0. |
+| L-7 | Test của bộ nạp nằm ở `packages/platform/test/dev-loader.test.mjs` (nơi `pnpm test` chạy test của SDK, như `module-sdk.test.mjs`) và không cần CSDL: lock, băm, dry-run, người duyệt, mã bị sửa, thư mục thoát ra ngoài, chặn production. Test vòng đời đầy đủ trên CSDL vẫn là test của hai app mẫu. |
+
+Gom vào `@bizcity/cli` (lane R) về sau: lệnh `bizcity module discover | install` gọi đúng bộ nạp này, không viết lại.

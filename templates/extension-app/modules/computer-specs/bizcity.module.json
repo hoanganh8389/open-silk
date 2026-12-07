@@ -1,0 +1,13 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "computer-shop.computer-specs",
+  "key": "computer-specs",
+  "kind": "module",
+  "version": "1.0.0",
+  "label": "Computer specs",
+  "description": "Adds CPU, RAM, SSD and serial tracking to items. The item itself (code, name, unit, category) stays in the core.",
+  "owners": ["@opensilk-examples"],
+  "standard": "^1.0",
+  "requires": { "capabilities": [] },
+  "actions": ["computer-specs.attributes.get", "computer-specs.storage.get"]
+}

@@ -25,7 +25,8 @@ import type { Remedy } from '@bizcity/contracts';
 import type { Kysely, RawBuilder, Transaction } from 'kysely';
 import { db, pool } from '../db/client.js';
 import type { Database } from '../db/types.js';
-import { pendingMigrations } from '../db/migrate.js';
+import { checkMigrationChecksums, pendingMigrations } from '../db/migrate.js'; // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 — MIGRATION_CHECKSUM
+import { peekDisabledModules } from '../core/module-registry.js'; // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 — MODULES_CACHE_FRESH
 import { STOP_THE_LINE_STEP } from '@bizcity/contracts';
 // [2026-11-09 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-032 — B2c-1 (S032-27): tự chẩn đoán L3 lúc 01:00 mỗi đêm, khuôn subscriber như core.conformance-nightly
 import { defineSubscriber } from '../core/events.js';
@@ -87,12 +88,29 @@ export interface DiagCheck {
   stage?: DiagStage;
   /** Mức khi khoá kỳ theo kết quả (R-DIAG-12); chỉ gọi khi có chỗ sai. Không khai thì theo defaultSeverityAtClose. */
   severityAtClose?: (r: { count: number; sample: string[] }) => CloseSeverity;
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (TE0-1) — ghi đè CÓ CHỦ Ý một phép kiểm cùng mã (vd app thay kiểm lõi): lý do, hiện ở DIAGNOSTIC_OVERRIDES
+  /** Lý do khi phép kiểm này thay một phép kiểm KHÁC cùng mã đã đăng ký. Thiếu ⇒ vẫn thay (giữ hành vi cũ) nhưng bị ghi lại + cảnh báo. */
+  replaces?: string;
   run(trx: Transaction<Database>, scope: DiagScope): Promise<{ examined: number; count: number; sample: string[] }>;
+}
+
+// [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (L-139, Trust Engine §5.3) — trạng thái chung của một kết quả kiểm: tách "không chạy được" khỏi "có chỗ sai"
+/** PASS · FAIL · WARN · NOT_APPLICABLE (không có gì để xét) · UNKNOWN (phép kiểm không chạy được) · BLOCKED (thiếu quyền chạy) · SKIPPED. Không bao giờ coi UNKNOWN / BLOCKED / SKIPPED là đạt. */
+export type CheckStatus = 'PASS' | 'FAIL' | 'WARN' | 'NOT_APPLICABLE' | 'UNKNOWN' | 'BLOCKED' | 'SKIPPED';
+/** Trạng thái của một phép kiểm ĐÃ chạy, từ mức (level) + số đã xét. */
+export function checkStatus(level: DiagOutcome): CheckStatus {
+  return level === 'pass' ? 'PASS' : level === 'empty' ? 'NOT_APPLICABLE' : level === 'error' ? 'FAIL' : 'WARN';
 }
 
 export interface DiagResult {
   code: string;
   level: DiagOutcome;
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (L-139) — `ran: false` ⇒ phép kiểm không chạy được; `level` vẫn 'error' (cổng khoá sổ vẫn chặn — đóng an toàn) nhưng KHÔNG phải lỗi dữ liệu
+  /** Phép kiểm có chạy tới cùng không. false ⇒ status UNKNOWN / BLOCKED, `count` không phải số chỗ sai. Lượt lưu trước TE-1 không có. */
+  ran?: boolean;
+  status?: CheckStatus;
+  /** Vì sao không chạy được (đã che: không SQL, không giá trị). */
+  reason?: string;
   title: string;
   fix: string;
   remedy?: Remedy;
@@ -115,16 +133,32 @@ export interface DiagReport {
   at: string;
   scope: { from?: string; to?: string; branchCode?: string };
   summary: Record<DiagOutcome, number>;
+  /** Số phép kiểm KHÔNG chạy được (ran: false) — đã nằm trong summary.error để cổng vẫn chặn; tách riêng để không đọc nhầm thành lỗi dữ liệu. */
+  notRun?: number;
   checks: DiagResult[];
 }
 
 const SAMPLE = 20;
 const registry = new Map<string, DiagCheck>();
+// [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (TE0-1, Trust Engine §2.1 "không override im lặng") — sổ các lần một phép kiểm KHÁC thay phép kiểm cùng mã
+const overrides: { code: string; title: string; replacedTitle: string; reason: string | null }[] = [];
+/** Cùng một phép kiểm nạp lại (buildApp chạy nhiều lần trong test) — không phải ghi đè. */
+const sameCheck = (a: DiagCheck, b: DiagCheck) => a === b || (a.title === b.title && a.layer === b.layer && a.level === b.level && String(a.run) === String(b.run));
 
-/** Đăng ký kiểm (Kernel, module sau này). Cùng mã đăng ký lại thì thay — buildApp chạy nhiều lần trong test. */
+/** Đăng ký kiểm (Kernel, module sau này). Cùng mã: phép kiểm giống hệt (nạp lại) ⇒ thay im lặng; phép kiểm KHÁC ⇒ vẫn thay nhưng ghi lại + cảnh báo (DIAGNOSTIC_OVERRIDES). */
 export function registerDiagnostics(checks: DiagCheck[]): void {
-  for (const c of checks) registry.set(c.code, c);
+  for (const c of checks) {
+    const old = registry.get(c.code);
+    if (old && !sameCheck(old, c)) {
+      overrides.push({ code: c.code, title: c.title, replacedTitle: old.title, reason: c.replaces ?? null });
+      if (!c.replaces) console.warn(`[diagnostics] phép kiểm ${c.code} bị thay bởi một phép kiểm khác ("${c.title}") mà không khai replaces — xem DIAGNOSTIC_OVERRIDES`);
+    }
+    registry.set(c.code, c);
+  }
 }
+
+/** Các lần một phép kiểm khác thay phép kiểm cùng mã (kể từ khi tiến trình chạy). */
+export function diagnosticOverrides(): readonly { code: string; title: string; replacedTitle: string; reason: string | null }[] { return overrides; }
 
 export function listDiagnostics(layer?: DiagLayer): DiagCheck[] {
   return [...registry.values()].filter((c) => !layer || c.layer === layer);
@@ -177,9 +211,14 @@ export async function runDiagnostics(scope: DiagScope, opts: { layer: DiagLayer;
         return c.run(trx, scope);
       });
       const level: DiagOutcome = r.count > 0 ? c.level : r.examined === 0 ? 'empty' : 'pass';
-      results.push({ code: c.code, level, title: c.title, fix: c.fix, remedy: c.remedy, examined: r.examined, count: r.count, sample: r.sample.slice(0, SAMPLE), ...closeFields(c, level, r) });
+      results.push({ code: c.code, level, ran: true, status: checkStatus(level), title: c.title, fix: c.fix, remedy: c.remedy, examined: r.examined, count: r.count, sample: r.sample.slice(0, SAMPLE), ...closeFields(c, level, r) });
     } catch (err) {
-      results.push({ code: c.code, level: 'error', title: c.title, fix: `Kiểm không chạy được: ${(err as Error).message}`, examined: 0, count: 1, sample: [], ...closeFields(c, 'error', { count: 1, sample: [] }) });
+      // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (L-139, TE-AT-14) — không chạy được ≠ có chỗ sai: ran false + UNKNOWN / BLOCKED; level giữ 'error' (cổng vẫn chặn)
+      const pgCode = (err as { code?: string }).code;
+      const blocked = pgCode === '42501' || pgCode === 'FORBIDDEN';
+      results.push({ code: c.code, level: 'error', ran: false, status: blocked ? 'BLOCKED' : 'UNKNOWN',
+        reason: blocked ? 'thiếu quyền chạy phép kiểm' : `phép kiểm lỗi khi chạy${pgCode ? ` (mã ${pgCode})` : ''}`,
+        title: c.title, fix: `Kiểm không chạy được: ${(err as Error).message}`, examined: 0, count: 1, sample: [], ...closeFields(c, 'error', { count: 1, sample: [] }) });
     }
   }
   const summary: Record<DiagOutcome, number> = { pass: 0, empty: 0, info: 0, warn: 0, error: 0 };
@@ -189,6 +228,7 @@ export async function runDiagnostics(scope: DiagScope, opts: { layer: DiagLayer;
     at: new Date().toISOString(),
     scope: { from: scope.from, to: scope.to, branchCode: opts.branchCode },
     summary,
+    notRun: results.filter((r) => r.ran === false).length,
     checks: results,
   };
 }
@@ -353,6 +393,43 @@ export const PLATFORM_DIAGNOSTICS: DiagCheck[] = [
     async run() {
       const pending = await pendingMigrations(pool); // [2026-11-24 06:03 PM Johnny Chu - Chu Hoàng Anh] P2b-1 — truyền kết nối (trình chạy không tự mượn pool)
       return { examined: 1, count: pending.length, sample: pending };
+    },
+  },
+  // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine DB-11, TE-AT-23) — tệp migration ĐÃ ÁP bị sửa nội dung: chỉ đọc, so dấu vân sha256 đã ghi
+  {
+    code: 'MIGRATION_CHECKSUM', closeRef: 'none', layer: 'L1', level: 'error', scoped: false,
+    remedy: { steps: [{ text: 'Nhóm làm mã trả tệp migration đã áp về nội dung cũ (xem git log của tệp); đổi lược đồ thì viết tệp migration MỚI', role: 'core_team' }, { text: 'Sửa có chủ ý (chỉ chú thích): app khai hook acceptChecksumChange kèm lý do, qua review', role: 'core_team' }, { text: 'Không chạy db-migrate tới khi xong — trình chạy sẽ dừng', role: 'operator' }], owner: 'operator', verify: { code: 'MIGRATION_CHECKSUM' } },
+    title: 'Tệp migration đã áp không bị sửa nội dung',
+    fix: 'Lược đồ thật không còn khớp mã nguồn: bản cài mới và bản nâng cấp sẽ khác nhau. Trả tệp về như cũ, đổi lược đồ bằng tệp migration mới.',
+    async run() {
+      const r = await checkMigrationChecksums(pool);
+      return { examined: r.checked, count: r.mismatched.length, sample: r.mismatched.map((m) => m.file) };
+    },
+  },
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (TE0-1) — phép kiểm bị một phép kiểm KHÁC cùng mã thay mà không khai lý do
+  {
+    code: 'DIAGNOSTIC_OVERRIDES', closeRef: 'none', layer: 'L1', level: 'warn', scoped: false,
+    remedy: { steps: [{ text: 'Đổi mã phép kiểm của app (mỗi phép kiểm một mã), hoặc khai replaces kèm lý do khi cố ý thay phép kiểm lõi', role: 'core_team' }], owner: 'core_team', verify: { code: 'DIAGNOSTIC_OVERRIDES' } },
+    title: 'Không phép kiểm nào bị thay ngầm',
+    fix: 'Một phép kiểm đã bị phép kiểm khác cùng mã thay mà không ai khai lý do: kết quả "đạt" có thể là của phép kiểm khác. Đổi mã hoặc khai replaces.',
+    async run() {
+      const all = diagnosticOverrides(); const silent = all.filter((o) => !o.reason);
+      return { examined: all.length, count: silent.length, sample: silent.map((o) => o.code) };
+    },
+  },
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (Trust Engine F1, lớp lỗi L-11 / L-119) — đệm "phân hệ tắt" của đơn vị lệch tenant_modules (CSDL bị đổi ngoài setModuleEnabled)
+  {
+    code: 'MODULES_CACHE_FRESH', closeRef: 'none', layer: 'L1', level: 'error', scoped: false,
+    remedy: { steps: [{ text: 'Chạy recipe sửa core.modules.refresh-disabled-cache (F1: chỉ xoá mục đệm của đơn vị, nạp lại từ CSDL) rồi kiểm lại', role: 'operator' }, { text: 'Tìm chỗ đổi tenant_modules không qua setModuleEnabled (SQL tay, khôi phục bản sao) và sửa đường đó', role: 'core_team' }], owner: 'operator', verify: { code: 'MODULES_CACHE_FRESH' } },
+    title: 'Đệm phân hệ tắt khớp CSDL',
+    fix: 'Phân hệ đã bật / tắt trong CSDL nhưng tiến trình này vẫn dùng trạng thái cũ (tới 30 giây): route của phân hệ mở / chặn sai.',
+    async run(trx, scope) {
+      const cached = peekDisabledModules(scope.tenantId);
+      if (!cached) return { examined: 0, count: 0, sample: [] };
+      const rows = await trx.selectFrom('tenant_modules').select('module_key').where('tenant_id', '=', scope.tenantId).where('enabled', '=', false).execute();
+      const real = new Set(rows.map((r) => r.module_key));
+      const diff = [...new Set([...cached, ...real])].filter((k) => cached.has(k) !== real.has(k)).sort();
+      return { examined: 1, count: diff.length, sample: diff };
     },
   },
   {

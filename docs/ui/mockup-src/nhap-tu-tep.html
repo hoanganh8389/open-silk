@@ -1,0 +1,331 @@
+<!doctype html>
+<!-- [2026-12-03 10:37 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — mockup màn "Nhập từ tệp" của web-shell (n1…n6) — CHỜ CHỦ DUYỆT.
+     Khung 1400 × 900; mở #n1…#n7 để chụp từng khung. Hợp đồng lõi (đã merge, PR #278): <entity>.import POST <path>/import
+     { rows? | file?: { format: csv | xlsx, content }, mapping?: { trường: tiêu đề | "" }, dryRun (mặc định true) }
+     ⇒ { ok, errors: [{ row, field, message }], written, columns: [{ field, label, header, source: mapping | auto | none, required }], unmatched, preview (20 dòng) };
+     có lỗi ⇒ không ghi dòng nào; thiếu cột bắt buộc / tệp hỏng ⇒ VALIDATION_ERROR (details.missing / details.reason); trần 5 000 dòng · 200 cột · 8 MB;
+     quyền = quyền ghi của thực thể. <entity>.import-template GET ⇒ .xlsx tiêu đề = nhãn trường, cột bắt buộc có "*".
+     Mọi tên, mã, số liệu là MINH HOẠ. Cùng token / khuôn sheet của cai-dat-sua.html và web-shell.html. -->
+<!-- [2026-12-03 10:44 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — chủ trả lời Q-N-1…4 (2026-12-03); Q-N-3 = "Làm việc nền ngay": tệp trên 5 000 dòng
+     chạy thử + ghi ở nền, báo chuông ⇒ n1 / n5 / n6 đổi câu giới hạn, thêm khung n7 "Nhập nền". Trần nền đề xuất 200 000 dòng · 50 MB (Q-N-5, chờ chủ). -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nhập từ tệp — mockup n1…n6</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
+  .fr { width: 1400px; height: 900px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 52px 1fr 24px; }
+  body.one .fr { margin: 0; } body.one .fr:not(:target) { display: none; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .top b { font-size: 16px; } .top span { color: var(--muted-foreground); font-size: 13px; }
+  .body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; }
+  .nav { background: var(--sidebar); padding: 14px 10px; display: grid; align-content: start; gap: 4px; }
+  .nav a { padding: 8px 12px; border-radius: 8px; font-size: 15px; } .nav a.on { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+  .main { padding: 46px 28px 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-height: 0; overflow: hidden; }
+  .foot { display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12px; color: var(--muted-foreground); }
+  .cap { position: absolute; left: 240px; top: 60px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 5; }
+  .demo { position: absolute; right: 16px; top: 60px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 5; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .sheet { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); display: grid; min-width: 0; width: auto; max-height: none; overflow: hidden; }
+  .sheet > header { display: flex; align-items: baseline; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); } .sheet > header h2 { margin: 0; font-size: 18px; flex: 1; }
+  .sheet > footer { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+  .flds { padding: 14px 20px; display: grid; gap: 12px; align-content: start; }
+  .btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; } .btn.sm { height: 30px; font-size: 13px; padding: 0 10px; }
+  .btn.off { opacity: .5; } .btn.sel { outline: 2px solid var(--primary); } .btn.lnk { border: 0; background: none; color: var(--primary); padding: 0; height: auto; }
+  .hint { font-size: 13px; color: var(--muted-foreground); } .err { font-size: 13px; color: var(--destructive); }
+  .ok { border: 1px solid var(--success); background: var(--success-soft); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+  .bad { border: 1px solid var(--destructive); background: var(--destructive-soft); border-radius: 8px; padding: 10px 14px; font-size: 14px; display: grid; gap: 4px; }
+  .warn { border: 1px solid #ecd9a3; background: var(--warning-soft); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .in { height: 32px; border: 1px solid var(--input); border-radius: 8px; padding: 0 10px; display: flex; align-items: center; font-size: 14px; background: var(--card); }
+  .in.bad-in { border-color: var(--destructive); } .in.mute { color: var(--muted-foreground); }
+  .h { display: flex; align-items: center; gap: 10px; } .h h1 { margin: 0; font-size: 22px; flex: 1; }
+  .src { display: inline-flex; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); align-items: center; white-space: nowrap; }
+  .src.auto { background: var(--success-soft); color: var(--success); } .src.man { background: var(--primary-soft); color: var(--primary); } .src.miss { background: var(--destructive-soft); color: var(--destructive); }
+  .req { color: var(--destructive); font-weight: 700; }
+  /* stepper bốn bước */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0 20px; border-bottom: 1px solid var(--border); }
+  .steps div { padding: 10px 0; font-size: 13px; color: var(--muted-foreground); border-bottom: 3px solid transparent; display: flex; gap: 8px; align-items: center; }
+  .steps div i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border-strong); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .steps .done { color: var(--foreground); } .steps .done i { background: var(--success); border-color: var(--success); color: #fff; }
+  .steps .on { color: var(--primary); font-weight: 700; border-bottom-color: var(--primary); } .steps .on i { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .steps .lock { opacity: .55; }
+  /* danh sách phía sau */
+  .lst { display: grid; align-content: start; }
+  .lst .sec { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); } .lst .sec h3 { margin: 0; font-size: 15px; flex: 1; }
+  .tb { width: 100%; border-collapse: collapse; font-size: 13px; } .tb th, .tb td { text-align: left; padding: 7px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+  .tb th { color: var(--muted-foreground); font-weight: 600; background: var(--muted); } .tb td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tb tr.new { background: var(--success-soft); }
+  .drop { border: 2px dashed var(--border-strong); border-radius: 12px; padding: 34px 20px; display: grid; gap: 8px; justify-items: center; text-align: center; background: var(--muted); }
+  .drop b { font-size: 16px; }
+  .lim { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .lim div { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 13px; } .lim b { display: block; font-size: 15px; }
+  .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .stat div { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; display: grid; gap: 2px; } .stat b { font-size: 22px; } .stat span { font-size: 13px; color: var(--muted-foreground); }
+  .stat .r { border-color: var(--destructive); } .stat .r b { color: var(--destructive); }
+  .two { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: start; }
+  .side { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; font-size: 13px; }
+  .side h4 { margin: 0; font-size: 14px; } .chip { display: inline-flex; height: auto; padding: 2px 8px; border-radius: 6px; background: var(--muted); border: 1px solid var(--border); font-size: 12px; margin: 0 4px 4px 0; }
+  .grid2 { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  .st4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .card.st { padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; gap: 8px; align-content: start; height: auto; border-radius: 12px; font-size: 14px; } .card.st > b { font-size: 15px; } .card.st .lbl { font-size: 12px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .04em; }
+  .bar { height: 8px; border-radius: 4px; background: var(--muted); overflow: hidden; } .bar i { display: block; height: 100%; width: 45%; background: var(--primary); }
+  .skel { height: 12px; border-radius: 4px; background: var(--muted); }
+  .fr.ph { display: flex; gap: 40px; justify-content: center; align-items: center; grid-template-rows: none; }
+  .phone { width: 390px; height: 820px; border-radius: 36px; border: 10px solid #1c2433; background: var(--background); overflow: hidden; display: grid; grid-template-rows: 52px 1fr; box-sizing: border-box; }
+  .ptop { display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--card); border-bottom: 1px solid var(--border); font-size: 15px; }
+  .pbody { padding: 12px; display: grid; gap: 10px; align-content: start; min-height: 0; }
+  .psheet { background: var(--card); border-radius: 16px 16px 0 0; border-top: 1px solid var(--border); padding: 14px; display: grid; gap: 10px; }
+  .psheet .btn { height: 44px; justify-content: center; }
+  .pst { display: flex; gap: 6px; font-size: 12px; color: var(--muted-foreground); } .pst span { flex: 1; height: 4px; border-radius: 2px; background: var(--muted); } .pst span.d { background: var(--success); } .pst span.o { background: var(--primary); }
+  .pmap { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: grid; gap: 4px; font-size: 13px; }
+  .bell { position: relative; font-size: 18px; } .bell i { position: absolute; top: -6px; right: -10px; font-style: normal; font-size: 11px; font-weight: 700; background: var(--destructive); color: #fff; border-radius: 9px; padding: 0 5px; }
+  .bellp { display: grid; align-content: start; box-shadow: var(--shadow); } .ni { display: grid; grid-template-columns: 12px 1fr; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; } .ni > div { display: grid; gap: 3px; justify-items: start; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); margin-top: 6px; } .dot.off { background: var(--border-strong); }
+  .chk { width: 18px; height: 18px; border-radius: 4px; background: var(--primary); display: inline-block; flex: none; }
+</style>
+</head>
+<body>
+<script>if (location.hash) document.body.classList.add('one');</script>
+
+<!-- n1 — từ danh sách bấm "Nhập…" ⇒ sheet bước ① Chọn tệp -->
+<section class="fr" id="n1">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="grid2">
+        <div class="card lst">
+          <div class="sec"><h3>Sổ tài sản</h3><span class="btn sm">+ Thêm</span><span class="btn sm sel">Nhập…</span><span class="btn sm">Xuất</span></div>
+          <table class="tb"><thead><tr><th>Mã</th><th>Tên</th><th>Nhóm</th></tr></thead><tbody>
+            <tr><td class="mono">TS-0140</td><td>Máy in HP</td><td>Thiết bị VP</td></tr>
+            <tr><td class="mono">TS-0141</td><td>Xe tải 1,5 tấn</td><td>Phương tiện</td></tr>
+            <tr><td class="mono">TS-0142</td><td>Laptop Dell</td><td>Thiết bị VP</td></tr></tbody></table>
+          <p class="hint" style="padding:10px 16px;margin:0">"Nhập…" chỉ hiện khi thực thể có <span class="mono">tai-san.import</span>; thiếu quyền ghi ⇒ nút khoá (khung n5).</p>
+        </div>
+        <div class="sheet">
+          <header><h2>Nhập tài sản từ tệp</h2><span class="hint">Esc để đóng</span></header>
+          <div class="steps"><div class="on"><i>1</i>Chọn tệp</div><div class="lock"><i>2</i>Ghép cột</div><div class="lock"><i>3</i>Xem trước + chạy thử</div><div class="lock"><i>4</i>Ghi</div></div>
+          <div class="flds">
+            <div class="hint">Nhập vào: <b style="color:var(--foreground)">Sổ tài sản</b> · mỗi dòng trong tệp thành một tài sản mới, qua cùng phép kiểm như khi thêm tay.</div>
+            <div class="drop"><span style="font-size:30px">⬆</span><b>Kéo tệp vào đây, hoặc</b><span class="btn pri">Chọn tệp…</span><span class="hint">Nhận <b>.xlsx</b> (Excel) và <b>.csv</b> (dấu phẩy hoặc chấm phẩy). Dòng đầu là tiêu đề cột.</span></div>
+            <div class="lim"><div><b>≤ 5 000 dòng · ≤ 8 MB</b>chạy ngay trong sheet</div><div><b>Trên 5 000 dòng</b>chạy thử + ghi ở nền, báo chuông khi xong (tới 200 000 dòng · 50 MB — Q-N-5)</div><div><b>200 cột</b>tối đa</div></div>
+            <div class="warn">Chưa có tệp? <span class="btn lnk">⬇ Tải tệp mẫu (tai-san-mau-nhap.xlsx)</span> — tiêu đề đúng tên cột của sổ, cột bắt buộc có dấu <b>*</b>. Điền xong nhập lại ngay được.</div>
+            <div class="hint">Excel có mật khẩu: bỏ mật khẩu trước. Số không đoán định dạng: <span class="mono">1.000,5</span> là chữ, hãy để ô kiểu số trong Excel.</div>
+          </div>
+          <footer><span class="hint" style="flex:1">Bước này chưa ghi gì.</span><span class="btn">Huỷ</span><span class="btn pri off">Tiếp: Ghép cột</span></footer>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">n1 · Danh sách → "Nhập…" → ① Chọn tệp: kéo thả / chọn tệp, tệp mẫu, giới hạn</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- n2 — ② Ghép cột: tự khớp / tay / bỏ qua; cột trong tệp không dùng; thiếu cột bắt buộc -->
+<section class="fr" id="n2">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="sheet">
+        <header><h2>Nhập tài sản từ tệp</h2><span class="hint">tai-san-thang-11.xlsx · 248 dòng · 8 cột</span><span class="btn sm">Đổi tệp</span></header>
+        <div class="steps"><div class="done"><i>✓</i>Chọn tệp</div><div class="on"><i>2</i>Ghép cột</div><div class="lock"><i>3</i>Xem trước + chạy thử</div><div class="lock"><i>4</i>Ghi</div></div>
+        <div class="flds">
+          <div class="bad"><b>Tệp thiếu cột: Nhóm tài sản — đổi tiêu đề cột trong tệp hoặc ghép cột tay.</b>
+            <span>Cách sửa: chọn cột của tệp cho <b>Nhóm tài sản</b> ở bảng dưới (ví dụ "Loại"), hoặc sửa tiêu đề trong Excel thành "Nhóm tài sản" rồi đổi tệp. <span class="mono">VALIDATION_ERROR · mapping · req-4c1e</span></span></div>
+          <div class="two">
+            <table class="tb">
+              <thead><tr><th style="width:34%">Trường của sổ</th><th style="width:38%">Cột trong tệp</th><th>Cách ghép</th></tr></thead>
+              <tbody>
+                <tr><td>Mã tài sản <span class="req">*</span></td><td><div class="in">Mã TS ▾</div></td><td><span class="src auto">tự khớp</span></td></tr>
+                <tr><td>Tên tài sản <span class="req">*</span></td><td><div class="in">Tên tài sản ▾</div></td><td><span class="src auto">tự khớp</span></td></tr>
+                <tr><td>Nhóm tài sản <span class="req">*</span></td><td><div class="in bad-in mute">— chọn cột — ▾</div></td><td><span class="src miss">thiếu · bắt buộc</span></td></tr>
+                <tr><td>Ngày mua</td><td><div class="in">Ngày mua ▾</div></td><td><span class="src auto">tự khớp</span></td></tr>
+                <tr><td>Nguyên giá</td><td><div class="in">Giá mua (đ) ▾</div></td><td><span class="src man">ghép tay</span></td></tr>
+                <tr><td>Bộ phận dùng</td><td><div class="in mute">Bỏ qua ▾</div></td><td><span class="src">bỏ qua</span></td></tr>
+                <tr><td>Ghi chú</td><td><div class="in">Ghi chú ▾</div></td><td><span class="src auto">tự khớp</span></td></tr>
+              </tbody>
+            </table>
+            <div class="side">
+              <h4>Cột trong tệp không dùng (3)</h4>
+              <div><span class="chip">Loại</span><span class="chip">STT</span><span class="chip">Người nhập</span></div>
+              <span class="hint">Cột không ghép với trường nào thì bị bỏ qua khi nhập. "Loại" có thể là cột cho Nhóm tài sản.</span>
+              <h4>Ký hiệu</h4>
+              <span><span class="src auto">tự khớp</span> theo tên trường / bí danh</span>
+              <span><span class="src man">ghép tay</span> bạn chọn</span>
+              <span><span class="src">bỏ qua</span> chỉ trường không bắt buộc</span>
+              <span><span class="req">*</span> bắt buộc — không có "Bỏ qua"</span>
+            </div>
+          </div>
+        </div>
+        <footer><span class="hint" style="flex:1">Ô chọn liệt kê đúng tiêu đề dòng đầu của tệp. Bước này chưa ghi gì.</span><span class="btn">Quay lại</span><span class="btn pri off" title="Ghép đủ cột bắt buộc trước">Tiếp: Chạy thử</span></footer>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">n2 · ② Ghép cột: tự khớp · ghép tay · bỏ qua · cột không dùng · lỗi thiếu cột bắt buộc kèm cách sửa</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- n3 — ③ Xem trước + chạy thử (dryRun: true): có lỗi ⇒ không ghi dòng nào -->
+<section class="fr" id="n3">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="sheet">
+        <header><h2>Nhập tài sản từ tệp</h2><span class="hint">tai-san-thang-11.xlsx · 248 dòng</span></header>
+        <div class="steps"><div class="done"><i>✓</i>Chọn tệp</div><div class="done"><i>✓</i>Ghép cột · 6 / 7</div><div class="on"><i>3</i>Xem trước + chạy thử</div><div class="lock"><i>4</i>Ghi</div></div>
+        <div class="flds">
+          <div class="stat"><div><b>245</b><span>dòng đọc được, hợp lệ</span></div><div class="r"><b>3</b><span>dòng lỗi — sửa trong tệp rồi chạy thử lại</span></div><div><b>0</b><span>đã ghi (đây là chạy thử)</span></div></div>
+          <div class="two" style="grid-template-columns: 1fr 1fr">
+            <div style="display:grid;gap:6px;align-content:start"><b style="font-size:14px">Lỗi theo dòng (3)</b>
+              <table class="tb"><thead><tr><th>Dòng</th><th>Trường</th><th>Lỗi</th></tr></thead><tbody>
+                <tr><td class="mono">12</td><td>Mã tài sản</td><td class="err">Mã tài sản TS-0141 đã có trong sổ</td></tr>
+                <tr><td class="mono">57</td><td>Ngày mua</td><td class="err">Ngày không đúng dạng (dd/mm/yyyy hoặc ô ngày của Excel)</td></tr>
+                <tr><td class="mono">88</td><td>Nhóm tài sản</td><td class="err">Nhóm "Máy móc nặng" chưa có — chọn nhóm có sẵn</td></tr>
+              </tbody></table>
+              <span class="btn sm" style="justify-self:start">⬇ Tải danh sách lỗi (.csv)</span>
+            </div>
+            <div style="display:grid;gap:6px;align-content:start;min-width:0"><b style="font-size:14px">Xem trước · 20 dòng đầu hợp lệ</b>
+              <table class="tb"><thead><tr><th>Mã</th><th>Tên</th><th>Nhóm</th><th>Ngày mua</th><th>Nguyên giá</th></tr></thead><tbody>
+                <tr><td class="mono">TS-0150</td><td>Máy chiếu Epson</td><td>Thiết bị VP</td><td>03/11/2026</td><td class="num">14.500.000</td></tr>
+                <tr><td class="mono">TS-0151</td><td>Bàn họp 12 chỗ</td><td>Nội thất</td><td>05/11/2026</td><td class="num">22.000.000</td></tr>
+                <tr><td class="mono">TS-0152</td><td>Điều hoà 18000BTU</td><td>Thiết bị VP</td><td>05/11/2026</td><td class="num">16.990.000</td></tr>
+                <tr><td class="mono">TS-0153</td><td>Xe máy Wave</td><td>Phương tiện</td><td>10/11/2026</td><td class="num">19.800.000</td></tr>
+                <tr><td colspan="5" class="hint">… 16 dòng nữa</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+          <div class="warn"><b>Có lỗi thì không ghi dòng nào.</b> Sửa 3 dòng trên trong tệp, bấm "Đổi tệp" ở bước ① rồi chạy thử lại — cách ghép cột được giữ.</div>
+        </div>
+        <footer><span class="hint" style="flex:1">Chạy thử đi qua cùng phép kiểm như thêm tay (quyền, trùng mã, tham chiếu) nhưng không ghi.</span><span class="btn">Quay lại</span><span class="btn">Chạy thử lại</span><span class="btn pri off" title="Sửa 3 lỗi trước">Ghi 245 dòng — sửa 3 lỗi trước</span></footer>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">n3 · ③ Xem trước + chạy thử: tóm tắt · lỗi theo dòng + trường · 20 dòng đầu · nút ghi khoá khi còn lỗi</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- n4 — ④ Ghi xong: kết quả + về danh sách đã làm mới -->
+<section class="fr" id="n4">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="grid2" style="grid-template-columns: 1fr 520px">
+        <div class="card lst">
+          <div class="sec"><h3>Sổ tài sản</h3><span class="chip" style="margin:0">Lọc: Tạo từ 22:41 hôm nay · bởi tôi ✕</span><span class="btn sm">Nhập…</span><span class="btn sm">Xuất</span></div>
+          <table class="tb"><thead><tr><th>Mã</th><th>Tên</th><th>Nhóm</th><th>Ngày mua</th><th>Nguyên giá</th></tr></thead><tbody>
+            <tr class="new"><td class="mono">TS-0150</td><td>Máy chiếu Epson</td><td>Thiết bị VP</td><td>03/11/2026</td><td class="num">14.500.000</td></tr>
+            <tr class="new"><td class="mono">TS-0151</td><td>Bàn họp 12 chỗ</td><td>Nội thất</td><td>05/11/2026</td><td class="num">22.000.000</td></tr>
+            <tr class="new"><td class="mono">TS-0152</td><td>Điều hoà 18000BTU</td><td>Thiết bị VP</td><td>05/11/2026</td><td class="num">16.990.000</td></tr>
+            <tr class="new"><td class="mono">TS-0153</td><td>Xe máy Wave</td><td>Phương tiện</td><td>10/11/2026</td><td class="num">19.800.000</td></tr>
+            <tr><td colspan="5" class="hint">… 244 dòng · danh sách đã tải lại sau khi ghi</td></tr></tbody></table>
+        </div>
+        <div class="sheet">
+          <header><h2>Nhập tài sản từ tệp</h2></header>
+          <div class="steps"><div class="done"><i>✓</i>Tệp</div><div class="done"><i>✓</i>Ghép</div><div class="done"><i>✓</i>Chạy thử</div><div class="on"><i>4</i>Ghi</div></div>
+          <div class="flds">
+            <div class="ok"><b style="font-size:18px">Đã ghi 248 tài sản.</b><br>Tệp tai-san-thang-11.xlsx · chạy thử 0 lỗi · ghi trong một lần (một giao dịch).</div>
+            <div class="hint">Mỗi tài sản có dòng hoạt động "tạo từ nhập tệp". Sự kiện <span class="mono">tai-san.imported</span> đã phát cho các phần đang theo dõi.</div>
+            <div class="hint">Nhập nhầm? Lưu trữ các dòng vừa nhập từ danh sách (đang lọc theo thời điểm ghi + người nhập).</div>
+          </div>
+          <footer><span class="btn">Nhập tệp khác</span><span class="btn pri">Xem 248 dòng vừa nhập</span></footer>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">n4 · ④ Ghi xong: số dòng đã ghi · về danh sách đã làm mới, lọc theo thời điểm ghi (Q-N-4)</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- n5 — bốn trạng thái -->
+<section class="fr" id="n5">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="st4">
+        <div class="card st"><span class="lbl">Đang đọc tệp</span><b>Đang đọc tai-san-thang-11.xlsx…</b>
+          <div class="bar"><i></i></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div>
+          <span class="hint">Tệp lớn (gần 5 000 dòng) mất vài giây. Chưa ghi gì; đóng sheet là huỷ.</span><span class="btn sm" style="justify-self:start">Huỷ</span></div>
+        <div class="card st"><span class="lbl">Tệp hỏng</span><b class="err">Tệp Excel có mật khẩu: bỏ mật khẩu rồi tải lại</b>
+          <span>Cách sửa: mở tệp trong Excel → Tệp › Thông tin › Bảo vệ sổ làm việc › bỏ mật khẩu → lưu → "Đổi tệp".</span>
+          <span class="mono">VALIDATION_ERROR · file · encrypted · req-2b9d</span>
+          <span class="hint">Lý do khác cùng khuôn: <span class="mono">not_zip</span> không phải .xlsx · <span class="mono">too_large</span> quá 50 MB · <span class="mono">too_many_rows</span> quá trần nhập nền 200 000 dòng (Q-N-5; trên 5 000 dòng không bị từ chối, chuyển sang nền — n7) · <span class="mono">too_many_cols</span> quá 200 cột.</span>
+          <span class="btn sm pri" style="justify-self:start">Chọn tệp khác…</span></div>
+        <div class="card st"><span class="lbl">Không có quyền</span><b>Bạn không nhập được vào Sổ tài sản</b>
+          <div class="h"><span class="btn sm off" title="Cần quyền tai-san:write">Nhập…</span><span class="hint">rê chuột: "Cần quyền <span class="mono">tai-san:write</span>"</span></div>
+          <span>Nhập dùng đúng quyền ghi của sổ. Nhờ chủ đơn vị cấp quyền <span class="mono">tai-san:write</span>. Tải tệp mẫu cũng cần quyền này.</span>
+          <span class="hint">Cột nhạy cảm (ví dụ nguyên giá nếu sổ đánh dấu nhạy cảm) cần thêm quyền xem cột đó; thiếu ⇒ lỗi "Chưa có quyền nhập cột …".</span></div>
+        <div class="card st"><span class="lbl">Tệp rỗng</span><b>Tệp không có dòng dữ liệu nào dưới dòng tiêu đề</b>
+          <span>Cách sửa: điền dữ liệu từ dòng 2 trở đi (dòng 1 là tiêu đề). Dòng trống giữa tệp được bỏ qua, không tính là lỗi.</span>
+          <span class="mono">VALIDATION_ERROR · file · req-6e07</span>
+          <div class="h"><span class="btn sm">⬇ Tải tệp mẫu</span><span class="btn sm pri">Chọn tệp khác…</span></div></div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">n5 · Bốn trạng thái: đang đọc tệp · tệp hỏng (câu + cách sửa + mã) · không có quyền · tệp rỗng</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- n6 — điện thoại 390 px -->
+<section class="fr ph" id="n6">
+  <div class="phone"><div class="ptop">☰ <b>Sổ tài sản</b><span style="flex:1"></span><span class="btn sm">Nhập…</span></div>
+    <div class="pbody" style="background:rgba(20,28,40,.35);height:100%;align-content:end;padding:0">
+      <div class="psheet"><b>Nhập tài sản · ① Chọn tệp</b>
+        <div class="pst"><span class="o"></span><span></span><span></span><span></span></div>
+        <span class="btn pri">Chọn tệp (.xlsx, .csv)…</span>
+        <span class="hint">≤ 5 000 dòng chạy ngay; lớn hơn chạy ở nền, báo chuông. Tối đa 200 cột. Dòng đầu là tiêu đề.</span>
+        <span class="btn lnk" style="justify-content:flex-start">⬇ Tải tệp mẫu</span>
+        <span class="btn">Huỷ</span></div></div></div>
+  <div class="phone"><div class="ptop">☰ <b>Sổ tài sản</b></div>
+    <div class="pbody" style="background:rgba(20,28,40,.35);height:100%;align-content:end;padding:0">
+      <div class="psheet"><b>② Ghép cột</b>
+        <div class="pst"><span class="d"></span><span class="o"></span><span></span><span></span></div>
+        <div class="pmap"><b>Mã tài sản <span class="req">*</span> <span class="src auto">tự khớp</span></b><div class="in">Mã TS ▾</div></div>
+        <div class="pmap"><b>Nhóm tài sản <span class="req">*</span> <span class="src miss">thiếu</span></b><div class="in bad-in mute">— chọn cột — ▾</div></div>
+        <div class="pmap"><b>Bộ phận dùng <span class="src">bỏ qua</span></b><div class="in mute">Bỏ qua ▾</div></div>
+        <span class="hint">Cột không dùng: Loại · STT · Người nhập</span>
+        <span class="btn pri off">Tiếp: Chạy thử</span><span class="btn">Quay lại</span></div></div></div>
+  <div class="phone"><div class="ptop">☰ <b>Sổ tài sản</b></div>
+    <div class="pbody" style="background:rgba(20,28,40,.35);height:100%;align-content:end;padding:0">
+      <div class="psheet"><b>③ Chạy thử</b>
+        <div class="pst"><span class="d"></span><span class="d"></span><span class="o"></span><span></span></div>
+        <div class="stat" style="grid-template-columns:1fr 1fr"><div><b>245</b><span>hợp lệ</span></div><div class="r"><b>3</b><span>lỗi</span></div></div>
+        <div class="pmap"><b>Dòng 12 · Mã tài sản</b><span class="err">TS-0141 đã có trong sổ</span></div>
+        <div class="pmap"><b>Dòng 57 · Ngày mua</b><span class="err">Ngày không đúng dạng</span></div>
+        <span class="hint">Có lỗi thì không ghi dòng nào.</span>
+        <span class="btn pri off">Ghi 245 dòng — sửa 3 lỗi trước</span><span class="btn">Quay lại</span></div></div></div>
+  <span class="cap" style="left:24px;top:12px">n6 · Điện thoại 390 px: từng bước xếp dọc trong sheet đáy, thanh 4 bước, nút chính trên, cao 44 px</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- n7 — Nhập nền (Q-N-3 chốt "Làm việc nền ngay"): tệp > 5 000 dòng ⇒ chạy thử + ghi ở nền, đóng sheet được, báo chuông -->
+<section class="fr" id="n7">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span><span style="flex:1"></span><span class="bell">🔔<i>2</i></span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="grid2" style="grid-template-columns: minmax(0, 1fr) 380px">
+        <div style="display:grid;gap:14px;align-content:start;min-width:0">
+          <div class="sheet">
+            <header><h2>Nhập tài sản từ tệp</h2><span class="hint">tai-san-ca-nam.xlsx · 12 480 dòng · 7 cột</span></header>
+            <div class="steps"><div class="done"><i>✓</i>Chọn tệp</div><div class="done"><i>✓</i>Ghép cột · 7 / 7</div><div class="on"><i>3</i>Chạy thử ở nền</div><div class="lock"><i>4</i>Ghi ở nền</div></div>
+            <div class="flds">
+              <div class="warn"><b>Tệp lớn (12 480 dòng) sẽ chạy thử và ghi ở nền — bạn nhận chuông khi xong.</b><br>Đóng sheet được, làm việc khác được. Có lỗi thì không ghi dòng nào, như nhập thường.</div>
+              <div style="display:flex;gap:10px;align-items:center;font-size:14px"><span class="chk"></span>Chạy thử xong mà không lỗi thì ghi luôn <span class="hint">(bỏ chọn ⇒ chờ bạn bấm "Ghi" từ chuông)</span></div>
+            </div>
+            <footer><span class="hint" style="flex:1">Cách ghép cột được nhớ cho lần sau (Q-N-1).</span><span class="btn">Quay lại</span><span class="btn pri">Chạy ở nền</span></footer>
+          </div>
+          <div class="st4" style="grid-template-columns:repeat(2,1fr)">
+            <div class="card st"><span class="lbl">Đang xếp hàng</span><b>Chờ tới lượt</b><div class="bar"><i style="width:0"></i></div><span class="hint">Trước bạn 1 việc nhập. Chưa ghi gì.</span><span class="btn sm" style="justify-self:start">Huỷ việc</span></div>
+            <div class="card st"><span class="lbl">Đang chạy thử</span><b>6 200 / 12 480 dòng</b><div class="bar"><i style="width:50%"></i></div><span class="hint">Đã thấy 2 dòng lỗi. Chưa ghi gì.</span><span class="btn sm" style="justify-self:start">Huỷ việc</span></div>
+            <div class="card st"><span class="lbl">Chạy thử xong · có lỗi</span><b class="err">17 dòng lỗi — không ghi dòng nào</b><span class="hint">12 463 dòng hợp lệ. Sửa trong tệp rồi nhập lại.</span><span class="btn sm" style="justify-self:start">⬇ Tải danh sách lỗi (.csv)</span></div>
+            <div class="card st"><span class="lbl">Đã ghi</span><b style="color:var(--success)">Đã ghi 12 480 tài sản</b><span class="hint">Ghi theo lô; dừng giữa chừng chạy lại không nhân đôi.</span><span class="btn sm pri" style="justify-self:start">Xem dòng vừa nhập</span></div>
+          </div>
+        </div>
+        <div class="card bellp">
+          <div style="display:flex;padding:12px 16px;border-bottom:1px solid var(--border)"><b style="flex:1">🔔 Thông báo</b><span class="hint">Đánh dấu đã đọc</span></div>
+          <div class="ni"><span class="dot"></span><div><b>Nhập tài sản: chạy thử xong, 17 dòng lỗi</b><span class="hint">tai-san-ca-nam.xlsx · không ghi dòng nào · 22:58</span><span class="btn lnk">⬇ Tải danh sách lỗi (.csv)</span></div></div>
+          <div class="ni"><span class="dot"></span><div><b>Nhập tài sản: đã ghi 12 480 dòng</b><span class="hint">tai-san-ca-nam-sua.xlsx · 23:21</span><span class="btn lnk">Xem dòng vừa nhập →</span></div></div>
+          <div class="ni"><span class="dot off"></span><div><b>Nhập tài sản: đang chạy thử 6 200 / 12 480</b><span class="hint">mở lại sheet để xem tiến độ · 22:51</span></div></div>
+          <p class="hint" style="margin:0;padding:10px 16px">Chỉ người nhập nhận chuông. Kết quả và danh sách lỗi giữ lại để tải sau.</p>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">n7 · Nhập nền (tệp &gt; 5 000 dòng): chạy thử + ghi ở nền · bốn trạng thái · báo chuông</span><span class="demo" style="top:60px">Dữ liệu minh hoạ</span>
+</section>
+
+</body>
+</html>

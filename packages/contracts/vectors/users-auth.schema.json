@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bizcity.vn/schema/users/auth.schema.json",
+  "title": "bizcity_users@1 1.2.0 — hình trên dây của đăng nhập, phiên, lời mời, chính sách mật khẩu, trạng thái người dùng, lịch sử vai",
+  "$comment": "[2026-12-04 09:07 PM Johnny Chu - Chu Hoàng Anh] USERS-1.2 — BIZCITY-USERS-ROLES-v1.md §10–§16. Không định nghĩa thân yêu cầu chứa mật khẩu / mã: chúng là đầu vào bí mật, bị loại khỏi bằng chứng (R-USER-30). Thuật toán (chính sách mật khẩu, tạm khoá, băm mã, xoay vé) ở tools/lib/users-auth.mjs + vectors/auth-algorithms.vectors.json.",
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "time": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$" },
+    "email": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$", "maxLength": 254 },
+    "roleKey": { "type": "string", "pattern": "^([a-z][a-z0-9_]{1,39}|r-[a-z0-9][a-z0-9-]{0,59})$" },
+    "permissionKey": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[a-z0-9*][a-z0-9-]*$" },
+    "jwt": { "type": "string", "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$", "maxLength": 8192 },
+    "rawToken": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "UserStatus": {
+      "enum": ["active", "invited", "must_change_password", "temporarily_locked", "locked", "pending_approval"]
+    },
+    "UserSummary": {
+      "type": "object",
+      "required": ["id", "email", "fullName", "role"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "email": { "$ref": "#/$defs/email" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "role": { "$ref": "#/$defs/roleKey" }
+      }
+    },
+    "AccessTokenClaims": {
+      "type": "object",
+      "required": ["sub", "tid", "role", "name", "sv", "ssn", "iat", "exp"],
+      "additionalProperties": false,
+      "properties": {
+        "sub": { "$ref": "#/$defs/id" },
+        "tid": { "$ref": "#/$defs/id" },
+        "sid": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "$ref": "#/$defs/roleKey" },
+        "name": { "type": "string", "maxLength": 160 },
+        "sv": { "type": "integer", "minimum": 0 },
+        "perms": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/permissionKey" } },
+        "ssn": { "$ref": "#/$defs/id" },
+        "iat": { "type": "integer", "minimum": 0 },
+        "exp": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "LoginResult": {
+      "type": "object",
+      "required": ["accessToken", "expiresAt", "user", "mustChangePassword"],
+      "additionalProperties": false,
+      "properties": {
+        "accessToken": { "$ref": "#/$defs/jwt" },
+        "expiresAt": { "$ref": "#/$defs/time" },
+        "refreshToken": { "$ref": "#/$defs/rawToken" },
+        "refreshExpiresAt": { "$ref": "#/$defs/time" },
+        "user": { "$ref": "#/$defs/UserSummary" },
+        "mustChangePassword": { "type": "boolean" }
+      }
+    },
+    "MeResult": {
+      "type": "object",
+      "required": ["user", "role", "tenant", "permissions", "mustChangePassword", "sessions"],
+      "additionalProperties": false,
+      "properties": {
+        "user": { "$ref": "#/$defs/UserSummary" },
+        "role": { "$ref": "#/$defs/roleKey" },
+        "tenant": {
+          "type": "object",
+          "required": ["id", "name"],
+          "additionalProperties": false,
+          "properties": { "id": { "$ref": "#/$defs/id" }, "code": { "type": "string", "maxLength": 64 }, "name": { "type": "string", "minLength": 1, "maxLength": 200 } }
+        },
+        "permissions": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/permissionKey" } },
+        "mustChangePassword": { "type": "boolean" },
+        "sessions": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "SessionInfo": {
+      "type": "object",
+      "required": ["id", "createdAt", "lastUsedAt", "expiresAt"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "createdAt": { "$ref": "#/$defs/time" },
+        "lastUsedAt": { "$ref": "#/$defs/time" },
+        "expiresAt": { "$ref": "#/$defs/time" },
+        "current": { "type": "boolean" },
+        "userAgent": { "type": "string", "maxLength": 200 },
+        "ipPrefix": { "type": "string", "pattern": "^([0-9]{1,3}\\.){3}\\*$|^([0-9a-f]{4}:){4}:/64$" }
+      }
+    },
+    "AcceptedResult": {
+      "type": "object",
+      "required": ["accepted"],
+      "additionalProperties": false,
+      "properties": { "accepted": { "const": true } }
+    },
+    "InviteInspect": {
+      "type": "object",
+      "required": ["tenantName", "email", "invitedBy", "role"],
+      "additionalProperties": false,
+      "properties": {
+        "tenantName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "email": { "$ref": "#/$defs/email" },
+        "invitedBy": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 120 }
+      }
+    },
+    "PasswordPolicy": {
+      "type": "object",
+      "required": ["minLength", "maxLength", "blockCommon", "blockSameAsEmail", "blockSameAsTenant", "compositionRules"],
+      "additionalProperties": false,
+      "properties": {
+        "minLength": { "type": "integer", "minimum": 10, "maximum": 128 },
+        "maxLength": { "const": 128 },
+        "blockCommon": { "const": true },
+        "blockSameAsEmail": { "const": true },
+        "blockSameAsTenant": { "const": true },
+        "compositionRules": { "const": false }
+      }
+    },
+    "PasswordWeakDetails": {
+      "type": "object",
+      "required": ["reason", "rule"],
+      "additionalProperties": false,
+      "properties": {
+        "reason": { "const": "AUTH_PASSWORD_WEAK" },
+        "rule": { "enum": ["length_min", "length_max", "same_as_email", "same_as_tenant", "common"] },
+        "minLength": { "type": "integer", "minimum": 10, "maximum": 128 }
+      }
+    },
+    "AuthSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bizcity.auth.self_signup": { "enum": ["off", "request", "open"] },
+        "bizcity.auth.self_signup_role": { "$ref": "#/$defs/roleKey" },
+        "bizcity.auth.self_signup_domains": { "type": "array", "uniqueItems": true, "maxItems": 50, "items": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" } },
+        "bizcity.auth.invite_ttl_hours": { "type": "integer", "minimum": 1, "maximum": 72 },
+        "bizcity.auth.password_min_length": { "type": "integer", "minimum": 10, "maximum": 128 },
+        "bizcity.auth.lockout_threshold": { "type": "integer", "minimum": 3, "maximum": 5 }
+      }
+    },
+    "RoleHistoryItem": {
+      "type": "object",
+      "required": ["id", "at", "kind", "source", "actor"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "at": { "$ref": "#/$defs/time" },
+        "kind": { "enum": ["assigned", "revoked", "rule_added", "rule_removed", "role_created", "role_updated", "role_archived", "primary_role_changed"] },
+        "source": { "enum": ["user_role_assignments", "tenant_role_rules", "audit_logs"] },
+        "actor": {
+          "type": "object",
+          "required": ["kind", "id"],
+          "additionalProperties": false,
+          "properties": { "kind": { "enum": ["user", "system"] }, "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "maxLength": 160 } }
+        },
+        "userId": { "$ref": "#/$defs/id" },
+        "role": { "$ref": "#/$defs/roleKey" },
+        "previousRole": { "$ref": "#/$defs/roleKey" },
+        "scope": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": { "type": { "enum": ["tenant", "branch", "warehouse", "org_unit"] }, "id": { "$ref": "#/$defs/id" } }
+        },
+        "purpose": { "enum": ["operate", "approve", "report", "export"] },
+        "validFrom": { "$ref": "#/$defs/time" },
+        "validTo": { "$ref": "#/$defs/time" },
+        "permission": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:([a-z0-9*][a-z0-9-]*|\\*)$|^\\*$" },
+        "effect": { "enum": ["allow", "deny"] },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 500 },
+        "receipt": { "type": "string", "minLength": 1, "maxLength": 200 }
+      },
+      "anyOf": [
+        { "properties": { "kind": { "enum": ["rule_added", "role_created", "role_updated", "role_archived", "primary_role_changed"] } } },
+        { "required": ["reason"], "properties": { "kind": { "enum": ["assigned", "revoked", "rule_removed"] } } }
+      ],
+      "allOf": [
+        { "anyOf": [ { "properties": { "kind": { "not": { "enum": ["assigned", "revoked", "primary_role_changed"] } } } }, { "required": ["userId", "role"] } ] },
+        { "anyOf": [ { "properties": { "kind": { "not": { "enum": ["assigned"] } } } }, { "required": ["scope", "purpose", "validFrom"] } ] },
+        { "anyOf": [ { "properties": { "kind": { "not": { "enum": ["rule_added", "rule_removed"] } } } }, { "required": ["role", "permission", "effect"] } ] }
+      ]
+    },
+    "AuthErrorDetails": {
+      "type": "object",
+      "required": ["reason"],
+      "properties": {
+        "reason": {
+          "enum": [
+            "AUTH_INVALID_CREDENTIALS", "AUTH_ACCOUNT_DISABLED", "AUTH_TEMPORARILY_LOCKED", "AUTH_THROTTLED",
+            "AUTH_SESSION_REVOKED", "AUTH_REFRESH_REUSED", "AUTH_TOKEN_INVALID", "AUTH_PASSWORD_WEAK",
+            "AUTH_PASSWORD_CHANGE_REQUIRED", "AUTH_STEP_UP_REQUIRED", "AUTH_SIGNUP_DISABLED",
+            "USER_EMAIL_TAKEN", "EMAIL_CHANNEL_MISSING"
+          ]
+        },
+        "retryAfter": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

@@ -9,13 +9,15 @@ import { defineAction } from '@bizcity/module-sdk';
 import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
-import { CATALOG_READ, CATALOG_WRITE, assertNotReferenced, catalogGate, partMigrations, type CatalogPart } from './khung.js';
+import { CATALOG_READ, CATALOG_WRITE, assertNotReferenced, catalogGate, partMigrations, type CatalogPart, defineCatalogAxis } from './khung.js';
 import { assertCodeFree, caseTwins, codeHistoryAction, codeInput, codeResolveAction, moveCode, newUid, openCode, uidInput } from './ma.js';
 
 const PART = 'partner';
 const AXIS = 'partner';
 const KEY = 'catalog.partner';
 const TABLE = 'cc_partners';
+// [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — khai trục cho màn Chủ dữ liệu (tên gợi ý, entityType, tiền tố sự kiện, bản ghi để đề xuất ánh xạ)
+defineCatalogAxis({ axis: AXIS, part: PART, label: 'Đối tác', key: KEY, table: TABLE, entityType: AXIS, idType: 'text', kindColumn: 'kind' });
 const PATH = '/api/v1/catalog/partner';
 export const PARTNER_KINDS = ['customer', 'supplier', 'both'] as const;
 const TAX_RE = /^([0-9]{10}(-[0-9]{3})?)?$/;

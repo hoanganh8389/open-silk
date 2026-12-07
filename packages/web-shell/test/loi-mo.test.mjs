@@ -72,8 +72,11 @@ test('L-37: form sửa điền sẵn giá trị của bản ghi; ScreenRenderer 
   const out = renderToStaticMarkup(h(W.EditForm, { meta, call: async () => ({}), id: '7', initial: { id: '7', code: 'TS-0007', gia: 450000000, archived_at: null } }));
   assert.match(out, /id="bz-f-code" type="text" value="TS-0007"/);
   assert.match(out, /id="bz-f-gia" type="text" inputMode="decimal"[^>]*value="450000000"/);
-  const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../src/components.tsx', import.meta.url), 'utf8'), /if \(route\.id && meta\.detail\) return <EditForm/);
+  // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — trước: so CHUỖI mã nguồn (gãy khi viết lại câu dù hành vi không đổi). Nay kiểm HÀNH VI: route sửa ⇒ EditForm đọc bản ghi
+  //   (đang tải), KHÔNG mở FormSheet trống; form nằm trong lớp phủ sheet (chi tiết ở dưới).
+  const route = renderToStaticMarkup(h(W.ScreenRenderer, { meta, call: () => new Promise(() => {}), route: { view: 'form', id: '7' }, onRoute() {} }));
+  assert.doesNotMatch(route, /id="bz-f-code"[^>]*value=""/, 'never an empty edit form');
+  assert.match(route, /bz-loading/);
   // chưa đọc xong ⇒ trạng thái đang tải, không phải form trống
   assert.match(renderToStaticMarkup(h(W.EditForm, { meta, call: () => new Promise(() => {}), id: '7' })), /bz-loading/);
 });
@@ -83,4 +86,17 @@ test('L-36: cột tham chiếu hiện nhãn __display; rỗng hoặc chưa có �
   const meta = { key: 'ts', entity: 'x', class: 'x', label: 'Tài sản', views: ['list'], list: { action: 'x.list', columns: [{ name: 'nguoi_giu', label: 'Người giữ', type: 'ref', ref: { entity: 'vidu.nhan-vien', display: 'name' } }], search: [], filters: [], defaultSort: [], archived: false }, form: null, detail: null, actions: [], bulk: [], import: null, export: null };
   const out = renderToStaticMarkup(h(W.ListScreen, { meta, call: async () => ({}), search: '', onSearch() {}, initial: { rows: [{ id: '1', nguoi_giu: '2', nguoi_giu__display: 'Trần Minh' }, { id: '2', nguoi_giu: '3', nguoi_giu__display: '' }, { id: '3', nguoi_giu: '4' }] } }));
   assert.ok(out.includes('data-l="Người giữ">Trần Minh</td>') && out.includes('data-l="Người giữ">3</td>') && out.includes('data-l="Người giữ">4</td>'));
+});
+
+// [2026-12-03 08:06 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — ScreenRoute.search KHÔNG có "?" đầu: ListScreen nhận đúng chuỗi, onSearch("?…") ⇒ tuyến không còn "?"
+//   (trước: app ghép thêm "?" ⇒ "#/màn/list??…" ⇒ tìm / lọc / sắp rơi khi đọc lại URL). Trả nợ M3 của sổ lỗi.
+test('L-115: ScreenRenderer bỏ "?" đầu khi danh sách đổi lọc; ListScreen nhận chuỗi không "?"', () => {
+  const meta = { key: 'ts', entity: 'x', class: 'x', label: 'Tài sản', views: ['list'], list: { action: 'x.list', columns: [], search: [], filters: [], defaultSort: [], archived: false }, form: null, detail: null, actions: [], bulk: [], import: null, export: null };
+  const routes = [];
+  const el = W.ScreenRenderer({ meta, call: async () => ({}), route: { view: 'list', search: 'q=a' }, onRoute: (r) => routes.push(r) });
+  assert.equal(el.props.search, 'q=a');
+  el.props.onSearch('?q=b&f.loai.in=xe');
+  el.props.onSearch(W.listUrl({ q: 'c', filters: [], sort: [], cursor: '' }));
+  assert.deepEqual(routes.map((r) => r.search), ['q=b&f.loai.in=xe', 'q=c'], 'không bao giờ còn "?" đầu ⇒ app ghép một "?" duy nhất');
+  assert.ok(routes.every((r) => r.view === 'list'));
 });

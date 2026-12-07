@@ -27,9 +27,10 @@ test('SC-ENT-1: master / replica / document / ledger không sinh ghi; khai quy�
     assert.match(loi({ ...base, key: `thu.ghi-${cls}`, class: cls, permissions: { read: 'documents:read', write: 'documents:write' } }), /SC-ENT-1/);
   }
   const m = defineEntity({ ...base, key: 'thu.mat-hang', class: 'master' });
-  assert.deepEqual(Object.keys(m.actions).sort(), ['activities', 'export', 'get', 'list', 'note'], 'master: chỉ đọc + hoạt động / ghi chú (không đổi dữ liệu thực thể)');
+  // [2026-12-05 02:03 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — thêm exportStart (xuất nền, không ghi dữ liệu thực thể)
+  assert.deepEqual(Object.keys(m.actions).sort(), ['activities', 'export', 'exportStart', 'get', 'list', 'note'], 'master: chỉ đọc + hoạt động / ghi chú (không đổi dữ liệu thực thể)');
   const c = defineEntity({ ...base, key: 'thu.cau-hinh', class: 'config', permissions: { read: 'documents:read', write: 'documents:write' } });
-  assert.deepEqual(Object.keys(c.actions).sort(), ['activities', 'create', 'export', 'get', 'import', 'list', 'note', 'update']);
+  assert.deepEqual(Object.keys(c.actions).sort(), ['activities', 'create', 'export', 'exportStart', 'get', 'import', 'importStart', 'importTemplate', 'list', 'note', 'update']); // [2026-12-03 08:53 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — thêm tệp mẫu // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — thêm importStart
   assert.equal(c.actions.create.id, 'thu.cau-hinh.create');
   assert.match(loi({ ...base, key: 'thu.cau-hinh', class: 'config', permissions: { read: 'documents:read', write: 'documents:write' } }), /đã khai/);
 });

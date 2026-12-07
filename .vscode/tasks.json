@@ -1,0 +1,25 @@
+{
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — VS Code tasks for the first-app sample (Terminal › Run Task…). Plain `node` commands: same on Windows / Linux / macOS.
+  //   Database settings come from examples/personal-assets/.env (copy .env.example). No extension needed.
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "OpenSilk: install", "type": "shell", "command": "pnpm install --frozen-lockfile", "problemMatcher": [] },
+    { "label": "OpenSilk: build", "type": "shell", "command": "pnpm run build", "dependsOn": ["OpenSilk: install"], "group": "build", "problemMatcher": "$tsc" },
+    { "label": "personal-assets: doctor", "type": "shell", "command": "node examples/personal-assets/run.mjs doctor", "problemMatcher": [] },
+    {
+      "label": "personal-assets: mockup (no database)", "type": "shell", "command": "node examples/personal-assets/run.mjs preview", "isBackground": true,
+      "problemMatcher": { "owner": "personal-assets", "pattern": { "regexp": "^✗ (.*)$", "message": 1 }, "background": { "activeBegins": true, "beginsPattern": "^App: ", "endsPattern": "^MOCKUP ready" } }
+    },
+    {
+      "label": "personal-assets: app (dev, restart on save)", "type": "shell", "command": "node examples/personal-assets/run.mjs dev --watch", "isBackground": true,
+      "problemMatcher": { "owner": "personal-assets", "pattern": { "regexp": "^✗ (.*)$", "message": 1 }, "background": { "activeBegins": true, "beginsPattern": "^watching ", "endsPattern": "^(RUNNING APP|✗ )" } }
+    },
+    { "label": "personal-assets: modules discover", "type": "shell", "command": "node examples/personal-assets/run.mjs modules discover", "problemMatcher": [] },
+    { "label": "personal-assets: browser check", "type": "shell", "command": "node examples/personal-assets/test/browser-check.mjs http://127.0.0.1:8141/", "problemMatcher": [] },
+    {
+      "label": "personal-assets: tests", "type": "shell", "group": "test", "problemMatcher": [],
+      "command": "node --test --test-concurrency=1 \"examples/personal-assets/test/*.test.mjs\"",
+      "detail": "needs TEST_DATABASE_URL (an admin URL of a test PostgreSQL server); without it the database tests are skipped — a skip is not a pass"
+    }
+  ]
+}

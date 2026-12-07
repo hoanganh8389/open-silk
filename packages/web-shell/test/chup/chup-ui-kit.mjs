@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../..');
 const ui = await import('../../dist/ui-kit.js');
-const { Btn, Badge, Chip, Search, Tabs, Card, Pager, State, Locked, Toast, Sheet, Confirm, UiKitStyles } = ui;
+const { Btn, Badge, Chip, Search, Tabs, Card, Pager, State, Locked, Toast, Sheet, Confirm, UiKitStyles, PinDisplay, PinInput } = ui;
 const noop = () => {};
 
 const khoi = (ten, ...con) => h('div', { className: 'g' }, h('h5', null, ten), ...con);
@@ -36,6 +36,10 @@ const body = h('main', { className: 'wrap' },
     h(Sheet, { open: true, title: 'Thêm nhóm khách', onClose: noop, error: 'Thiếu tên nhóm.', footer: [h(Btn, { key: 1 }, 'Huỷ'), h(Btn, { key: 2, tone: 'primary' }, 'Lưu')] },
       h('label', null, 'Mã nhóm', h('input', { defaultValue: 'SI' })), h('label', null, 'Tên nhóm', h('input', { defaultValue: '' }))),
     h(Confirm, { open: true, title: 'Huỷ phiếu PX-0012', consequence: 'Phiếu đã duyệt sẽ bị huỷ và ghi đảo sổ. Không hoàn tác được.', confirmLabel: 'Huỷ phiếu', typeToConfirm: 'PX-0012', onConfirm: noop, onCancel: noop }))),
+  // [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số: bên mời hiện mã, bên kia gõ
+  khoi('Mã ghép 4 số — bên mời · bên kia (chuyển chủ c3, ghép cặp k2b)', h('div', { className: 'grid2' },
+    h(PinDisplay, { code: '4729', expiresAt: 1_000_000 + 581_000, now: 1_000_000, onRenew: noop }),
+    h(PinInput, { value: '472', onChange: noop, error: 'Sai mã — còn 4 lần.' }))),
   h(Toast, null, 'Đã lưu nhóm khách SI.'));
 
 const KHUNG = `body{margin:0;background:var(--background);color:var(--foreground);font:var(--fs-md)/1.5 var(--font-sans)}

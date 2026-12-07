@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>08 Quán ăn — hồ sơ Business, có kế toán</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1b2430}
+a{color:#1d5fd1}a:hover{color:#123f8f}
+.mk{background:#1b2430;color:#fff;font-size:13px;padding:8px 24px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:500;white-space:nowrap}
+.card{background:#fff;border:1px solid #e3e7ec;border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:12px;color:#5b6675;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.nav a{display:flex;padding:10px 14px;border-radius:8px;color:#3a4553;text-decoration:none;font-size:14px}
+.nav a.on{background:#e8effc;color:#123f8f;font-weight:600}
+.nav .grp{font-size:11px;color:#5b6675;text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding:14px 14px 4px}
+.qa{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #c9d1db;background:#fff;color:#1b2430;font:500 14px Inter,sans-serif;cursor:pointer}
+.ok{background:#e6f4ec;color:#14532d}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#f6f7f9;display:flex;flex-direction:column">
+  <div class="mk">MOCKUP — ngành khác dùng chung thành phần · trạng thái xanh ở đây là FIXTURE có nhãn, không phải kết quả thật</div>
+  <header style="height:64px;background:#fff;border-bottom:1px solid #e3e7ec;display:flex;align-items:center;gap:14px;padding:0 24px">
+    <div style="font-weight:700;font-size:17px">Quán Cơm [TÊN QUÁN]</div>
+    <span class="chip" style="background:#eef1f5;color:#3a4553">Sandbox · fixture</span>
+    <div style="flex:1"></div>
+    <a href="TrustCenter.dc.html" class="chip ok" style="text-decoration:none;border:1px solid #b7dfc6" aria-label="Tin cậy: kỹ thuật đã kiểm chứng, kế toán đã kết nối, dữ liệu fixture">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+      Kỹ thuật: Đã kiểm chứng · Kế toán: Đã kết nối (fixture)
+    </a>
+  </header>
+  <div style="flex:1;display:flex;min-height:0">
+    <nav class="nav" style="width:232px;background:#fff;border-right:1px solid #e3e7ec;padding:12px;display:flex;flex-direction:column;gap:2px" aria-label="Điều hướng chính">
+      <a href="Restaurant.dc.html" class="on">Tổng quan</a>
+      <div class="grp">Bán hàng</div><a href="Restaurant.dc.html">Đơn bán</a><a href="Restaurant.dc.html">Thực đơn</a>
+      <div class="grp">Kho</div><a href="Restaurant.dc.html">Nguyên liệu</a><a href="Restaurant.dc.html">Nhập hàng</a>
+      <div class="grp">Kế toán</div><a href="Restaurant.dc.html">Sổ (Open-Kế toán)</a>
+      <a href="TrustCenter.dc.html">Trung tâm tin cậy</a>
+    </nav>
+    <main style="flex:1;padding:28px 40px;display:flex;flex-direction:column;gap:20px;min-width:0">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <h1 style="margin:0;font-size:28px;flex:1">Tổng quan hôm nay</h1>
+        <button class="qa">Bán hàng</button><button class="qa">Nhập nguyên liệu</button><button class="qa">Ghi chi phí</button>
+      </div>
+      <p style="margin:-8px 0 0;font-size:13px;color:#5b6675">Nút thao tác nhanh sinh từ năng lực các module đã bật — không viết riêng cho từng app.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+        <section class="card">
+          <div class="lbl">Doanh thu đã ghi sổ</div>
+          <div style="font-size:34px;font-weight:700">[SỐ TỪ SỔ]</div>
+          <div style="font-size:13px;color:#5b6675">Số do Open-Kế toán ghi, không do app tự cộng.</div>
+          <div style="display:flex;gap:10px;align-items:center;font-size:13px"><span class="chip ok">Đã đối chiếu (fixture)</span><a href="Evidence.dc.html">Truy vết đơn → bút toán</a></div>
+        </section>
+        <section class="card">
+          <div class="lbl">Số đơn bán</div>
+          <div style="font-size:34px;font-weight:700">[SỐ ĐƠN]</div>
+          <div style="font-size:13px;color:#5b6675">Đếm đơn đã chốt trong ngày.</div>
+          <div style="display:flex;gap:10px;align-items:center;font-size:13px"><span class="chip" style="background:#eef1f5;color:#3a4553">Chưa kiểm chứng</span><a href="Evidence.dc.html">Xem nguồn</a></div>
+        </section>
+        <section class="card">
+          <div class="lbl">Nguyên liệu sắp hết</div>
+          <div style="font-size:34px;font-weight:700">[SỐ MẶT HÀNG]</div>
+          <div style="font-size:13px;color:#5b6675">Theo mức tồn tối thiểu bạn đặt.</div>
+          <div style="display:flex;gap:10px;align-items:center;font-size:13px"><span class="chip" style="background:#eef1f5;color:#3a4553">Chưa kiểm chứng</span><a href="Evidence.dc.html">Xem nguồn</a></div>
+        </section>
+      </div>
+      <section class="card" style="flex-direction:row;align-items:center;gap:24px">
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:15px">Cùng thành phần với app Tài sản cá nhân</div>
+          <div style="font-size:14px;color:#3a4553;margin-top:4px">App Shell, nút Tin cậy, thẻ số liệu có nguồn, ngăn bằng chứng, Trung tâm tin cậy: dùng lại từ web-shell. App chỉ khai báo module, thẻ và nguồn.</div>
+        </div>
+        <span class="chip" style="background:#e8effc;color:#123f8f">Hồ sơ: Business</span>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

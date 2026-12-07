@@ -1,0 +1,4 @@
+{
+  "_note": "Sổ nợ DB Lean v0 (tools/kiem-lean.mjs): phát hiện đã biết trên CSDL chỉ có migration lõi, khớp theo key#dấu vân. Chỉ được GIẢM; thêm nợ mới cần chủ duyệt. Trống từ migration 0023 (chỉ mục khoá ngoại, TE-1 đợt 12).",
+  "known": []
+}

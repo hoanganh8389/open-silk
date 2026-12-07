@@ -22,14 +22,20 @@ export interface SessionClaims {
   perms?: string[];
   /** Số phiên bản phiên của người dùng lúc cấp vé (users.session_version); vé cũ không có = 0 = mặc định của cột (migration 0029). */
   sv?: number;
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (bizcity_users@1 1.2.0 §10.2, R-USER-19): claim ssn = user_sessions.id (sid là site); vé có ssn sống 30 phút
+  /** Phiên (user_sessions.id) của vé cấp bởi core.auth.* (1.2.0). Vé cũ không có ssn: còn dùng tới hết hạn (thời kỳ chuyển, §17). */
+  ssn?: string;
 }
 
+/** Hạn vé có ssn (R-USER-19: ≤ 30 phút). Vé không ssn (đường cũ của app) giữ JWT_TTL_HOURS. */
+export const ACCESS_TOKEN_SECONDS = 30 * 60;
+
 export async function signSession(claims: SessionClaims): Promise<string> {
-  return new SignJWT({ tid: claims.tid, sid: currentSiteId(), role: claims.role, name: claims.name, sv: claims.sv ?? 0, ...(claims.perms ? { perms: claims.perms } : {}) })
+  return new SignJWT({ tid: claims.tid, sid: currentSiteId(), role: claims.role, name: claims.name, sv: claims.sv ?? 0, ...(claims.perms ? { perms: claims.perms } : {}), ...(claims.ssn ? { ssn: claims.ssn } : {}) })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(claims.sub)
     .setIssuedAt()
-    .setExpirationTime(`${env.JWT_TTL_HOURS}h`)
+    .setExpirationTime(claims.ssn ? `${ACCESS_TOKEN_SECONDS}s` : `${env.JWT_TTL_HOURS}h`)
     .sign(secret);
 }
 
@@ -45,6 +51,7 @@ export async function verifySession(token: string): Promise<SessionClaims | null
       name: String(payload.name ?? ''),
       ...(Array.isArray(payload.perms) ? { perms: payload.perms.map(String) } : {}),
       sv: typeof payload.sv === 'number' ? payload.sv : 0,
+      ...(typeof payload.ssn === 'string' && payload.ssn ? { ssn: payload.ssn } : {}), // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5: đọc claim ssn
     };
   } catch {
     return null;

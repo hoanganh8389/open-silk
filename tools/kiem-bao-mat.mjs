@@ -48,7 +48,12 @@ function* walk(dir, rel = '') {
     if (statSync(p).isDirectory()) yield* walk(p, r); else yield r;
   }
 }
-const files = () => (other ? [...walk(root)] : execSync('git ls-files', { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean));
+// [2026-12-05 11:15 PM Johnny Chu - Chu Hoàng Anh] UAR-03 (LOI-DA-GAP L-168) — trước: `git ls-files` chỉ thấy tệp ĐÃ theo dõi ⇒ tệp mới chưa commit lọt qua --check
+//   (gặp: packages/testing/src/index.ts báo ĐẠT trước commit, CHẶN sau). Giờ: repo git ⇒ đã theo dõi + chưa theo dõi (bỏ tệp .gitignore); không phải repo git ⇒ duyệt thư mục.
+const isGit = (dir) => existsSync(path.join(dir, '.git'));
+const files = () => (isGit(root)
+  ? execSync('git ls-files --cached --others --exclude-standard', { cwd: root, encoding: 'utf8' }).trim().split('\n').filter((f) => f && existsSync(path.join(root, f)))
+  : [...walk(root)]);
 
 export function scan() {
   const out = [];
@@ -113,7 +118,7 @@ for (const f of fresh) print(f, '✗ MỚI');
 for (const d of paid) console.log(`  ↓ đã sửa: ${d.rule} ${d.file}:${d.line} (chạy --ghi để bỏ khỏi sổ nợ)`);
 let depFail = false;
 if (flag('--phu-thuoc')) {
-  const r = spawnSync('pnpm', ['audit', '--prod', '--audit-level=high'], { cwd: here, encoding: 'utf8', shell: true });
+  const r = spawnSync('pnpm audit --prod --audit-level=high', { cwd: here, encoding: 'utf8', shell: true }); // một chuỗi hằng: không ghép tham số vào shell (DEP0190)
   console.log((r.stdout || r.stderr || '').trim().split('\n').slice(-6).join('\n'));
   depFail = r.status !== 0;
   console.log(`phụ thuộc (pnpm audit --prod, mức high): ${depFail ? 'KHÔNG ĐẠT' : 'ĐẠT'}`);

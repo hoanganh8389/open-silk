@@ -1,0 +1,22 @@
+// @bizcity-layer S server
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-05 05:00 PM Johnny Chu - Chu Hoàng Anh] UAR-01 (docs/uar/20 §3) — lỗi có cấu trúc của Runner: mã UAR_*, chi tiết, cách sửa (tiếng Anh — chữ hiện cho dev / vận hành, Q-UAR-1).
+
+export type UarCode =
+  | 'UAR_CONFIG_MISSING' | 'UAR_CONFIG_DEV_IN_PROD'
+  | 'UAR_MODULE_PLAN' | 'UAR_MODULE_NOT_INSTALLED' | 'UAR_LOCK_DRIFT' | 'UAR_LOOP_INVALID' | 'UAR_REGISTRY_COLLISION'
+  // [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 — kiểm sẵn sàng của app khai sai (tên, trùng, thiếu run)
+  | 'UAR_READINESS_INVALID'
+  | 'UAR_SCHEMA_PENDING' | 'UAR_ROLE_PRIVILEGED'
+  | 'UAR_STATE';
+
+export class UarError extends Error {
+  readonly code: UarCode;
+  readonly details: readonly string[];
+  readonly remedy: string;
+  constructor(code: UarCode, message: string, details: readonly string[] = [], remedy = '') {
+    super(`${code}: ${message}${details.length ? ` — ${details.join('; ')}` : ''}`);
+    this.name = 'UarError';
+    this.code = code; this.details = details; this.remedy = remedy;
+  }
+}

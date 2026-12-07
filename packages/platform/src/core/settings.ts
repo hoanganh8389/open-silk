@@ -25,6 +25,8 @@ import { masterdataFor } from './masterdata-port.js';
 
 export interface SettingEntry {
   key: string;
+  // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 (3) — nhãn cho màn Cài đặt (tuỳ chọn; thiếu ⇒ màn hiện khoá). Đề xuất thêm vào bizcity_settings@1 1.3 (chỉ thêm)
+  label?: string;
   owner: string;
   scopes: string[];
   storage: string;
@@ -88,6 +90,18 @@ export function settingsRegistry(): Map<string, SettingEntry> {
 }
 
 const TENANT_STORAGE = /^tenants\.settings\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$/;
+
+// [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — khoá cấu hình do LÕI sở hữu (không nằm trong registry JSON của app): lưu ở setting_values, ghi qua đúng một đường setSetting.
+//   App đã khai cùng khoá trong registry của mình ⇒ giữ bản của app nếu cùng owner 'core'; khác owner ⇒ lỗi lúc nạp.
+export function registerCoreSetting(entry: SettingEntry): void {
+  if (entry.owner !== 'core') throw new Error(`Khoá lõi ${entry.key}: owner phải là "core"`);
+  if (!/^bizcity\.[a-z0-9_]+(\.[a-z0-9_]+)+$/.test(entry.key)) throw new Error(`Khoá lõi ${entry.key}: phải dạng bizcity.<nhóm>.<tên>`);
+  if (entry.storage !== VALUES_STORAGE || !entry.valueType) throw new Error(`Khoá lõi ${entry.key}: lưu ở ${VALUES_STORAGE} và có valueType`);
+  const reg = settingsRegistry();
+  const cur = reg.get(entry.key);
+  if (cur && cur.owner !== 'core') throw new Error(`Khoá lõi ${entry.key}: trùng khoá của ${cur.owner}`);
+  if (!cur) reg.set(entry.key, entry);
+}
 
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G2): khoá cấu hình do module SDK khai (modules/<key>/settings.registry.json) gộp vào registry lúc nạp module
 /**
@@ -202,10 +216,29 @@ function legacyPath(entry: SettingEntry): string[] | null {
  * Kiểm một giá trị theo `valueType`. Trả câu lỗi (tiếng Việt) hoặc null khi hợp lệ.
  * Khuôn: boolean · integer[min..max] · integer · string · string[] · enum(a|b) · enum[](a|b).
  */
+// [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 — kiểm khuôn giá trị kiểu saved-views (chặt: không phải json tự do)
+function savedViewsProblem(v: unknown): string | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return 'phải là đối tượng { "<màn>": { views: [...] } }';
+  const screens = Object.entries(v as Record<string, unknown>);
+  if (screens.length > 50) return 'tối đa 50 màn';
+  for (const [k, s] of screens) {
+    if (!/^[a-z][a-z0-9-]*(\.[a-z0-9_-]+)+$/.test(k)) return `mã màn "${k.slice(0, 40)}" sai khuôn`;
+    const views = (s as { views?: unknown })?.views;
+    if (!Array.isArray(views) || views.length > 20) return `màn ${k}: views phải là mảng ≤ 20 bộ lọc`;
+    for (const w of views as Record<string, unknown>[]) {
+      if (!w || typeof w.name !== 'string' || !w.name.trim() || w.name.length > 60) return `màn ${k}: tên bộ lọc 1–60 ký tự`;
+      if (typeof w.search !== 'string' || w.search.length > 2000) return `màn ${k}: chuỗi lọc ≤ 2000 ký tự`;
+      for (const f of Object.keys(w)) if (!['name', 'search', 'by', 'at'].includes(f)) return `màn ${k}: trường lạ "${f}"`;
+    }
+  }
+  return null;
+}
 export function checkSettingValue(valueType: string, v: unknown): string | null {
   if (valueType === 'boolean') return typeof v === 'boolean' ? null : 'phải là true / false';
   if (valueType === 'string') return typeof v === 'string' && v.length <= 2000 ? null : 'phải là chuỗi (≤ 2000 ký tự)';
   if (valueType === 'string[]') return Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === 'string') ? null : 'phải là mảng chuỗi';
+  // [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 — bộ lọc đã lưu theo màn (bizcity.list.shared_views): { "<màn>": { views: [{ name ≤ 60, search ≤ 2000, by?, at? }] } }, ≤ 50 màn × 20 bộ lọc
+  if (valueType === 'saved-views') return savedViewsProblem(v);
   const int = /^integer(?:\[(-?\d+)\.\.(-?\d+)\])?$/.exec(valueType);
   if (int) {
     if (typeof v !== 'number' || !Number.isInteger(v)) return 'phải là số nguyên';

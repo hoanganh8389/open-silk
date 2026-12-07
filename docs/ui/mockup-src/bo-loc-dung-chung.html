@@ -1,0 +1,193 @@
+<!doctype html>
+<!-- [2026-12-03 06:46 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 — mockup "Bộ lọc dùng chung" trong menu ★ Bộ lọc của danh sách (mở rộng "Bộ lọc của tôi" đã chạy, mockup f1 / f16) — CHỜ CHỦ DUYỆT.
+     Khung 1400 × 900; mở #v1…#v4 để chụp từng khung. Hợp đồng lõi (#247): core.views.shared.list { screen } ⇒ items { name, search, scope tenant|branch, branchCode, by, at } + canWrite;
+     core.views.shared.save / .delete (settings:write; ≤ 20 bộ lọc dùng chung mỗi màn; cùng tên ⇒ thay). Mọi tên, mã, số liệu là MINH HOẠ. Cùng token / khuôn với cai-dat-sua.html. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bộ lọc dùng chung — mockup v1…v4</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
+  .fr { width: 1400px; height: 900px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 52px 1fr 24px; }
+  body.one .fr { margin: 0; } body.one .fr:not(:target) { display: none; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .top b { font-size: 16px; } .top span { color: var(--muted-foreground); font-size: 13px; }
+  .body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; }
+  .nav { background: var(--sidebar); padding: 14px 10px; display: grid; align-content: start; gap: 4px; }
+  .nav a { padding: 8px 12px; border-radius: 8px; font-size: 15px; } .nav a.on { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+  .main { padding: 46px 28px 18px; display: grid; gap: 14px; align-content: start; min-height: 0; overflow: hidden; }
+  .foot { display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12px; color: var(--muted-foreground); }
+  .cap { position: absolute; left: 240px; top: 60px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 5; }
+  .demo { position: absolute; right: 16px; top: 60px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 5; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .sheet { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); display: grid; max-width: 620px; }
+  .sheet > header { display: flex; align-items: baseline; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); } .sheet > header h2 { margin: 0; font-size: 18px; flex: 1; }
+  .sheet > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+  .flds { padding: 14px 20px; display: grid; gap: 12px; }
+  .f { display: grid; gap: 4px; } .f label { font-size: 13px; font-weight: 600; } .f label small { font-weight: 400; color: var(--muted-foreground); }
+  .in { height: 36px; border: 1px solid var(--input); border-radius: 8px; padding: 0 10px; display: flex; align-items: center; font-size: 14px; background: var(--card); }
+  .in.ro { background: var(--muted); color: var(--muted-foreground); }
+  .grp { border-top: 1px solid var(--border); margin: 0 20px; padding: 12px 0 4px; display: grid; gap: 12px; }
+  .grp h3 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; } .grp h3 small { font-weight: 500; color: var(--muted-foreground); }
+  .app { display: inline-flex; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 700; align-items: center; }
+  .btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+  .btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; } .btn.sm { height: 30px; font-size: 13px; padding: 0 10px; }
+  .hint { font-size: 13px; color: var(--muted-foreground); } .err { font-size: 13px; color: var(--destructive); }
+  .ok { border: 1px solid var(--success); background: var(--success-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .bad { border: 1px solid var(--destructive); background: var(--destructive-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .info { display: grid; grid-template-columns: 200px 1fr; gap: 8px 16px; font-size: 14px; padding: 14px 18px; } .info dt { color: var(--muted-foreground); } .info dd { margin: 0; }
+  .src { display: inline-flex; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); margin-left: 8px; align-items: center; }
+  .src.br { background: var(--warning-soft); color: var(--warning); }
+  .h { display: flex; align-items: center; gap: 12px; } .h h1 { margin: 0; font-size: 24px; flex: 1; }
+  .sec { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--border); } .sec h3 { margin: 0; font-size: 15px; flex: 1; }
+  .scope { display: grid; gap: 6px; } .scope label { display: flex; gap: 8px; align-items: center; font-size: 14px; } .scope i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--input); display: inline-block; } .scope i.on { border: 5px solid var(--primary); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .st { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 18px; } .card.st { grid-auto-flow: row; } .st b { font-size: 13px; }
+  .q { border: 1px dashed var(--border-strong); border-radius: 8px; padding: 10px 14px; font-size: 13px; background: var(--card); }
+  .phone { width: 390px; height: 820px; border-radius: 36px; border: 10px solid #1c2433; background: var(--background); overflow: hidden; display: grid; grid-template-rows: 52px 1fr; }
+  .ptop { display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--card); border-bottom: 1px solid var(--border); font-size: 15px; }
+  .pbody { padding: 12px; display: grid; gap: 10px; align-content: start; }
+  .psheet { position: relative; margin-top: auto; background: var(--card); border-radius: 16px 16px 0 0; border-top: 1px solid var(--border); padding: 14px; display: grid; gap: 10px; }
+  .psheet .btn { height: 44px; justify-content: center; }
+
+  .tab { display:inline-flex; height:28px; padding:0 12px; border:1px solid var(--border); border-radius:8px; align-items:center; font-size:13px; background:var(--card); }
+  .tab.on { background:var(--primary); border-color:var(--primary); color:#fff; } .tab.off, .btn.off, .scope .off { opacity:.5; }
+  .row { display:grid; grid-template-columns:1.3fr 1fr auto; gap:12px; padding:10px 18px; border-top:1px solid var(--border); align-items:center; }
+  .row > div { display:grid; gap:2px; } .row small { font-size:12px; color:var(--muted-foreground); }
+  .acts { display:flex; gap:6px; } .btn.sel { outline:2px solid var(--primary); }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size:12px; }
+  .kv { display:grid; grid-template-columns:90px 1fr; gap:4px 12px; font-size:13px; } .kv span { color:var(--muted-foreground); }
+  .in.ta { height:auto; min-height:56px; align-items:flex-start; padding-top:8px; } .in.bad-in { border-color:var(--destructive); }
+  .imp { font-size:13px; padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:var(--muted); }
+  .grid3 { display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; }
+  .dlg { background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); padding:18px 20px; display:grid; gap:10px; align-self:center; max-width:520px; }
+  .dlg h3 { margin:0; } .dlg p { margin:0; font-size:14px; }
+  .btn.dng { background:var(--destructive); border-color:var(--destructive); color:#fff; }
+  .sheet.wide { max-width:none; } .tb { width:100%; border-collapse:collapse; font-size:13px; } .tb th, .tb td { text-align:left; padding:8px 12px; border-top:1px solid var(--border); vertical-align:top; }
+  .tb th { color:var(--muted-foreground); font-weight:600; } .tb tr.cur { background:var(--success-soft); }
+  .src.ok-src { background:var(--success-soft); color:var(--success); }
+  .fr.ph { display:flex; gap:40px; justify-content:center; align-items:center; grid-template-rows:none; }
+  #s3 .main { grid-template-columns: minmax(0, 1fr); } #s3 .tb { table-layout: fixed; } #s3 .tb td { overflow-wrap: anywhere; } #s3 .sheet { min-width: 0; width: 100%; box-sizing: border-box; overflow: hidden; } #s3 .sheet > header { flex-wrap: wrap; }
+  .st4 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+
+  .lh { display:flex; align-items:center; gap:10px; } .lh h1 { margin:0; font-size:24px; flex:1; }
+  .lf { display:flex; align-items:center; gap:8px; } .sp { flex:1; }
+  .chip { display:inline-flex; height:28px; padding:0 10px; border-radius:14px; border:1px solid var(--border); align-items:center; font-size:13px; background:var(--card); }
+  .chip.on { background:var(--primary-soft); color:var(--primary); border-color:var(--primary-soft); } .chip.add { border-style:dashed; color:var(--primary); }
+  .pop { position:absolute; right:28px; top:150px; width:360px; background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); display:grid; z-index:4; }
+  .pop.static { position:static; width:auto; }
+  .psec { display:grid; gap:6px; padding:12px 14px; border-bottom:1px solid var(--border); } .psec > b { font-size:13px; }
+  .vi { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; font-size:14px; } .vi.on { background:var(--primary-soft); color:var(--primary); font-weight:600; }
+  .vi small { margin-left:auto; color:var(--muted-foreground); font-size:12px; display:inline-flex; gap:6px; align-items:center; } .vi .x { color:var(--muted-foreground); padding:0 4px; } .vi small + .x { margin-left:0; } .vi .x:only-of-type { margin-left:auto; }
+  .x.off { opacity:.35; }
+  .pf { display:flex; justify-content:flex-end; gap:6px; padding:10px 14px; }
+  .warn { font-size:13px; padding:8px 12px; border:1px solid var(--warning); background:var(--warning-soft); border-radius:8px; }
+  .tbl { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:12px; font-size:14px; } .tbl th, .tbl td { text-align:left; padding:10px 14px; border-top:1px solid var(--border); } .tbl th { color:var(--muted-foreground); font-size:13px; }
+  .col { display:grid; gap:12px; align-content:start; } .st4.two { grid-template-columns:1fr 1fr; }
+  .psheet .vi { padding:10px; }
+  #v1 .pop { top:184px; } #v1 .q { margin-right:380px; } #v1 .tbl { width:calc(100% - 380px); }
+</style>
+</head>
+<body>
+
+<!-- v1 — menu "★ Bộ lọc" mở: hai phần "Của tôi" + "Dùng chung · đơn vị" -->
+<section class="fr" id="v1">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="lh"><h1>Tài sản</h1><span class="in" style="width:260px">Tìm mã tài sản, tên tài sản…</span><span class="btn">Xuất CSV</span><span class="btn pri">＋ Thêm tài sản</span></div>
+      <div class="lf"><span class="chip on">Loại: Máy tính ✕</span><span class="chip add">＋ Thêm lọc</span><span class="sp"></span><span class="btn sm sel">★ Bộ lọc: Máy tính đang dùng ▾</span></div>
+      <div class="pop">
+        <div class="psec"><b>Của tôi</b>
+          <div class="vi">Máy tính sắp hết khấu hao<span class="x">✕</span></div>
+          <div class="vi">Mua trong năm nay<span class="x">✕</span></div></div>
+        <div class="psec"><b>Dùng chung · đơn vị</b> <small class="hint">ai trong đơn vị cũng thấy</small>
+          <div class="vi on">✓ Máy tính đang dùng<small>Lan · 02/12</small><span class="x">✕</span></div>
+          <div class="vi">Tài sản trên 50 triệu<small>Minh · 28/11</small><span class="x">✕</span></div>
+          <div class="vi">Kho Quận 1 cần kiểm kê<small><span class="src br">chi nhánh Q1</span> Hùng · 30/11</small><span class="x off" title="Bộ lọc của chi nhánh: sửa / xoá khi màn có danh sách chi nhánh">✕</span></div></div>
+        <div class="pf"><span class="btn sm">💾 Lưu bộ lọc đang xem…</span></div>
+      </div>
+      <table class="tbl"><thead><tr><th>Mã tài sản</th><th>Tên tài sản</th><th>Loại</th><th>Ngày mua</th><th>Nguyên giá</th></tr></thead>
+        <tbody><tr><td>TS-0142</td><td>Máy chiếu phòng họp</td><td>Máy tính</td><td>01/06/2026</td><td>15.000.000</td></tr><tr><td>TS-0139</td><td>Laptop kế toán</td><td>Máy tính</td><td>12/03/2026</td><td>22.500.000</td></tr></tbody></table>
+      <div class="q"><b>Ghi chú:</b> chọn một bộ lọc ⇒ danh sách áp lọc + URL đổi (R-ROUTE, như "Của tôi" hôm nay). ✕ ở "Dùng chung" chỉ hiện với người có <span class="mono">settings:write</span>; người khác chỉ dùng. Bộ lọc của chi nhánh (lõi trả kèm mã chi nhánh, chỉ chi nhánh trong phạm vi vai) hiện có nhãn, nhưng chưa sửa / xoá được tới khi màn có danh sách chi nhánh.</div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">v1 · Menu bộ lọc mở: "Của tôi" + "Dùng chung · đơn vị" (bộ lọc chi nhánh có nhãn)</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- v2 — lưu: một nút, chọn "Chỉ mình tôi" / "Dùng chung cho cả đơn vị" -->
+<section class="fr" id="v2">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="lf"><span class="chip on">Loại: Máy tính ✕</span><span class="chip on">Nguyên giá ≥ 10.000.000 ✕</span><span class="sp"></span><span class="btn sm sel">★ Bộ lọc ▾</span></div>
+      <div class="grid2">
+        <div class="pop static">
+          <div class="psec"><b>Lưu bộ lọc đang xem</b>
+            <div class="f"><label>Tên bộ lọc *</label><div class="in">Tài sản trên 50 triệu</div></div>
+            <div class="f"><label>Ai thấy</label>
+              <div class="scope"><label><i></i> Chỉ mình tôi</label><label><i class="on"></i> Dùng chung cho cả đơn vị</label>
+                <label class="off"><i></i> Một chi nhánh <small>— chưa chọn được: chưa có danh sách chi nhánh</small></label></div></div>
+            <div class="warn">Đã có bộ lọc dùng chung "Tài sản trên 50 triệu" (Minh · 28/11) — lưu sẽ <b>thay</b> bộ lọc đó cho mọi người.</div></div>
+          <div class="pf"><span class="btn sm">Huỷ</span><span class="btn sm pri">Lưu dùng chung</span></div>
+        </div>
+        <div class="col">
+          <div class="pop static"><div class="psec"><b>Lưu bộ lọc đang xem</b>
+            <div class="f"><label>Tên bộ lọc *</label><div class="in">Máy tính cũ</div></div>
+            <div class="f"><label>Ai thấy</label><div class="scope"><label><i class="on"></i> Chỉ mình tôi</label>
+              <label class="off"><i></i> Dùng chung cho cả đơn vị <small>— cần quyền settings:write</small></label></div></div></div>
+            <div class="pf"><span class="btn sm">Huỷ</span><span class="btn sm pri">Lưu</span></div></div>
+          <div class="pop static"><div class="psec"><b>Lưu bộ lọc đang xem</b>
+            <div class="f"><label>Tên bộ lọc *</label><div class="in bad-in">Bộ lọc thứ 21</div></div>
+            <div class="bad">Màn này đã có 20 bộ lọc dùng chung — xoá bớt rồi lưu. <span class="mono">VALIDATION_ERROR · req-3b1</span></div></div>
+            <div class="pf"><span class="btn sm">Huỷ</span><span class="btn sm pri">Lưu dùng chung</span></div></div>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">v2 · Lưu: một nút, chọn ai thấy · trùng tên ⇒ báo sẽ thay · không có quyền ⇒ khoá kèm lý do · quá 20 ⇒ lỗi trong khung</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- v3 — xoá bộ lọc dùng chung: hộp xác nhận nói hậu quả; bốn trạng thái của phần "Dùng chung" -->
+<section class="fr" id="v3">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="grid2">
+        <div class="dlg">
+          <h3>Xoá bộ lọc dùng chung "Tài sản trên 50 triệu"?</h3>
+          <p>Mọi người trong đơn vị sẽ không còn thấy bộ lọc này. Bộ lọc riêng của từng người không bị ảnh hưởng. Lịch sử thay đổi vẫn giữ trong Cài đặt (bộ lọc dùng chung).</p>
+          <div class="acts" style="justify-content:flex-end"><span class="btn">Huỷ</span><span class="btn dng">Xoá cho cả đơn vị</span></div>
+        </div>
+        <div class="st4 two">
+          <div class="pop static"><div class="psec"><b>Dùng chung · đơn vị</b><span class="hint">▒▒▒▒▒▒▒ ▒▒▒▒ — đang đọc…</span></div></div>
+          <div class="pop static"><div class="psec"><b>Dùng chung · đơn vị</b><span class="hint">Chưa có bộ lọc dùng chung ở màn này.</span></div></div>
+          <div class="pop static"><div class="psec"><b>Dùng chung · đơn vị</b><span class="err">Không đọc được bộ lọc dùng chung.</span><span class="hint">Cách sửa: thử lại; "Của tôi" vẫn dùng được. <span class="mono">req-91c2</span></span><span class="btn sm" style="justify-self:start">Thử lại</span></div></div>
+          <div class="pop static"><div class="psec"><b>Của tôi</b><div class="vi">Mua trong năm nay<span class="x">✕</span></div><span class="hint">App chưa gắn bộ lọc dùng chung ⇒ không có phần "Dùng chung" (như hôm nay).</span></div></div>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">v3 · Xoá dùng chung ⇒ xác nhận nói hậu quả · bốn trạng thái của phần "Dùng chung" (lỗi không chặn "Của tôi")</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- v4 — điện thoại -->
+<section class="fr ph" id="v4">
+  <div class="phone"><div class="ptop">☰ <b>Tài sản</b></div>
+    <div class="pbody" style="background:rgba(20,28,40,.35);height:100%;align-content:end;padding:0">
+      <div class="psheet"><b>★ Bộ lọc</b>
+        <small class="hint">CỦA TÔI</small><div class="vi">Mua trong năm nay<span class="x">✕</span></div>
+        <small class="hint">DÙNG CHUNG · ĐƠN VỊ</small><div class="vi on">✓ Máy tính đang dùng<small>Lan · 02/12</small></div><div class="vi">Tài sản trên 50 triệu<small>Minh · 28/11</small></div>
+        <span class="btn">💾 Lưu bộ lọc đang xem…</span><span class="btn">Đóng</span></div></div></div>
+  <div class="phone"><div class="ptop">☰ <b>Tài sản</b></div>
+    <div class="pbody" style="background:rgba(20,28,40,.35);height:100%;align-content:end;padding:0">
+      <div class="psheet"><b>Lưu bộ lọc đang xem</b>
+        <div class="f"><label>Tên bộ lọc *</label><div class="in">Tài sản trên 50 triệu</div></div>
+        <div class="f"><label>Ai thấy</label><div class="in">Dùng chung cho cả đơn vị ▾</div></div>
+        <span class="btn pri">Lưu dùng chung</span><span class="btn">Huỷ</span></div></div></div>
+  <span class="cap" style="left:24px;top:12px">v4 · Điện thoại 390 px: menu thành sheet đáy, hai phần; "Ai thấy" là ô chọn; nút cao 44 px</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+</body>
+</html>

@@ -7,7 +7,8 @@
 //     - ghi qua service viết một lần ở đây (lớp master), sau CỔNG: module con đang bật ở đơn vị + chủ dữ liệu trục là instance này (data_authority).
 //   Instance chọn module con bằng `catalogModule({ instance, parts })`; phụ thuộc giữa module con kiểm lúc nạp (item cần uom + category …).
 import { fileURLToPath } from 'node:url';
-import { defineModule, CORE_VERSION, type ModuleDef, type AnyActionDef } from '@bizcity/module-sdk';
+import type { Kysely } from 'kysely';
+import { defineAxis, defineModule, CORE_VERSION, type ModuleDef, type AnyActionDef } from '@bizcity/module-sdk';
 import { registerModulePermissions, type Permission } from '@bizcity/platform/core/auth';
 import { Errors } from '@bizcity/platform/core/errors';
 import { dataAuthority } from '@bizcity/platform/core/master-data';
@@ -142,4 +143,33 @@ export async function catalogGate(tx: unknown, tenantId: string, part: string, a
   if (mode === 'read') return;
   await dataAuthority.ensureLocal(tx as never, tenantId, axis, instance);
   await dataAuthority.assertWritable(tx as never, tenantId, axis, instance);
+}
+
+// [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — khai trục dữ liệu chủ của từng module con (defineAxis): màn Chủ dữ liệu biết tên trục, entityType,
+//   tiền tố sự kiện và đọc được bản ghi (id, mã, loại, tên) để đề xuất ánh xạ khi chuyển chủ. Đọc qua cổng catalogGate (module con phải bật); phân trang theo id
+//   đúng kiểu cột (ULID text / bigint). Dùng bộ dựng truy vấn — không ghép SQL thô.
+export function defineCatalogAxis(x: { axis: string; part: string; label: string; key: string; table: string; entityType: string; kindColumn?: string; idType: 'text' | 'bigint' }) {
+  const t = (tx: unknown) => tx as Kysely<any>;
+  return defineAxis({
+    axis: x.axis, label: x.label, module: CATALOG_KEY, entityType: x.entityType, eventPrefix: `${x.key}.`,
+    async records(tx, tenantId, { cursor, limit }) {
+      await catalogGate(tx, tenantId, x.part, x.axis, 'read');
+      let q = t(tx).selectFrom(x.table).select(['id', 'code', 'name', ...(x.kindColumn ? [x.kindColumn] : [])]).where('tenant_id', '=', tenantId);
+      if (cursor !== null) {
+        if (x.idType === 'bigint' && !/^\d{1,19}$/.test(cursor)) throw Errors.validation('cursor sai khuôn', { field: 'cursor' });
+        q = q.where('id', '>', cursor);
+      }
+      const rows = (await q.orderBy('id').limit(limit + 1).execute()) as Record<string, unknown>[];
+      const page = rows.slice(0, limit);
+      return {
+        items: page.map((r) => ({ id: String(r.id), code: String(r.code), kind: x.kindColumn ? (r[x.kindColumn] == null ? null : String(r[x.kindColumn])) : null, name: String(r.name) })),
+        nextCursor: rows.length > limit ? String(page[page.length - 1]!.id) : null,
+      };
+    },
+    async count(tx, tenantId) {
+      if (!enabledParts.has(x.part)) return 0;
+      const r = (await t(tx).selectFrom(x.table).select((eb) => eb.fn.countAll<string>().as('n')).where('tenant_id', '=', tenantId).executeTakeFirst()) as { n: string } | undefined;
+      return Number(r?.n ?? 0);
+    },
+  });
 }

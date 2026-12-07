@@ -1,0 +1,13 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "opensilk-demo.demo-sales",
+  "key": "demo-sales",
+  "kind": "module",
+  "version": "__VER__",
+  "label": "Demo sales",
+  "description": "Distribution module of the UAR-AT-31 fixture.",
+  "owners": ["@opensilk-examples"],
+  "standard": "^1.0",
+  "requires": { "capabilities": [] },
+  "actions": ["demo-sales.info.get"]
+}

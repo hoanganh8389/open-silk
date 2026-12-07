@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>10 Trình thiết lập chung</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1b2430}
+a{color:#1d5fd1}a:hover{color:#123f8f}
+.mk{background:#1b2430;color:#fff;font-size:13px;padding:8px 24px}
+.step{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;font-size:14px;color:#3a4553}
+.step.on{background:#e8effc;color:#123f8f;font-weight:600}
+.num{width:26px;height:26px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.opt{display:flex;flex-direction:column;gap:6px;padding:18px;border:1.5px solid #e3e7ec;border-radius:12px;background:#fff;cursor:pointer}
+.opt.on{border-color:#1d5fd1;box-shadow:0 0 0 3px #d6e3fb}
+.opt strong{font-size:16px}
+.opt span{font-size:14px;color:#3a4553}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #c9d1db;background:#fff;color:#1b2430;font:500 14px Inter,sans-serif;cursor:pointer}
+.btn.pri{background:#1d5fd1;border-color:#1d5fd1;color:#fff}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:500}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#f6f7f9;display:flex;flex-direction:column">
+  <div class="mk">MOCKUP — thiết kế đề xuất · trình thiết lập chưa có trong OpenSilk lẫn Open-Kế toán (kết quả P0)</div>
+  <div style="flex:1;display:flex;min-height:0">
+    <aside style="width:320px;background:#fff;border-right:1px solid #e3e7ec;padding:28px 20px;display:flex;flex-direction:column;gap:6px">
+      <div style="font-weight:700;font-size:17px;padding:0 14px 16px">Thiết lập ứng dụng mới</div>
+      <div class="step"><div class="num">1</div><div>Chọn đặc tả nghiệp vụ</div></div>
+      <div class="step on"><div class="num">2</div><div>Quy mô và hồ sơ giao diện</div></div>
+      <div class="step"><div class="num">3</div><div>Phạm vi kế toán</div></div>
+      <div class="step"><div class="num">4</div><div>Module và quyền</div></div>
+      <div class="step"><div class="num">5</div><div>Chạy thử (không ghi dữ liệu)</div></div>
+      <div class="step"><div class="num">6</div><div>Biên nhận thiết lập</div></div>
+      <div style="flex:1"></div>
+      <p style="margin:0;padding:0 14px;font-size:13px;color:#5b6675">Agent có thể điền sẵn từng bước từ đặc tả; người dùng duyệt trước khi chạy.</p>
+    </aside>
+    <main style="flex:1;padding:40px 56px;display:flex;flex-direction:column;gap:24px;min-width:0">
+      <div>
+        <div style="font-size:13px;color:#5b6675;font-weight:600">Bước 2 / 6</div>
+        <h1 style="margin:6px 0 0;font-size:28px">Ứng dụng này phục vụ quy mô nào?</h1>
+        <p style="margin:8px 0 0;color:#5b6675;font-size:15px">Chọn hồ sơ để bật đúng phần cần dùng. Đổi lại được sau; dữ liệu không mất.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+        <label class="opt"><input type="radio" name="p" style="position:absolute;opacity:0"><strong>Cá nhân / siêu nhỏ</strong><span>Một người dùng, menu gọn, không chi nhánh, không tab. Ví dụ: tài sản cá nhân, bán phở.</span></label>
+        <label class="opt on"><input type="radio" name="p" checked style="position:absolute;opacity:0"><strong>Doanh nghiệp</strong><span>Nhiều người dùng, nhóm menu theo phân hệ, nút thao tác nhanh. Ví dụ: quán ăn, cửa hàng thời trang.</span></label>
+        <label class="opt"><input type="radio" name="p" style="position:absolute;opacity:0"><strong>Chuỗi / Enterprise</strong><span>Chọn chi nhánh và sổ, tab làm việc, Ctrl K, đối chiếu từng chi nhánh.</span></label>
+      </div>
+      <div style="background:#fff;border:1px solid #e3e7ec;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-weight:600">Hồ sơ Doanh nghiệp sẽ bật</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="chip" style="background:#e8effc;color:#123f8f">App Shell chung</span>
+          <span class="chip" style="background:#e8effc;color:#123f8f">Menu từ module đã bật</span>
+          <span class="chip" style="background:#e8effc;color:#123f8f">Thao tác nhanh theo năng lực</span>
+          <span class="chip" style="background:#e8effc;color:#123f8f">Nút Tin cậy + Trung tâm tin cậy</span>
+          <span class="chip" style="background:#eef1f5;color:#3a4553">Trợ lý AI: tắt (bật khi cần)</span>
+          <span class="chip" style="background:#eef1f5;color:#3a4553">Chi nhánh, tab: không bật</span>
+        </div>
+      </div>
+      <div style="flex:1"></div>
+      <div style="display:flex;justify-content:space-between">
+        <button class="btn">Quay lại</button>
+        <button class="btn pri">Tiếp: Phạm vi kế toán</button>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

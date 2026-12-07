@@ -8,7 +8,7 @@
  *                            mod_<key>_owner  NOLOGIN, sở hữu schema mod_<key>; USAGE bizcity_read; KHÔNG quyền trên bảng public
  *                            mod_<key>_rw     NOLOGIN, USAGE schema mod_<key> + SELECT/INSERT/UPDATE/DELETE bảng của schema
  *                                             (default privileges của owner), SELECT khung nhìn bizcity_read khai trong manifest
- *                            ketoan_app được SET ROLE sang mod_<key>_rw nhưng KHÔNG thừa hưởng quyền (INHERIT FALSE)
+ *                            vai ứng dụng (SITE_APP_PARENT_ROLE, DB_SET_ROLE — DX-P1) được SET ROLE sang mod_<key>_rw nhưng KHÔNG thừa hưởng quyền (INHERIT FALSE)
  *   runModuleMigrations()  mỗi tệp một giao dịch: SET LOCAL ROLE mod_<key>_owner + search_path mod_<key> → chạy SQL → về vai trò
  *                          sở hữu → kiểm danh mục (mọi bảng mod_<key> có tenant_id, RLS bật + FORCE, có chính sách) → ghi
  *                          schema_migrations (name `<key>/<tệp>`, module = key). Lỗi / thiếu RLS → ROLLBACK cả tệp.
@@ -95,8 +95,12 @@ export async function ensureModuleDb(c: Q, key: string, reads: string[] = []): P
       }
     }
   }
-  const app = (await c.query(`SELECT 1 FROM pg_roles WHERE rolname = 'ketoan_app'`)).rowCount;
-  if (app) await ddl(c, 'GRANT %I TO ketoan_app WITH INHERIT FALSE, SET TRUE', r.rw);
+  // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — vai ứng dụng lấy từ cấu hình, không viết cứng 'ketoan_app' (R-PLAT-1): SITE_APP_PARENT_ROLE (mặc định ketoan_app ⇒ open-ketoan
+  //   như cũ) + DB_SET_ROLE khi app chạy dưới vai đó. Vai chưa có trên máy chủ ⇒ bỏ qua như trước.
+  for (const appRole of new Set([env.SITE_APP_PARENT_ROLE, env.DB_SET_ROLE].filter((x): x is string => !!x))) {
+    const has = (await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [appRole])).rowCount;
+    if (has) await ddl(c, 'GRANT %I TO %I WITH INHERIT FALSE, SET TRUE', r.rw, appRole);
+  }
 }
 
 export interface TableProblem { table: string; problem: string }

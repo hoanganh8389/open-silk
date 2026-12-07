@@ -371,6 +371,16 @@ export interface EntityLinksTable {
 
 // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-3 — lõi 0007: chủ của trục danh mục trong tenant
 /** Lõi 0007: chủ dữ liệu theo trục (NC-008 ADR-P3 §2). */
+// [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — 0017 tuỳ chọn cá nhân (≈ wp_usermeta)
+export interface UserMetaValuesTable {
+  tenant_id: string;
+  user_id: string;
+  key: string;
+  value: ColumnType<unknown, string, string>;
+  updated_at: ColumnType<Date, string | undefined, string>;
+  updated_by: string;
+}
+
 export interface DataAuthorityTable {
   tenant_id: string;
   axis: string;
@@ -379,6 +389,8 @@ export interface DataAuthorityTable {
   state: Generated<'local' | 'transferring' | 'replica'>;
   since: TimestampDefault;
   history: ColumnType<unknown[], string | undefined, string>;
+  /** 0016 (S007-I-6 lát 2.2): lời đề nghị chuyển chủ hiện hành (vai giver / receiver) — mã ghép chỉ ở bên giao, không vào history */
+  offer: ColumnType<Record<string, unknown> | null, string | null | undefined, string | null>;
 }
 
 /** 0045 (documents.links): tham chiếu giữa chứng từ. */
@@ -463,6 +475,7 @@ export interface CoreDatabase {
   // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-2/3 — bảng cơ chế danh mục lõi 0007 (LANES §4: lane T chỉ thêm)
   entity_links: EntityLinksTable;
   data_authority: DataAuthorityTable;
+  user_meta_values: UserMetaValuesTable; // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2
   document_versions: DocumentVersionsTable;
   document_links: DocumentLinksTable;
   document_attachments: DocumentAttachmentsTable;
@@ -470,3 +483,62 @@ export interface CoreDatabase {
 }
 
 export interface Database extends CoreDatabase, AppDatabase {}
+
+// [2026-12-05 12:16 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B2 (PHASE-003 · 50): cột users (0021) + bảng user_sessions (0021), user_tokens, auth_throttle (0022). Gộp khai báo ở cuối tệp (SC-SIG-2).
+type Ts = ColumnType<Date, Date | string | undefined, Date | string>;
+type TsNull = ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+export interface UsersTable {
+  /** Lúc đặt mật khẩu dùng được; NULL = lời mời chưa nhận (0021). */
+  password_set_at: TsNull;
+  must_change_password: Generated<boolean>;
+  invited_at: TsNull;
+  invited_by: ColumnType<string | null, string | null | undefined, string | null>;
+  signup_pending: Generated<boolean>;
+  failed_login_count: Generated<number>;
+  locked_until: TsNull;
+}
+/** Phiên đăng nhập (0021): id = claim ssn; chỉ lưu băm vé làm mới. */
+export interface UserSessionsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  user_id: string;
+  refresh_hash: string;
+  family_id: string;
+  family_started_at: Ts;
+  session_version: number;
+  created_at: Ts;
+  last_used_at: Ts;
+  expires_at: Date | string;
+  revoked_at: TsNull;
+  revoked_reason: ColumnType<string | null, string | null | undefined, string | null>;
+  user_agent: ColumnType<string | null, string | null | undefined, string | null>;
+  ip_prefix: ColumnType<string | null, string | null | undefined, string | null>;
+  step_up_at: TsNull;
+  second_factor_at: TsNull;
+}
+/** Mã dùng một lần (0022): mời, đặt lại mật khẩu, xác nhận đăng ký — chỉ lưu băm. */
+export interface UserTokensTable {
+  id: Generated<string>;
+  tenant_id: string;
+  user_id: string;
+  kind: 'invite' | 'password_reset' | 'signup_verify';
+  token_hash: string;
+  expires_at: Date | string;
+  used_at: TsNull;
+  created_by: ColumnType<string | null, string | null | undefined, string | null>;
+  created_at: Ts;
+  revoked_at: TsNull;
+}
+/** Bộ đếm bộ hãm (0022): khoá băm, không RLS. */
+export interface AuthThrottleTable {
+  bucket_hash: string;
+  window_start: ColumnType<string, number | string, number | string>;
+  count: Generated<number>;
+  locked_until: TsNull;
+  updated_at: Ts;
+}
+export interface CoreDatabase {
+  user_sessions: UserSessionsTable;
+  user_tokens: UserTokensTable;
+  auth_throttle: AuthThrottleTable;
+}

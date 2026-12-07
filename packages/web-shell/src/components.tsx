@@ -1,33 +1,77 @@
 // [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — web-shell lớp hiện (ADR-0005): ListScreen / FormSheet / DetailScreen / ScreenRenderer vẽ từ metadata
 // defineScreen (mockup f1 danh sách, f3 tấm form, f2 chi tiết). Mọi đọc / ghi qua `call(actionId, input)` của app; không fetch, không router riêng — trạng thái
 // danh sách nằm trên URL (`search`, `onSearch`). className tiền tố `bz-` để app gắn CSS / token bizcity_ux@1.
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
+// [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — sheet "Nhập từ tệp"
+import { ImportSheet } from './import-sheet.js';
 import { fieldKind } from './field-kinds.js';
-import { bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
+import { extChanged, extEmpty, extInfo, extInitial, extSaveError, isMasked, sourceLabel, type ExtValues } from './extension-model.js';
+import { currentView, normSearch, SAVED_VIEW_NAME_MAX, savedViewsOf, sharedDeleteState, sharedOverwriteWarning, sharedSameName, sharedViewLine, sharedViewsError, sharedViewsOfResult, sharedViewsOff, viewNameError, withoutView, withView, type SharedView, type SharedViews, type ViewAudience } from './saved-views-model.js';
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — mọi chữ người dùng thấy trong file này đi qua useT() (khoá `shell`); không provider ⇒ tiếng Việt như cũ
+import { shellT, useT, type ShellT } from './i18n.js';
+import { applyFilterDraft, filterDraft, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 type Err = { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[]; remedy?: { hint?: string } } } | null;
 
 function StateBox({ state, error, empty }: { state: ViewState; error?: Err; empty?: string }): ReactElement | null {
-  if (state === 'loading') return <div className="bz-state bz-loading" role="status">Đang tải…</div>;
-  if (state === 'forbidden') return <div className="bz-state bz-forbidden" role="alert">Bạn chưa có quyền xem mục này — nhờ quản trị cấp quyền.</div>;
-  if (state === 'error') return <div className="bz-state bz-error" role="alert">{error?.message ?? 'Có lỗi'}{error?.details?.remedy?.hint ? ` — Cách sửa: ${error.details.remedy.hint}` : ''}</div>;
-  if (state === 'empty') return <div className="bz-state bz-empty">{empty ?? 'Chưa có dữ liệu'}</div>;
+  const { t } = useT();
+  if (state === 'loading') return <div className="bz-state bz-loading" role="status">{t('state.loading')}</div>;
+  if (state === 'forbidden') return <div className="bz-state bz-forbidden" role="alert">{t('state.forbidden')}</div>;
+  if (state === 'error') return <div className="bz-state bz-error" role="alert">{error?.message ?? t('state.error')}{error?.details?.remedy?.hint ? t('state.hint_suffix', { hint: error.details.remedy.hint }) : ''}</div>;
+  if (state === 'empty') return <div className="bz-state bz-empty">{empty ?? t('state.empty')}</div>;
   return null;
 }
 
 // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — hiện giá trị qua sổ kiểu trường (tiền / số không qua Number — giữ đúng chuỗi thập phân)
-const show = (v: unknown, type?: string, scale?: number): string => fieldKind(type).display(v, { scale });
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — `t` tuỳ chọn để chữ của kiểu (vd Có / Không) theo ngôn ngữ
+const show = (v: unknown, type?: string, scale?: number, t?: ShellT): string => fieldKind(type).display(v, { scale }, t);
 
 export interface ListProps {
   meta: ScreenMeta; call: Call; search: string; onSearch: (search: string) => void;
   /** Dữ liệu sẵn (render lần đầu / máy chủ); có thì không gọi action ở lần đầu. */
-  initial?: { rows: Record<string, unknown>[]; next?: string | null; total?: number } | { error: Err };
+  initial?: { rows: Record<string, unknown>[]; next?: string | null; total?: number; sums?: Record<string, number> } | { error: Err };
   onOpen?: (id: string) => void; onCreate?: () => void; onExported?: (file: { filename?: string; content?: string; format: string }) => void;
+  // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — khoá tuỳ chọn cá nhân (json) app đã khai cho bộ lọc đã lưu; không truyền ⇒ không có "★ Bộ lọc của tôi"
+  viewsKey?: string;
 }
-export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported }: ListProps): ReactElement {
+// [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — chủ chốt 2026-12-04: "nhấn Thêm lọc vẫn bị đẩy xuống, chuẩn hoá view framework thành MỞ SHEET". Trước đây FormSheet / FilterSheet
+//   là khối nằm trong dòng trang (đẩy bảng xuống, form thay cả danh sách). Một khung chung cho MỌI sheet của view framework: lớp phủ cố định, panel bên phải (điện thoại: từ dưới lên),
+//   Esc ở bất kỳ đâu + bấm nền để đóng (không đóng khi đang lưu), khoá cuộn trang, đưa con trỏ vào ô đầu, aria-modal. Ruột sheet giữ nguyên (bz-sheet, bz-f-*), như ui-kit Sheet về hành vi;
+//   gộp hẳn mã vẽ với ui-kit Sheet là bước sau của Q-DT-5 (PHASE-005 · 42).
+/** Khung lớp phủ cho một sheet: đặt `<aside className="bz-sheet">` vào trong. */
+export function SheetFrame({ onClose, busy, children }: { onClose: () => void; busy?: boolean; children?: ReactNode }): ReactElement {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [onClose, busy]);
+  useEffect(() => {
+    const first = ref.current?.querySelector<HTMLElement>('.bz-sheet input:not([type=hidden]):not([disabled]), .bz-sheet select, .bz-sheet textarea');
+    first?.focus();
+  }, []);
+  return <div ref={ref} className="bz-sheet-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>{children}</div>;
+}
+
+// [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — chủ báo "xuất xlsx / csv / json chưa dùng được": ListScreen chỉ đưa kết quả cho onExported, app mẫu không truyền ⇒ bấm không có gì.
+//   App không tự xử lý ⇒ trình duyệt TẢI TỆP về (csv / json / ndjson: chữ; xlsx: base64 ⇒ byte). App vẫn có thể truyền onExported để tự làm.
+/** Tải tệp xuất của lõi (`<entity>.export`) về máy người dùng. Không có `document` (SSR / test) ⇒ không làm gì. */
+export function downloadExport(file: { filename?: string; content?: string; contentType?: string; encoding?: string; format: string }): void {
+  if (typeof document === 'undefined' || !file.content) return;
+  const body = file.encoding === 'base64' ? Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0)) : file.content;
+  const url = URL.createObjectURL(new Blob([body], { type: file.contentType ?? 'application/octet-stream' }));
+  const a = document.createElement('a'); a.href = url; a.download = file.filename ?? `export.${file.format}`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey }: ListProps): ReactElement {
+  const { t } = useT();
   const st = parseListUrl(search, meta);
   const first = initial && 'rows' in initial ? initial : null;
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(first?.rows ?? null);
@@ -37,15 +81,40 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-27 / L-28 — khoá nút hàng loạt khi đang chạy; câu báo kết quả từng dòng
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkNote, setBulkNote] = useState<{ text: string; bad: boolean } | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  // [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — nút "Nhập…" (n1) mở sheet nhập; ghi xong ⇒ tải lại danh sách (tick), câu "Đã nhập N" trên danh sách
+  const [importOpen, setImportOpen] = useState(false);
+  const [tick, setTick] = useState(0);
+  const [imported, setImported] = useState<number | null>(null);
+  // [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 — chủ chốt: "Tải thêm" NỐI trang sau vào danh sách đang xem (liền mạch), không đổi URL
+  //   (bộ lọc / sắp vẫn trên URL; F5 về trang đầu của cùng bộ lọc). Đang tải thêm ⇒ khoá nút; lỗi ⇒ câu + nút thử lại, giữ các dòng đã có.
+  const [more, setMore] = useState<'idle' | 'busy' | Err>('idle');
+  // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 (chủ chốt 2026-12-04) — dòng tổng: chỉ xin `sums=1` khi màn có cột khai sum; tổng do CSDL cộng theo ĐÚNG bộ lọc
+  //   (cả các trang chưa tải), lấy từ trang đầu; "Tải thêm" không đổi tổng. Lõi không cộng lẫn (sumOnlyWith) ⇒ cột vắng trong meta.sums ⇒ "—" kèm lời nhắc lọc.
+  const wantSums = !!meta.list?.columns.some((c) => c.sum);
+  const [sums, setSums] = useState<Record<string, number> | null>(first?.sums ?? null);
+  const loadMore = () => {
+    if (!next || more === 'busy') return;
+    setMore('busy');
+    call(meta.list!.action, { ...meta.list!.fixed, ...listInput({ ...st, cursor: next }) }).then((r) => {
+      setRows((old) => [...(old ?? []), ...((r?.data ?? []) as Record<string, unknown>[])]); setNext(r?.meta?.nextCursor ?? null); setMore('idle');
+    }, (e) => setMore(e ?? { message: t('list.load_more_failed') }));
+  };
+  // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-2 — cột số / tiền lấy số lẻ (scale) từ trường form cùng tên ⇒ danh sách và chi tiết hiện như nhau (lõi không gửi scale ở list.columns)
+  const scaleOf: Record<string, number | undefined> = Object.fromEntries((meta.form?.fields ?? []).map((f) => [f.name, f.scale]));
+  // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-3 — cột trạng thái chứng từ hiện nhãn của màn (detail.document.states)
+  const states = meta.detail?.document?.states;
   const key = listUrl(st);
   useEffect(() => {
-    if (initial && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
+    if (initial && tick === 0 && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
     let live = true;
-    setRows(null); setError(null);
-    call(meta.list!.action, { ...meta.list!.fixed, ...listInput(st) }).then((r) => { if (live) { setRows(r?.data ?? []); setNext(r?.meta?.nextCursor ?? null); } }, (e) => { if (live) setError(e); });
+    setRows(null); setError(null); setMore('idle'); setSums(null);
+    call(meta.list!.action, { ...meta.list!.fixed, ...listInput(st), ...(wantSums ? { sums: '1' } : {}) }).then((r) => {
+      if (live) { setRows(r?.data ?? []); setNext(r?.meta?.nextCursor ?? null); setSums((r?.meta?.sums as Record<string, number> | undefined) ?? null); }
+    }, (e) => { if (live) setError(e); });
     return () => { live = false; };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!meta.list) return <StateBox state="error" error={{ message: 'Màn này không có danh sách' }} />;
+  }, [key, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!meta.list) return <StateBox state="error" error={{ message: t('list.no_list') }} />;
   const state = viewState({ rows, error });
   const create = meta.actions.find((a) => a.verb === 'create');
   return (
@@ -53,26 +122,36 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       <header className="bz-toolbar">
         <h1>{meta.label}</h1>
         {meta.list.search.length > 0 && (
-          <input className="bz-search" type="search" placeholder={`Tìm ${meta.list.search.map((n) => meta.list!.columns.find((c) => c.name === n)?.label ?? n).join(', ').toLowerCase()}…`}
-            defaultValue={st.q} onKeyDown={(e) => { if (e.key === 'Enter') onSearch(listUrl({ ...st, q: (e.target as HTMLInputElement).value, cursor: '' })); }} />
+          // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — ô tìm không điều khiển (defaultValue) giữ chữ cũ khi URL bỏ q ⇒ key theo q để vẽ lại đúng giá trị đang lọc
+          <input className="bz-search" type="search" placeholder={t('list.search_placeholder', { fields: meta.list.search.map((n) => meta.list!.columns.find((c) => c.name === n)?.label ?? n).join(', ').toLowerCase() })}
+            key={st.q} defaultValue={st.q} onKeyDown={(e) => { if (e.key === 'Enter') onSearch(listUrl({ ...st, q: (e.target as HTMLInputElement).value, cursor: '' })); }} />
         )}
+        {/* [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 (bàn giao #288) — app không xử lý ⇒ tự tải tệp về; xlsx là base64 ⇒ giải đúng (trước: kết quả xuất bị bỏ) */}
         {meta.export && meta.export.formats.map((f) => (
-          <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => onExported?.({ ...r, format: f }), setError)}>Xuất {f.toUpperCase()}</button>
+          <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => (onExported ?? downloadExport)({ ...r, format: f }), setError)}>{t('list.export', { format: f.toUpperCase() })}</button>
         ))}
+        {meta.import && <button type="button" className="bz-import" onClick={() => { setImported(null); setImportOpen(true); }}>{t('import.open')}</button>}
         {create && <button type="button" className="bz-primary" onClick={() => onCreate?.()}>+ {create.label}</button>}
         <Slot name={slotId('list', meta.key, 'toolbar-trailing')} ctx={{ call, screen: meta }} />
       </header>
       <div className="bz-chips">
-        {filterChips(meta, st).map((c) => (
-          <span key={`${c.field}.${c.op}`} className="bz-chip">{c.text}<button type="button" aria-label={`Bỏ lọc ${c.text}`} onClick={() => onSearch(listUrl(c.without))}>✕</button></span>
+        {filterChips(meta, st, t).map((c) => (
+          <span key={`${c.field}.${c.op}`} className="bz-chip">{c.text}<button type="button" aria-label={t('list.remove_filter', { filter: c.text })} onClick={() => onSearch(listUrl(c.without))}>✕</button></span>
         ))}
+        {/* [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — "＋ Thêm lọc" (mockup f1) mở sheet Tất cả bộ lọc */}
+        {meta.list.filters.length > 0 && <button type="button" className="bz-chip bz-chip-add" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>{t('list.add_filter')}</button>}
+        {/* [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi" bên phải hàng chip (mockup f1) */}
+        {viewsKey && <SavedViews meta={meta} call={call} viewsKey={viewsKey} search={search} onSearch={onSearch} />}
       </div>
+      {importOpen && <ImportSheet meta={meta} call={call} onClose={() => setImportOpen(false)} onWritten={({ count }) => { setImported(count); setTick((n) => n + 1); }} />}
+      {imported !== null && !importOpen && <div className="bz-state bz-ok" role="status">{t('import.done', { count: imported.toLocaleString('vi-VN'), label: meta.label.toLowerCase() })}</div>}
+      {filterOpen && <FilterSheet meta={meta} st={st} onClose={() => setFilterOpen(false)} onApply={(next) => { setFilterOpen(false); onSearch(listUrl(next)); }} />}
       {picked.length > 0 && meta.bulk.length > 0 && (
-        <div className="bz-bulk">{picked.length} đã chọn · {meta.bulk.map((b) => (
+        <div className="bz-bulk">{t('list.selected', { count: picked.length })}{meta.bulk.map((b) => (
           <button key={b.id} type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => {
             setBulkBusy(true); setBulkNote(null);
             runBulk(call, b.id, picked).then((res) => {
-              const s = bulkSummary(res);
+              const s = bulkSummary(res, t);
               setBulkBusy(false); setBulkNote({ text: `${b.label}: ${s.text}`, bad: s.failed.length > 0 });
               setPicked(s.failed.map((f) => f.id));
               onSearch(listUrl({ ...st, cursor: '' }));
@@ -82,30 +161,46 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       )}
       {bulkNote && <div className={`bz-state ${bulkNote.bad ? 'bz-error' : 'bz-ok'}`} role={bulkNote.bad ? 'alert' : 'status'}>{bulkNote.text}</div>}
       <Slot name={slotId('list', meta.key, 'before-table')} ctx={{ call, screen: meta }} />
-      <StateBox state={state} error={error} empty={`Chưa có ${meta.label.toLowerCase()}`} />
+      <StateBox state={state} error={error} empty={t('list.empty', { label: meta.label.toLowerCase() })} />
       {state === 'ready' && (
         <table className="bz-table">
           <thead><tr>
             {meta.bulk.length > 0 && <th />}
             {meta.list.columns.map((c) => {
               const s = st.sort.find((x) => x.field === c.name);
-              return <th key={c.name}>{c.sort
-                ? <button type="button" onClick={() => onSearch(listUrl({ ...st, cursor: '', sort: [{ field: c.name, dir: s?.dir === 'asc' ? 'desc' : 'asc' }] }))}>{c.label}{s ? (s.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+              // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-3 (chủ chốt 2026-12-04) — bấm: sắp theo cột này; Shift + bấm: thêm / đảo chiều cột này trong danh sách sắp
+              //   (bizcity_list@1 nhận nhiều khoá, con trỏ đã theo nhiều khoá). Nhiều cột ⇒ tiêu đề hiện thứ tự ưu tiên.
+              const sortBy = (shift: boolean) => {
+                const dir: 'asc' | 'desc' = s?.dir === 'asc' ? 'desc' : 'asc';
+                const sort = shift ? (s ? st.sort.map((x) => (x.field === c.name ? { ...x, dir } : x)) : [...st.sort, { field: c.name, dir: 'asc' as const }]) : [{ field: c.name, dir }];
+                onSearch(listUrl({ ...st, cursor: '', sort }));
+              };
+              const mark = s ? `${s.dir === 'asc' ? ' ↑' : ' ↓'}${st.sort.length > 1 ? st.sort.indexOf(s) + 1 : ''}` : '';
+              return <th key={c.name} aria-sort={s ? (s.dir === 'asc' ? 'ascending' : 'descending') : undefined}>{c.sort
+                ? <button type="button" title={t('list.sort_hint')} onClick={(e) => sortBy(e.shiftKey)}>{c.label}{mark}</button>
                 : c.label}</th>;
             })}
           </tr></thead>
           <tbody>{rows!.map((r) => {
             const id = String(r.id ?? '');
             return <tr key={id} onClick={() => onOpen?.(id)}>
-              {meta.bulk.length > 0 && <td><input type="checkbox" aria-label={`Chọn ${id}`} checked={picked.includes(id)} onClick={(e) => e.stopPropagation()}
+              {meta.bulk.length > 0 && <td><input type="checkbox" aria-label={t('list.select_row', { id })} checked={picked.includes(id)} onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setPicked(e.target.checked ? [...picked, id] : picked.filter((x) => x !== id))} /></td>}
               {/* [2026-11-30 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — data-l: trên điện thoại bảng thành thẻ, mỗi giá trị kèm nhãn cột */}
-              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{/* [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144) */}{c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : show(r[c.name], c.type)}</td>)}
+              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{/* [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144) */}{c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : c.type === 'status' && states?.[String(r[c.name])] ? states[String(r[c.name])]!.label : show(r[c.name], c.type, scaleOf[c.name], t)}</td>)}
             </tr>;
           })}</tbody>
+          {/* [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 — dòng tổng theo bộ lọc (không phải tổng trang đang thấy) */}
+          {wantSums && rows!.length > 0 && <tfoot><tr className="bz-sum-row">
+            {meta.bulk.length > 0 && <td />}
+            {meta.list.columns.map((c, i) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.sum ? c.label : undefined}>{c.sum
+              ? (sums && sums[c.name] !== undefined ? show(sums[c.name], c.type, scaleOf[c.name], t) : <span className="bz-hint" title={t('list.sum_needs_filter')}>—</span>)
+              : i === 0 ? t('list.sum_row') : ''}</td>)}
+          </tr></tfoot>}
         </table>
       )}
-      {next && <button type="button" className="bz-more" onClick={() => onSearch(listUrl({ ...st, cursor: next }))}>Tải thêm</button>}
+      {more !== 'idle' && more !== 'busy' && <div className="bz-state bz-error" role="alert">{more?.message ?? t('list.load_more_failed')}{t('list.load_more_hint')}{more?.code ? <code className="bz-code"> {more.code}</code> : null}</div>}
+      {next && <button type="button" className="bz-more" disabled={more === 'busy'} aria-busy={more === 'busy'} onClick={loadMore}>{more === 'busy' ? t('list.loading_more') : t('list.load_more')}</button>}
     </section>
   );
 }
@@ -116,6 +211,7 @@ export function RefPicker({ id, target: ref, value, call, disabled, onChange, in
   id?: string; /** ref của trường (không dùng tên prop 'ref' — React giữ riêng). */ target: RefMeta; value: unknown; call: Call; disabled?: boolean; onChange: (v: string) => void;
   /** Danh sách sẵn (render máy chủ / test); có thì ô mở sẵn. */ initialOptions?: Record<string, unknown>[];
 }): ReactElement {
+  const { t } = useT();
   const [open, setOpen] = useState(!!initialOptions);
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(initialOptions ?? null);
@@ -132,20 +228,20 @@ export function RefPicker({ id, target: ref, value, call, disabled, onChange, in
   return (
     <div className={`bz-ref${open ? ' bz-open' : ''}`}>
       <div className="bz-ref-value">
-        <span>{value ? <RefLabel target={ref} id={String(value)} call={call} /> : <span className="bz-hint">Chưa chọn</span>}</span>
-        {!disabled && <button type="button" id={id} aria-expanded={open} onClick={() => { const o = !open; setOpen(o); if (o && !rows) load(q); }}>Chọn…</button>}
+        <span>{value ? <RefLabel target={ref} id={String(value)} call={call} /> : <span className="bz-hint">{t('ref.none')}</span>}</span>
+        {!disabled && <button type="button" id={id} aria-expanded={open} onClick={() => { const o = !open; setOpen(o); if (o && !rows) load(q); }}>{t('ref.pick')}</button>}
       </div>
       {open && !disabled && (
-        <div className="bz-ref-pop" role="listbox" aria-label={`Chọn ${ref.entity}`}>
-          <input type="search" className="bz-search" placeholder="Tìm…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); load(q); } }} />
-          {err ? <div className="bz-state bz-error" role="alert">{err.code === 'FORBIDDEN' ? `Bạn chưa có quyền xem ${ref.entity} — nhờ quản trị cấp quyền.` : err.message ?? 'Không tải được danh sách'}</div>
-            : rows === null ? <div className="bz-state bz-loading" role="status">Đang tải…</div>
-            : rows.length === 0 ? <div className="bz-state bz-empty">Không có kết quả</div>
+        <div className="bz-ref-pop" role="listbox" aria-label={t('ref.pick_entity', { entity: ref.entity })}>
+          <input type="search" className="bz-search" placeholder={t('common.search')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); load(q); } }} />
+          {err ? <div className="bz-state bz-error" role="alert">{err.code === 'FORBIDDEN' ? t('ref.forbidden', { entity: ref.entity }) : err.message ?? t('ref.load_failed')}</div>
+            : rows === null ? <div className="bz-state bz-loading" role="status">{t('state.loading')}</div>
+            : rows.length === 0 ? <div className="bz-state bz-empty">{t('ref.no_results')}</div>
             : <ul>{rows.map((r) => {
                 const v = String(r[ref.value] ?? '');
                 return <li key={v} role="option" aria-selected={v === String(value ?? '')}><button type="button" onClick={() => { onChange(v); setOpen(false); }}>{label(r)}</button></li>;
               })}</ul>}
-          {next && <button type="button" className="bz-more" onClick={() => load(q, next)}>Tải thêm</button>}
+          {next && <button type="button" className="bz-more" onClick={() => load(q, next)}>{t('list.load_more')}</button>}
         </div>
       )}
     </div>
@@ -180,44 +276,82 @@ function Input({ f, value, onChange, call }: { f: FieldMeta; value: unknown; onC
 export interface FormProps {
   meta: ScreenMeta; call: Call; mode: 'create' | 'edit'; id?: string; initialValues?: Record<string, unknown>;
   onDone?: (row: Record<string, unknown>) => void; onClose?: () => void;
+  // [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — "Thông tin thêm" đã đọc (form sửa): giá trị + ô bị che, hoặc lỗi đọc (nhóm báo lỗi, phần chính vẫn sửa được)
+  initialExt?: { values: Record<string, unknown>; masked: string[] } | { error: Err };
 }
-export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose }: FormProps): ReactElement {
+export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose, initialExt }: FormProps): ReactElement {
+  const { t } = useT();
   const fields = meta.form?.fields ?? [];
   const defaults = Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.name, f.default]));
   const [values, setValues] = useState<Record<string, unknown>>({ ...defaults, ...initialValues });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — nhóm "Thông tin thêm · <app>" (e1): một nút Lưu (Q-E-1) — lưu bản ghi, rồi lưu phần mở rộng (bậc đơn vị).
+  //   Bước 2 lỗi ⇒ sheet vẫn mở, câu nói rõ đã lưu bản ghi; bấm Lưu lại CHỈ lưu phần mở rộng (không tạo bản ghi lần nữa). Chỉ gửi ô đã đổi, không gửi ô bị che.
+  const ext = extInfo(meta);
+  const extBase = initialExt && 'values' in initialExt ? initialExt : { values: {}, masked: [] as string[] };
+  const extReadErr = initialExt && 'error' in initialExt ? initialExt.error : null;
+  const [extVals, setExtVals] = useState<Record<string, unknown>>(extBase.values);
+  const [extErrors, setExtErrors] = useState<Record<string, string>>({});
+  const [extNote, setExtNote] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Record<string, unknown> | null>(null);
   const action = meta.actions.find((a) => a.verb === (mode === 'create' ? 'create' : 'update'));
-  const title = mode === 'create' ? `Thêm ${meta.label.toLowerCase()}` : `Sửa ${meta.label.toLowerCase()}`;
+  const title = t(mode === 'create' ? 'form.title_create' : 'form.title_edit', { label: meta.label.toLowerCase() });
+  const saveExt = (row: Record<string, unknown>) => {
+    const diff = ext && !extReadErr ? extChanged(extBase.values, extVals, extBase.masked) : {};
+    if (!ext || !Object.keys(diff).length) { setBusy(false); onDone?.(row); return; }
+    const recId = String(mode === 'edit' ? id : row.id);
+    const norm = formInput(ext.fields.filter((f) => f.name in diff), diff);
+    call(ext.set, { id: recId, values: Object.fromEntries(Object.keys(diff).map((k) => [k, diff[k] === null ? null : norm[k] ?? diff[k]])), scope: { type: 'tenant' } })
+      .then(() => { setBusy(false); onDone?.(row); }, (e) => { setBusy(false); setSaved(row); setExtErrors(serverErrors(e ?? {}, t)); setExtNote(extSaveError(meta.label.toLowerCase(), e, t)); });
+  };
   const submit = () => {
-    const local = validateForm(fields, values);
-    setErrors(local);
-    if (Object.keys(local).length || !action) return;
-    setBusy(true);
+    const local = validateForm(fields, values, t);
+    const extLocal = ext ? validateForm(ext.fields.filter((f) => !extBase.masked.includes(f.name)), extVals, t) : {};
+    setErrors(local); setExtErrors(extLocal);
+    if (Object.keys(local).length || Object.keys(extLocal).length || !action) return;
+    setBusy(true); setExtNote(null);
+    if (saved) { saveExt(saved); return; } // bản ghi đã lưu ở lần trước: chỉ lưu lại phần mở rộng
     // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — bỏ ô chỉ đọc / bị che khỏi đầu vào (gửi lại giá trị đã che ⇒ máy chủ từ chối cả lệnh FORBIDDEN; ô chỉ đọc không có quyền ghi)
     const input = formInput(fields, values);
-    call(action.id, mode === 'edit' ? { ...input, id } : input).then((r) => { setBusy(false); onDone?.(r); }, (e) => { setBusy(false); setErrors(serverErrors(e ?? {})); });
+    call(action.id, mode === 'edit' ? { ...input, id } : input).then((r) => saveExt(r ?? {}), (e) => { setBusy(false); setErrors(serverErrors(e ?? {}, t)); });
   };
   return (
-    <aside className="bz-sheet" role="dialog" aria-label={title} onKeyDown={(e) => { if (e.key === 'Escape') onClose?.(); }}>
-      <header><h2>{title}</h2><span className="bz-hint">Esc để đóng</span></header>
-      {!action && <div className="bz-state bz-forbidden" role="alert">Bạn chưa có quyền {mode === 'create' ? 'thêm' : 'sửa'} — nhờ quản trị cấp quyền.</div>}
+    <SheetFrame onClose={() => onClose?.()} busy={busy}>
+    <aside className="bz-sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <header><h2>{title}</h2><span className="bz-hint">{t('common.esc_hint')}</span></header>
+      {!action && <div className="bz-state bz-forbidden" role="alert">{t(mode === 'create' ? 'form.forbidden_create' : 'form.forbidden_edit')}</div>}
       {errors._form && <div className="bz-state bz-error" role="alert">{errors._form}</div>}
       <div className="bz-fields">{fields.map((f) => (
         <div key={f.name} className={`bz-field${errors[f.name] ? ' bz-invalid' : ''}`}>
-          <label htmlFor={`bz-f-${f.name}`}>{f.label}{f.required && !f.readOnly ? ' *' : ''}{f.masked ? <span className="bz-hint"> · đã che</span> : f.readOnly ? <span className="bz-hint"> · chỉ xem</span> : null}</label>
+          <label htmlFor={`bz-f-${f.name}`}>{f.label}{f.required && !f.readOnly ? ' *' : ''}{f.masked ? <span className="bz-hint">{t('field.masked')}</span> : f.readOnly ? <span className="bz-hint">{t('field.read_only')}</span> : null}</label>
           <Input f={f} value={values[f.name]} call={call} onChange={(v) => setValues({ ...values, [f.name]: v })} />
           {errors[f.name] && <p className="bz-field-error" role="alert">{errors[f.name]}</p>}
         </div>
       ))}</div>
+      {ext && <div className="bz-ext" role="group" aria-label={t('ext.group_label', { app: ext.app })}>
+        <h3>{t('ext.title')} <span className="bz-ext-app">{ext.app}</span><small>{t('ext.declared_by', { app: ext.app })}</small></h3>
+        {extReadErr ? <div className="bz-state bz-error" role="alert">{extReadErr.code === 'FORBIDDEN' ? t('ext.forbidden') : t('ext.read_failed_hint', { message: extReadErr.message ?? t('ext.read_failed') })}</div>
+          : <div className="bz-fields">{ext.fields.map((f) => {
+            const fm = { ...f, ...(extBase.masked.includes(f.name) ? { masked: true } : {}) } as FieldMeta;
+            return <div key={f.name} className={`bz-field${extErrors[f.name] ? ' bz-invalid' : ''}`}>
+              <label htmlFor={`bz-f-${f.name}`}>{f.label}{fm.masked ? <span className="bz-hint">{t('field.masked')}</span> : null}</label>
+              <Input f={fm} value={extVals[f.name]} call={call} onChange={(v) => setExtVals({ ...extVals, [f.name]: v })} />
+              {extErrors[f.name] && <p className="bz-field-error" role="alert">{extErrors[f.name]}</p>}
+            </div>;
+          })}</div>}
+        {extNote && <div className="bz-state bz-error" role="alert">{extNote}</div>}
+      </div>}
       <Slot name={slotId('form', meta.key, 'after-fields')} ctx={{ call, screen: meta, record: values }} />
-      <footer><button type="button" onClick={() => onClose?.()}>Huỷ</button><button type="button" className="bz-primary" disabled={busy || !action} onClick={submit}>{title}</button></footer>
+      <footer><button type="button" onClick={() => onClose?.()}>{t('common.cancel')}</button><button type="button" className="bz-primary" disabled={busy || !action} onClick={submit}>{title}</button></footer>
     </aside>
+    </SheetFrame>
   );
 }
 
 export interface DetailProps { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown> | { error: Err }; initialActivities?: EntityActivity[]; onEdit?: () => void }
 export function DetailScreen({ meta, call, id, initial, initialActivities, onEdit }: DetailProps): ReactElement {
+  const { t } = useT();
   const [row, setRow] = useState<Record<string, unknown> | null>(initial && !('error' in initial) ? initial : null);
   const [error, setError] = useState<Err>(initial && 'error' in initial ? (initial.error as Err) : null);
   // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-27 / L-34 — khoá nút khi đang chạy; chạy xong ĐỌC LẠI bản ghi (đầu ra action không phải bản ghi, vd Duyệt trả { id, trang_thai })
@@ -239,13 +373,15 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
   const fields = meta.form?.fields ?? meta.list?.columns.map((c) => ({ name: c.name, label: c.label, kind: c.type as FieldMeta['kind'], required: false })) ?? [];
   return (
     <section className="bz-detail" aria-label={`${meta.label} ${id}`}>
-      <header><h1>{String(row!.code ?? row!.name ?? id)}</h1>{row!.archived ? <span className="bz-badge">Đã lưu trữ</span> : null}
+      <header><h1>{String(row!.code ?? row!.name ?? id)}</h1>{row!.archived ? <span className="bz-badge">{t('detail.archived')}</span> : null}
         {edit && !row!.archived && <button type="button" onClick={() => onEdit?.()}>{edit.label}</button>}
         {meta.actions.filter((a) => !['create', 'update'].includes(a.verb)).map((a) => <button key={a.id} type="button" disabled={busy !== null} aria-busy={busy === a.id} onClick={() => act(a.id)}>{a.label}</button>)}
         <Slot name={slotId('detail', meta.key, 'header-trailing')} ctx={{ call, screen: meta, record: row! }} />
       </header>
       {actErr && <StateBox state="error" error={actErr} />}
-      <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{(f as FieldMeta).ref && row![f.name] ? <RefLabel target={(f as FieldMeta).ref!} id={String(row![f.name])} call={call} /> : (f as FieldMeta).valueLabels ? labelOf(row![f.name], (f as FieldMeta).valueLabels) : show(row![f.name], f.kind, (f as FieldMeta).scale)}</dd></div>)}</dl>
+      <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{(f as FieldMeta).ref && row![f.name] ? <RefLabel target={(f as FieldMeta).ref!} id={String(row![f.name])} call={call} /> : (f as FieldMeta).valueLabels ? labelOf(row![f.name], (f as FieldMeta).valueLabels) : show(row![f.name], f.kind, (f as FieldMeta).scale, t)}</dd></div>)}</dl>
+      {/* [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — mục "Thông tin thêm" (e2 / e3); màn không có phần mở rộng ⇒ không có mục */}
+      {extInfo(meta) && <ExtensionSection meta={meta} call={call} id={id} />}
       <Slot name={slotId('detail', meta.key, 'after-info')} ctx={{ call, screen: meta, record: row! }} />
       {meta.detail?.activities && meta.detail.activityList && <EntityActivities meta={meta} call={call} id={id} initial={initialActivities} />}
     </section>
@@ -254,35 +390,48 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
 
 // [2026-11-30 10:26 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-37 — form sửa: đọc bản ghi qua detail.action rồi mới vẽ FormSheet với giá trị hiện có; bốn trạng thái khi đang đọc / lỗi
 export function EditForm({ meta, call, id, initial, onClose, onDone }: { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown>; onClose?: () => void; onDone?: (row: Record<string, unknown>) => void }): ReactElement {
+  const { t } = useT();
   const [row, setRow] = useState<Record<string, unknown> | null>(initial ?? null);
   const [error, setError] = useState<Err>(null);
+  // [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — đọc "Thông tin thêm" song song với bản ghi; lỗi đọc phần này không chặn sửa phần chính
+  const ext = extInfo(meta);
+  const [extRes, setExtRes] = useState<FormProps['initialExt'] | null>(ext ? null : { values: {}, masked: [] });
   useEffect(() => {
-    if (initial) return;
     let live = true;
-    call(meta.detail!.action, { id }).then((r) => { if (live) setRow(r); }, (e) => { if (live) setError(e); });
+    if (!initial) call(meta.detail!.action, { id }).then((r) => { if (live) setRow(r); }, (e) => { if (live) setError(e); });
+    if (ext) call(ext.get, { id }).then((r) => { if (live) setExtRes(extInitial(r?.values)); }, (e) => { if (live) setExtRes({ error: e ?? { message: t('common.read_failed') } }); });
     return () => { live = false; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const state = viewState({ rows: row ? [row] : null, error });
+  const state = viewState({ rows: row && extRes ? [row] : null, error });
   if (state !== 'ready') return <StateBox state={state} error={error} />;
   const fields = meta.form?.fields ?? [];
   const values = Object.fromEntries(fields.filter((f) => row![f.name] !== undefined && row![f.name] !== null).map((f) => [f.name, row![f.name]]));
-  return <FormSheet meta={meta} call={call} mode="edit" id={id} initialValues={values} onClose={onClose} onDone={onDone} />;
+  return <FormSheet meta={meta} call={call} mode="edit" id={id} initialValues={values} onClose={onClose} onDone={onDone} {...(ext && extRes ? { initialExt: extRes } : {})} />;
 }
 
 /** Tuyến của một màn — app giữ trên URL (R-ROUTE): view + id + chuỗi lọc danh sách. */
+// [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — `search`: chuỗi query KHÔNG kèm "?" đầu (vd "q=x&f.loai.in=xe"); app tự đặt "?" khi dựng URL
 export interface ScreenRoute { view: 'list' | 'form' | 'detail'; id?: string; search?: string }
-export function ScreenRenderer({ meta, call, route, onRoute }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void }): ReactElement {
+// [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — viewsKey chuyển xuống ListScreen (bộ lọc đã lưu theo người)
+export function ScreenRenderer({ meta, call, route, onRoute, viewsKey }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void; viewsKey?: string }): ReactElement {
   const back = () => onRoute({ view: 'list', search: route.search ?? '' });
+  const list = () => <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s.replace(/^\?/, '') })}
+    onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} {...(viewsKey ? { viewsKey } : {})} />;
   if (route.view === 'form' && meta.form) {
     const done = (r: Record<string, unknown>) => onRoute({ view: 'detail', id: String(r.id ?? route.id), search: route.search });
+    // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — form mở thành SHEET trên màn đang xem: thêm ⇒ danh sách ở dưới; sửa ⇒ chi tiết ở dưới, Huỷ quay về chi tiết
+    const edit = !!(route.id && meta.detail);
+    const toDetail = () => onRoute({ view: 'detail', id: route.id!, search: route.search });
     // [2026-11-30 10:26 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-37 — form SỬA phải nạp bản ghi trước (trước: mở form trống ⇒ phải gõ lại mọi trường bắt buộc)
-    if (route.id && meta.detail) return <EditForm meta={meta} call={call} id={route.id} onClose={back} onDone={done} />;
-    return <FormSheet meta={meta} call={call} mode={route.id ? 'edit' : 'create'} id={route.id} onClose={back} onDone={done} />;
+    const sheet = edit ? <EditForm meta={meta} call={call} id={route.id!} onClose={toDetail} onDone={done} />
+      : <FormSheet meta={meta} call={call} mode={route.id ? 'edit' : 'create'} id={route.id} onClose={back} onDone={done} />;
+    const under = edit ? <DetailScreen meta={meta} call={call} id={route.id!} onEdit={() => undefined} /> : meta.list ? list() : null;
+    return <>{under}{sheet}</>;
   }
   if (route.view === 'detail' && meta.detail?.document && route.id) return <DocumentDetail meta={meta} call={call} docRef={route.id} />;
   if (route.view === 'detail' && meta.detail && route.id) return <DetailScreen meta={meta} call={call} id={route.id} onEdit={() => onRoute({ view: 'form', id: route.id, search: route.search })} />;
-  return <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s })}
-    onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} />;
+  // [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — ScreenRoute.search KHÔNG có "?" đầu (listUrl trả "?…"); trước đây app ghép thêm "?" ⇒ "??…" ⇒ mọi tìm / lọc / sắp bị rơi khi đọc lại URL
+  return list();
 }
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -290,20 +439,21 @@ export function ScreenRenderer({ meta, call, route, onRoute }: { meta: ScreenMet
 // NGƯỜI GỌI được phép (máy chủ tính bằng workflow.allowed), lý do nhập ngay trên màn (không window.prompt), Thông tin, Chuỗi chứng từ, Hoạt động + ghi chú.
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export interface DocumentDetailData {
-  header: { docRef: string; docNo: string; date: string | null; title: string; partnerRef: string; status: string; version: number; total: number; currency: string; createdBy: string; archived: boolean };
+  header: { docRef: string; docNo: string; date: string | null; title: string; partnerRef: string; status: string; version: number; total: number; currency: string; createdBy: string; createdByName?: string | null; archived: boolean };
   statusLabel: string;
   transitions: { verb: string; title: string; requiresReason: boolean }[];
-  activities: { kind: string; from: string | null; to: string | null; reason: string; body: string; actor: string; at: string }[];
+  activities: { kind: string; from: string | null; to: string | null; reason: string; body: string; actor: string; actorName?: string | null; at: string }[];
   chain: { from: string; to: string; role: string }[];
   canNote: boolean;
 }
-const ACT_TEXT: Record<string, string> = { create: 'Lập phiếu', transition: 'Chuyển trạng thái', note: 'Ghi chú', meta: 'Sửa thông tin', archive: 'Lưu trữ', restore: 'Khôi phục', system: 'Hệ thống' };
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — tên loại hoạt động chứng từ là khoá `doc.act.*`
+const ACT_KINDS = new Set(['create', 'transition', 'note', 'meta', 'archive', 'restore', 'system']);
 export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMeta; call: Call; docRef: string; initial?: DocumentDetailData | { error: Err } }): ReactElement {
+  const { t } = useT();
   const [d, setD] = useState<DocumentDetailData | null>(initial && !('error' in initial) ? initial : null);
   const [error, setError] = useState<Err>(initial && 'error' in initial ? initial.error : null);
   const [asking, setAsking] = useState<string | null>(null);
   const [reason, setReason] = useState('');
-  const [note, setNote] = useState('');
   const doc = meta.detail!.document!;
   const label = (s: string | null) => (s ? doc.states[s]?.label ?? s : '');
   const load = () => call(meta.detail!.action, { docRef }).then((r) => { setD(r); setError(null); }, setError);
@@ -317,51 +467,42 @@ export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMe
       <header>
         <h1>{h.docNo}</h1>
         <span className={`bz-status bz-status-${doc.states[h.status]?.group ?? 'other'}`}>{d!.statusLabel}</span>
-        <span className="bz-version">Phiên bản @{h.version}</span>
-        {h.archived ? <span className="bz-badge">Đã lưu trữ</span> : null}
-        <span className="bz-actions">{d!.transitions.map((t) => (
-          <button key={t.verb} type="button" className={t.verb === d!.transitions[d!.transitions.length - 1]!.verb ? 'bz-primary' : undefined}
-            onClick={() => (t.requiresReason ? setAsking(t.verb) : void go(t.verb))}>{t.title}</button>
+        <span className="bz-version">{t('doc.version', { version: h.version })}</span>
+        {h.archived ? <span className="bz-badge">{t('detail.archived')}</span> : null}
+        <span className="bz-actions">{d!.transitions.map((tr) => (
+          <button key={tr.verb} type="button" className={tr.verb === d!.transitions[d!.transitions.length - 1]!.verb ? 'bz-primary' : undefined}
+            onClick={() => (tr.requiresReason ? setAsking(tr.verb) : void go(tr.verb))}>{tr.title}</button>
         ))}</span>
       </header>
       {error && <div className="bz-state bz-error" role="alert">{error.message}</div>}
       {asking && (
-        <div className="bz-reason" role="dialog" aria-label="Lý do">
-          <label htmlFor="bz-reason">Lý do (bắt buộc)</label>
+        <div className="bz-reason" role="dialog" aria-label={t('doc.reason_dialog')}>
+          <label htmlFor="bz-reason">{t('doc.reason_label')}</label>
           <textarea id="bz-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
-          <button type="button" onClick={() => { setAsking(null); setReason(''); }}>Huỷ</button>
-          <button type="button" className="bz-primary" disabled={!reason.trim()} onClick={() => void go(asking, reason.trim())}>{d!.transitions.find((t) => t.verb === asking)?.title}</button>
+          <button type="button" onClick={() => { setAsking(null); setReason(''); }}>{t('common.cancel')}</button>
+          <button type="button" className="bz-primary" disabled={!reason.trim()} onClick={() => void go(asking, reason.trim())}>{d!.transitions.find((tr) => tr.verb === asking)?.title}</button>
         </div>
       )}
       <dl className="bz-info">
-        <div><dt>Ngày</dt><dd>{h.date ?? ''}</dd></div>
-        <div><dt>Tiêu đề</dt><dd>{h.title}</dd></div>
-        <div><dt>Đối tượng</dt><dd>{h.partnerRef}</dd></div>
-        <div><dt>Tổng</dt><dd>{show(h.total, 'money')} {h.currency}</dd></div>
-        <div><dt>Người lập</dt><dd>{h.createdBy}</dd></div>
+        <div><dt>{t('doc.date')}</dt><dd>{h.date ?? ''}</dd></div>
+        <div><dt>{t('doc.title')}</dt><dd>{h.title}</dd></div>
+        <div><dt>{t('doc.partner')}</dt><dd>{h.partnerRef}</dd></div>
+        <div><dt>{t('doc.total')}</dt><dd>{show(h.total, 'money')} {h.currency}</dd></div>
+        <div><dt>{t('doc.created_by')}</dt><dd>{actorLabel(h.createdBy, h.createdByName ?? null, t)}</dd></div>
       </dl>
-      <section className="bz-chain" aria-label="Chuỗi chứng từ">
-        <h2>Chuỗi chứng từ</h2>
-        {d!.chain.length === 0 ? <p className="bz-empty">Chưa có chứng từ liên quan</p>
+      <section className="bz-chain" aria-label={t('doc.chain')}>
+        <h2>{t('doc.chain')}</h2>
+        {d!.chain.length === 0 ? <p className="bz-empty">{t('doc.chain_empty')}</p>
           : <ol>{d!.chain.map((l, i) => <li key={i}><span className={l.from === docRef ? 'bz-current' : undefined}>{l.from}</span> <span className="bz-role">{l.role} →</span> <span className={l.to === docRef ? 'bz-current' : undefined}>{l.to}</span></li>)}</ol>}
       </section>
       {meta.detail!.activities && (
-        <aside className="bz-activities" aria-label="Hoạt động">
-          <h2>Hoạt động</h2>
-          {d!.canNote && (
-            <div className="bz-note">
-              <textarea aria-label="Viết ghi chú" placeholder="Viết ghi chú…" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
-              <button type="button" disabled={!note.trim()} onClick={() => void call(doc.note, { docRef, body: note.trim() }).then(() => { setNote(''); return load(); }, setError)}>Gửi</button>
-            </div>
-          )}
-          <ol>{[...d!.activities].reverse().map((a, i) => (
-            <li key={i} className={`bz-act bz-act-${a.kind}`}>
-              <strong>{ACT_TEXT[a.kind] ?? a.kind}</strong>
-              {a.kind === 'transition' ? ` ${label(a.from)} ⇒ ${label(a.to)}` : ''}{a.body ? `: ${a.body}` : ''}{a.reason ? ` — Lý do: ${a.reason}` : ''}
-              <span className="bz-meta"> · {a.actor} · {a.at.slice(0, 16).replace('T', ' ')}</span>
-            </li>
-          ))}</ol>
-        </aside>
+        <ActivityFeed
+          items={d!.activities.map((a) => ({
+            kind: a.kind, title: ACT_KINDS.has(a.kind) ? t(`doc.act.${a.kind}`) : a.kind, actor: a.actor, actorName: a.actorName ?? null, at: a.at,
+            text: `${a.kind === 'transition' ? ` ${label(a.from)} ⇒ ${label(a.to)}` : ''}${a.body ? `: ${a.body}` : ''}${a.reason ? t('doc.reason_suffix', { reason: a.reason }) : ''}`,
+          }))}
+          canNote={d!.canNote} error={null}
+          onNote={(body) => call(doc.note, { docRef, body }).then(() => load())} />
       )}
     </section>
   );
@@ -369,65 +510,111 @@ export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMe
 
 // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — khối Hoạt động cho mọi thực thể (entity_activities): tạo / sửa (trường đổi trước ⇒ sau) /
 // lưu trữ / khôi phục / ghi chú; ô ghi chú chỉ khi metadata có action note (máy chủ đã lọc quyền).
-export interface EntityActivity { kind: string; body: string; data: Record<string, unknown>; actor: string; at: string }
-const ENT_ACT: Record<string, string> = { create: 'Tạo', update: 'Sửa', archive: 'Lưu trữ', restore: 'Khôi phục', note: 'Ghi chú', system: 'Việc' };
+export interface EntityActivity { kind: string; body: string; data: Record<string, unknown>; actor: string; actorName?: string | null; at: string }
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — tên loại hoạt động là khoá `activity.kind.*`; taskLine nhận `t` tuỳ chọn (mặc định tiếng Việt)
+const ENT_KINDS = new Set(['create', 'update', 'archive', 'restore', 'note', 'system']);
 // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — dòng việc trong Hoạt động (ảnh: "Việc: Gọi xác nhận địa chỉ giao — giao Hùng · hạn 29/11")
-export function taskLine(d: Record<string, unknown>): string {
-  if (d.event === 'task.created') return `: ${String(d.title)} — giao user:${String(d.assignee)}${d.due ? ` · hạn ${String(d.due)}` : ''}`;
-  if (d.event === 'task.done') return ` xong: ${String(d.title)}`;
-  if (d.event === 'task.cancelled') return ` huỷ: ${String(d.title)}`;
+export function taskLine(d: Record<string, unknown>, t: ShellT = shellT): string {
+  if (d.event === 'task.created') return `${t('task.line_created', { title: String(d.title), assignee: String(d.assignee) })}${d.due ? t('task.line_due', { due: String(d.due) }) : ''}`;
+  if (d.event === 'task.done') return t('task.line_done', { title: String(d.title) });
+  if (d.event === 'task.cancelled') return t('task.line_cancelled', { title: String(d.title) });
   return '';
 }
+// [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — chủ báo 2026-12-04 "View framework có vẻ chưa chuẩn hoá" (ảnh khối Hoạt động: ô ghi chú thô, nút lệch,
+//   danh sách đánh số, "user:1", giờ UTC). MỘT khối ActivityFeed cho chi tiết bản ghi + chứng từ: thẻ có viền như .bz-info, ô ghi chú kiểu ô nhập chuẩn + nút Gửi
+//   (màu chính, Ctrl+Enter) bên phải + đếm ký tự, dòng thời gian (chấm theo loại, không số thứ tự), tên người (actorName của lõi) và giờ ĐỊA PHƯƠNG dd/mm/yyyy HH:mm.
+export function activityTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  // vi-VN của Intl in "18:15 04/12/2026" (giờ trước) ⇒ lấy từng phần theo giờ máy người xem rồi ghép một dạng cố định cho cả hai ngôn ngữ
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+export function actorLabel(actor: string, name: string | null, t: ShellT = shellT): string {
+  if (name) return name;
+  if (actor === 'system') return t('activity.actor_system');
+  if (/^user:\d+$/.test(actor)) return t('activity.actor_user', { id: actor.slice(5) });
+  return actor;
+}
+export interface ActivityItem { kind: string; title: string; text: string; actor: string; actorName: string | null; at: string }
+const NOTE_MAX = 2000;
+export function ActivityFeed({ items, canNote, onNote, error, loading }: { items: ActivityItem[] | null; canNote: boolean; onNote: (body: string) => Promise<unknown>; error: Err; loading?: boolean }): ReactElement {
+  const { t } = useT();
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sendError, setSendError] = useState<Err>(null);
+  const send = () => {
+    const body = note.trim();
+    if (!body || busy) return;
+    setBusy(true);
+    void onNote(body).then(() => { setNote(''); setSendError(null); }, setSendError).finally(() => setBusy(false));
+  };
+  const err = sendError ?? error;
+  return (
+    <aside className="bz-activities" aria-label={t('activity.title')}>
+      <h2>{t('activity.title')}{items && items.length > 0 ? <span className="bz-count">{items.length}</span> : null}</h2>
+      {canNote && (
+        <form className="bz-note" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <textarea aria-label={t('activity.note_aria')} placeholder={t('activity.note_placeholder')} value={note} maxLength={NOTE_MAX} rows={3}
+            onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }} />
+          <div className="bz-note-bar">
+            <span className="bz-hint">{t('activity.note_hint', { n: note.length, max: NOTE_MAX })}</span>
+            <button type="submit" className="bz-primary" disabled={!note.trim() || busy}>{t('activity.send')}</button>
+          </div>
+        </form>
+      )}
+      {err && <div className="bz-state bz-error" role="alert">{err.message}</div>}
+      {items === null || loading ? <div className="bz-state bz-loading" role="status">{t('state.loading')}</div>
+        : items.length === 0 ? <p className="bz-empty">{t('activity.empty')}</p>
+        : <ul className="bz-timeline">{[...items].reverse().map((a, i) => (
+          <li key={i} className={`bz-act bz-act-${a.kind}`}>
+            <span className="bz-act-dot" aria-hidden="true" />
+            <div className="bz-act-body">
+              <div className="bz-act-line"><strong>{a.title}</strong>{a.text}</div>
+              <div className="bz-meta"><span className="bz-act-who">{actorLabel(a.actor, a.actorName, t)}</span> · <time dateTime={a.at} title={a.at}>{activityTime(a.at)}</time></div>
+            </div>
+          </li>
+        ))}</ul>}
+    </aside>
+  );
+}
 export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta; call: Call; id: string; initial?: EntityActivity[] }): ReactElement {
+  const { t } = useT();
   const [list, setList] = useState<EntityActivity[] | null>(initial ?? null);
   const [error, setError] = useState<Err>(null);
-  const [note, setNote] = useState('');
   const load = () => call(meta.detail!.activityList!, { id }).then((r) => setList(r?.activities ?? []), setError);
   useEffect(() => { if (!initial) void load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const label = (f: string) => meta.form?.fields.find((x) => x.name === f)?.label ?? meta.list?.columns.find((c) => c.name === f)?.label ?? f;
   const line = (a: EntityActivity) => {
     if (a.kind === 'note') return `: ${a.body}`;
     const ch = a.data.changed as Record<string, [unknown, unknown]> | undefined;
-    if (a.kind === 'update' && ch) return ': ' + Object.entries(ch).map(([f, [b, c]]) => `${label(f)} ${show(b)} ⇒ ${show(c)}`).join('; ');
-    if (a.kind === 'system') return taskLine(a.data);
-    return a.data.source === 'import' ? ' (nhập từ tệp)' : '';
+    if (a.kind === 'update' && ch) return ': ' + Object.entries(ch).map(([f, [b, c]]) => `${label(f)} ${show(b, undefined, undefined, t)} ⇒ ${show(c, undefined, undefined, t)}`).join('; ');
+    if (a.kind === 'system') return taskLine(a.data, t);
+    return a.data.source === 'import' ? t('activity.imported') : '';
   };
-  return (
-    <aside className="bz-activities" aria-label="Hoạt động">
-      <h2>Hoạt động</h2>
-      {meta.detail!.note && (
-        <div className="bz-note">
-          <textarea aria-label="Viết ghi chú" placeholder="Viết ghi chú…" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
-          <button type="button" disabled={!note.trim()} onClick={() => void call(meta.detail!.note!, { id, body: note.trim() }).then(() => { setNote(''); return load(); }, setError)}>Gửi</button>
-        </div>
-      )}
-      {error && <div className="bz-state bz-error" role="alert">{error.message}</div>}
-      {list === null ? <div className="bz-state bz-loading" role="status">Đang tải…</div>
-        : list.length === 0 ? <p className="bz-empty">Chưa có hoạt động</p>
-        : <ol>{[...list].reverse().map((a, i) => (
-          <li key={i} className={`bz-act bz-act-${a.kind}`}><strong>{ENT_ACT[a.kind] ?? a.kind}</strong>{line(a)}<span className="bz-meta"> · {a.actor} · {a.at.slice(0, 16).replace('T', ' ')}</span></li>
-        ))}</ol>}
-    </aside>
-  );
+  const items = list === null ? null
+    : list.map((a) => ({ kind: a.kind, title: ENT_KINDS.has(a.kind) ? t(`activity.kind.${a.kind}`) : a.kind, text: line(a), actor: a.actor, actorName: a.actorName ?? null, at: a.at }));
+  return <ActivityFeed items={items} canNote={!!meta.detail!.note} error={error} onNote={(body) => call(meta.detail!.note!, { id, body }).then(() => load())} />;
 }
 
 // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — "Việc của tôi" (core.task.mine): quá hạn lên đầu, nút Xong (core.task.complete), mở bản ghi theo ref.
 export interface TaskRow { id: string; ref: string; title: string; assignee: string; due: string | null; status: string; createdBy: string; overdue: boolean }
 export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskRow[]; onOpen?: (ref: string) => void }): ReactElement {
+  const { t } = useT();
   const [tasks, setTasks] = useState<TaskRow[] | null>(initial ?? null);
   const [error, setError] = useState<Err>(null);
   const load = () => call('core.task.mine', {}).then((r) => setTasks(r?.tasks ?? []), setError);
   useEffect(() => { if (!initial) void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const state = viewState({ rows: tasks, error });
   return (
-    <section className="bz-tasks" aria-label="Việc của tôi">
-      <h1>Việc của tôi</h1>
-      <StateBox state={state} error={error} empty="Không có việc đang mở" />
-      {state === 'ready' && <ul>{tasks!.map((t) => (
-        <li key={t.id} className={t.overdue ? 'bz-task bz-overdue' : 'bz-task'}>
-          <button type="button" className="bz-link" onClick={() => onOpen?.(t.ref)}>{t.title}</button>
-          <span className="bz-meta">{t.ref}{t.due ? ` · hạn ${t.due}` : ''}{t.overdue ? ' · Quá hạn' : ''}</span>
-          <button type="button" onClick={() => void call('core.task.complete', { id: t.id }).then(load, setError)}>Xong</button>
+    <section className="bz-tasks" aria-label={t('tasks.title')}>
+      <h1>{t('tasks.title')}</h1>
+      <StateBox state={state} error={error} empty={t('tasks.empty')} />
+      {state === 'ready' && <ul>{tasks!.map((task) => (
+        <li key={task.id} className={task.overdue ? 'bz-task bz-overdue' : 'bz-task'}>
+          <button type="button" className="bz-link" onClick={() => onOpen?.(task.ref)}>{task.title}</button>
+          <span className="bz-meta">{task.ref}{task.due ? t('task.line_due', { due: task.due }) : ''}{task.overdue ? t('tasks.overdue') : ''}</span>
+          <button type="button" onClick={() => void call('core.task.complete', { id: task.id }).then(load, setError)}>{t('tasks.done')}</button>
         </li>
       ))}</ul>}
     </section>
@@ -437,6 +624,7 @@ export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskR
 // [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — chuông trên shell (core.notify.mine / core.notify.read): số chưa đọc, danh sách, mở đường dẫn, đánh dấu đã đọc.
 export interface NotificationItem { id: string; source: string; title: string; body: string | null; link: string | null; createdAt: string; read: boolean }
 export function NotificationBell({ call, initial, open: open0 = false, onOpen }: { call: Call; initial?: { items: NotificationItem[]; unread: number }; open?: boolean; onOpen?: (link: string) => void }): ReactElement {
+  const { t } = useT();
   const [data, setData] = useState<{ items: NotificationItem[]; unread: number } | null>(initial ?? null);
   const [open, setOpen] = useState(open0);
   const [error, setError] = useState<Err>(null);
@@ -448,12 +636,12 @@ export function NotificationBell({ call, initial, open: open0 = false, onOpen }:
   const n = data?.unread ?? 0;
   return (
     <div className="bz-bell">
-      <button type="button" aria-expanded={open} aria-label={n ? `Thông báo, ${n} chưa đọc` : 'Thông báo'} onClick={() => setOpen(!open)}>
-        Thông báo{n > 0 && <span className="bz-badge">{n > 99 ? '99+' : n}</span>}
+      <button type="button" aria-expanded={open} aria-label={n ? t('notify.aria_unread', { count: n }) : t('notify.title')} onClick={() => setOpen(!open)}>
+        {t('notify.title')}{n > 0 && <span className="bz-badge">{n > 99 ? '99+' : n}</span>}
       </button>
       {open && (
-        <section className="bz-bell-panel" aria-label="Thông báo">
-          <StateBox state={state} error={error} empty="Chưa có thông báo" />
+        <section className="bz-bell-panel" aria-label={t('notify.title')}>
+          <StateBox state={state} error={error} empty={t('notify.empty')} />
           {state === 'ready' && <ul>{data!.items.map((x) => (
             <li key={x.id} className={x.read ? 'bz-note' : 'bz-note bz-unread'}>
               <button type="button" className="bz-link" onClick={() => { void read(x.read ? [] : [x.id]); if (x.link) onOpen?.(x.link); }}>{x.title}</button>
@@ -461,9 +649,244 @@ export function NotificationBell({ call, initial, open: open0 = false, onOpen }:
               <span className="bz-meta"> · {x.createdAt.slice(0, 16).replace('T', ' ')}</span>
             </li>
           ))}</ul>}
-          {unreadIds.length > 0 && <button type="button" onClick={() => void read(unreadIds)}>Đánh dấu đã đọc tất cả</button>}
+          {unreadIds.length > 0 && <button type="button" onClick={() => void read(unreadIds)}>{t('notify.mark_all')}</button>}
         </section>
       )}
     </div>
+  );
+}
+
+// [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — sheet "Tất cả bộ lọc" (mockup f16, chủ duyệt 2026-11-28): một dòng mỗi bộ lọc lõi khai,
+//   ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ / đến · có / không · số · chữ), phép so chỉ trong ops lõi cho; "Áp dụng" ghi lên URL (thay lịch sử như đổi lọc).
+export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void }): ReactElement {
+  const { t } = useT();
+  const [rows, setRows] = useState<FilterDraftRow[]>(() => filterDraft(meta, st));
+  const set = (i: number, patch: Partial<FilterDraftRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const valueInput = (r: FilterDraftRow, i: number): ReactElement => {
+    const id = `bz-flt-${r.name}`;
+    if (r.op === 'null') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option><option value="true">{t('filter.null_empty')}</option><option value="false">{t('filter.null_has')}</option></select>;
+    if (r.values && (r.op === 'in' || r.op === 'nin')) {
+      const on = new Set(r.value ? r.value.split(',') : []);
+      return <span className="bz-flt-checks" role="group" aria-labelledby={`${id}-l`}>{r.values.map((v) => (
+        <label key={v}><input type="checkbox" checked={on.has(v)} onChange={(e) => { const n = new Set(on); if (e.target.checked) n.add(v); else n.delete(v); set(i, { value: r.values!.filter((x) => n.has(x)).join(',') }); }} />{labelOf(v, r.valueLabels)}</label>
+      ))}</span>;
+    }
+    if (r.values) return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option>{r.values.map((v) => <option key={v} value={v}>{labelOf(v, r.valueLabels)}</option>)}</select>;
+    if (r.type === 'bool') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option><option value="true">{t('common.yes')}</option><option value="false">{t('common.no')}</option></select>;
+    const typ = r.type === 'date' ? 'date' : 'text';
+    if (r.op === 'between') {
+      const [a = '', b = ''] = r.value.split('..');
+      return <span className="bz-flt-range"><input id={id} type={typ} aria-label={t('filter.range_from', { label: r.label })} value={a} onChange={(e) => set(i, { value: `${e.target.value}..${b}` })} /><span>–</span>
+        <input type={typ} aria-label={t('filter.range_to', { label: r.label })} value={b} onChange={(e) => set(i, { value: `${a}..${e.target.value}` })} /></span>;
+    }
+    return <input id={id} type={typ} inputMode={['number', 'money', 'qty'].includes(r.type) ? 'decimal' : undefined} value={r.value} onChange={(e) => set(i, { value: e.target.value })} />;
+  };
+  return (
+    <SheetFrame onClose={onClose}>
+    <aside className="bz-sheet bz-flt" role="dialog" aria-modal="true" aria-label={t('filter.title')}>
+      <header><h2>{t('filter.title')}</h2><span className="bz-hint">{t('common.esc_hint')}</span></header>
+      <div className="bz-fields">{rows.map((r, i) => (
+        <div key={r.name} className="bz-field">
+          <label id={`bz-flt-${r.name}-l`} htmlFor={`bz-flt-${r.name}`}>{r.label}</label>
+          <span className="bz-flt-row">
+            {r.ops.length > 1 && <select aria-label={t('filter.op_of', { label: r.label })} value={r.op} onChange={(e) => set(i, { op: e.target.value, value: '' })}>{r.ops.map((o) => <option key={o} value={o}>{opLabel(o, t)}</option>)}</select>}
+            {valueInput(r, i)}
+          </span>
+        </div>
+      ))}</div>
+      <footer><button type="button" onClick={() => onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' }))))}>{t('filter.clear_all')}</button><button type="button" onClick={onClose}>{t('common.cancel')}</button><button type="button" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>{t('filter.apply')}</button></footer>
+    </aside>
+    </SheetFrame>
+  );
+}
+
+// [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi ▾" + "💾 Lưu bộ lọc" (mockup f1, f16): bộ lọc đã lưu theo NGƯỜI qua core.me.meta.
+//   App truyền khoá tuỳ chọn cá nhân đã khai (registerUserMetaKeys, kiểu json). Lõi chưa gắn core.me.meta (NOT_FOUND) ⇒ không vẽ phần "Của tôi"; phần dùng chung: G4 bên dưới.
+export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: ScreenMeta; call: Call; viewsKey: string; search: string; onSearch: (s: string) => void }): ReactElement | null {
+  const { t } = useT();
+  const [value, setValue] = useState<unknown>(undefined);
+  const [state, setState] = useState<'loading' | 'ready' | 'off' | 'error'>('loading');
+  const [open, setOpen] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // [2026-12-03 07:19 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 — phần "Dùng chung · đơn vị" (mockup bo-loc-dung-chung v1…v4, chủ duyệt 2026-12-03): đọc core.views.shared.list;
+  //   app chưa gắn ⇒ không có phần này (như trước). Khung lưu có "Ai thấy" (Q-V-1), trùng tên ⇒ báo sẽ thay (Q-V-2), chi nhánh hiện để dùng nhưng khoá sửa (Q-V-3).
+  const [shared, setShared] = useState<SharedViews>({ items: [], canWrite: false });
+  const [sState, setSState] = useState<'loading' | 'ready' | 'off' | 'error'>('loading');
+  const [sErr, setSErr] = useState<string | null>(null);
+  const [sTick, setSTick] = useState(0);
+  const [aud, setAud] = useState<ViewAudience>('me');
+  const [delShared, setDelShared] = useState<SharedView | null>(null);
+  useEffect(() => {
+    let live = true;
+    call('core.me.meta.list', { prefix: viewsKey }).then((r) => { if (live) { setValue(r?.values?.[viewsKey]); setState('ready'); } },
+      (e) => { if (live) setState(e?.code === 'NOT_FOUND' && !e?.status ? 'off' : 'error'); });
+    return () => { live = false; };
+  }, [call, viewsKey]);
+  useEffect(() => {
+    let live = true;
+    setSState((s) => (s === 'off' ? s : 'loading'));
+    call('core.views.shared.list', { screen: meta.key }).then((r) => { if (live) { setShared(sharedViewsOfResult(r)); setSState('ready'); } },
+      // [2026-12-03 08:17 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — câu lỗi phần dùng chung theo ngôn ngữ (t)
+      (e) => { if (!live) return; if (sharedViewsOff(e)) setSState('off'); else { setSErr(sharedViewsError(e, 'đọc', t)); setSState('error'); } });
+    return () => { live = false; };
+  }, [call, meta.key, sTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mine = state !== 'off';
+  const hasShared = sState !== 'off';
+  if (!mine && !hasShared) return null;
+  const views = savedViewsOf(value, meta.key);
+  const cur = (mine ? currentView(views, search, meta) : undefined) ?? (hasShared ? currentView(shared.items, search, meta) : undefined);
+  const curShared = cur && !views.includes(cur) ? cur : undefined;
+  const canShare = sState === 'ready' && shared.canWrite;
+  const canSave = (mine && state === 'ready') || canShare;
+  const wantAud: ViewAudience = mine ? aud : 'tenant';
+  const same = naming !== null && wantAud === 'tenant' ? sharedSameName(shared.items, naming) : undefined;
+  const failed = (doing: 'lưu' | 'xoá') => (e: unknown) => { setBusy(false); setErr(sharedViewsError(e, doing, t)); };
+  const save = (next: unknown, done: () => void) => {
+    setBusy(true); setErr(null);
+    call('core.me.meta.set', { key: viewsKey, value: next }).then(() => { setBusy(false); setValue(next); done(); },
+      (e) => { setBusy(false); setErr(t('views.save_error', { message: e?.message ?? t('common.save_failed'), code: e?.code ?? 'INTERNAL_ERROR' })); });
+  };
+  const submit = () => {
+    if (naming === null) return;
+    if (wantAud === 'me') { const r = withView(value, meta.key, naming, normSearch(search, meta), t); if ('error' in r) { setErr(r.error); return; } save(r.value, () => { setNaming(null); setOpen(false); }); return; }
+    const bad = viewNameError(naming, t); if (bad) { setErr(bad); return; }
+    setBusy(true); setErr(null);
+    call('core.views.shared.save', { screen: meta.key, name: naming.trim(), search: normSearch(search, meta), scope: 'tenant' })
+      .then(() => { setBusy(false); setNaming(null); setOpen(false); setSTick((t) => t + 1); }, failed('lưu'));
+  };
+  const removeShared = (v: SharedView) => {
+    setBusy(true); setErr(null);
+    call('core.views.shared.delete', { screen: meta.key, name: v.name, scope: 'tenant' })
+      .then(() => { setBusy(false); setDelShared(null); setSTick((t) => t + 1); }, failed('xoá'));
+  };
+  const loading = (mine && state === 'loading') || (!mine && sState === 'loading');
+  // [2026-12-03 08:17 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — chữ của menu ★ Bộ lọc (Của tôi · Dùng chung · đơn vị, hộp xoá, Ai thấy, cảnh báo, nút) qua khoá views.*;
+  //   tên bộ lọc, mã chi nhánh, mã quyền và câu của máy chủ giữ nguyên
+  const label = hasShared ? t('views.button_shared') : t('views.button');
+  const apply = (s: string) => { setOpen(false); onSearch(s ? `?${s}` : ''); };
+  const writeLock = t('views.write_lock'), branchLock = t('views.branch_lock');
+  return (
+    <span className="bz-views">
+      <button type="button" className="bz-views-btn" aria-haspopup="true" aria-expanded={open} disabled={loading} onClick={() => { setOpen(!open); setNaming(null); setErr(null); setDelShared(null); setAud('me'); }}>
+        {label}{loading ? ' …' : mine && state === 'error' && !hasShared ? t('views.read_failed_suffix') : cur ? `: ${cur.name}` : ''} ▾</button>
+      {open && <div className="bz-views-pop" role="menu" aria-label={hasShared ? t('views.menu_label_shared') : t('views.menu_label')}>
+        {mine && <div className="bz-views-sec" data-part="mine">
+          {hasShared && <b>{t('views.mine')}</b>}
+          {views.length === 0 && state === 'ready' && <p className="bz-hint">{t('views.none')}</p>}
+          {state === 'error' && <p className="bz-field-error" role="alert">{t('views.read_failed')}</p>}
+          <ul>{views.map((x) => (
+            <li key={x.name} aria-current={(!curShared && cur?.name === x.name) || undefined}>
+              <button type="button" role="menuitem" onClick={() => apply(x.search)}>{x.name}</button>
+              <button type="button" className="bz-views-del" aria-label={t('views.delete', { name: x.name })} disabled={busy} onClick={() => save(withoutView(value, meta.key, x.name), () => {})}>✕</button>
+            </li>))}</ul>
+        </div>}
+        {hasShared && <div className="bz-views-sec" data-part="shared" aria-busy={sState === 'loading' || undefined}>
+          <b>{t('views.shared_title')}</b> <small className="bz-hint">{t('views.shared_hint')}</small>
+          {sState === 'loading' && <p className="bz-hint">{t('views.shared_loading')}</p>}
+          {sState === 'ready' && shared.items.length === 0 && <p className="bz-hint">{t('views.shared_none')}</p>}
+          {sState === 'error' && <><p className="bz-field-error" role="alert">{sErr}</p><button type="button" className="bz-views-retry" onClick={() => setSTick((n) => n + 1)}>{t('common.retry')}</button></>}
+          {sState === 'ready' && <ul>{shared.items.map((x) => {
+            const del = sharedDeleteState(x, shared.canWrite, t);
+            return (
+              <li key={`${x.scope}:${x.branchId ?? ''}:${x.name}`} data-scope={x.scope} aria-current={curShared === x || undefined}>
+                <button type="button" role="menuitem" onClick={() => apply(x.search)}>{x.name}<small>{x.scope === 'branch' && <span className="bz-views-br">{t('views.branch_tag', { code: x.branchCode ?? '' })}</span>}{sharedViewLine(x, t)}</small></button>
+                {del === 'del'
+                  ? <button type="button" className="bz-views-del" aria-label={t('views.shared_delete', { name: x.name })} disabled={busy} onClick={() => { setDelShared(x); setNaming(null); setErr(null); }}>✕</button>
+                  : del !== null && <button type="button" className="bz-views-del" aria-label={t('views.delete', { name: x.name })} disabled title={del}>✕</button>}
+              </li>);
+          })}</ul>}
+        </div>}
+        {delShared && <div className="bz-views-confirm" role="alertdialog" aria-label={t('views.shared_delete', { name: delShared.name })}>
+          <b>{t('views.confirm_title', { name: delShared.name })}</b>
+          <p>{t('views.confirm_body')}</p>
+          <span><button type="button" onClick={() => setDelShared(null)}>{t('common.cancel')}</button><button type="button" className="bz-danger" disabled={busy} aria-busy={busy} onClick={() => removeShared(delShared)}>{t('views.confirm_delete')}</button></span>
+        </div>}
+        {!delShared && (naming === null
+          ? canSave && <button type="button" className="bz-views-save" onClick={() => { setNaming(curShared ? '' : cur?.name ?? ''); setAud('me'); setErr(null); }}>{t('views.save_current')}</button>
+          : <form className="bz-views-form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+              <label htmlFor="bz-views-name">{t('views.name_label')}</label>
+              <input id="bz-views-name" value={naming} maxLength={SAVED_VIEW_NAME_MAX} onChange={(e) => setNaming(e.target.value)} />
+              {hasShared && <fieldset className="bz-views-aud"><legend>{t('views.audience')}</legend>
+                {mine && <label><input type="radio" name="bz-views-aud" checked={wantAud === 'me'} onChange={() => setAud('me')} /> {t('views.audience_me')}</label>}
+                <label className={canShare ? undefined : 'bz-off'} title={canShare ? undefined : writeLock}><input type="radio" name="bz-views-aud" checked={wantAud === 'tenant'} disabled={!canShare} onChange={() => setAud('tenant')} /> {t('views.audience_tenant')}{!canShare && <small> — {sState === 'ready' ? writeLock : t('views.shared_unread')}</small>}</label>
+                <label className="bz-off" title={branchLock}><input type="radio" name="bz-views-aud" disabled /> {t('views.audience_branch')} <small>— {branchLock}</small></label>
+              </fieldset>}
+              {same && <p className="bz-views-warn" role="status">{sharedOverwriteWarning(same, t)}</p>}
+              <span><button type="button" onClick={() => { setNaming(null); setErr(null); }}>{t('common.cancel')}</button><button type="submit" className="bz-primary" disabled={busy || (wantAud === 'tenant' && !canShare)} aria-busy={busy}>{wantAud === 'tenant' ? t('views.save_shared') : t('common.save')}</button></span>
+            </form>)}
+        {err && <p className="bz-field-error" role="alert">{err}</p>}
+      </div>}
+    </span>
+  );
+}
+
+// [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — mục "Thông tin thêm · <app>" trên chi tiết (mockup e2 / e3): giá trị + nhãn nguồn theo bậc (Q-E-2),
+//   bốn trạng thái (đang tải · chưa nhập · lỗi có thử lại · không có quyền), sheet "Sửa thông tin thêm" có "Áp cho". Bậc tổ chức / chi nhánh: khoá kèm lý do
+//   tới khi lõi có danh sách tổ chức / chi nhánh (hỏi lane T) — chỉ lưu bậc "Cả đơn vị".
+export function ExtensionSection({ meta, call, id, initial }: { meta: ScreenMeta; call: Call; id: string; initial?: ExtValues | { error: Err } }): ReactElement | null {
+  const { t } = useT();
+  const ext = extInfo(meta);
+  const [res, setRes] = useState<ExtValues | { error: Err } | undefined>(initial);
+  const [tick, setTick] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [vals, setVals] = useState<Record<string, unknown>>({});
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!ext || (initial && tick === 0)) return;
+    let live = true; setRes(undefined);
+    call(ext.get, { id }).then((r) => { if (live) setRes(r?.values ?? {}); }, (e) => { if (live) setRes({ error: e ?? { message: t('common.read_failed') } }); });
+    return () => { live = false; };
+  }, [id, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ext) return null;
+  const head = (btn?: ReactElement) => <header><h3>{t('ext.title')} <span className="bz-ext-app">{ext.app}</span></h3>{btn}</header>;
+  if (!res) return <section className="bz-ext-sec" data-state="loading" aria-label={t('ext.title')}>{head()}<div className="bz-state bz-loading" role="status">{t('ext.loading')}</div></section>;
+  const er = 'error' in res && res.error && typeof res.error === 'object' && !('source' in res.error) ? (res.error as { code?: string; message?: string; requestId?: string }) : null;
+  if (er) {
+    const forbidden = er.code === 'FORBIDDEN';
+    return <section className="bz-ext-sec" data-state={forbidden ? 'forbidden' : 'error'} aria-label={t('ext.title')}>{head(forbidden ? undefined : <button type="button" onClick={() => setTick((n) => n + 1)}>{t('common.retry')}</button>)}
+      {forbidden ? <div className="bz-state bz-forbidden" role="alert">{t('ext.forbidden_app', { app: ext.app })}</div>
+        : <div className="bz-state bz-error" role="alert"><b>{t('ext.read_failed_title')}</b>{t('ext.read_failed_remedy', { code: er.code ?? 'INTERNAL_ERROR', request: er.requestId ? ` · ${er.requestId}` : '' })}</div>}</section>;
+  }
+  const got = res as ExtValues; // đã loại nhánh lỗi ở trên
+  const init = extInitial(got);
+  const empty = extEmpty(got);
+  const open = () => { setVals(init.values); setErrs({}); setEditing(true); };
+  const save = () => {
+    const local = validateForm(ext.fields.filter((f) => !init.masked.includes(f.name)), vals, t);
+    setErrs(local); if (Object.keys(local).length) return;
+    const diff = extChanged(init.values, vals, init.masked);
+    if (!Object.keys(diff).length) { setEditing(false); return; }
+    const norm = formInput(ext.fields.filter((f) => f.name in diff), diff);
+    setBusy(true);
+    call(ext.set, { id, values: Object.fromEntries(Object.keys(diff).map((k) => [k, diff[k] === null ? null : norm[k] ?? diff[k]])), scope: { type: 'tenant' } })
+      .then(() => { setBusy(false); setEditing(false); setTick((n) => n + 1); }, (e) => { setBusy(false); const s = serverErrors(e ?? {}, t); setErrs({ ...s, _form: s._form ?? t('ext.save_error', { message: e?.message ?? t('common.save_failed') }) }); });
+  };
+  return (
+    <section className="bz-ext-sec" data-state={empty ? 'empty' : 'ready'} aria-label={t('ext.title')}>
+      {head(<button type="button" onClick={open}>{empty ? t('ext.enter') : t('ext.edit')}</button>)}
+      {empty ? <p className="bz-hint">{t('ext.empty', { app: ext.app })}</p>
+        : <dl className="bz-info">{ext.fields.map((f) => { const x = got[f.name]; const lab = sourceLabel(x?.source, isMasked(x?.value), t);
+            return <div key={f.name}><dt>{f.label}</dt><dd>{x?.value == null || x.value === '' ? '—' : f.valueLabels ? labelOf(x.value, f.valueLabels) : show(x.value, f.kind, f.scale, t)}{lab ? <span className="bz-src" data-src={x?.source ?? ''}>{lab}</span> : null}</dd></div>; })}</dl>}
+      {editing && <aside className="bz-sheet bz-ext-sheet" role="dialog" aria-label={t('ext.edit_title', { app: ext.app })} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); }}>
+        <header><h2>{t('ext.edit_title', { app: ext.app })}</h2><span className="bz-hint">{t('common.esc_hint')}</span></header>
+        <div className="bz-fields">
+          <div className="bz-field" role="radiogroup" aria-label={t('ext.apply_to')}><label>{t('ext.apply_to')}</label>
+            <label className="bz-scope"><input type="radio" name="bz-scope" defaultChecked /> {t('ext.scope_tenant')}</label>
+            <label className="bz-scope bz-locked"><input type="radio" name="bz-scope" disabled /> {t('ext.scope_org')} <small>{t('ext.scope_org_locked')}</small></label>
+          </div>
+          {ext.fields.map((f) => { const fm = { ...f, ...(init.masked.includes(f.name) ? { masked: true } : {}) } as FieldMeta;
+            return <div key={f.name} className={`bz-field${errs[f.name] ? ' bz-invalid' : ''}`}>
+              <label htmlFor={`bz-f-${f.name}`}>{f.label}{fm.masked ? <span className="bz-hint">{t('field.masked')}</span> : null}</label>
+              <Input f={fm} value={vals[f.name]} call={call} onChange={(v) => setVals({ ...vals, [f.name]: v })} />
+              {errs[f.name] && <p className="bz-field-error" role="alert">{errs[f.name]}</p>}
+            </div>; })}
+          {errs._form && <div className="bz-state bz-error" role="alert">{errs._form}</div>}
+        </div>
+        <footer><button type="button" disabled={busy} onClick={() => setEditing(false)}>{t('common.cancel')}</button><button type="button" className="bz-primary" disabled={busy} aria-busy={busy} onClick={save}>{t('ext.save_tenant')}</button></footer>
+      </aside>}
+    </section>
   );
 }

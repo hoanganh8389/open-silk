@@ -133,7 +133,7 @@ export const deliveryEnvelopeSchema = z.object({
     entity: z.object({ ref: z.string().min(1).max(200), version: z.number().int().min(1) }).strict().optional(),
     authorityEpoch: z.number().int().min(1).optional(),
     docRef: z.string().max(200).regex(/^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*:[A-Za-z0-9._/-]{1,160}$/).optional(),
-    data: z.record(z.unknown()),
+    data: z.record(z.string(), z.unknown()),
   }).strict(),
   target: z.object({ instance: INSTANCE, tenant: TENANT }).strict(),
 }).strict();
@@ -148,6 +148,11 @@ export function inboxDecision(existingHash: string | undefined, incomingHash: st
 // [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e — biên nhận nghiệp vụ (bizcity_sync@1 §7) + loại sự kiện mang nó về bản cài nguồn
 /** Loại sự kiện mang biên nhận nghiệp vụ về bản cài nguồn; kênh gửi chỉ đưa tới bản cài có mã = `data.source`. */
 export const RECEIPT_EVENT_TYPE = 'bizcity.sync.receipt.issued';
+// [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối — gói THỬ KẾT NỐI (chủ duyệt 2026-12-02): kiểm đường truyền + khoá + đích. Gửi thẳng (không qua hàng đợi), bên nhận
+//   kiểm như mọi gói tới bước đích rồi trả biên nhận ngay — KHÔNG ghi sổ nhận, KHÔNG xử lý nghiệp vụ, không cần khai trong `on`.
+export const PING_EVENT_TYPE = 'bizcity.sync.ping.sent';
+/** Biên nhận của gói thử: gói tới đúng bản cài, chữ ký và đơn vị đích hợp lệ. Bên nhận không lưu gì. */
+export interface PingReceipt { contract: typeof SYNC_CONTRACT; kind: 'ping'; eventId: string; source: string; target: SyncTarget; bodyHash: string; receivedAt: string }
 /** `BusinessReceipt`: kết quả nghiệp vụ ở bản cài nhận — khác `DeliveryReceipt` (chỉ là đã nhận). `posted` chỉ sau khi Accounting Kernel ghi sổ. */
 export interface BusinessReceipt {
   contract: typeof SYNC_CONTRACT;

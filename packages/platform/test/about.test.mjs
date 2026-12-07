@@ -5,6 +5,10 @@ import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+// [2026-12-05 02:17 PM Johnny Chu - Chu Hoàng Anh] TEST-ENV-ORDER (L-159) — CSDL thử TRƯỚC mọi import ../dist: trước đây about.js nạp config/env trước csdlMoi ⇒ env gắn vào
+//   mặc định postgres://ketoan@localhost:5434/ketoan (CSDL dev của open-ketoan) và test chạy core.meta.about vào đó; trên Linux không có máy đó ⇒ ECONNREFUSED.
+const { csdlMoi, themDonVi, nguoi, skip } = await import('./_csdl.mjs');
+const url = await csdlMoi('oc_t_about');
 const { readAbout, aboutMetaAction } = await import('../dist/core/about.js');
 
 const dir = () => mkdtempSync(path.join(tmpdir(), 'oc-about-'));
@@ -47,7 +51,6 @@ test('core.meta.about: công khai, chỉ đọc, có REST + MCP; trong repo này
 });
 
 // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — rủi ro lộ phiên bản: chưa đăng nhập chỉ nhận phiên bản Open Silk; đã đăng nhập nhận đủ
-const { csdlMoi, themDonVi, nguoi, skip } = await import('./_csdl.mjs');
 const { publicAbout } = await import('../dist/core/about.js');
 
 test('publicAbout: chỉ còn openSilk, không app / chuẩn / commit', () => {
@@ -55,7 +58,6 @@ test('publicAbout: chỉ còn openSilk, không app / chuẩn / commit', () => {
   assert.deepEqual(publicAbout(day), { openSilk: { version: '0.7.0' } });
 });
 
-const url = await csdlMoi('oc_t_about');
 test('core.meta.about chạy thật: chưa đăng nhập ⇒ chỉ phiên bản Open Silk; đã đăng nhập ⇒ thêm app', { skip }, async () => {
   const { runAction } = await import('../dist/core/actions.js');
   const { db } = await import('../dist/db/client.js');

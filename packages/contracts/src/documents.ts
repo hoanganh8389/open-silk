@@ -147,7 +147,7 @@ const baseDocument = {
    */
   sourceRef: z.object({ type: z.string().trim().max(64), id: z.string().trim().max(64), label: z.string().trim().max(120).optional(), url: z.string().trim().max(500).optional() }).optional(),
   /** Dữ liệu thêm của hệ thống nguồn, lưu nguyên để tra cứu, không dùng để định khoản. */
-  extra: z.record(z.unknown()).optional(),
+  extra: z.record(z.string(), z.unknown()).optional(),
   // [2026-11-07 11:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2a (S031-8): chính sách nghiệp vụ nguồn đã dùng để lập chứng từ; tuỳ chọn, nguồn cũ không đổi
   policyRefs: z.array(policyRefSchema).max(50).optional(),
 };
@@ -346,7 +346,7 @@ export type ManualJournalLine = z.infer<typeof manualJournalLineSchema>;
 export const manualJournalDocumentSchema = z.object({
   ...baseDocument,
   docType: z.literal('manual_journal'),
-  invoice: z.undefined(),
+  invoice: z.undefined().optional(), // [2026-12-04 05:48 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 — zod 4: z.undefined() không kèm .optional() là trường BẮT BUỘC ⇒ mọi manual_journal bị từ chối "invoice: thiếu"
   lines: z.array(manualJournalLineSchema).min(1).max(500),
   totals: z.object({ total: money.positive() }),
 }).strict();
@@ -410,23 +410,7 @@ export const ingestBatchSchema = z.object({
   documents: z.array(z.unknown()).min(1).max(200),
 });
 
-/** Kết quả xử lý một chứng từ. */
-export interface IngestResult {
-  docKey: string;
-  version: number;
-  /** pending: chứng từ đã lưu, đang chờ định khoản ở trạm ACC14. */
-  status: 'posted' | 'unchanged' | 'error' | 'pending';
-  /** Mã bút toán đã ghi. */
-  entryIds?: string[];
-  /** Định khoản lại: số bút toán giữ nguyên (không đổi) và số bút toán bị đảo. */
-  kept?: number;
-  /** Trong số bút toán giữ: số bút toán chỉ cập nhật thông tin đầu tại chỗ (số hoá đơn, diễn giải…). */
-  updated?: number;
-  reversed?: number;
-  error?: { code: string; message: string };
-  /** Lô: chứng từ bị cửa nạp từ chối đã giữ ở bể chờ (GET /api/v1/intake/:id, PHASE-021). */
-  intakeId?: string;
-}
+// [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5: IngestResult (kiểu kết quả nộp sổ) đã chuyển cho app kế toán — open-ketoan: @ketoan/ledger-port.
 
 /**
  * Chế độ định khoản theo loại chứng từ (cài ở trạm Định khoản tự động — ACC14):
@@ -439,7 +423,9 @@ export interface IngestResult {
  */
 export const APPROVABLE_DOC_TYPES = ['sale', 'sale_return', 'purchase', 'purchase_return', 'transfer', 'stock_adjustment', 'cash_transfer', 'customer_payment', 'supplier_payment', 'manual_journal'] as const;
 export type ApprovableDocType = (typeof APPROVABLE_DOC_TYPES)[number];
-export const postingModesSchema = z.object(Object.fromEntries(APPROVABLE_DOC_TYPES.map((t) => [t, z.enum(['auto', 'approve']).default('approve')])) as Record<ApprovableDocType, z.ZodDefault<z.ZodEnum<['auto', 'approve']>>>);
+// [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] SEC-1 — zod 4: ZodEnum nhận bản đồ giá trị thay cho bộ chuỗi; khuôn dữ liệu không đổi
+const postingModeSchema = z.enum(['auto', 'approve']).default('approve');
+export const postingModesSchema = z.object(Object.fromEntries(APPROVABLE_DOC_TYPES.map((t) => [t, postingModeSchema])) as Record<ApprovableDocType, typeof postingModeSchema>);
 export type PostingModes = z.infer<typeof postingModesSchema>;
 // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): hàm thuần đọc chế độ ghi sổ từ tenants.settings — ở contracts để Platform (route cấu hình) và Kernel cùng dùng
 /** Chế độ ghi sổ của đơn vị từ tenants.settings (thiếu / sai khuôn → mặc định). */

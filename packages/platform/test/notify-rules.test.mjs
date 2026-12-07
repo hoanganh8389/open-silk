@@ -28,6 +28,8 @@ const giaoCho = N.defineNotificationRule({
   title: 'Bạn được giao một đơn', body: (e) => `Đơn ${e.data.docNo}`, channels: ['in_app'], when: (e) => e.data.urgent === true,
 });
 
+// [2026-12-03 08:28 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — đăng ký kênh ở cấp tệp: ca khai báo (không cần CSDL) kiểm đăng ký trùng; trước đây nằm trong before() nên thiếu CSDL thì ca đó hỏng
+N.registerNotificationChannel(email);
 let t1, t2, c;
 before(async () => {
   if (!url) return;
@@ -37,7 +39,6 @@ before(async () => {
   for (const [id, t, role, on] of [[1, t1, 'owner', true], [2, t1, 'thu_duyet', true], [3, t1, 'thu_xem', true], [4, t1, 'thu_duyet', false], [5, t2, 'thu_duyet', true]]) {
     await c.query("INSERT INTO users (id, tenant_id, email, full_name, password_hash, role, is_active) VALUES ($1, $2, $3, $3, 'x', $4, $5)", [id, t, `u${id}@nr.vn`, role, on]);
   }
-  N.registerNotificationChannel(email);
   registerSubscribers([...choDuyet, ...giaoCho]);
 });
 after(async () => { await c?.end(); await db.destroy(); });

@@ -259,7 +259,21 @@ export interface AuthContext {
    * `blogId` null = yêu cầu của cả bản cài (chạy trong tenant chủ, không quyền nghiệp vụ, chỉ INSTALLATION_ROUTES).
    */
   installation?: { id: string; code: string; blogId: number | null };
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (bizcity_users@1 1.2.0 §10.2): phiên của vé + cờ phải đổi mật khẩu (chỉ vé có ssn)
+  /** Phiên (user_sessions.id, claim ssn) của vé 1.2.0; vé cũ / khoá API: không có. */
+  sessionId?: string;
+  /** Đang dùng mật khẩu tạm (users.must_change_password): chỉ gọi được core.auth.me / change-password / logout (R-USER-22). */
+  mustChangePassword?: boolean;
 }
+
+// [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (R-USER-22): cổng "phải đổi mật khẩu" — đường / action còn mở khi users.must_change_password
+/** Route còn gọi được khi phải đổi mật khẩu (authPlugin). */
+export const MUST_CHANGE_PASSWORD_ROUTES: ReadonlySet<string> = new Set(['GET /api/v1/auth/me', 'POST /api/v1/auth/change-password', 'POST /api/v1/auth/logout']);
+/** Action còn gọi được khi phải đổi mật khẩu (runAction — mọi đường vào: REST, MCP, gọi trong tiến trình). */
+export const MUST_CHANGE_PASSWORD_ACTIONS: ReadonlySet<string> = new Set(['core.auth.me', 'core.auth.change-password', 'core.auth.logout']);
+/** Lỗi FORBIDDEN + AUTH_PASSWORD_CHANGE_REQUIRED (BIZCITY-ERRORS §4d). */
+export const passwordChangeRequired = (): AppError =>
+  new AppError(ERROR_CODES.FORBIDDEN, 'Bạn đang dùng mật khẩu tạm — đổi mật khẩu trước khi làm việc khác', 403, { reason: 'AUTH_PASSWORD_CHANGE_REQUIRED' });
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -309,13 +323,15 @@ async function resolveAuth(req: FastifyRequest): Promise<AuthContext | null> {
     // Vé đã bị thu hồi: đổi / đặt lại mật khẩu, đổi vai trò, khoá tài khoản, đăng xuất các thiết bị khác (core/security/session-state.ts).
     // Vé cấp trước khi có cơ chế không ghi sv → 0 = mặc định users.session_version (0029): dùng được tới lần thu hồi đầu.
     // [2026-11-09 02:30 PM kiennt] PHASE-028 — S028-16: kiểm phiên không đệm + authz_version làm khoá đệm quyền (thu hồi có hiệu lực từ yêu cầu kế tiếp)
-    const session = await checkSession(claims.sub, claims.sv ?? 0);
+    // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (R-USER-19): vé có ssn ⇒ phiên phải còn (cùng truy vấn, không đệm); vé không ssn đi đường cũ tới hết hạn
+    const session = await checkSession(claims.sub, claims.sv ?? 0, db, claims.ssn);
     if (!session.valid) return null;
+    const sess = claims.ssn ? { sessionId: claims.ssn, ...(session.mustChangePassword ? { mustChangePassword: true } : {}) } : {};
     const role = claims.role as Role;
     // Đăng nhập qua hệ thống quản trị: quyền theo phân quyền bên đó (trong phiên); còn lại theo vai trò chính + vai trò bổ sung.
     if (claims.perms) {
       // [2026-11-09 04:30 PM kiennt] PHASE-028 — giai đoạn 3.1 (80 D-AUTH-19): phiên SSO mang documents:write cũng kéo theo quyền chứng từ chi tiết
-      return { tenantId: claims.tid, actor: `user:${claims.sub}`, actorName: claims.name, kind: 'user', role, permissions: withImplied(new Set(claims.perms.filter(isKnownPermission))) };
+      return { tenantId: claims.tid, actor: `user:${claims.sub}`, actorName: claims.name, kind: 'user', role, permissions: withImplied(new Set(claims.perms.filter(isKnownPermission))), ...sess };
     }
     // [2026-11-05 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W1: quyền hiệu lực = vai trò chính ∪ vai trò bổ sung còn hiệu lực (đệm 15 giây, xoá khi gán / thu hồi)
     const extra = await extraAuthz(claims.sub, db, session.authzVersion);
@@ -328,6 +344,7 @@ async function resolveAuth(req: FastifyRequest): Promise<AuthContext | null> {
       role,
       roles,
       permissions: effectivePermissionsWithTenantRoles(roles, extra),
+      ...sess,
     };
   }
   return null;
@@ -419,6 +436,8 @@ export const authPlugin = fp(async (app: FastifyInstance) => {
     if (!auth) throw Errors.unauthorized();
     if (auth.app) assertAppRoute(req.method, req.routeOptions.url);
     if (auth.installation && auth.installation.blogId === null) assertInstallationRoute(req.method, req.routeOptions.url);
+    // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (R-USER-22): phải đổi mật khẩu ⇒ chỉ me / change-password / logout
+    if (auth.mustChangePassword && !MUST_CHANGE_PASSWORD_ROUTES.has(`${req.method} ${req.routeOptions.url}`)) throw passwordChangeRequired();
     req.auth = auth;
     // Cô lập đơn vị ở tầng CSDL (RLS, PHASE-007): từ đây mọi kết nối của yêu cầu mang bizcity.tenant_id = đơn vị này.
     const rc = currentRequest();

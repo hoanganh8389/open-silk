@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>02 Ngăn bằng chứng của số liệu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1b2430}
+a{color:#1d5fd1}a:hover{color:#123f8f}
+.mk{background:#1b2430;color:#fff;font-size:13px;padding:8px 24px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #c9d1db;background:#fff;color:#1b2430;font:500 14px Inter,sans-serif;cursor:pointer}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px solid #eef1f5;font-size:14px}
+.row dt{color:#5b6675}
+.row dd{margin:0}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#f6f7f9;display:flex;flex-direction:column;position:relative">
+  <div class="mk">MOCKUP — thiết kế đề xuất · dữ liệu demo · không phải ảnh chụp runtime, không phải bằng chứng</div>
+  <header style="height:64px;background:#fff;border-bottom:1px solid #e3e7ec;display:flex;align-items:center;gap:16px;padding:0 24px;font-weight:700;font-size:17px">Tài sản cá nhân <span class="chip" style="background:#eef1f5;color:#3a4553;font-weight:500">Dữ liệu demo</span></header>
+  <div style="flex:1;padding:32px 40px 32px 272px;opacity:.35">
+    <div style="font-size:28px;font-weight:700">Tổng quan</div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px">
+      <div style="background:#fff;border:1px solid #e3e7ec;border-radius:12px;height:170px"></div>
+      <div style="background:#fff;border:2px solid #1d5fd1;border-radius:12px;height:170px"></div>
+    </div>
+  </div>
+  <div style="position:absolute;inset:97px 0 0 0;background:rgba(27,36,48,.28)"></div>
+  <aside style="position:absolute;top:97px;right:0;bottom:0;width:560px;background:#fff;box-shadow:-12px 0 32px rgba(27,36,48,.18);display:flex;flex-direction:column" aria-label="Bằng chứng của Tổng giá mua">
+    <div style="padding:22px 28px;border-bottom:1px solid #e3e7ec;display:flex;align-items:flex-start;gap:12px">
+      <div style="flex:1">
+        <div style="font-size:12px;color:#5b6675;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Bằng chứng của số liệu</div>
+        <h1 style="margin:6px 0 0;font-size:22px">Tổng giá mua</h1>
+      </div>
+      <button class="btn" aria-label="Đóng">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div style="flex:1;overflow:auto;padding:20px 28px;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;align-items:baseline;gap:12px">
+        <div style="font-size:34px;font-weight:700">131.120.000 đ</div>
+        <span class="chip" style="background:#eef1f5;color:#3a4553">Chưa kiểm chứng</span>
+      </div>
+      <dl style="margin:0">
+        <div class="row"><dt>Loại số liệu</dt><dd>Tổng giá mua đã nhập (purchase_cost_total). Không phải giá thị trường, giá trị còn lại hay số sổ kế toán.</dd></div>
+        <div class="row"><dt>Phạm vi</dt><dd>Không gian demo · tài sản đang theo dõi</dd></div>
+        <div class="row"><dt>Dữ liệu tính đến</dt><dd>Lúc tải trang (lấy từ máy chủ)</dd></div>
+        <div class="row"><dt>Cách tính</dt><dd>Cộng giá mua của các tài sản đang theo dõi, đơn vị VND.<br><span style="color:#7a4500">Điều kiện loại trừ, tiền tệ, làm tròn: chưa kiểm tra mã — sẽ ghi đúng cách tính thật sau khi kiểm.</span></dd></div>
+        <div class="row"><dt>Nguồn</dt><dd><a href="Main.dc.html">9 bản ghi tài sản</a> · xem theo quyền của bạn</dd></div>
+        <div class="row"><dt>Mã bằng chứng</dt><dd>Chưa có. Mỗi lần lưu tài sản đã có biên nhận riêng; con số tổng hợp chưa có biên nhận.</dd></div>
+        <div class="row"><dt>Kế toán</dt><dd>Không kết nối sổ. Phạm vi kế toán của app: <strong>chưa xác định</strong>.</dd></div>
+      </dl>
+      <div style="background:#fff4e0;border:1px solid #f1d29a;border-radius:10px;padding:14px 16px;font-size:14px;color:#5c3500">
+        <div style="font-weight:600;margin-bottom:4px">Vì sao "Chưa kiểm chứng"</div>
+        Chưa có phép kiểm nào đối chiếu tổng này với từng bản ghi. Hiển thị đúng số đang có, không gắn dấu xanh.
+      </div>
+    </div>
+    <div style="padding:16px 28px;border-top:1px solid #e3e7ec;display:flex;gap:12px">
+      <button class="btn">Chạy phép kiểm chỉ đọc</button>
+      <a href="TrustCenter.dc.html" class="btn" style="text-decoration:none">Mở Trung tâm tin cậy</a>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

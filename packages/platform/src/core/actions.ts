@@ -26,12 +26,13 @@
  * (voucherService…). Không đưa vào SDK — packages/module-sdk/API.md §5.
  */
 import { createHash } from 'node:crypto';
+import { userMetaFor, type UserMetaApi } from './user-meta.js'; // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — ctx.userMeta
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { sql, type Transaction } from 'kysely';
 import { asModuleRole } from '../db/module-db.js';
 import { sendNotification, type NotifyInput } from './notify.js';
 import { z } from 'zod';
-import { ERROR_CODES, docRefModule, type IngestResult, type AttachmentRef, type DocLinkRole, type DocRef, type DocumentLink, type DocumentSignature, type DocumentVersion, type ErrorCode, type FileInput, type LedgerQuery, type LedgerQueryRow } from '@bizcity/contracts';
+import { ERROR_CODES, docRefModule, type AttachmentRef, type DocLinkRole, type DocRef, type DocumentLink, type DocumentSignature, type DocumentVersion, type ErrorCode, type FileInput } from '@bizcity/contracts';
 import { db, type Db } from '../db/client.js';
 import type { Database } from '../db/types.js';
 import { env } from '../config/env.js';
@@ -45,12 +46,28 @@ import { withSpan } from './tracing.js';
 import { documents } from './documents.js';
 import { documentSpine, type DocumentHeader, type DocumentHeaderInput } from './document-spine.js';
 import { workflowActor } from './workflow.js';
-import { findPort, resolvePort, type PortCall, type PortKey } from './ports.js';
+import { resolvePort, type PortCall, type PortKey } from './ports.js';
 import { readSetting } from './settings.js';
 import { moduleSecretDecls, secretsFor, type SecretsApi } from './secrets.js';
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — chặn action của module đã tắt
+import { assertModuleEnabled, disabledGatedModules } from './module-registry.js';
 // [2026-11-09 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51a (B5a, 26 §4.1 ①): ctx.libraries — kiểm theo thư viện dùng chung trong action
 import { flushLibraryUsageIfDue, makeLibraryContext, type ActionLibraries } from './libraries/context.js';
-import { isHighRiskPermission, isKnownPermission, type AuthContext, type Permission } from './auth.js';
+import { isHighRiskPermission, isKnownPermission, MUST_CHANGE_PASSWORD_ACTIONS, passwordChangeRequired, type AuthContext, type Permission } from './auth.js';
+
+// [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: đọc một cookie từ header Cookie (không thêm phụ thuộc, R-PLAT-5)
+/** Giá trị cookie `name` trong header Cookie (`a=1; b=2`); không có ⇒ undefined. */
+export function readCookie(header: string | undefined, name: string): string | undefined {
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) {
+      const v = part.slice(i + 1).trim();
+      try { return decodeURIComponent(v); } catch { return v; } // nuot-loi: cookie không mã hoá URL ⇒ dùng nguyên chuỗi
+    }
+  }
+  return undefined;
+}
 
 export type ActionEffect = 'read' | 'write';
 export type ActionIdempotency = 'required' | 'natural' | 'none';
@@ -66,6 +83,9 @@ export interface ActionContext {
   readonly actor: { id: string; name: string; kind: AuthContext['kind'] };
   readonly tenant: { id: string };
   readonly requestId: string;
+  // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — khoá Idempotency-Key của lời gọi cho action cần dẫn khoá con ổn định (core.bulk.run: một khoá mỗi dòng)
+  /** Idempotency-Key của lời gọi này (action ghi chạy thật, có gửi khoá); khác ⇒ undefined. Chỉ dùng để dẫn khoá con ổn định khi action gọi lại runAction. */
+  readonly idempotencyKey?: string;
   readonly dryRun: boolean;
   /** Người gọi có quyền này không (quyền phụ trong handler, vd duyệt cấp 2). */
   can(permission: Permission): boolean;
@@ -97,6 +117,8 @@ export interface ActionContext {
    * `fn` lỗi không làm hỏng kết quả action (dữ liệu đã lưu) — lỗi được ghi log.
    */
   afterCommit(fn: () => void | Promise<void>): void;
+  // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — tuỳ chọn cá nhân của CHÍNH người gọi (≈ wp_usermeta; khoá đăng ký bằng registerUserMetaKeys). Khoá API / công khai ⇒ UNAUTHORIZED khi gọi.
+  readonly userMeta: UserMetaApi;
   /**
    * Thư viện dùng chung (bizcity_library@1) trong action — [2026-11-09 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 S030-51a: `validate` (không ném lỗi) và `require`
    * (block → Errors.validation mã LIB-*, warn → ctx.meta('libraryWarnings')), đã áp cấu hình đơn vị; ghi bằng chứng `libraries`
@@ -110,31 +132,12 @@ export interface ActionContext {
    * Loại phải mang tiền tố module của action (`<module>.`, STD-EVT-3); `bizcity.*` chỉ Core phát.
    */
   events: { emit(type: string, data: Record<string, unknown>, opts: { subject: string; version?: number; dedupeKey?: string }): Promise<string | null> };
-  // [2026-11-02 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — ctx.ledger.submit (ADR-0011 D5): nộp chứng từ trong giao dịch của action; ctx.settings.get theo registry
-  /**
-   * Sổ trong giao dịch của action. query: đọc theo mã (ledger.query, BIZCITY-DATA §7) — module không đọc bảng ledger_*.
-   * submit: nộp chứng từ bizcity_ledger_intake@1 (ledger.submit, ADR-0011 D5) — chỉ action ghi; docKey phải mang tiền tố
-   * `<module>:`, sourceSystem = mã module (module không ghi đè / huỷ chứng từ của nguồn khác). Không số tài khoản: luật định khoản
-   * của Kernel + cấu hình đơn vị quyết. Lỗi định khoản ném ra → cả action huỷ (dữ liệu module và sổ cùng commit hoặc cùng huỷ).
-   */
   /**
    * [2026-11-28 09:41 PM Johnny Chu - Chu Hoàng Anh] S004-W2-3 — cổng của app có kiểu (Q-P4-1): `ctx.port(LEDGER)` … Lõi chỉ truyền giao dịch + người gọi + mã action + effect; bên cấp tự kiểm luật của nó.
    * Chưa có nhà cung cấp ⇒ CAPABILITY_MISSING.
    */
   port<T>(key: PortKey<T>): T;
-  /** @deprecated PHASE-004: dùng `ctx.port(LEDGER)` của @bizcity/ledger-port (kế toán). Còn tới 0.8; nếu app đã `providePort` cổng tên `ledger` thì các hàm dưới chuyển thẳng sang cổng đó. */
-  ledger: {
-    query(q: LedgerQuery): Promise<LedgerQueryRow[]>;
-    submit(doc: Record<string, unknown> & { docKey: string; docType: string }): Promise<IngestResult>;
-    // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.1: ctx.ledger.cancel / get (API.md §3.2) — chỉ chứng từ của chính module
-    /** Báo huỷ chứng từ của module (`<module>:…`): chế độ ghi ngay → đảo bút toán + huỷ; chế độ chờ → Chờ huỷ ở ACC14. Chỉ action ghi. */
-    cancel(docKey: string, reason: string): Promise<{ requested: boolean; reversed: number; cancelled?: boolean }>;
-    /** Trạng thái chứng từ của module theo docKey (không trả nội dung); không có → null. */
-    get(docKey: string): Promise<LedgerDocStatus | null>;
-    // [2026-11-02 05:55 PM Johnny Chu - Chu Hoàng Anh] ADR-0015 — Q2: chữ ký v1 ctx.ledger.allocateDebt; năng lực ledger.allocate-debt còn planned → CAPABILITY_MISSING (API.md nguyên tắc 2)
-    /** Đối trừ hai khoản công nợ cùng đối tượng, cùng tài khoản của chính module (PHASES 3.16). Khác tài khoản: nộp chứng từ qua submit. */
-    allocateDebt(input: { partnerCode: string; from: string; to: string; amount: number }): Promise<{ allocated: number }>;
-  };
+  // [2026-12-06 01:27 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5: bí danh ctx.ledger đã xoá — gọi sổ qua cổng của app: ctx.port(LEDGER) (open-ketoan: @ketoan/ledger-port).
   /** Cấu hình đơn vị theo registry (settings.registry, core/settings.ts): chỉ khoá module sở hữu, khoá lạ là lỗi. */
   settings: { get<T = unknown>(key: string): Promise<T> };
   // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: ctx.secrets (BIZCITY-SECRETS-v1 §3) (đóng góp)
@@ -183,9 +186,11 @@ export interface ActionContext {
   };
   /** @deprecated Cầu nối Phase 2→3 cho service cũ cần AuthContext. Không có trong @bizcity/module-sdk. */
   readonly legacyAuth: AuthContext;
+  /** [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — phần HTTP của lời gọi (cookie, IP, header phản hồi); null khi không gọi qua route. */
+  readonly http: ActionHttp | null;
 }
 
-export interface ActionDef<I extends z.AnyZodObject = z.AnyZodObject, O extends z.ZodTypeAny = z.ZodTypeAny> {
+export interface ActionDef<I extends z.ZodObject = z.ZodObject, O extends z.ZodTypeAny = z.ZodTypeAny> {
   /** `<module>.<thực thể>.<động từ>` (STD-ACT-6), không đổi sau khi phát hành. */
   id: string;
   title: string;
@@ -204,7 +209,7 @@ export interface ActionDef<I extends z.AnyZodObject = z.AnyZodObject, O extends 
   dryRun?: boolean;
   expose: {
     // [2026-11-03 07:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 5: query = trường lấy từ query string của POST/PUT/PATCH (gộp vào input); bodyLimit = cỡ thân tối đa (byte)
-    http?: { method: HttpMethod; path: string; status?: 200 | 201; query?: z.AnyZodObject; bodyLimit?: number };
+    http?: { method: HttpMethod; path: string; status?: 200 | 201; query?: z.ZodObject; bodyLimit?: number };
     mcp?: boolean;
     ai?: 'deny' | 'read' | 'propose' | 'execute';
     /** Công cụ MCP huỷ / đảo cái đã có (annotations.destructiveHint): client cảnh báo rõ hơn trước khi xác nhận. */
@@ -230,42 +235,37 @@ export interface ActionDef<I extends z.AnyZodObject = z.AnyZodObject, O extends 
    * Trả rỗng / null (không thấy bản ghi) thì để handler tự báo. Không khai = action không giới hạn theo chi nhánh của bản ghi.
    */
   branchOf?(ctx: ActionContext, input: z.infer<I>): Promise<string | readonly string[] | null | undefined>;
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6 (bizcity_users@1 1.2.0 §10.1): action GHI công khai cho cửa trước đăng nhập (đăng nhập, làm mới vé)
+  /**
+   * Action ghi gọi được KHÔNG cần đăng nhập (`permission: 'public'`) — chỉ cho cửa trước đăng nhập của lõi (core.auth.login / refresh…), lý do bắt buộc.
+   * Runtime: bỏ qua Idempotency-Key (chưa có đơn vị để giữ khoá), không mở cho trợ lý (expose.mcp phải false, ai 'deny'); bằng chứng do handler ghi khi đã biết người.
+   */
+  publicWrite?: { reason: string };
+  /**
+   * Đầu vào chứa bí mật (mật khẩu, mã, vé — R-USER-30): băm đầu vào (inputHash của bằng chứng, request_hash của idempotency) tính trên bản ĐÃ CHE
+   * (redactSecrets), không trên mật khẩu thật — băm sha256 của một mật khẩu yếu dò ngược được.
+   */
+  secretInput?: true;
   handler(ctx: ActionContext, input: z.infer<I>): Promise<z.infer<O>>;
+}
+
+// [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: lớp HTTP mỏng cho action cần cookie / header phản hồi / IP (đăng nhập, làm mới vé, đăng xuất)
+/** Phần HTTP của lời gọi (chỉ có khi gọi qua route; MCP / CLI / gọi trong tiến trình: null). Handler vẫn không đặt mã HTTP (ACTION §4). */
+export interface ActionHttp {
+  /** IP của người gọi (req.ip). */
+  ip?: string;
+  userAgent?: string;
+  host?: string;
+  /** Giá trị cookie theo tên (đọc thẳng header Cookie, không cần plugin). */
+  cookie(name: string): string | undefined;
+  /** Đặt header phản hồi (Set-Cookie…); giữ cả khi handler ném lỗi. */
+  setHeader(name: string, value: string): void;
 }
 
 /** Action bất kỳ (đã xoá kiểu input / output) — cho registry và danh sách action của một module. */
 export type AnyActionDef = ActionDef<any, any>;
 
-/**
- * Bộ đọc sổ cho ctx.ledger.query. Platform không import Kernel (SC-LAYER-2) nên Kernel đăng ký lúc lắp ráp (app.ts), như
- * tự chẩn đoán và số đo sổ. Chưa đăng ký mà action gọi → lỗi rõ, không trả rỗng (rỗng trông như "sổ không có số").
- */
-export type LedgerReader = (tx: Transaction<Database>, tenantId: string, q: LedgerQuery) => Promise<LedgerQueryRow[]>;
-let ledgerReader: LedgerReader | null = null;
-export function registerLedgerReader(fn: LedgerReader): void {
-  ledgerReader = fn;
-}
-
-// [2026-11-02 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — cửa nộp chứng từ cho ctx.ledger.submit; Kernel đăng ký ở app.ts (Platform không import Kernel)
-/** Cửa nộp chứng từ cho ctx.ledger.submit (Kernel: submitDocumentIn). Đăng ký lúc lắp ráp như bộ đọc sổ. */
-export type LedgerSubmitter = (tx: Transaction<Database>, auth: AuthContext, doc: unknown) => Promise<IngestResult>;
-let ledgerSubmitter: LedgerSubmitter | null = null;
-export function registerLedgerSubmitter(fn: LedgerSubmitter): void {
-  ledgerSubmitter = fn;
-}
-
-// [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.1: cửa huỷ / đọc trạng thái chứng từ cho ctx.ledger.cancel / get; Kernel đăng ký ở app.ts
-export interface LedgerDocStatus { docKey: string; version: number; status: string; postedVersion: number | null; cancelRequested: boolean; errorMessage: string | null }
-export interface LedgerCancelGate {
-  cancel(tx: Transaction<Database>, auth: AuthContext, docKey: string, reason: string): Promise<{ requested: boolean; reversed: number; cancelled?: boolean }>;
-  get(tx: Transaction<Database>, tenantId: string, docKey: string): Promise<LedgerDocStatus | null>;
-  // [2026-11-02 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.16: đối trừ theo docKey (Kernel allocateByDocKeysIn)
-  allocate(tx: Transaction<Database>, tenantId: string, input: { partnerCode: string; from: string; to: string; amount: number }, actor: string): Promise<{ allocated: number }>;
-}
-let ledgerCancelGate: LedgerCancelGate | null = null;
-export function registerLedgerCancelGate(g: LedgerCancelGate): void {
-  ledgerCancelGate = g;
-}
+// [2026-12-06 06:30 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.7: đã xoá ba hàm no-op registerLedgerReader / registerLedgerSubmitter / registerLedgerCancelGate (deprecated từ 0.8.0-beta.5). App cấp cổng sổ bằng `providePort(LEDGER, …)`, module gọi `ctx.port(LEDGER)`.
 
 /** Action khai quyền không có trong Core lẫn manifest module (gõ sai / module chưa khai) — app.ts dừng khởi động. */
 export function unknownActionPermissions(): { action: string; permission: string }[] {
@@ -376,11 +376,14 @@ function withAuditNotes(notes: Record<string, unknown>, scope: ActionScope): Rec
 const registry = new Map<string, AnyActionDef>();
 
 /** Khai báo action; kiểm các luật đọc được từ khai báo (STD-ACT-2, -4, -6) ngay lúc nạp. */
-export function defineAction<I extends z.AnyZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>): ActionDef<I, O> {
+export function defineAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>): ActionDef<I, O> {
   if (!ID_RE.test(def.id)) throw new Error(`Mã action không đúng dạng <module>.<thực thể>.<động từ>: ${def.id}`);
   if (!def.permission) throw new Error(`Action ${def.id} thiếu permission (STD-ACT-2)`);
   if (def.effect === 'write' && def.idempotency === 'none') throw new Error(`Action ghi ${def.id} phải có idempotency 'required' hoặc 'natural' (STD-ACT-4)`);
-  if (def.effect === 'write' && def.permission === 'public') throw new Error(`Action ghi ${def.id} không được công khai (STD-ACT-2)`);
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: ngoại lệ có khai báo cho cửa trước đăng nhập (publicWrite + lý do), không mở cho trợ lý
+  if (def.publicWrite && (def.permission !== 'public' || def.effect !== 'write' || !def.publicWrite.reason.trim())) throw new Error(`Action ${def.id}: publicWrite chỉ cho action ghi permission 'public', kèm lý do`);
+  if (def.publicWrite && (def.expose.mcp === true || (def.expose.ai ?? 'deny') !== 'deny')) throw new Error(`Action ghi công khai ${def.id} không được mở cho trợ lý (expose.mcp false, ai 'deny')`);
+  if (def.effect === 'write' && def.permission === 'public' && !def.publicWrite) throw new Error(`Action ghi ${def.id} không được công khai (STD-ACT-2)`);
   if (def.effect === 'write' && def.expose.ai === 'execute') throw new Error(`Action ghi ${def.id} không được expose.ai = 'execute' trong v1 (ACTION §6)`);
   if (def.effect === 'write' && !def.sideEffects?.length) throw new Error(`Action ghi ${def.id} phải khai sideEffects (Capability Contract)`);
   if (def.effect === 'read' && def.sideEffects?.length) throw new Error(`Action đọc ${def.id} không được có sideEffects`);
@@ -417,6 +420,8 @@ export interface ActionCall {
   dryRun?: boolean;
   /** Gọi qua AI (MCP / Cell): kênh, vd mcp:claude — bằng chứng ghi actor_kind = ai, on_behalf_of = người dùng (STD-MCP-9, STD-EVD-6). */
   via?: string;
+  /** [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — phần HTTP (mountActions điền; test gọi runAction tự đưa). */
+  http?: ActionHttp;
 }
 
 export interface ActionResult<T = unknown> {
@@ -432,7 +437,7 @@ export interface ActionResult<T = unknown> {
  * Span `action <id>` (S3, ADR-0010): bizcity.module = tiền tố của id (STD-ACT-6) — module không tự khai nên không khai sai; mọi
  * span con (cổng Kernel, CSDL, sự kiện, bước ctx.trace.step) nằm dưới nó → lỗi khoanh được tới module / bước.
  */
-export function runAction<I extends z.AnyZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
+export function runAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
   const dryRun = call.dryRun === true;
   return withSpan(`action ${def.id}`, {
     attributes: {
@@ -455,7 +460,7 @@ export async function assertNotSampleTenant(conn: Db, tenantId: string, what: st
   if (r.rows[0]?.is_sample) throw Errors.conflict(`Công ty Mẫu (dữ liệu hư cấu) không ${what} — đăng nhập đơn vị của bạn để làm việc này`, { reason: 'SAMPLE_TENANT' });
 }
 
-async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
+async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
   const auth = call.auth;
   if (def.permission !== 'public') {
     if (!auth) throw Errors.unauthorized();
@@ -466,11 +471,17 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
   // [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 / T-11 — gọi qua trợ lý (via) chỉ được action đã MỞ cho trợ lý: expose.mcp = true và ai ≠ 'deny'.
   // Trước đây chỉ máy chủ MCP lọc danh sách công cụ; runAction (lớp chung của mọi đường vào) không chặn ⇒ một kênh gọi thẳng runAction với via lách được (vd chuyển chủ dữ liệu).
   if (call.via && (def.expose?.mcp !== true || def.expose?.ai === 'deny')) throw Errors.forbidden(`Action ${def.id} không mở cho trợ lý AI — người dùng tự làm`);
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (R-USER-22): phải đổi mật khẩu ⇒ chỉ me / change-password / logout, ở lớp chung của mọi đường vào
+  //   Action công khai (menu, giới thiệu, đăng nhập / làm mới vé) không đòi đăng nhập nên không bị chặn — chặn chúng chỉ làm người đang phải đổi mật khẩu kẹt.
+  if (auth?.mustChangePassword && def.permission !== 'public' && !MUST_CHANGE_PASSWORD_ACTIONS.has(def.id)) throw passwordChangeRequired();
+  // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — module đã tắt ở đơn vị ⇒ MODULE_DISABLED ở lớp chung của REST / MCP / gọi trong tiến trình (chỉ module đã registerModules)
+  await assertModuleEnabled(def.id, auth?.tenantId);
   const input = def.input.parse(rawInput) as z.infer<I>; // ZodError → VALIDATION_ERROR (core/http.ts)
   const dryRun = call.dryRun === true;
   if (dryRun && !def.dryRun) throw Errors.validation(`Action ${def.id} không hỗ trợ chạy thử (dryRun)`);
   if (def.sideEffects?.includes('external')) await assertNotSampleTenant(db, auth?.tenantId ?? '', 'gửi dữ liệu ra ngoài');
-  const key = def.effect === 'write' && !dryRun ? call.idempotencyKey : undefined;
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: action ghi công khai bỏ qua Idempotency-Key (action_requests cần đơn vị)
+  const key = def.effect === 'write' && !dryRun && !def.publicWrite ? call.idempotencyKey : undefined;
   if (key !== undefined && (key.length < 8 || key.length > 128)) throw Errors.validation('Idempotency-Key dài 8–128 ký tự');
   if (def.effect === 'write' && def.idempotency === 'required' && !dryRun && !key) {
     throw Errors.validation(`Action ${def.id} cần header Idempotency-Key (một khoá cho một ý định thao tác; gửi lại dùng đúng khoá cũ)`);
@@ -478,7 +489,8 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
   const status = def.expose.http?.status ?? 200;
   const meta: ActionResult['meta'] = { requestId: call.requestId };
   const tenantId = auth?.tenantId ?? '';
-  const inputHash = def.effect === 'write' ? requestHash(input) : '';
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — R-USER-30: đầu vào bí mật ⇒ băm trên bản đã che (không băm mật khẩu thật vào bằng chứng)
+  const inputHash = def.effect === 'write' ? requestHash(def.secretInput ? redactSecrets(input) : input) : '';
   const notes: Record<string, unknown> = {};
   const scope: ActionScope = { audit: [] };
   const responseMeta: Record<string, unknown> = {};
@@ -529,11 +541,15 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
         }
       }
       const portCall: PortCall = { tx: trx, auth, tenantId, actionId: def.id, effect: def.effect, dryRun };
+      // [2026-12-06 10:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 — cổng của module đã tắt (tên cổng `<module>.…`, cùng luật chủ = tiền tố như action STD-ACT-6)
+      //   ⇒ MODULE_DISABLED. ctx.port đồng bộ nên đọc tập module tắt trước (đệm; rỗng ngay khi không module nào được gác).
+      const portOff = await disabledGatedModules(tenantId || undefined, trx);
       const ctxMeta = makeMeta(def.id, responseMeta);
       const ctx: ActionContext = {
         actor: { id: auth?.actor ?? 'public', name: auth?.actorName ?? '', kind: auth?.kind ?? 'user' },
         tenant: { id: tenantId },
         requestId: call.requestId,
+        ...(key ? { idempotencyKey: key } : {}), // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — khoá của lời gọi cho khoá con theo dòng
         dryRun,
         can: (p) => !!auth?.permissions.has(p),
         branchScope: auth?.branchScope ?? null, // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4: phạm vi chi nhánh do lớp phân quyền đặt
@@ -545,6 +561,7 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
         },
         evidence: { note: (k, v) => { notes[k] = v; } },
         afterCommit: (fn) => { committed.push(fn); },
+        userMeta: userMetaFor(trx, tenantId, auth?.kind === 'user' ? auth.actor : ''), // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2
         meta: ctxMeta,
         libraries: makeLibraryContext({ trx, tenantId, actionId: def.id, dryRun, note: (k, v) => { notes[k] = v; }, meta: (k, v) => ctxMeta(k, v) }),
         events: {
@@ -557,48 +574,10 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
             });
           },
         },
-        port: (key) => resolvePort(key, portCall),
-        ledger: {
-          query: (q) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.query(q); // [2026-11-28 09:41 PM Johnny Chu - Chu Hoàng Anh] S004-W2-3 — cổng đã cấp ⇒ chuyển thẳng
-            if (!ledgerReader) throw new Error('Chưa đăng ký bộ đọc sổ (registerLedgerReader ở app.ts)');
-            return ledgerReader(trx, tenantId, q);
-          },
-          submit: async (doc) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.submit(doc);
-            const mod = def.id.split('.')[0]!;
-            if (def.effect !== 'write') throw new Error(`Action đọc ${def.id} không được nộp chứng từ (ctx.ledger.submit chỉ trong action ghi)`);
-            if (!ledgerSubmitter) throw new Error('Chưa đăng ký cửa nộp chứng từ (registerLedgerSubmitter ở app.ts)');
-            if (!auth) throw Errors.unauthorized();
-            return ledgerSubmitter(trx, auth, ownDocument(mod, doc, 'module'));
-          },
-          cancel: async (docKey, reason) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.cancel(docKey, reason);
-            const mod = def.id.split('.')[0]!;
-            if (def.effect !== 'write') throw new Error(`Action đọc ${def.id} không được huỷ chứng từ (ctx.ledger.cancel chỉ trong action ghi)`);
-            if (!ledgerCancelGate) throw new Error('Chưa đăng ký cửa huỷ chứng từ (registerLedgerCancelGate ở app.ts)');
-            if (!auth) throw Errors.unauthorized();
-            ownDocument(mod, { docKey }, 'module');
-            return ledgerCancelGate.cancel(trx, auth, docKey, reason);
-          },
-          // [2026-11-02 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.16: allocateDebt chạy thật (ledger.allocate-debt available)
-          allocateDebt: async (input) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.allocateDebt(input);
-            const mod = def.id.split('.')[0]!;
-            if (def.effect !== 'write') throw new Error(`Action đọc ${def.id} không được đối trừ công nợ (ctx.ledger.allocateDebt chỉ trong action ghi)`);
-            if (!ledgerCancelGate) throw new Error('Chưa đăng ký cửa sổ của Kernel (registerLedgerCancelGate ở app.ts)');
-            if (!auth) throw Errors.unauthorized();
-            ownDocument(mod, { docKey: input.from }, 'module');
-            ownDocument(mod, { docKey: input.to }, 'module');
-            return ledgerCancelGate.allocate(trx, tenantId, input, auth.actor);
-          },
-          get: async (docKey) => {
-            const lp = findPort<ActionContext['ledger']>('ledger', portCall); if (lp) return lp.get(docKey);
-            const mod = def.id.split('.')[0]!;
-            if (!ledgerCancelGate) throw new Error('Chưa đăng ký cửa đọc chứng từ (registerLedgerCancelGate ở app.ts)');
-            ownDocument(mod, { docKey }, 'module');
-            return ledgerCancelGate.get(trx, tenantId, docKey);
-          },
+        port: (key) => {
+          const owner = key.name.split('.')[0]!;
+          if (portOff.has(owner)) throw Errors.moduleDisabled(owner);
+          return resolvePort(key, portCall);
         },
         settings: { get: (key) => readSetting(trx, tenantId, def.id.split('.')[0]!, key) },
         // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: ctx.secrets — module = tiền tố id action, chỉ tên đã khai, action đọc không ghi được (đóng góp)
@@ -652,6 +631,7 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
           if (!auth) throw Errors.unauthorized();
           return auth;
         },
+        http: call.http ?? null, // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6
       };
       // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4 (H14): chi nhánh của bản ghi phải trong phạm vi của người gọi (chỉ khi người gọi bị giới hạn)
       if (def.branchOf && ctx.branchScope) {
@@ -767,7 +747,14 @@ export function mountActions(app: FastifyInstance, defs: AnyActionDef[]): void {
         const fromQuery = Object.fromEntries(Object.keys(qMask).filter((k) => k in query).map((k) => [k, query[k]]));
         const raw = inQuery ? { ...query, ...params } : { ...((req.body ?? {}) as Record<string, unknown>), ...fromQuery, ...params };
         const header = req.headers['idempotency-key'];
-        const res = await runAction(def, raw, { auth: req.auth, requestId: String(req.id), idempotencyKey: Array.isArray(header) ? header[0] : header, dryRun });
+        // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: lớp HTTP mỏng (cookie, IP, header phản hồi) cho action đăng nhập / phiên
+        const http: ActionHttp = {
+          ip: req.ip, host: req.host,
+          ...(typeof req.headers['user-agent'] === 'string' ? { userAgent: req.headers['user-agent'] } : {}),
+          cookie: (name) => readCookie(req.headers.cookie, name),
+          setHeader: (name, value) => { const cur = reply.getHeader(name); reply.header(name, cur === undefined ? value : ([] as string[]).concat(cur as string | string[], value)); },
+        };
+        const res = await runAction(def, raw, { auth: req.auth, requestId: String(req.id), idempotencyKey: Array.isArray(header) ? header[0] : header, dryRun, http });
         return reply.status(res.status).send(ok(res.data, res.meta));
       },
     });

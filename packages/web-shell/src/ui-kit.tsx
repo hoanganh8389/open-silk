@@ -5,17 +5,25 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { TOKENS_CSS } from './ui-kit-tokens.js';
 import { UI_KIT_CSS } from './ui-kit-css.js';
+import { styleEl } from './style-el.js';
+import { shellT, type ShellT } from './i18n-core.js';
+import { useT } from './i18n.js';
 
 export { TOKENS_CSS, TOKEN_NAMES, ACCENTS } from './ui-kit-tokens.js';
 export { UI_KIT_CSS } from './ui-kit-css.js';
 
-/** Chữ hiển thị; app đổi ngôn ngữ bằng cách truyền `text` (R-WEB-11). */
-export const UI_TEXT = {
-  loading: 'Đang tải…', empty: 'Chưa có dữ liệu', error: 'Không làm được', denied: 'Bạn chưa có quyền',
-  hint: 'Cách sửa:', code: 'Mã', request: 'Mã yêu cầu', close: 'Đóng', cancel: 'Huỷ', confirm: 'Đồng ý',
-  typeToConfirm: (w: string) => `Gõ "${w}" để xác nhận`, page: (p: number, n: number) => `Trang ${p} / ${n}`,
-  prev: 'Trang trước', next: 'Trang sau', search: 'Tìm…',
-};
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — chữ ui-kit đi qua khoá `shell` (`uiText(t)`); không truyền `text` ⇒ theo ngôn ngữ của I18nProvider (mặc định tiếng Việt)
+/** Chữ hiển thị theo một hàm dịch. */
+export function uiText(t: ShellT) {
+  return {
+    loading: t('state.loading'), empty: t('state.empty'), error: t('ui.error'), denied: t('ui.denied'),
+    hint: t('ui.hint'), code: t('ui.code'), request: t('ui.request'), close: t('ui.close'), cancel: t('common.cancel'), confirm: t('ui.confirm'),
+    typeToConfirm: (w: string) => t('ui.type_to_confirm', { word: w }), page: (p: number, n: number) => t('ui.page', { page: p, total: n }),
+    prev: t('ui.prev'), next: t('ui.next'), search: t('common.search'),
+  };
+}
+/** Chữ hiển thị tiếng Việt; app vẫn đổi chữ được bằng cách truyền `text` (R-WEB-11). */
+export const UI_TEXT = uiText(shellT);
 type Text = typeof UI_TEXT;
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
@@ -23,7 +31,8 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 /** Gắn token (tuỳ chọn — app đã có tokens.css thì bỏ) và CSS thành phần. Một lần mỗi trang. */
 export function UiKitStyles({ tokens = true }: { tokens?: boolean }) {
   // <style>{chuỗi}</style> bị React thoát " thành &quot; khi render máy chủ ⇒ hỏng font-family; chèn chuỗi HẰNG của gói như dashboard-css (không phải dữ liệu người dùng)
-  return <style data-bz="ui-kit" dangerouslySetInnerHTML={{ __html: (tokens ? TOKENS_CSS : '') + UI_KIT_CSS }} />;
+  // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
+  return styleEl('ui-kit', (tokens ? TOKENS_CSS : '') + UI_KIT_CSS);
 }
 
 export type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'default' | 'primary' | 'danger' | 'ghost'; size?: 'sm' | 'md'; busy?: boolean };
@@ -45,7 +54,14 @@ export function Chip({ on, children, ...rest }: ButtonHTMLAttributes<HTMLButtonE
   return <button type="button" {...rest} className="bz-chip" aria-pressed={!!on}>{children}</button>;
 }
 
-export function Search({ value, onChange, placeholder, label, text = UI_TEXT }: { value: string; onChange: (v: string) => void; placeholder?: string; label?: string; text?: Text }) {
+/** `text` do app truyền thắng; không có ⇒ chữ theo ngôn ngữ của provider. */
+function useText(text?: Text): Text {
+  const { t } = useT();
+  return text ?? (t === shellT ? UI_TEXT : uiText(t));
+}
+
+export function Search({ value, onChange, placeholder, label, text: text0 }: { value: string; onChange: (v: string) => void; placeholder?: string; label?: string; text?: Text }) {
+  const text = useText(text0);
   return <label className="bz-search"><span aria-hidden="true">⌕</span>
     <input type="search" value={value} placeholder={placeholder ?? text.search} aria-label={label ?? placeholder ?? text.search} onChange={(e) => onChange(e.target.value)} /></label>;
 }
@@ -58,7 +74,8 @@ export function Tabs({ items, value, onChange }: { items: { id: string; label: s
 
 export function Card({ children }: { children?: ReactNode }) { return <section className="bz-card">{children}</section>; }
 
-export function Pager({ page, total, onPage, text = UI_TEXT }: { page: number; total: number; onPage: (p: number) => void; text?: Text }) {
+export function Pager({ page, total, onPage, text: text0 }: { page: number; total: number; onPage: (p: number) => void; text?: Text }) {
+  const text = useText(text0);
   if (total <= 1) return null;
   return <nav className="bz-pager" aria-label={text.page(page, total)}>
     <Btn size="sm" disabled={page <= 1} aria-label={text.prev} onClick={() => onPage(page - 1)}>‹</Btn>
@@ -70,9 +87,10 @@ export function Pager({ page, total, onPage, text = UI_TEXT }: { page: number; t
 export type UiError = { message: string; hint?: string; help_code?: string; code?: string; requestId?: string };
 
 /** R-UX-5: một khối luôn ở một trong bốn trạng thái; rỗng có lý do + nút làm tiếp; lỗi có cách sửa (R-UX-6). */
-export function State({ kind, title, desc, error, action, text = UI_TEXT }: {
+export function State({ kind, title, desc, error, action, text: text0 }: {
   kind: 'loading' | 'empty' | 'error' | 'denied'; title?: string; desc?: ReactNode; error?: UiError; action?: ReactNode; text?: Text;
 }) {
+  const text = useText(text0);
   if (kind === 'loading') return <div className="bz-state" role="status" aria-busy="true"><span className="bz-skeleton" /><span className="bz-skeleton" /><span>{title ?? text.loading}</span></div>;
   const head = title ?? (kind === 'error' ? error?.message ?? text.error : kind === 'denied' ? text.denied : text.empty);
   return <div className={cx('bz-state', `bz-state-${kind}`)} role={kind === 'error' ? 'alert' : undefined}>
@@ -98,9 +116,10 @@ function useEsc(open: boolean, onClose: () => void) {
 }
 
 /** Sheet trượt phải (FormSheet): tiêu đề = động từ + đối tượng, lỗi trong sheet, thanh nút cố định, Esc đóng (không đóng khi đang lưu). */
-export function Sheet({ open, title, onClose, error, busy, footer, children, text = UI_TEXT }: {
+export function Sheet({ open, title, onClose, error, busy, footer, children, text: text0 }: {
   open: boolean; title: string; onClose: () => void; error?: string | null; busy?: boolean; footer?: ReactNode; children?: ReactNode; text?: Text;
 }) {
+  const text = useText(text0);
   useEsc(open && !busy, onClose);
   if (!open) return null;
   return <div className="bz-overlay" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
@@ -112,10 +131,11 @@ export function Sheet({ open, title, onClose, error, busy, footer, children, tex
 }
 
 /** R-UX-7: xác nhận thao tác rủi ro nói HẬU QUẢ; rủi ro cao ⇒ phải gõ lại `typeToConfirm` mới bật nút. */
-export function Confirm({ open, title, consequence, confirmLabel, typeToConfirm, danger = true, busy, onConfirm, onCancel, text = UI_TEXT }: {
+export function Confirm({ open, title, consequence, confirmLabel, typeToConfirm, danger = true, busy, onConfirm, onCancel, text: text0 }: {
   open: boolean; title: string; consequence: ReactNode; confirmLabel?: string; typeToConfirm?: string; danger?: boolean; busy?: boolean;
   onConfirm: () => void; onCancel: () => void; text?: Text;
 }) {
+  const text = useText(text0);
   const [typed, setTyped] = useState('');
   useEsc(open && !busy, onCancel);
   useEffect(() => { if (!open) setTyped(''); }, [open]);
@@ -129,4 +149,73 @@ export function Confirm({ open, title, consequence, confirmLabel, typeToConfirm,
       <footer><Btn disabled={busy} onClick={onCancel}>{text.cancel}</Btn>
         <Btn tone={danger ? 'danger' : 'primary'} busy={busy} disabled={!ready} onClick={onConfirm}>{confirmLabel ?? text.confirm}</Btn></footer>
     </section></div>;
+}
+
+// [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 chữ số kiểu Bluetooth (chủ 2026-12-01): một thành phần cho chuyển chủ (c3) và ghép cặp
+//   hai ứng dụng (k2b). PinDisplay ở bên MỜI (mã to + hạn), PinInput ở bên kia (4 ô số, dán 4 số được, mã điện thoại tự điền). Thành phần không giữ, không gửi mã.
+export const PIN_LENGTH = 4;
+
+/** Chỉ giữ chữ số, tối đa 4 (gõ, dán "47 29", "4-7-2-9" đều ra "4729"). */
+export const normalizePin = (s: string) => s.replace(/\D/g, '').slice(0, PIN_LENGTH);
+
+/** Thời gian còn lại "m:ss" (hết ⇒ "0:00"). */
+export function pinCountdown(expiresAt: string | number, now: number = Date.now()): string {
+  const ms = Math.max(0, (typeof expiresAt === 'number' ? expiresAt : Date.parse(expiresAt)) - now);
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Một thao tác trên 4 ô ⇒ giá trị mới + ô cần focus (hàm thuần — PinInput dùng, test được không cần trình duyệt). */
+export type PinEdit = { type: 'digit'; d: string } | { type: 'back' } | { type: 'paste'; text: string };
+export function pinEdit(value: string, i: number, e: PinEdit): { value: string; focus: number } {
+  const v = normalizePin(value);
+  if (e.type === 'paste') { const n = normalizePin(e.text); return { value: n, focus: Math.min(n.length, PIN_LENGTH - 1) }; }
+  if (e.type === 'back') { const at = v[i] ? i : i - 1; return at < 0 ? { value: v, focus: 0 } : { value: v.slice(0, at), focus: at }; }
+  const d = normalizePin(e.d).slice(-1);
+  if (!d) return { value: v, focus: i };
+  if (v[i]) { const n = v.slice(0, i) + d + v.slice(i + 1); return { value: n, focus: Math.min(i + 1, PIN_LENGTH - 1) }; } // ô đã có số ⇒ thay số đó
+  const n = v + d; // ô trống ⇒ điền vào ô trống đầu tiên (không để lỗ)
+  return { value: n, focus: Math.min(n.length, PIN_LENGTH - 1) };
+}
+
+/** Bên mời: hiện mã + hạn + "Cấp mã mới". `code` chỉ có ở bên mời, đúng lúc vừa cấp. */
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — chữ mặc định của PinDisplay / PinInput qua khoá `pin.*` (app truyền `label` thì giữ của app)
+export function PinDisplay({ code, expiresAt, now, onRenew, renewBusy, label: label0 }: {
+  code: string; expiresAt?: string | number; now?: number; onRenew?: () => void; renewBusy?: boolean; label?: string;
+}) {
+  const { t } = useT();
+  const label = label0 ?? t('pin.display_label');
+  const digits = normalizePin(code).padEnd(PIN_LENGTH, ' ').split('');
+  const left = expiresAt != null ? pinCountdown(expiresAt, now) : null;
+  const dead = left === '0:00';
+  return <div className={cx('bz-pin-box', dead && 'bz-pin-dead')}>
+    <div><small>{label}</small>
+      <div className="bz-pin" role="img" aria-label={`${label}: ${digits.join(' ').trim()}`}>{digits.map((d, i) => <b key={i} aria-hidden="true">{d}</b>)}</div></div>
+    <div className="bz-pin-meta">
+      {left != null && <span>{dead ? t('pin.expired') : <>{t('pin.expires_in')} <b>{left}</b></>}</span>}
+      <span>{t('pin.attempts')}</span>
+      {onRenew && <Btn size="sm" busy={renewBusy} onClick={onRenew}>{t('pin.renew')}</Btn>}
+    </div></div>;
+}
+
+/** Bên kia: 4 ô số. Mỗi ô một chữ số; gõ ⇒ sang ô sau; Xoá ở ô trống ⇒ về ô trước; dán ⇒ điền cả 4. `onComplete` khi đủ 4 số. */
+export function PinInput({ value, onChange, onComplete, disabled, error, label: label0, idPrefix = 'bz-pin' }: {
+  value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; disabled?: boolean; error?: string | null; label?: string; idPrefix?: string;
+}) {
+  const { t } = useT();
+  const label = label0 ?? t('pin.input_label');
+  const v = normalizePin(value);
+  const focus = (i: number) => { if (typeof document !== 'undefined') (document.getElementById(`${idPrefix}-${Math.max(0, Math.min(PIN_LENGTH - 1, i))}`) as HTMLInputElement | null)?.focus(); };
+  const apply = (i: number, e: PinEdit) => { const r = pinEdit(v, i, e); if (r.value !== v) { onChange(r.value); if (r.value.length === PIN_LENGTH) onComplete?.(r.value); } focus(r.focus); };
+  return <div className="bz-pin-in" role="group" aria-label={label}>
+    <small>{label}</small>
+    <div className="bz-pin">{Array.from({ length: PIN_LENGTH }, (_, i) => (
+      <input key={i} id={`${idPrefix}-${i}`} inputMode="numeric" pattern="[0-9]*" autoComplete={i === 0 ? 'one-time-code' : 'off'}
+        aria-label={t('pin.digit', { n: i + 1, total: PIN_LENGTH })} aria-invalid={error ? true : undefined} disabled={disabled}
+        className={cx(i === v.length && !disabled && 'bz-pin-cur')} value={v[i] ?? ''}
+        onChange={(e) => apply(i, { type: 'digit', d: e.target.value })}
+        onKeyDown={(e) => { if (e.key === 'Backspace') { e.preventDefault(); apply(i, { type: 'back' }); } }}
+        onPaste={(e) => { e.preventDefault(); apply(i, { type: 'paste', text: e.clipboardData.getData('text') }); }} />))}</div>
+    {error && <span className="bz-err" role="alert">{error}</span>}
+  </div>;
 }

@@ -13,12 +13,31 @@
 |---|---|---|
 | Bản phát hành | 0.7.0 (2026-11-29), năm gói | GitHub Release `v0.7.0` |
 | Test trên Postgres thật | 192 / 192 đạt, 0 bỏ qua | `pnpm test` trên `main` + #69, 2026-11-29 |
-| Mức đáp ứng ERP-12 của lõi | 55 % | Scoreboard ERP (đo 2026-11-28 — **cũ**, xem §5) |
+| Mức đáp ứng ERP-12 của lõi <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO --> | **73 %** (55 % đo 2026-11-28) | Scoreboard ERP — cột open-core đo lại 2026-12-02 sau đợt khung #249–#255 |
 | Điểm DX của lõi (developer còn phải tự viết bao nhiêu) | 70 % | Scoreboard DX |
 | Module mẫu: dòng viết tay phần máy chủ | 177 ⇒ 78 | Scoreboard DX |
 | App đang chạy trên bản phát hành của lõi | 1 (open-cake @ 0.7.0) | `package.json` của app |
 | Ứng dụng nối nhau qua đường chung của lõi | 0 | PHASE-002 chưa xong |
 | CI trên GitHub | **không chạy** (tài khoản bị khoá thanh toán) — bằng chứng là kiểm tại máy | LANES §8 |
+
+### Đợt khung 2026-12-02 (lane T) <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO -->
+
+Đánh giá độ trưởng thành theo khối framework ⇒ chủ duyệt "làm hoàn thiện". Mọi khối có test trên Postgres thật + kiểm đột biến; bốn khối không cần bảng mới.
+
+| Khối | PR | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| Test trực tiếp sáu khối mỏng (hook, bí mật module, site pool, defineWebModule, registerModuleSettings, vòng sự kiện) | #249 | ☑ | `khoi-mong-test` 11/11 |
+| Việc nền + việc định kỳ (`defineJob`, `defineSchedule`, `core.jobs.*`) — trên outbox + đồng hồ | #250 | ☑ | `jobs` 6/6 |
+| Tìm đa thực thể (`core.search.query`) — trên danh sách bizcity_list@1 | #251 | ◐ thiếu Ctrl K (lane I) | `search` 3/3 |
+| Khung báo cáo (`defineReport`) — tổng BigInt, drill-down, CSV, vết | #252 · #265 <!-- [2026-12-04 06:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO 2026-12-04 --> | ◐ xuất xlsx (ô số thật) + trang in A4 ☑; PDF máy chủ: chủ chốt giữ trang in (#294); còn chạy nền, màn | `report` 6/6, `xlsx` 3/3 |
+| Đường dẫn ký tải tệp (`core.files.link`) | #253 | ◐ thiếu tải lên, S3 / R2 | `file-links` 5/5 |
+| Bộ lọc dùng chung theo đơn vị / chi nhánh (`core.views.shared.*`) | #254 | ☑ | `shared-views` 4/4 |
+| Nền đa ngôn ngữ (`defineMessages`, `t`, `core.i18n.catalog`) | #255 · #267 · #273 <!-- [2026-12-04 06:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO 2026-12-04 --> | ☑ chuỗi khung web-shell + màn Cài đặt + bộ lọc dùng chung (342 khoá vi / en); màn lane I còn chuỗi riêng | `i18n` 5/5, `i18n-shell` |
+| Màn Cài đặt (`core.settings.*` 5 đường chuẩn) · Kết nối (`core.sync.peers.*`, đối chiếu) | #217–#247 | ☑ phần lõi | `settings-actions` 8/8, `sync-peers*`, `sync-reconcile` |
+| Kéo từ chủ giữa các bản cài (digest + feed có ký, nhật ký thay đổi có xid, con trỏ theo vị trí giao dịch, hạn giữ, kéo ngay) <!-- [2026-12-04 06:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO 2026-12-04 --> | #264 · #271 · #281 | ☑ | `sync-pull` 13/13; chuẩn `bizcity_sync@1` 0.2 (bizcity-platform #56) |
+| Đối chiếu theo vùng (mã băm từng vùng, chỉ kéo vùng lệch) | #290 | ☑ | `sync-buckets` 7/7, vector chung (bizcity-platform #57) |
+| Nhập từ tệp Excel / CSV (ghép cột, xem trước, tệp mẫu) + nhập nền tới 200 000 dòng (`import_jobs`, 0020) | #278 · #286 | ◐ lõi ☑; màn n1…n7 giao lane I (#288) | `entity-import-file` 5/5, `import-nen` 10/10 |
+| Danh sách xuất xlsx | #276 | ☑ | `list-action` |
 
 ## 2. Theo lớp
 
@@ -30,10 +49,10 @@
 | Ánh xạ ID xuyên bản cài (`entity_links`) | ☑ | migration 0007, `master-data.test.mjs` | T | — |
 | Chủ dữ liệu theo trục (`data_authority`) | ◐ | migration 0007, chỉ chế độ `local` | T | chuyển chủ có epoch (S004-DB-4) |
 | Phong bì sự kiện + outbox cùng giao dịch | ☑ | `core/events.ts`, `documents-events.test.mjs` | T | phong bì 1.4 (S004-W5-1) |
-| Sổ nhận chống trùng (`event_inbox`) | ☐ | — | T | S004-W5-2 |
-| Feed + con trỏ + snapshot | ☐ | — | T | S004-W5-3, S004-DB-1…3; chuẩn `bizcity_sync@1` |
-| Đối soát có băm | ☐ | — | T | S004-W5-4 |
-| Gửi / nhận chứng từ xuyên app | ☐ | — | T | S002-4 |
+| Sổ nhận chống trùng (`event_inbox`) | ☑ <!-- [2026-12-04 06:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO 2026-12-04 --> | migration 0013 / 0015, `sync-inbound`, `sync-inbox` | T | — |
+| Feed + con trỏ + snapshot | ☑ | `core/sync/pull.ts` (#264 · #271 · #281), migration 0018 / 0019; `bizcity_sync@1` 0.2 | T | — |
+| Đối soát có băm | ☑ | đối chiếu cả trục (`reconcile`) + theo vùng (#290, `bizcity_sync@1` 0.3) | T | — |
+| Gửi / nhận chứng từ xuyên app | ◐ | giao + nhận + sổ nhận + hộp thư (S002-4a…4e) ☑; truy nguồn `core.trace.lookup` đang làm | T | S002-5 |
 | Truy nguồn xuyên app (`core.trace.lookup`) | ☐ | — | T | S004-W4-4 |
 | Hợp đồng do bên giữ chuẩn phát, lõi phải qua bộ kiểm | ☑ | `standard-check` 0 chặn | R | — |
 
@@ -48,7 +67,7 @@
 | Danh tính, phiên, vé | ◐ | `core/auth.ts`, `session-state.test.mjs` | R | test SSO ở lõi |
 | Bí mật mã hoá theo đơn vị | ◐ | `core/secrets.ts` | R | test ở lõi |
 | Tệp / Storage | ◐ | scoreboard P9 mức 2 | R | Storage của open-cake lên lõi |
-| Việc nền + định kỳ | ◐ | scoreboard P10 mức 3 | T | `registerJob` chung |
+| Việc nền + định kỳ | ☑ | `defineJob` (hẹn giờ, huỷ) + `defineSchedule` (#250 · #258); nhập nền dùng chung | T | — |
 | Đệm có phạm vi (`defineCache`) | ◐ | `cache/cache.ts`, `cache.test.mjs` 15 / 15; khớp chuẩn `bizcity_cache@1` trừ adapter redis và xoá sau commit; `CACHE=off pnpm test` xanh; 2 / 7 bộ đệm cũ đã dời <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> | I | xoá sau commit (S006-C1-4, cần lane R); dời 5 bộ đệm còn lại |
 | Truy vết OpenTelemetry + danh sách thuộc tính được phép | ☑ | `core/tracing.ts` | R | span HTTP ở máy chủ lõi |
 | Nhân sạch nghiệp vụ kế toán | ◐ | `kiem-ranh-gioi --strict` đạt với danh sách chuyển tiếp; gói `@bizcity/accounting-contracts` | R | bỏ khu cách ly `ketoan-legacy` (0.8) |
@@ -80,13 +99,13 @@
 
 | Hạng mục | Trạng thái | Bằng chứng | Lane | Còn thiếu |
 |---|---|---|---|---|
-| Danh sách / lọc / con trỏ / xuất (`bizcity_list@1`) | ☑ | `core/list*.ts`, `list-action.test.mjs` | T | XLSX, xuất nền > 10 000 dòng |
+| Danh sách / lọc / con trỏ / xuất (`bizcity_list@1`) | ☑ | `core/list*.ts`, `list-action.test.mjs`; xuất xlsx (#276) | T | xuất nền > 10 000 dòng |
 | Màn sinh từ khai báo: List · Form · Detail | ☑ | `entity/screen.ts`, `packages/web-shell` (#47) | T | `ui-kit`, `action-client`, ảnh so mockup |
 | Màn chứng từ | ☑ | `entity/document-screen.ts` (#51) | T | — |
 | Chân trang "Open Silk phiên bản x" (R-UX-13) | ☑ | `core.meta.about` (chưa đăng nhập chỉ trả phiên bản Open Silk), `OpenSilkFooter`; `about.test.mjs`, `footer.test.mjs` <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — cập nhật sau reflect (sổ sách trễ) --> | I | app chưa gắn (open-cake: đợt 4) |
 | Liên kết ứng dụng + Lần theo sợi chỉ (R-UX-15) | ☐ | mockup d5 / d6 chủ duyệt | I (màn), T (API đọc đồng bộ S004-W5 / DB) | chờ API đọc của lane T |
-| Nhập có chạy thử từng dòng | ◐ | `defineEntity` có `import`; module mẫu chạy | T | ghép cột trên giao diện, chạy nền |
-| Tìm đa thực thể, saved views | ☐ | — | T | S005-F8 |
+| Nhập có chạy thử từng dòng | ◐ | lõi ☑: tệp Excel / CSV, ghép cột, xem trước, tệp mẫu, nhập nền (#278 · #286) | T → I | màn n1…n7 (lane I, #288) |
+| Tìm đa thực thể, saved views | ◐ | `core.search.query` (#251), bộ lọc riêng + dùng chung (#254, #269) | T · I | Ctrl K, thao tác hàng loạt (S005-F8-2) |
 | Báo cáo, dashboard | ◐ | `DashboardScreen` (`@bizcity/web-shell/dashboard`, R-UX-14, mockup d1 / d3 chủ duyệt), `dashboard.test.mjs` 3 / 3 <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — cập nhật sau reflect (sổ sách trễ) --> | I (màn), T (báo cáo S005-F9) | CSS `bz-*`, chạy trong trình duyệt, app chưa gắn |
 
 ### L5 — Developer & AI Experience

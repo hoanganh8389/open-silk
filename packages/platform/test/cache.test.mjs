@@ -181,3 +181,27 @@ test('SC-CACHE-P2: CACHE=off ⇒ mọi lần đọc gọi hàm nạp, không ghi
   assert.equal(await c.get('k', {}, async () => 'bật lại'), 'bật lại');
   assert.equal(c.get('k'), 'bật lại');
 });
+
+// [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — số đếm theo từng đơn vị: stats(tenantId) / listCaches({ tenantId }) chỉ có số của đơn vị đó;
+//   lần bỏ do LRU / xoá tính cho đơn vị sở hữu mục; vùng dùng chung xem theo đơn vị ⇒ cỡ null; không truyền ⇒ cả tiến trình như cũ.
+test('Q-I-6: số đếm theo đơn vị — đọc / nạp / LRU / xoá tính đúng đơn vị; vùng dùng chung không lộ cỡ; cả tiến trình = tổng', BAT, async () => {
+  const c = defineCache({ invalidatedBy: IV, name: ten(), scope: 'tenant', max: 3 });
+  await ctx('s', '1')(() => c.get('a', {}, async () => 1));
+  await ctx('s', '1')(() => c.get('a', {}, async () => 1)); // trúng
+  await ctx('s', '2')(() => c.get('a', {}, async () => 2));
+  await ctx('s', '2')(() => c.get('b', {}, async () => 2));
+  await ctx('s', '2')(() => c.get('c', {}, async () => 2)); // 4 mục > max 3 ⇒ bỏ mục cũ nhất (của đơn vị 1)
+  const s1 = c.stats('1'), s2 = c.stats('2'), all = c.stats();
+  assert.deepEqual([s1.hits, s1.misses, s1.size, s1.evictions.lru, s1.tenantView], [1, 1, 0, 1, true], 'LRU tính cho đơn vị sở hữu mục bị bỏ');
+  assert.deepEqual([s2.hits, s2.misses, s2.size, s2.evictions.lru], [0, 3, 3, 0]);
+  assert.deepEqual([all.hits, all.misses, all.size, all.evictions.lru, all.tenantView], [1, 4, 3, 1, undefined], 'cả tiến trình = tổng các đơn vị');
+  ctx('s', '2')(() => c.forget('b'));
+  assert.deepEqual([c.stats('2').evictions.forget, c.stats('1').evictions.forget], [1, 0]);
+  assert.deepEqual(c.stats('9').misses, 0, 'đơn vị chưa đọc ⇒ số 0, không lỗi');
+  const g = defineCache({ invalidatedBy: IV, name: ten(), scope: 'site' });
+  await ctx('s', '1')(() => g.get('x', {}, async () => 1));
+  assert.equal(g.stats('1').size, null, 'vùng dùng chung: cỡ gồm mục của mọi đơn vị ⇒ không hiện theo đơn vị');
+  assert.equal(g.stats('1').misses, 1, 'nhưng lần đọc vẫn tính cho đơn vị của lời gọi');
+  assert.equal(g.stats('2').misses, 0);
+  assert.ok(listCaches({ tenantId: '1' }).every((x) => x.tenantView === true));
+});

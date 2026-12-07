@@ -7,6 +7,7 @@ Hai app nhỏ viết bằng khung khai báo của lõi, để thấy "khai thự
 |---|---|---|---|---|
 | [so-tai-san](so-tai-san/) | `module.mjs` | 23 | `migrations/9001_vidu_tai_san.sql` (20 dòng) | thêm · sửa · lưu trữ · đọc · danh sách (tìm, lọc, sắp, con trỏ) · xuất · nhập chạy thử · hoạt động / ghi chú · màn danh sách / form / chi tiết |
 | [don-xin-nghi](don-xin-nghi/) | `module.mjs` | 44 | `migrations/9002_vidu_don_nghi.sql` (23 dòng) | như trên + action nghiệp vụ **Duyệt** (quyền riêng, chống gửi lặp, bằng chứng; nút trên chi tiết + thao tác hàng loạt, chỉ hiện cho người có quyền) |
+| [personal-assets](personal-assets/) <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> | `module.mjs` | 24 | `migrations/9101_personal_assets.sql`, `9102_…warranty.sql` | đường đầy đủ **một yêu cầu → mockup (không CSDL) → duyệt → app chạy (PostgreSQL, RLS) → một vòng sửa**: `run.mjs preview / approve / dev`, xem [README](personal-assets/README.md) |
 
 Dòng mã đếm không tính dòng trống và chú thích.
 
@@ -25,6 +26,8 @@ VI_DU_DEV=1 DATABASE_URL=postgres://<CSDL thử> node examples/server.mjs     �
 ```
 
 - `server.mjs` là khung app tối thiểu CHỈ cho máy phát triển: áp migration lõi + app mẫu, một khoá dùng thử sinh mỗi lần chạy (vai owner), gắn action bằng `mountActions`, đưa bảng tuyến cho action-client, phục vụ trang `web/` theo danh sách tệp cố định, chỉ nghe 127.0.0.1.
+- <!-- [2026-12-02 02:22 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 --> **Bàn soi:** chạy với `INSPECTOR=dev` (chỉ máy phát triển; bản thật bị cấm) ⇒ máy chủ bật tracing + gắn `core.inspect.*`, trang cắm thanh Bàn soi vào khe `shell:footer:before`. Không đặt ⇒ không gắn gì, thanh không hiện. Kiểm trên trình duyệt: mở trang, bấm vài màn, dán [`docs/tools/ban-soi.selfcheck.js`](../docs/tools/ban-soi.selfcheck.js) vào Console. Ảnh: [app mẫu có Bàn soi](../docs/ui/mockup-shots/that-i-app-mau.png).
+- <!-- [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 --> **Bơm lỗi (chỉ `INSPECTOR=dev`):** máy chủ gắn thêm `vidu.soi.*` ([`ban-soi-thu/module.mjs`](ban-soi-thu/module.mjs): câu trùng / N+1, câu chậm, câu SQL hỏng, gửi trùng, từ chối quyền bằng khoá "chỉ xem") — chỉ SELECT, không ghi bảng nghiệp vụ. Kiểm trên trình duyệt: gõ `window.BZ_BOM_LOI = 'co'` rồi dán [`docs/tools/ban-soi-bom-loi.selfcheck.js`](../docs/tools/ban-soi-bom-loi.selfcheck.js).
 - `web/`: React UMD + import map (không bundler); menu từ `core.meta.menu`, màn từ `core.meta.screens`, mọi đọc / ghi qua `createHttpCall` của web-shell; vị trí trên URL (`#/<màn>/<view>/<id>?<lọc>`).
 - Ảnh chạy thật: [danh sách tài sản](anh/vd-ds-tai-san.png) · [form thêm](anh/vd-form-tai-san.png) · [danh sách đơn](anh/vd-ds-don-nghi.png) · [chi tiết đơn có nút Duyệt](anh/vd-ct-don-nghi.png).
 - **Đường vòng lỗi lõi:** `core.meta.menu` / `core.meta.screens` khai quyền `public` ⇒ route công khai không đọc phiên ⇒ qua HTTP luôn rỗng. `server.mjs` gắn hai action này trên route có xác thực (yêu cầu lane R, LANES §9.4).

@@ -12,11 +12,12 @@
 | S002-3 | khung changefeed `registerSyncFeed` | ☐ |
 | S002-4 | gửi / nhận chứng từ xuyên app — chia năm việc dưới đây ([ADR-0003](../../adr/ADR-0003-dong-bo-giao-nhan.md)) <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — chia theo ADR-0003 --> | ☐ |
 | S002-4a | bộ ca đặc tả Event Engine trên Postgres thật (T01, T02, T06, T07, T21) | ☑ #123 `4c00d1f` (pnpm test 300 / 300) |
-| S002-4b | bộ giao tới app khác: nhận – gửi – chốt, không giao dịch mở khi gọi mạng; giãn nhịp có jitter; lớp lỗi; làn theo app đích; webhook app ngoài dùng chung (migration 0012) | ☑ #128 `26f7307` + #130 `b3c0bfb` (pnpm test 341 / 341 trên main); ngắt tạm đích lỗi liên tiếp: chưa làm |
+| S002-4b | bộ giao tới app khác: nhận – gửi – chốt, không giao dịch mở khi gọi mạng; giãn nhịp có jitter; lớp lỗi; làn theo app đích; webhook app ngoài dùng chung (migration 0012) | ☑ #128 `26f7307` + #130 `b3c0bfb` (pnpm test 341 / 341 trên main); ngắt tạm đích lỗi liên tiếp: <!-- [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch --> PR `feat/s002-4b-ngat-mach` (`peer-circuit.test.mjs`) |
 | S002-4c | điểm nhận chung + sổ nhận: chữ ký cặp bản cài, nhận trùng trả biên nhận cũ, cùng mã khác nội dung ⇒ 409 + cách ly (migration 0013) | ☑ #139 `8895073` (nhận + chống trùng + biên nhận giao nhận) |
 | S002-4d | khung thử hai bản cài / hai CSDL + một luồng chứng từ đi hết (ghi rõ *fixture*) | ☑ #151 (hai tiến trình, hai CSDL thật; *fixture*) · ba bản cài: PR `feat/t18-ba-ban-cai` <!-- [2026-12-01 02:30 PM Johnny Chu - Chu Hoàng Anh] T18 --> |
 | S002-4e | đệm, cách ly, biên nhận nghiệp vụ; action phát lại / mở lại có bằng chứng; API đọc cho màn hộp thư | ☑ phần 1 #142 `4afcc61` + phần 2 #143 `f3599da` (hộp thư: xem, mở gói, thử lại, mở lại từ cách ly; quyền module `sync:manage`, `sync:quarantine`) |
-| S002-5 | `core.trace.lookup` | ☐ |
+| S002-4f | <!-- [2026-12-03 12:18 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL --> kéo từ chủ: digest + feed có ký giữa các bản cài, nhật ký thay đổi có xid (migration 0018), chỉ chủ phục vụ — `bizcity_sync@1` §5b | ◐ PR `feat/sync-pull` (`sync-pull.test.mjs` 8 / 8, đột biến 8 / 8); chuẩn bizcity-platform #56 chờ duyệt; còn hạn giữ nhật ký, đối chiếu theo vùng |
+| S002-5 | `core.trace.lookup` | ◐ <!-- [2026-12-04 06:50 PM Johnny Chu - Chu Hoàng Anh] S002-5 --> PR `feat/trace-lookup`: action lõi chỉ đọc (`documents:read`, `GET /api/v1/trace`, MCP / trợ lý chỉ đọc) — chuỗi `document_links` hai chiều có trần, phiên bản, gói gửi / nhận, gợi ý app kế, "Không xem được" ngoài phạm vi vai; `trace-lookup.test.mjs` 7 / 7, đột biến 6 / 6. Còn: màn bàn điều tra ở web-shell (lane I, S006-I4-2) gọi lần lượt các bản cài |
 | S002-6 | `tools/kiem-doc-ref.mjs` | ☐ |
 | S002-7 | open-cake dùng đường chung | ☐ |
 | S002-7b | app mẫu khai phát / nhận qua SDK, không tự viết transport <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 --> | ☐ |

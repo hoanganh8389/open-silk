@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { PERMISSIONS, type AuthContext, type Permission } from './auth.js';
 import { Errors } from './errors.js';
 import { currentActionScope } from './audit.js';
+import { defineCache } from '../cache/cache.js';
 
 // [2026-11-19 Nguyễn Văn Thủy] thêm in_progress (đang thực hiện) theo vòng đời Nháp → Trình → Duyệt → Thực hiện → Hoàn tất (0166) (đóng góp)
 export const STATUS_GROUPS = ['draft', 'pending', 'approved', 'in_progress', 'done', 'cancelled'] as const;
@@ -220,13 +221,14 @@ export function parseWorkflow(text: string, source: string): Workflow {
   return new Workflow(spec, source);
 }
 
-const cache = new Map<string, Workflow>();
-/** Nạp tệp workflow cạnh mã phân hệ: `loadWorkflow(new URL('./x.workflow.yaml', import.meta.url))`. Đọc một lần mỗi tiến trình. */
+// [2026-12-02 08:24 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 — đệm tệp workflow dời sang defineCache (ADR-0007, R-STD-CACHE-1): phạm vi 'global' (tệp cạnh mã, không
+//   thuộc site / đơn vị), hạn 5 phút; tệp hỏng ⇒ ném như cũ, không vào đệm; hiện ở listCaches / Bàn soi; CACHE=off đọc thẳng tệp.
+const cache = defineCache<Workflow>({ name: 'core.workflow.files', scope: 'global', max: 500,
+  invalidatedBy: ['tệp *.workflow.yaml đổi (hết hạn 5 phút)'] });
+/** Nạp tệp workflow cạnh mã phân hệ: `loadWorkflow(new URL('./x.workflow.yaml', import.meta.url))`. Đọc lại tệp tối đa mỗi 5 phút. */
 export function loadWorkflow(url: URL): Workflow {
-  const hit = cache.get(url.href);
-  if (hit) return hit;
-  const file = fileURLToPath(url);
-  const wf = parseWorkflow(readFileSync(file, 'utf8'), file);
-  cache.set(url.href, wf);
-  return wf;
+  return cache.wrapSync(url.href, {}, () => {
+    const file = fileURLToPath(url);
+    return parseWorkflow(readFileSync(file, 'utf8'), file);
+  });
 }

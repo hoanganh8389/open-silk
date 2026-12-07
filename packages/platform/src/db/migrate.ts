@@ -8,6 +8,7 @@
 // [2026-11-22 11:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3 (D039-11/12, R-SITE-9): chuỗi kết nối + thư mục theo tham số; phiên bản lược đồ = tên migration cuối.
 // [2026-11-24 06:03 PM Johnny Chu - Chu Hoàng Anh] P2b-1 — trình chạy CHUNG mọi app: nhiều nguồn (sources: nền 00xx + app 01xx…, trùng tên ⇒ dừng, D-PLAT-5);
 //   phần riêng của open-ketoan (gộp file gốc, đổi tên, xuất nhật ký cũ) ra cổng `hooks` (R-PLAT-2) — xem migrate-ketoan-legacy.ts.
+// [2026-12-06 03:26 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.6: migrate-ketoan-legacy.ts đã rời lõi — open-ketoan giữ ketoanLegacyHooks ở @ketoan/legacy (packages/ketoan-legacy/src/migrate-hooks.ts) và gắn qua registerMigrationDefaults({ hooks }).
 /**
  * Chạy migration: áp lần lượt các file NNNN_ten.sql chưa chạy, gộp từ một hoặc nhiều thư mục nguồn, theo thứ tự tên.
  *
@@ -15,7 +16,11 @@
  * - Đã chạy thì ghi vào bảng schema_migrations (tên tệp), lần sau bỏ qua.
  * - Hai nguồn có cùng tên tệp ⇒ dừng trước khi chạm DB (mỗi app một dải số).
  * - Không sửa file đã chạy ở môi trường thật; muốn đổi thì thêm file mới.
+ * - [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine, TE-AT-23) — mỗi tệp đã áp có DẤU VÂN (sha256, bỏ khác biệt CRLF/LF):
+ *   tệp đã áp bị sửa ⇒ dừng TRƯỚC khi áp bất cứ gì (MIGRATION_CHECKSUM_MISMATCH), nêu tên tệp. Dòng cũ chưa có dấu vân ⇒ ghi lần đầu, không chặn.
+ *   Lối ra duy nhất: app khai hook `acceptChecksumChange` trả lý do (có review trong mã) — không có cờ bỏ qua.
  */
+import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -46,6 +51,42 @@ export interface MigrationHooks {
   // [2026-11-29 03:58 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — "chờ" khác "đã có": coveredBy ghi sổ ⇒ bỏ mục đó sau này tệp cũng KHÔNG BAO GIỜ chạy.
   /** Trả lý do ⇒ HOÃN: lần này không chạy, KHÔNG ghi sổ, không tính là chưa áp. App bỏ hoãn ⇒ lần chạy sau áp như thường. */
   deferred?(file: string, source: string): string | null | undefined;
+  // [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b (0.7.7) — tệp lõi cần bảng do APP tạo ở số lớn hơn (open-ketoan: 0012 lõi sửa event_deliveries, bảng sinh ở migration app sau đó)
+  /** true ⇒ áp SAU mọi tệp còn lại của lần chạy này (giữ thứ tự cũ giữa chúng), trước afterApply. Ghi sổ và pendingMigrations như thường. */
+  runLast?(file: string, source: string): boolean;
+  // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (TE-AT-23) — chấp nhận CÓ CHỦ Ý một tệp đã áp bị đổi nội dung (vd sửa chú thích). Trả lý do ⇒ ghi dấu vân mới + nhật ký; không khai ⇒ dừng.
+  /** Tệp đã áp có dấu vân khác: trả lý do ⇒ chấp nhận và ghi dấu vân mới; null / undefined ⇒ runMigrations dừng (MIGRATION_CHECKSUM_MISMATCH). */
+  acceptChecksumChange?(file: string, source: string): string | null | undefined;
+}
+
+// [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (TE-AT-23) — dấu vân tệp migration: nội dung chuẩn hoá xuống dòng (L-46: CRLF / LF không phải "sửa")
+/** sha256 (hex) của nội dung migration, CRLF ⇒ LF trước khi băm. */
+export function migrationChecksum(sqlText: string): string {
+  return createHash('sha256').update(sqlText.replace(/\r\n/g, '\n')).digest('hex');
+}
+
+export interface ChecksumReport {
+  /** Số tệp đã áp có trong kế hoạch và đã đối chiếu (có dấu vân). */
+  checked: number;
+  /** Tệp đã áp mà nội dung hiện tại khác dấu vân đã ghi. */
+  mismatched: { file: string; source: string }[];
+  /** Tệp đã áp nhưng chưa có dấu vân (bản cài trước TE-1) — runMigrations sẽ ghi lần đầu. */
+  unrecorded: string[];
+}
+
+/** So dấu vân đã ghi với tệp hiện có. CHỈ ĐỌC — dùng cho phép kiểm MIGRATION_CHECKSUM và trước khi áp. Chưa có bảng / cột ⇒ báo rỗng. */
+export async function checkMigrationChecksums(q: MigrationClient, given: MigrationSet = {}): Promise<ChecksumReport> {
+  const out: ChecksumReport = { checked: 0, mismatched: [], unrecorded: [] };
+  const col = await q.query<{ ok: boolean }>("SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'schema_migrations' AND column_name = 'checksum') AS ok");
+  if (!col.rows[0]?.ok) return out;
+  const byName = new Map(planMigrations(withDefaults(given)).map((m) => [m.file, m]));
+  for (const r of (await q.query<{ name: string; checksum: string | null }>('SELECT name, checksum FROM schema_migrations ORDER BY name')).rows) {
+    const m = byName.get(r.name); if (!m) continue;
+    if (r.checksum == null) { out.unrecorded.push(r.name); continue; }
+    out.checked++;
+    if (r.checksum !== migrationChecksum(await readFile(m.full, 'utf8'))) out.mismatched.push({ file: m.file, source: m.source });
+  }
+  return out;
 }
 
 // [2026-11-29 03:58 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — cấu hình migration MẶC ĐỊNH của app: lời gọi không tham số (`runMigrations()`, `pendingMigrations()`,
@@ -53,6 +94,10 @@ export interface MigrationHooks {
 let defaults: { sources?: MigrationSource[]; hooks?: MigrationHooks } = {};
 /** App đăng ký nguồn + hook dùng khi lời gọi không truyền `sources` / `dir` / `hooks`. Gọi lại ⇒ thay. */
 export function registerMigrationDefaults(d: { sources?: MigrationSource[]; hooks?: MigrationHooks }): void { defaults = { ...d }; }
+// [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] L-169 — chẩn đoán L1 (MIGRATIONS_PENDING, MIGRATION_CHECKSUM) gọi pendingMigrations / checkMigrationChecksums KHÔNG truyền nguồn ⇒ dùng nguồn mặc định; app UAR (createServer, personal-assets, minimal-app) truyền nguồn trực tiếp cho runMigrations mà không đăng ký ⇒ hai phép kiểm đọc thư mục không tồn tại (ENOENT) và "không chạy được".
+//   Hàm này chỉ đăng ký NGUỒN (giữ nguyên hook đã đăng ký, khác registerMigrationDefaults thay cả hai). Gọi lại ⇒ thay nguồn.
+/** App đăng ký nguồn migration mà nó chạy, để chẩn đoán và lời gọi không tham số dùng ĐÚNG nguồn đó. Không đổi hook đã đăng ký. */
+export function registerMigrationSources(sources: readonly MigrationSource[]): void { defaults = { ...defaults, sources: sources.map((s) => ({ ...s })) }; }
 /** Cho test. */
 export function resetMigrationDefaults(): void { defaults = {}; }
 const withDefaults = <T extends MigrationSet & { hooks?: MigrationHooks }>(o: T): T => ({
@@ -108,34 +153,50 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
   await client.connect();
   const applied: string[] = [];
   try {
+    // [2026-12-06 01:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 (LOI-DA-GAP L-173) — job migrate chết giữa một câu lệnh dài ⇒ Postgres mặc định KHÔNG dò khách đã chết tới khi
+    //   câu lệnh xong (client_connection_check_interval = 0) ⇒ phiên mồ côi giữ khoá 727001 + giao dịch dở (đo được ~30 s với pg_sleep(30)) ⇒ job chạy lại phải chờ. Bật dò 2 s
+    //   cho RIÊNG phiên migrate. PG < 14 không có cài đặt / nền tảng không hỗ trợ ⇒ bỏ qua (hành vi cũ, vẫn an toàn — chỉ chậm).
+    await client.query("SET client_connection_check_interval = '2s'").catch(() => undefined); // nuot-loi: tuỳ chọn tăng tốc, không bắt buộc
+    // [2026-12-06 12:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 (LOI-DA-GAP L-172) — khoá TRƯỚC mọi DDL của sổ migration. Trước đây CREATE TABLE IF NOT EXISTS / ALTER chạy
+    //   trước khi khoá ⇒ CSDL trống + hai job migrate cùng lúc (lần triển khai đầu, hai bản cùng chạy job) ⇒ một job hỏng "duplicate key value violates unique
+    //   constraint pg_type_typname_nsp_index" (IF NOT EXISTS không chống được tạo đồng thời). DDL dưới đây lỗi ⇒ finally ngoài đóng kết nối ⇒ Postgres tự nhả khoá phiên.
+    // Khoá để hai tiến trình khởi động cùng lúc không chạy migration hai lần.
+    await client.query('SELECT pg_advisory_lock(727001)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     // [2026-11-28 05:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-4 — nguồn của từng migration (core / app / mod_<key>; D-PLAT-5) + cột module (module-db.ts dùng; open-ketoan có từ 0053, app khác chưa có).
     //   Khoá chính GIỮ là name: planMigrations đã chặn trùng tên giữa các nguồn. Chạy lại vô hại; bản cài cũ: dòng cũ nhận source = 'app'.
     await client.query("ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'app'");
     await client.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS module text');
-    // Khoá để hai tiến trình khởi động cùng lúc không chạy migration hai lần.
-    await client.query('SELECT pg_advisory_lock(727001)');
+    // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (TE-AT-23) — cột dấu vân; chạy lại vô hại, dòng cũ NULL ⇒ ghi lần đầu bên dưới
+    await client.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum text');
     try {
       const done = new Set((await client.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
-      await opts.hooks?.beforeApply?.(client, done, log);
-      for (const m of plan) {
-        if (done.has(m.file)) continue;
-        // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — nội dung đã có ở nguồn khác ⇒ ghi nhận, không chạy lại (chống tạo trùng bảng)
-        const wait = opts.hooks?.deferred?.(m.file, m.source);
-        if (wait) { log(`→ ${m.file} (${m.source}) hoãn: ${wait} — không chạy, không ghi nhận`); continue; }
-        const cover = opts.hooks?.coveredBy?.(m.file, m.source);
-        if (cover) {
-          await client.query('INSERT INTO schema_migrations (name, source) VALUES ($1, $2) ON CONFLICT DO NOTHING', [m.file, m.source]);
-          done.add(m.file);
-          log(`→ ${m.file} (${m.source}) đã có ở ${cover} — ghi nhận, không chạy`);
-          continue;
-        }
+      // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (TE-AT-23) — đối chiếu dấu vân TRƯỚC khi áp bất cứ tệp nào: tệp đã áp bị sửa ⇒ dừng, không đổi gì
+      const sums = await checkMigrationChecksums(client, opts);
+      const refused: string[] = [];
+      for (const m of sums.mismatched) {
+        const why = opts.hooks?.acceptChecksumChange?.(m.file, m.source);
+        if (!why) { refused.push(m.file); continue; }
+        const full = plan.find((p) => p.file === m.file)!.full;
+        await client.query('UPDATE schema_migrations SET checksum = $2 WHERE name = $1', [m.file, migrationChecksum(await readFile(full, 'utf8'))]);
+        log(`→ ${m.file} (${m.source}) đổi nội dung sau khi áp — chấp nhận: ${why}`);
+      }
+      if (refused.length) {
+        throw Object.assign(new Error(`Migration đã áp bị sửa nội dung: ${refused.join(', ')} — không sửa tệp đã chạy; muốn đổi lược đồ thì thêm tệp mới (hoặc app khai acceptChecksumChange có lý do).`),
+          { code: 'MIGRATION_CHECKSUM_MISMATCH', files: refused });
+      }
+      for (const name of sums.unrecorded) {
+        const full = plan.find((p) => p.file === name)!.full;
+        await client.query('UPDATE schema_migrations SET checksum = $2 WHERE name = $1 AND checksum IS NULL', [name, migrationChecksum(await readFile(full, 'utf8'))]);
+      }
+      if (sums.unrecorded.length) log(`→ Ghi dấu vân lần đầu cho ${sums.unrecorded.length} migration đã áp trước đây`);
+      const applyOne = async (m: (typeof plan)[number]) => {
         const sql = await readFile(m.full, 'utf8');
         log(`→ Áp migration ${m.file}${m.source === 'app' ? '' : ` (${m.source})`}`);
         await client.query('BEGIN');
         try {
           await client.query(sql);
-          await client.query('INSERT INTO schema_migrations (name, source) VALUES ($1, $2)', [m.file, m.source]);
+          await client.query('INSERT INTO schema_migrations (name, source, checksum) VALUES ($1, $2, $3)', [m.file, m.source, migrationChecksum(sql)]);
           await client.query('COMMIT');
           applied.push(m.file);
         } catch (err) {
@@ -143,7 +204,25 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
           // [2026-11-22 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B1b (G12): giữ lỗi gốc của Postgres (mã PG, bảng, ràng buộc, stack) trong cause
           throw new Error(`Migration ${m.file} lỗi: ${(err as Error).message}`, { cause: err });
         }
+      };
+      await opts.hooks?.beforeApply?.(client, done, log);
+      const last: typeof plan = []; // [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b — tệp runLast: áp sau dãy chính
+      for (const m of plan) {
+        if (done.has(m.file)) continue;
+        if (opts.hooks?.runLast?.(m.file, m.source)) { last.push(m); continue; }
+        // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — nội dung đã có ở nguồn khác ⇒ ghi nhận, không chạy lại (chống tạo trùng bảng)
+        const wait = opts.hooks?.deferred?.(m.file, m.source);
+        if (wait) { log(`→ ${m.file} (${m.source}) hoãn: ${wait} — không chạy, không ghi nhận`); continue; }
+        const cover = opts.hooks?.coveredBy?.(m.file, m.source);
+        if (cover) {
+          await client.query('INSERT INTO schema_migrations (name, source, checksum) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [m.file, m.source, migrationChecksum(await readFile(m.full, 'utf8'))]); // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 — dấu vân cả khi chỉ ghi nhận
+          done.add(m.file);
+          log(`→ ${m.file} (${m.source}) đã có ở ${cover} — ghi nhận, không chạy`);
+          continue;
+        }
+        await applyOne(m);
       }
+      for (const m of last) await applyOne(m);
       await opts.hooks?.afterApply?.(client, log);
     } finally {
       await client.query('SELECT pg_advisory_unlock(727001)');

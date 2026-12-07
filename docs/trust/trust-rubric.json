@@ -1,0 +1,660 @@
+{
+  "_note": "[2026-12-04 06:46 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 5 — thước đo Trust-100 (đặc tả Trust Engine §11.2–11.4). Trọng số 9 trụ cột: chủ DUYỆT 2026-12-05 (số ADR do lane R cấp); trọng số từng phép kiểm trong trụ cột do lane I đặt, CHƯA duyệt. Đổi thước đo ⇒ tăng version + ghi changelog; không so điểm của hai version như cùng thước đo. Bằng chứng: tệp test (tên ca theo tiền tố, trống = mọi ca trong tệp) hoặc lệnh máy kiểm (mã thoát 0 = PASS). Máy kiểm có thể khai requires.env (biến môi trường bắt buộc, lệnh dùng ${BIẾN}); thiếu lúc đo ⇒ SKIPPED. Phép kiểm 'missing' = trụ cột chưa có bằng chứng máy chạy được ⇒ UNKNOWN (không điểm, là blocker nếu bắt buộc).",
+  "version": "0.6-draft",
+  "changelog": [
+    {
+      "version": "0.1-draft",
+      "date": "2026-12-04",
+      "change": "Bản đầu: 9 trụ cột T01…T09 theo §11.2; phạm vi core + app:personal-assets; bằng chứng dùng lại test / máy kiểm sẵn có."
+    },
+    {
+      "version": "0.2-draft",
+      "date": "2026-12-04",
+      "change": "T04.matrix: từ \"chưa có bằng chứng\" sang máy kiểm thật tools/ma-tran-app.mjs (cần OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR trỏ repo app trên máy đo; thiếu ⇒ SKIPPED). Không đổi trọng số."
+    },
+    {
+      "version": "0.3-draft",
+      "date": "2026-12-05",
+      "change": "Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chủ duyệt 2026-12-05); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột."
+    },
+    {
+      "version": "0.4-draft",
+      "date": "2026-12-05",
+      "change": "Chính sách T04 (chủ duyệt 2026-12-05): T04.matrix tách T04.matrix-cake (nợ nâng cấp kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi lỗi đúng hình: thiếu 0 export, ≤ 42 lỗi kiểu mới) + T04.matrix-ketoan (không nợ). A09.memory: máy kiểm kiem-loi-da-gap --app personal-assets. Không đổi trọng số trụ cột. Hai máy kiểm ma trận chạy --strict (không --strict thì lỗi kiểu mới chỉ báo, thoát 0 ⇒ PASS giả — L-165). T02.lean-100 (chưa có) ⇒ T02.lean-v0: tools/kiem-lean.mjs --strict (DB Lean v0 tĩnh); bản có tải (DB-08) để sau."
+    },
+    {
+      "version": "0.5-draft",
+      "date": "2026-12-05",
+      "change": "A04.matrix: từ \"chưa có bằng chứng\" sang tools/app-tren-ban-phat-hanh.mjs — test của app trên thẻ phát hành mới nhất (chủ duyệt theo đề xuất 2026-12-05). Không đổi trọng số."
+    },
+    {
+      "version": "0.6-draft",
+      "date": "2026-12-05",
+      "change": "T01.public-api: từ \"chưa có bằng chứng\" sang tools/be-mat.mjs --check — bề mặt công khai của lõi (hạt giống: import THẬT của examples + open-cake + open-ketoan) với chữ ký đọc từ .d.ts; MẤT / ĐỔI / CHƯA KHAI ⇒ không đạt. Không đổi trọng số."
+    }
+  ],
+  "pillars": [
+    {
+      "id": "T01",
+      "name": "Stable Extension & Boundaries",
+      "weight": 12
+    },
+    {
+      "id": "T02",
+      "name": "Database Lean & Integrity",
+      "weight": 15
+    },
+    {
+      "id": "T03",
+      "name": "Security & Isolation",
+      "weight": 12
+    },
+    {
+      "id": "T04",
+      "name": "Compatibility-12",
+      "weight": 15
+    },
+    {
+      "id": "T05",
+      "name": "Safe Migration & Recovery",
+      "weight": 12
+    },
+    {
+      "id": "T06",
+      "name": "Continuity & Data Authority",
+      "weight": 12
+    },
+    {
+      "id": "T07",
+      "name": "SelfCheck & Diagnosis",
+      "weight": 8
+    },
+    {
+      "id": "T08",
+      "name": "Safe SelfFix",
+      "weight": 6
+    },
+    {
+      "id": "T09",
+      "name": "Engineering Memory & Regression",
+      "weight": 8
+    }
+  ],
+  "checks": [
+    {
+      "id": "T01.slots",
+      "pillar": "T01",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Khe mở rộng web-shell chỉ được thêm (slots.lock.json)",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/web-shell/test/slots.test.mjs"
+      }
+    },
+    {
+      "id": "T01.module-sdk",
+      "pillar": "T01",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Hợp đồng module-sdk (manifest, vòng đời)",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/module-sdk.test.mjs"
+      }
+    },
+    {
+      "id": "T01.ranh-gioi",
+      "pillar": "T01",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Ranh giới import / chủ sở hữu tệp (kiem-ranh-gioi --check --strict)",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/kiem-ranh-gioi.mjs",
+          "--check",
+          "--strict"
+        ]
+      }
+    },
+    {
+      "id": "T01.public-api",
+      "pillar": "T01",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Bề mặt công khai của lõi: danh sách tên + chữ ký (docs/trust/be-mat-cong-khai.json) — mất · đổi chữ ký · app dùng mà chưa khai ⇒ không đạt (TE0-6)",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/be-mat.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "id": "T02.checksum",
+      "pillar": "T02",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Migration đã áp không bị sửa (checksum), thứ tự, quay lui",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/migrate.test.mjs"
+      }
+    },
+    {
+      "id": "T02.schema-snapshot",
+      "pillar": "T02",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Ảnh chụp lược đồ theo từng mục (DB-01)",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/schema-snapshot.test.mjs"
+      }
+    },
+    {
+      "id": "T02.luoc-do",
+      "pillar": "T02",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Lệch lược đồ lõi ↔ app bị bắt theo định nghĩa (DB-02)",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/kiem-luoc-do.test.mjs"
+      }
+    },
+    {
+      "id": "T02.money",
+      "pillar": "T02",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Bất biến tiền (làm tròn một lần, cân Nợ / Có)",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/money-invariants.test.mjs"
+      }
+    },
+    {
+      "id": "T02.lean-v0",
+      "pillar": "T02",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 2,
+      "what": "DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt)",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/kiem-lean.mjs",
+          "--strict"
+        ],
+        "requires": {
+          "env": [
+            "TEST_DATABASE_URL"
+          ]
+        },
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "id": "T03.action-negative",
+      "pillar": "T03",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 5,
+      "what": "Ca âm: vượt đơn vị, thu quyền, lách qua MCP, chèn SQL, khoá chống gửi lặp theo người",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/action-negative.test.mjs"
+      }
+    },
+    {
+      "id": "T03.roles",
+      "pillar": "T03",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Vai và quyền",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/roles.test.mjs"
+      }
+    },
+    {
+      "id": "T03.bao-mat",
+      "pillar": "T03",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Máy kiểm bảo mật (bí mật, đường nguy hiểm)",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/kiem-bao-mat.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "id": "T04.vectors",
+      "pillar": "T04",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 5,
+      "what": "Vector hợp đồng đồng bộ + định danh (chép từ bizcity-platform)",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/sync-vectors.test.mjs"
+      }
+    },
+    {
+      "id": "T04.identity",
+      "pillar": "T04",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 2,
+      "what": "Vector định danh",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/identity-vectors.test.mjs"
+      }
+    },
+    {
+      "id": "T04.matrix-cake",
+      "pillar": "T04",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Tương thích với open-cake: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only cake)",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/ma-tran-app.mjs",
+          "--strict",
+          "--only",
+          "cake",
+          "--cake",
+          "${OPENSILK_CAKE_DIR}",
+          "--cake-ref",
+          "origin/main"
+        ],
+        "requires": {
+          "env": [
+            "OPENSILK_CAKE_DIR"
+          ],
+          "refs": [
+            [
+              "open-cake",
+              "OPENSILK_CAKE_DIR",
+              "origin/main"
+            ]
+          ]
+        },
+        "timeoutMs": 1500000
+      },
+      "debt": {
+        "why": "open-cake ghim @bizcity/platform 0.7.4 + kysely 0.27; lõi 0.8 dùng kysely 0.28 — thay đổi phá vỡ đã công bố ở 0.8.0-beta.1 (chủ chốt 2026-12-05: nợ nâng cấp có hạn chót)",
+        "until": "2027-01-03",
+        "require": [
+          "thiếu 0"
+        ],
+        "cap": {
+          "re": "MỚI (\\d+)",
+          "max": 42
+        }
+      }
+    },
+    {
+      "id": "T04.matrix-ketoan",
+      "pillar": "T04",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan)",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/ma-tran-app.mjs",
+          "--strict",
+          "--only",
+          "ketoan",
+          "--ketoan",
+          "${OPENSILK_KETOAN_DIR}",
+          "--ketoan-ref",
+          "origin/main"
+        ],
+        "requires": {
+          "env": [
+            "OPENSILK_KETOAN_DIR"
+          ],
+          "refs": [
+            [
+              "open-ketoan",
+              "OPENSILK_KETOAN_DIR",
+              "origin/main"
+            ]
+          ]
+        },
+        "timeoutMs": 1500000
+      }
+    },
+    {
+      "id": "T05.restore",
+      "pillar": "T05",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 6,
+      "what": "Diễn tập sao lưu → khôi phục, đối soát dữ liệu + lược đồ (TE0-5)",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/dien-tap-khoi-phuc.test.mjs"
+      }
+    },
+    {
+      "id": "T05.rehearsal",
+      "pillar": "T05",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 6,
+      "what": "Diễn tập nâng cấp có đo bất biến (sổ, danh mục, chứng từ)",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/dien-tap.test.mjs"
+      }
+    },
+    {
+      "id": "T06.reconcile",
+      "pillar": "T06",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Đối chiếu trục giữa hai bản cài",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/sync-reconcile.test.mjs"
+      }
+    },
+    {
+      "id": "T06.inbox",
+      "pillar": "T06",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Nhận một lần, không hiệu ứng nửa vời, chủ trục theo epoch",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/sync-inbox.test.mjs"
+      }
+    },
+    {
+      "id": "T06.buckets",
+      "pillar": "T06",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Đối chiếu theo vùng",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/sync-buckets.test.mjs"
+      }
+    },
+    {
+      "id": "T07.status",
+      "pillar": "T07",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Phép kiểm không chạy được ⇒ UNKNOWN / BLOCKED, không đọc như lỗi dữ liệu",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/inspect-repair.test.mjs",
+        "names": [
+          "L-139: phép kiểm không chạy được"
+        ]
+      }
+    },
+    {
+      "id": "T07.inspect",
+      "pillar": "T07",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Bàn soi: trùng / N+1 / chậm, gói truy vết có quét PII",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/inspect.test.mjs"
+      }
+    },
+    {
+      "id": "T08.f1-loop",
+      "pillar": "T08",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Vòng F1: phát hiện ⇒ kế hoạch ⇒ áp ⇒ kiểm lại độc lập",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/inspect-repair.test.mjs",
+        "names": [
+          "vòng F1 trọn"
+        ]
+      }
+    },
+    {
+      "id": "T08.guards",
+      "pillar": "T08",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 3,
+      "what": "Chặn trước khi áp (kế hoạch bị sửa, hết hạn, thiếu quyền, lỗi đã đổi) + mức rủi ro F0…F4",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/inspect-repair.test.mjs",
+        "names": [
+          "chặn trước khi áp",
+          "mức rủi ro"
+        ]
+      }
+    },
+    {
+      "id": "T09.ledger-check",
+      "pillar": "T09",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Sổ lỗi đúng khuôn, mức phòng không vượt bằng chứng, sổ nợ không tăng",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/kiem-loi-da-gap.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "id": "T09.ledger-tool",
+      "pillar": "T09",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Bản ghi tri thức + vòng đời từ bằng chứng",
+      "evidence": {
+        "kind": "test",
+        "file": "packages/platform/test/kiem-loi-da-gap.test.mjs"
+      }
+    },
+    {
+      "id": "A01.modules",
+      "pillar": "T01",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 12,
+      "what": "Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/modules.test.mjs"
+      }
+    },
+    {
+      "id": "A02.data",
+      "pillar": "T02",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 15,
+      "what": "Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/personal-assets.test.mjs",
+        "names": [
+          "DX-AT-04"
+        ]
+      }
+    },
+    {
+      "id": "A03.isolation",
+      "pillar": "T03",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 12,
+      "what": "Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/personal-assets.test.mjs",
+        "names": [
+          "DX-AT-05"
+        ]
+      }
+    },
+    {
+      "id": "A04.matrix",
+      "pillar": "T04",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 15,
+      "what": "App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs)",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/app-tren-ban-phat-hanh.mjs",
+          "--app",
+          "examples/personal-assets"
+        ],
+        "requires": {
+          "env": [
+            "TEST_DATABASE_URL"
+          ]
+        },
+        "timeoutMs": 1800000
+      }
+    },
+    {
+      "id": "A06.continuity",
+      "pillar": "T06",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 12,
+      "what": "Liên tục / chủ dữ liệu giữa các app",
+      "evidence": {
+        "kind": "na",
+        "why": "app không có trục đồng bộ hay dữ liệu dùng chung với app khác (không gọi core.sync.*) — chủ duyệt lý do 2026-12-05"
+      }
+    },
+    {
+      "id": "A08.selffix",
+      "pillar": "T08",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 6,
+      "what": "Sửa an toàn",
+      "evidence": {
+        "kind": "na",
+        "why": "app không khai recipe sửa; lỗi của app chuyển đúng chủ (F4), không giảm điểm theo §11.2 — chủ duyệt lý do 2026-12-05"
+      }
+    },
+    {
+      "id": "A09.memory",
+      "pillar": "T09",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 8,
+      "what": "Bài học của app có test chặn tái phát còn thật: mọi dòng \"đã sửa\" nhắc personal-assets đạt P ≥ 2 và tệp test được nêu còn trong repo",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/kiem-loi-da-gap.mjs",
+          "--app",
+          "personal-assets"
+        ]
+      }
+    },
+    {
+      "id": "A05.upgrade",
+      "pillar": "T05",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 6,
+      "what": "Đổi thêm cột giữ dữ liệu cũ",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/upgrade.test.mjs"
+      }
+    },
+    {
+      "id": "A05.module-upgrade",
+      "pillar": "T05",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 6,
+      "what": "Nâng module",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/module-upgrade.test.mjs"
+      }
+    },
+    {
+      "id": "A07.doctor",
+      "pillar": "T07",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 4,
+      "what": "doctor: lỗi kết nối / mật khẩu / CSDL thiếu nói rõ cách sửa",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/doctor.test.mjs"
+      }
+    },
+    {
+      "id": "A07.ready",
+      "pillar": "T07",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Sẵn sàng nói thật (CSDL, lược đồ, RLS) và màn đúng khai báo đã duyệt",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/personal-assets.test.mjs",
+        "names": [
+          "DX-AT-03"
+        ]
+      }
+    }
+  ]
+}

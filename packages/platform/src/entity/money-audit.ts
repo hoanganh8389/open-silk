@@ -57,7 +57,7 @@ export async function auditDocumentTotals(tx: Db, tenantId: string, opts: { type
 
 const Finding = z.object({
   docRef: z.string(), docNo: z.string(), link: z.string(), rule: z.string(), message: z.string(),
-  expected: z.string().optional(), actual: z.string().optional(), diff: z.string().optional(), details: z.record(z.unknown()),
+  expected: z.string().optional(), actual: z.string().optional(), diff: z.string().optional(), details: z.record(z.string(), z.unknown()),
 });
 const Input = z.object({ type: z.string().min(3).max(80), limit: z.number().int().min(1).max(2000).optional(), after: z.string().max(120).optional() });
 const strip = ({ createdBy: _c, ...f }: MoneyAuditFinding) => f;

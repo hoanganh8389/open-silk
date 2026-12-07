@@ -44,6 +44,7 @@ export async function csdlTrong(logical) {
   return u.toString();
 }
 
+let envChecked = false; // TEST-ENV-ORDER: chỉ kiểm ở lần csdlMoi đầu của tiến trình
 /** Tạo CSDL mới `name` (xoá nếu còn từ lần trước), áp migration lõi, đặt DATABASE_URL. Trả URL; không có máy chủ thử ⇒ undefined. */
 export async function csdlMoi(logical) {
   const name = tenCsdl(logical);
@@ -63,6 +64,18 @@ export async function csdlMoi(logical) {
   const u = new URL(base); u.pathname = `/${name}`;
   const url = u.toString();
   process.env.DATABASE_URL = url;
+  // [2026-12-05 02:17 PM Johnny Chu - Chu Hoàng Anh] TEST-ENV-ORDER (LOI-DA-GAP L-159) — lõi đọc DATABASE_URL MỘT LẦN lúc nạp config/env. Tệp test import mã dist
+  //   TRƯỚC csdlMoi ⇒ env đã gắn vào giá trị mặc định (postgres://ketoan:…@localhost:5434/ketoan = CSDL dev của open-ketoan trên máy dev) và mọi truy vấn qua
+  //   `db` đi vào đó, không vào CSDL thử (gặp: about.test.mjs). Lần gọi ĐẦU trong tiến trình: env phải trỏ đúng CSDL vừa tạo, không thì dừng ngay, nêu cách sửa.
+  //   (Lần gọi sau: các test nhiều bản cài cố ý dùng nhiều CSDL qua chuỗi kết nối tường minh — không kiểm.)
+  if (!envChecked) {
+    envChecked = true;
+    const { env } = await import('../dist/config/env.js');
+    if (env.DATABASE_URL !== url) {
+      throw new Error(`csdlMoi('${logical}'): cấu hình lõi đã nạp TRƯỚC khi dựng CSDL thử — env.DATABASE_URL = ${env.DATABASE_URL.replace(/\/\/([^:@/]*):[^@/]*@/, '//$1:***@')}, không phải ${name}. `
+        + 'Truy vấn qua `db` sẽ đi vào CSDL đó (có thể là CSDL dev / bản cài thật). Sửa: gọi csdlMoi(...) TRƯỚC mọi import ../dist/… trong tệp test.');
+    }
+  }
   const { runMigrations } = await import('../dist/db/migrate.js');
   const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
   await runMigrations(() => {}, { connectionString: url, sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }] });

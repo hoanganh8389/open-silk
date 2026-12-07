@@ -60,7 +60,8 @@ before(async () => {
   cA = new pg.Client({ connectionString: urlA }); await cA.connect();
   cB = new pg.Client({ connectionString: urlB }); await cB.connect();
   await batB('thu.doc:t03');
-  P.registerPeer({ instance: 'oc-b', url: `http://127.0.0.1:${portB}/api/v1/sync/inbound`, on: ['thu.don.da-gui'], key: async () => ({ keyId: 'k', secret: KEY }), lane: { baseDelayMs: 200, maxDelayMs: 1000, timeoutMs: 3000, leaseMs: 10_000 } });
+  // [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] L-101 — khung viết trước ngắt mạch (S002-4b, mặc định 5 lỗi ⇒ ngắt 30 s): nhịp thử 200 ms đủ 5 lỗi trước khi bên gửi kịp phát hết gói ⇒ gói sau không được thử trong 30 s ⇒ hết giờ trên máy chậm. Ngắt mạch ngắn cho khung (vẫn dùng thật).
+  P.registerPeer({ instance: 'oc-b', url: `http://127.0.0.1:${portB}/api/v1/sync/inbound`, on: ['thu.don.da-gui'], key: async () => ({ keyId: 'k', secret: KEY }), lane: { breakerBaseMs: 500, breakerMaxMs: 2_000, baseDelayMs: 200, maxDelayMs: 1000, timeoutMs: 3000, leaseMs: 10_000 } });
 });
 after(async () => { await tatB(); await cA?.end(); await cB?.end(); await appA.close(); await db.destroy(); });
 

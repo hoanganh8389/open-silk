@@ -64,13 +64,7 @@ test('migration lỗi ⇒ quay lui, không ghi nhận, giữ lỗi gốc', { ski
   } finally { await c.end(); }
 });
 
-test('hook riêng open-ketoan vẫn giữ hành vi cũ (gộp file gốc, đổi tên) — chỉ khi app gắn vào', async () => {
-  const { ketoanLegacyHooks: h } = await import('../dist/db/migrate-ketoan-legacy.js');
-  const done = new Set(['0067_danh_muc_hang_chuan.sql', '0028_thue_kkkn.sql']);
-  assert.equal(h.isApplied('0001_goc_nen_tang.sql', done), true);
-  assert.equal(h.isApplied('0031_thue_kkkn.sql', done), true);
-  assert.equal(h.isApplied('0101_app.sql', done), false);
-});
+// [2026-12-06 03:14 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.6: phép thử riêng open-ketoan (hook gộp gốc / đổi tên, CORE_COVERED_BY_KETOAN phủ đủ migration lõi, 0012 sau event_deliveries) chuyển sang open-ketoan (apps/api/test/ketoan-legacy-ban-sao.test.ts) cùng ketoanLegacyHooks.
 
 // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — coveredBy: migration lõi mà app đã có sẵn nội dung ⇒ ghi nhận, không chạy (không tạo trùng bảng)
 test('coveredBy: CSDL mới, lõi và app cùng tạo một bảng ⇒ chỉ chạy bản của app, lõi được ghi nhận; pending rỗng', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
@@ -92,17 +86,6 @@ test('coveredBy: CSDL mới, lõi và app cùng tạo một bảng ⇒ chỉ ch�
   } finally { await c.end(); }
 });
 
-test('open-ketoan: mọi migration lõi đều có quyết định cho CSDL open-ketoan (bản tương đương, hoặc chờ R-FLOW)', async () => {
-  const { CORE_COVERED_BY_KETOAN, ketoanLegacyHooks } = await import('../dist/db/migrate-ketoan-legacy.js');
-  const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
-  const core = planMigrations({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }] }).map((m) => m.file);
-  assert.deepEqual(core, Object.keys(CORE_COVERED_BY_KETOAN).sort(), 'thêm migration lõi ⇒ quyết định nó có chạy trên CSDL open-ketoan không (PHASE-001 R-4)');
-  // [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mỗi tệp đúng MỘT trong hai: đã có (ghi sổ) hoặc hoãn (không ghi sổ)
-  for (const f of core) assert.ok(Boolean(ketoanLegacyHooks.coveredBy(f, 'platform')) !== Boolean(ketoanLegacyHooks.deferred(f, 'platform')), f);
-  assert.ok(ketoanLegacyHooks.deferred('0005_platform_truc_chung_tu.sql', 'platform'));
-  assert.equal(ketoanLegacyHooks.deferred('0003_platform_external_sub.sql', 'platform'), null);
-  assert.equal(ketoanLegacyHooks.coveredBy('0186_doc_bao_cao_pos.sql', 'app'), null);
-});
 
 // [2026-11-28 05:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-4 — cột source: bản cài cũ (bảng không có source / module) nâng lên vô hại; dòng mới ghi đúng nguồn
 test('schema_migrations: thêm source + module vào bảng cũ; dòng cũ = app, dòng mới = tên nguồn, ghi nhận coveredBy cũng mang nguồn', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
@@ -136,25 +119,105 @@ test('mặc định của app: không đăng ký ⇒ như cũ; đăng ký ⇒ l�
   } finally { resetMigrationDefaults(); }
 });
 
-test('CSDL open-ketoan cũ + runMigrations() không tham số sau installKetoanLegacy ⇒ không chạy lại tệp gốc / đổi tên; lõi theo quyết định; chờ = hoãn', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
+// [2026-12-06 03:14 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.6: bản chung (hook của app tự khai, không dùng hook kế toán đã chuyển về open-ketoan) — giữ độ phủ đường gọi KHÔNG THAM SỐ + đủ bốn loại hook.
+test('CSDL cũ + runMigrations() không tham số sau registerMigrationDefaults: isApplied / coveredBy / deferred / runLast cùng lúc', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
   const { registerMigrationDefaults, resetMigrationDefaults } = await import('../dist/db/migrate.js');
-  const { ketoanLegacyHooks, CORE_COVERED_BY_KETOAN } = await import('../dist/db/migrate-ketoan-legacy.js');
-  const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
   const c = new pg.Client({ connectionString: url }); await c.connect();
-  // dãy app kiểu open-ketoan: tệp gốc + tệp đổi tên + một tệp mới; tệp nào chạy lại sẽ lỗi (bảng đã có)
-  const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0031_thue_kkkn.sql': 'CREATE TABLE kkkn (id int);', '0190_moi.sql': 'CREATE TABLE moi (id int);' });
+  const core = dir({ '0001_core_nen.sql': 'CREATE TABLE nen (id int);', '0002_core_cho.sql': 'CREATE TABLE cho (id int);', '0012_core_sua_giao.sql': 'ALTER TABLE giao ADD COLUMN khoa timestamptz;' });
+  const app = dir({ '0001_goc.sql': 'CREATE TABLE goc (id int);', '0050_giao.sql': 'CREATE TABLE giao (id int);', '0190_moi.sql': 'CREATE TABLE moi (id int);' });
+  const hooks = {
+    // [2026-12-06 04:12 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — sửa test: runMigrations ghi nhận tệp gốc qua beforeApply (isApplied chỉ cho pendingMigrations) — như ketoanLegacyHooks
+    beforeApply: async (q, done) => { if (done.has('0067_cu.sql') && !done.has('0001_goc.sql')) { await q.query("INSERT INTO schema_migrations (name) VALUES ('0001_goc.sql')"); done.add('0001_goc.sql'); } }, // tệp gốc: CSDL cũ đã có ⇒ ghi nhận, không chạy
+    isApplied: (f, done) => f === '0001_goc.sql' && done.has('0067_cu.sql'), // pendingMigrations: như trên
+    coveredBy: (f, s) => (s === 'platform' && f === '0001_core_nen.sql' ? '0001_goc.sql' : null),
+    deferred: (f, s) => (s === 'platform' && f === '0002_core_cho.sql' ? 'chờ app' : null),
+    runLast: (f, s) => s === 'platform' && f.startsWith('0012'),
+  };
   try {
     await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-    await c.query("CREATE TABLE tenants (id bigint PRIMARY KEY); CREATE TABLE kkkn (id int); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
-    await c.query("INSERT INTO schema_migrations (name) VALUES ('0067_danh_muc_hang_chuan.sql'), ('0028_thue_kkkn.sql')");
-    registerMigrationDefaults({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks });
-    const applied = await runMigrations(() => {});
-    assert.deepEqual(applied, ['0190_moi.sql'], 'chỉ tệp mới của app; tệp gốc / đổi tên / lõi không chạy');
+    await c.query("CREATE TABLE goc (id int); CREATE TABLE nen (id int); CREATE TABLE giao (id int); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now()); INSERT INTO schema_migrations (name) VALUES ('0067_cu.sql'), ('0050_giao.sql')");
+    registerMigrationDefaults({ sources: [{ name: 'platform', dir: core }, { name: 'app', dir: app }], hooks });
+    assert.deepEqual(await runMigrations(() => {}), ['0190_moi.sql', '0012_core_sua_giao.sql'], 'tệp mới của app + tệp lõi runLast; gốc / coveredBy / hoãn không chạy');
     const names = new Set((await c.query('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
-    for (const [f, why] of Object.entries(CORE_COVERED_BY_KETOAN)) assert.equal(names.has(f), !why.startsWith('chờ'), `${f}: đã có ⇒ ghi sổ; chờ ⇒ không ghi sổ`);
-    assert.ok(names.has('0001_goc_nen_tang.sql') && names.has('0031_thue_kkkn.sql'));
+    assert.ok(names.has('0001_goc.sql') && names.has('0001_core_nen.sql'), 'gốc và coveredBy được ghi nhận');
+    assert.ok(!names.has('0002_core_cho.sql'), 'hoãn: không ghi nhận');
+    assert.equal((await c.query("SELECT to_regclass('cho')::text AS t")).rows[0].t, null);
+    assert.equal((await c.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'giao' AND column_name = 'khoa'")).rows[0].n, 1);
     assert.deepEqual(await pendingMigrations(c), [], 'API khởi động được');
     assert.deepEqual(await runMigrations(() => {}), []);
-    assert.equal((await c.query("SELECT to_regclass('document_activities')::text AS t")).rows[0].t, null, '0005 hoãn — chưa chạm CSDL kế toán');
   } finally { resetMigrationDefaults(); await c.end(); }
+});
+
+// [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b (0.7.7) — runLast: tệp lõi sửa bảng do app tạo ở số lớn hơn phải áp SAU dãy chính (0.7.6: CSDL open-ketoan MỚI lỗi ở 0012 "relation event_deliveries does not exist")
+test('runLast: tệp được đánh dấu áp sau mọi tệp còn lại, vẫn ghi sổ', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  try {
+    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    const p = dir({ '0012_sua_bang_app.sql': 'ALTER TABLE giao ADD COLUMN khoa timestamptz;' });
+    const a = dir({ '0001_goc.sql': 'CREATE TABLE goc (id int);', '0099_tao_giao.sql': 'CREATE TABLE giao (id int);' });
+    const run = (hooks) => runMigrations(() => {}, { connectionString: url, sources: [{ name: 'platform', dir: p }, { name: 'app', dir: a }], hooks });
+    await assert.rejects(run({}), /0012_sua_bang_app\.sql lỗi: relation "giao" does not exist/, 'không runLast: chạy theo số ⇒ bảng chưa có');
+    assert.deepEqual(await run({ runLast: (f, s) => s === 'platform' && f.startsWith('0012') }), ['0099_tao_giao.sql', '0012_sua_bang_app.sql']);
+    assert.equal((await c.query("SELECT count(*)::int AS n FROM schema_migrations WHERE name = '0012_sua_bang_app.sql'")).rows[0].n, 1);
+    assert.deepEqual(await run({ runLast: () => true }), [], 'lần sau không chạy lại');
+  } finally { await c.end(); }
+});
+
+
+// [2026-12-03 09:07 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine, TE-AT-23) — dấu vân migration: sửa tệp đã áp ⇒ dừng trước khi áp gì;
+//   CRLF / LF không tính là sửa (L-46); app chấp nhận có lý do qua hook; dòng cũ chưa có dấu vân ⇒ ghi lần đầu; phép kiểm MIGRATION_CHECKSUM (chỉ đọc) thấy đúng tệp.
+test('dấu vân: cùng nội dung khác kiểu xuống dòng ⇒ bằng nhau; khác nội dung ⇒ khác', async () => {
+  const { migrationChecksum } = await import('../dist/db/migrate.js');
+  assert.equal(migrationChecksum('CREATE TABLE a (id int);\nSELECT 1;\n'), migrationChecksum('CREATE TABLE a (id int);\r\nSELECT 1;\r\n'));
+  assert.notEqual(migrationChecksum('CREATE TABLE a (id int);'), migrationChecksum('CREATE TABLE a (id bigint);'));
+  assert.match(migrationChecksum(''), /^[0-9a-f]{64}$/);
+});
+
+test('TE-AT-23: tệp đã áp bị sửa ⇒ dừng TRƯỚC khi áp tệp mới, nêu tên tệp; chấp nhận có lý do; dòng cũ ghi lần đầu; MIGRATION_CHECKSUM thấy đúng tệp', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
+  const { migrationChecksum, checkMigrationChecksums, registerMigrationDefaults, resetMigrationDefaults } = await import('../dist/db/migrate.js');
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  try {
+    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    const d = dir({ '0001_a.sql': 'CREATE TABLE ck_a (id int);\n', '0002_b.sql': 'CREATE TABLE ck_b (id int);\n' });
+    const src = [{ name: 'app', dir: d }];
+    assert.deepEqual(await runMigrations(() => {}, { connectionString: url, sources: src }), ['0001_a.sql', '0002_b.sql']);
+    const ghi = (await c.query('SELECT name, checksum FROM schema_migrations ORDER BY name')).rows;
+    assert.deepEqual(ghi.map((r) => r.checksum), [migrationChecksum('CREATE TABLE ck_a (id int);\n'), migrationChecksum('CREATE TABLE ck_b (id int);\n')], 'áp ⇒ ghi dấu vân');
+
+    // chỉ đổi kiểu xuống dòng ⇒ không phải sửa
+    writeFileSync(path.join(d, '0002_b.sql'), 'CREATE TABLE ck_b (id int);\r\n');
+    assert.deepEqual((await checkMigrationChecksums(c, { sources: src })).mismatched, []);
+
+    // sửa thật một tệp đã áp + thêm tệp mới ⇒ dừng, tệp mới KHÔNG được áp
+    writeFileSync(path.join(d, '0001_a.sql'), 'CREATE TABLE ck_a (id bigint);\n');
+    writeFileSync(path.join(d, '0003_c.sql'), 'CREATE TABLE ck_c (id int);\n');
+    assert.deepEqual((await checkMigrationChecksums(c, { sources: src })).mismatched, [{ file: '0001_a.sql', source: 'app' }]);
+    await assert.rejects(runMigrations(() => {}, { connectionString: url, sources: src }),
+      (e) => e.code === 'MIGRATION_CHECKSUM_MISMATCH' && e.files.join() === '0001_a.sql' && /0001_a\.sql/.test(e.message));
+    assert.equal((await c.query("SELECT to_regclass('ck_c') IS NULL AS chua")).rows[0].chua, true, 'không áp tệp nào khi dấu vân lệch');
+
+    // phép kiểm của sổ chẩn đoán (chỉ đọc) thấy đúng tệp — qua cấu hình migration mặc định của app
+    registerMigrationDefaults({ sources: src });
+    try {
+      const { runDiagnostics } = await import('../dist/system/diagnostics.js');
+      const kq = (await runDiagnostics({ tenantId: '1' }, { layer: 'L1', codes: ['MIGRATION_CHECKSUM'] })).checks[0];
+      assert.deepEqual([kq.code, kq.level, kq.count, kq.sample], ['MIGRATION_CHECKSUM', 'error', 1, ['0001_a.sql']]);
+      assert.equal(kq.remedy.verify.code, 'MIGRATION_CHECKSUM');
+    } finally { resetMigrationDefaults(); }
+
+    // app chấp nhận CÓ CHỦ Ý (có lý do) ⇒ ghi dấu vân mới, áp tiếp
+    const logs = [];
+    assert.deepEqual(await runMigrations((m) => logs.push(m), { connectionString: url, sources: src, hooks: { acceptChecksumChange: (f) => (f === '0001_a.sql' ? 'chỉ đổi kiểu cột trong tệp thử' : null) } }), ['0003_c.sql']);
+    assert.ok(logs.some((m) => /0001_a\.sql \(app\) đổi nội dung sau khi áp — chấp nhận: chỉ đổi kiểu cột/.test(m)));
+    assert.deepEqual((await checkMigrationChecksums(c, { sources: src })).mismatched, []);
+
+    // bản cài trước TE-1: dòng chưa có dấu vân ⇒ không chặn, ghi lần đầu
+    await c.query('UPDATE schema_migrations SET checksum = NULL');
+    assert.deepEqual((await checkMigrationChecksums(c, { sources: src })).unrecorded, ['0001_a.sql', '0002_b.sql', '0003_c.sql']);
+    const l2 = [];
+    assert.deepEqual(await runMigrations((m) => l2.push(m), { connectionString: url, sources: src }), []);
+    assert.ok(l2.some((m) => /Ghi dấu vân lần đầu cho 3 migration/.test(m)));
+    const sau = await checkMigrationChecksums(c, { sources: src });
+    assert.deepEqual([sau.checked, sau.unrecorded.length, sau.mismatched.length], [3, 0, 0]);
+  } finally { await c.end(); }
 });

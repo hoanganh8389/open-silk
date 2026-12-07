@@ -56,7 +56,7 @@ test('validateForm và renderer đi qua sổ; ô số là ô chữ thập phân,
 });
 
 test('thêm kiểu mới không sửa renderer; không ghi đè kiểu của lõi; kiểu lạ hiện như chữ', () => {
-  assert.deepEqual(K.knownFieldKinds().sort(), ['bool', 'code', 'date', 'enum', 'money', 'number', 'ref', 'text']);
+  assert.deepEqual(K.knownFieldKinds().sort(), ['bool', 'code', 'date', 'datetime', 'enum', 'money', 'number', 'ref', 'status', 'text']); // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1 / V2-3 — thêm datetime, status
   assert.throws(() => K.registerFieldKind('money', { display: () => 'x', input: 'text' }), /không ghi đè/);
   assert.throws(() => K.registerFieldKind('Sai Ten', { display: () => 'x', input: 'text' }), /sai khuôn/);
   K.registerFieldKind('thu-mau', { display: (v) => `#${v}`, input: 'text' });

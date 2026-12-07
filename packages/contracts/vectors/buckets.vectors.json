@@ -1,0 +1,140 @@
+{
+  "$comment": "[2026-12-04 10:19 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — vector vùng + mã băm vùng (BIZCITY-SYNC-v1.md §5c). Mọi bên (TS, PHP, SQL) phải ra đúng các giá trị này.",
+  "bucketOf": [
+    {
+      "id": "1",
+      "bits": 4,
+      "bucket": "6"
+    },
+    {
+      "id": "1",
+      "bits": 8,
+      "bucket": "6b"
+    },
+    {
+      "id": "1",
+      "bits": 12,
+      "bucket": "6b8"
+    },
+    {
+      "id": "10",
+      "bits": 8,
+      "bucket": "4a"
+    },
+    {
+      "id": "11",
+      "bits": 8,
+      "bucket": "4f"
+    },
+    {
+      "id": "17",
+      "bits": 8,
+      "bucket": "45"
+    },
+    {
+      "id": "18",
+      "bits": 8,
+      "bucket": "4e"
+    },
+    {
+      "id": "Đ-01",
+      "bits": 4,
+      "bucket": "2"
+    },
+    {
+      "id": "a-1",
+      "bits": 4,
+      "bucket": "2"
+    }
+  ],
+  "bucketHash": [
+    {
+      "$comment": "bốn dòng chung vùng \"4\" (bits 4); một dòng bia mộ",
+      "bits": 4,
+      "rows": [
+        {
+          "id": "18",
+          "version": 1733097600021,
+          "deleted": false
+        },
+        {
+          "id": "10",
+          "version": 1733097600000,
+          "deleted": false
+        },
+        {
+          "id": "17",
+          "version": 1733097600014,
+          "deleted": false
+        },
+        {
+          "id": "11",
+          "version": 1733097600007,
+          "deleted": true
+        }
+      ],
+      "buckets": [
+        {
+          "bucket": "4",
+          "count": 4,
+          "hash": "sha256:97d2064bcf31672d898f50fa81c8811d603584a93a05d9ca78f825feb8f6d617"
+        }
+      ],
+      "text": "10\t1733097600000\t0\n11\t1733097600007\t1\n17\t1733097600014\t0\n18\t1733097600021\t0"
+    },
+    {
+      "$comment": "thứ tự byte UTF-8: \"a\" (0x61) trước \"Đ\" (0xC4 0x90)",
+      "bits": 4,
+      "rows": [
+        {
+          "id": "Đ-01",
+          "version": 5,
+          "deleted": false
+        },
+        {
+          "id": "a-1",
+          "version": 9,
+          "deleted": false
+        }
+      ],
+      "buckets": [
+        {
+          "bucket": "2",
+          "count": 2,
+          "hash": "sha256:d4bfb4cd0e2b5ae6eb367ee84665e86abe7fe386514b8fe064b5e03753b5b030"
+        }
+      ],
+      "text": "a-1\t9\t0\nĐ-01\t5\t0"
+    },
+    {
+      "$comment": "byte UTF-8 ≠ UTF-16: \"！\" (U+FF01, EF BC 81) trước \"😀\" (U+1F600, F0 9F 98 80) theo byte; sắp chuỗi JS mặc định (UTF-16) ra ngược ⇒ sai",
+      "bits": 4,
+      "rows": [
+        {
+          "id": "K22-😀",
+          "version": 4,
+          "deleted": false
+        },
+        {
+          "id": "K22-！",
+          "version": 3,
+          "deleted": false
+        }
+      ],
+      "buckets": [
+        {
+          "bucket": "b",
+          "count": 2,
+          "hash": "sha256:fafeaa4fa57c8b71d632f5f230dede38b9f9cbb515a9353568be89c9510cee1b"
+        }
+      ],
+      "text": "K22-！\t3\t0\nK22-😀\t4\t0"
+    },
+    {
+      "$comment": "không dòng ⇒ không vùng nào (không trả vùng rỗng)",
+      "bits": 8,
+      "rows": [],
+      "buckets": []
+    }
+  ]
+}

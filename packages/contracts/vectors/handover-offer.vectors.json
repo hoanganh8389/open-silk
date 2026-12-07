@@ -1,0 +1,1096 @@
+{
+  "$comment": "[2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — vector chung (2.2: thêm salt) mã ghép 4 số + bắt tay chuyển chủ (packages/contracts/src/handover-offer.ts). Kết quả mong đợi viết tay.",
+  "pairing": {
+    "cases": [
+      {
+        "name": "mã đúng, còn hạn",
+        "state": {
+          "expiresAt": 600000,
+          "attempts": 0
+        },
+        "input": {
+          "now": 1,
+          "matches": true
+        },
+        "expect": {
+          "ok": true
+        }
+      },
+      {
+        "name": "sai lần đầu ⇒ còn 4 lần",
+        "state": {
+          "expiresAt": 600000,
+          "attempts": 0
+        },
+        "input": {
+          "now": 1,
+          "matches": false
+        },
+        "expect": {
+          "ok": false,
+          "reason": "PAIRING_CODE_WRONG",
+          "attemptsLeft": 4,
+          "next": {
+            "expiresAt": 600000,
+            "attempts": 1
+          }
+        }
+      },
+      {
+        "name": "sai lần thứ năm ⇒ khoá",
+        "state": {
+          "expiresAt": 600000,
+          "attempts": 4
+        },
+        "input": {
+          "now": 1,
+          "matches": false
+        },
+        "expect": {
+          "ok": false,
+          "reason": "PAIRING_CODE_LOCKED",
+          "attemptsLeft": 0,
+          "next": {
+            "expiresAt": 600000,
+            "attempts": 5
+          }
+        }
+      },
+      {
+        "name": "đã khoá thì mã đúng cũng không qua",
+        "state": {
+          "expiresAt": 600000,
+          "attempts": 5
+        },
+        "input": {
+          "now": 1,
+          "matches": true
+        },
+        "expect": {
+          "ok": false,
+          "reason": "PAIRING_CODE_LOCKED",
+          "attemptsLeft": 0,
+          "next": {
+            "expiresAt": 600000,
+            "attempts": 5
+          }
+        }
+      },
+      {
+        "name": "hết hạn ⇒ không đếm lần sai",
+        "state": {
+          "expiresAt": 600000,
+          "attempts": 2
+        },
+        "input": {
+          "now": 600000,
+          "matches": true
+        },
+        "expect": {
+          "ok": false,
+          "reason": "PAIRING_CODE_EXPIRED",
+          "attemptsLeft": 3,
+          "next": {
+            "expiresAt": 600000,
+            "attempts": 2
+          }
+        }
+      }
+    ]
+  },
+  "giver": {
+    "cases": [
+      {
+        "name": "mã đúng ⇒ xác nhận, báo bên nhận",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "open",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "consent",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "matches": true,
+          "now": 1
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "to": "ketoan-1",
+            "fromEpoch": 1,
+            "status": "confirmed",
+            "code": {
+              "expiresAt": 600000,
+              "attempts": 0
+            },
+            "peerEpoch": null,
+            "declineReason": null
+          },
+          "reply": {
+            "kind": "confirmed",
+            "offerId": "o2"
+          }
+        }
+      },
+      {
+        "name": "mã sai ⇒ đếm, báo còn 4 lần",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "open",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "consent",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "matches": false,
+          "now": 1
+        },
+        "expect": {
+          "ok": false,
+          "reason": "PAIRING_CODE_WRONG",
+          "attemptsLeft": 4,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "to": "ketoan-1",
+            "fromEpoch": 1,
+            "status": "open",
+            "code": {
+              "expiresAt": 600000,
+              "attempts": 1
+            },
+            "peerEpoch": null,
+            "declineReason": null
+          },
+          "reply": {
+            "kind": "wrong",
+            "offerId": "o2",
+            "attemptsLeft": 4
+          }
+        }
+      },
+      {
+        "name": "sai lần năm ⇒ lời đề nghị khoá, mã chết",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "open",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 4
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "consent",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "matches": false,
+          "now": 1
+        },
+        "expect": {
+          "ok": false,
+          "reason": "PAIRING_CODE_LOCKED",
+          "attemptsLeft": 0,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "to": "ketoan-1",
+            "fromEpoch": 1,
+            "status": "locked",
+            "code": {
+              "expiresAt": 600000,
+              "attempts": 5
+            },
+            "peerEpoch": null,
+            "declineReason": null
+          },
+          "reply": {
+            "kind": "code_dead",
+            "offerId": "o2",
+            "reason": "PAIRING_CODE_LOCKED"
+          }
+        }
+      },
+      {
+        "name": "đồng ý của lời đề nghị cũ ⇒ bỏ qua",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "open",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "consent",
+          "offerId": "o1",
+          "from": "ketoan-1",
+          "matches": true,
+          "now": 1
+        },
+        "expect": {
+          "ok": false,
+          "reason": "OFFER_MISMATCH",
+          "reply": null
+        }
+      },
+      {
+        "name": "bản cài khác gửi đồng ý ⇒ từ chối",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "open",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "consent",
+          "offerId": "o2",
+          "from": "kiot-1",
+          "matches": true,
+          "now": 1
+        },
+        "expect": {
+          "ok": false,
+          "reason": "NOT_TARGET",
+          "reply": null
+        }
+      },
+      {
+        "name": "đồng ý giao lặp sau khi đã xác nhận ⇒ trả lại xác nhận",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "confirmed",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "consent",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "matches": false,
+          "now": 1
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "to": "ketoan-1",
+            "fromEpoch": 1,
+            "status": "confirmed",
+            "code": {
+              "expiresAt": 600000,
+              "attempts": 0
+            },
+            "peerEpoch": null,
+            "declineReason": null
+          },
+          "reply": {
+            "kind": "confirmed",
+            "offerId": "o2"
+          }
+        }
+      },
+      {
+        "name": "đã rút ⇒ đồng ý tới trễ được báo đã rút",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "withdrawn",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "consent",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "matches": true,
+          "now": 1
+        },
+        "expect": {
+          "ok": false,
+          "reason": "OFFER_CLOSED",
+          "reply": {
+            "kind": "withdrawn",
+            "offerId": "o2"
+          }
+        }
+      },
+      {
+        "name": "từ chối ⇒ ghi lý do (bên giao vẫn tự bấm Huỷ chuyển)",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "open",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "declined",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "reason": "chưa đối chiếu"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "to": "ketoan-1",
+            "fromEpoch": 1,
+            "status": "declined",
+            "code": {
+              "expiresAt": 600000,
+              "attempts": 0
+            },
+            "peerEpoch": null,
+            "declineReason": "chưa đối chiếu"
+          },
+          "reply": null
+        }
+      },
+      {
+        "name": "từ chối sau khi đã xác nhận ⇒ không nhận",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "confirmed",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "declined",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "reason": "x"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "OFFER_CLOSED",
+          "reply": null
+        }
+      },
+      {
+        "name": "bên nhận báo đã nhận khi CHƯA xác nhận mã ⇒ từ chối",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "open",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "accepted",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "epoch": 2
+        },
+        "expect": {
+          "ok": false,
+          "reason": "NOT_CONFIRMED",
+          "reply": null
+        }
+      },
+      {
+        "name": "đã nhận với epoch không vượt ⇒ từ chối",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "confirmed",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "accepted",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "epoch": 1
+        },
+        "expect": {
+          "ok": false,
+          "reason": "EPOCH_NOT_AHEAD",
+          "reply": null
+        }
+      },
+      {
+        "name": "đã nhận ⇒ ghi epoch bên nhận",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "confirmed",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "accepted",
+          "offerId": "o2",
+          "from": "ketoan-1",
+          "epoch": 2
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "to": "ketoan-1",
+            "fromEpoch": 1,
+            "status": "confirmed",
+            "code": {
+              "expiresAt": 600000,
+              "attempts": 0
+            },
+            "peerEpoch": 2,
+            "declineReason": null
+          },
+          "reply": null
+        }
+      },
+      {
+        "name": "kích hoạt khi chưa biết epoch bên nhận ⇒ chặn",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "confirmed",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "activate"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "PEER_EPOCH_UNKNOWN",
+          "reply": null
+        }
+      },
+      {
+        "name": "kích hoạt khi chưa xác nhận ⇒ chặn",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "open",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "activate"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "NOT_CONFIRMED",
+          "reply": null
+        }
+      },
+      {
+        "name": "kích hoạt đủ điều kiện",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "confirmed",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": 2,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "activate"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "to": "ketoan-1",
+            "fromEpoch": 1,
+            "status": "activated",
+            "code": {
+              "expiresAt": 600000,
+              "attempts": 0
+            },
+            "peerEpoch": 2,
+            "declineReason": null
+          },
+          "reply": null
+        }
+      },
+      {
+        "name": "cấp mã mới khi đã khoá ⇒ mở lại, đếm lại",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "locked",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 5
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "reissue",
+          "now": 100,
+          "salt": "s2"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "to": "ketoan-1",
+            "fromEpoch": 1,
+            "status": "open",
+            "code": {
+              "expiresAt": 600100,
+              "attempts": 0
+            },
+            "peerEpoch": null,
+            "declineReason": null
+          },
+          "reply": {
+            "kind": "reissued",
+            "offerId": "o2",
+            "salt": "s2"
+          }
+        }
+      },
+      {
+        "name": "cấp mã mới sau khi đã xác nhận ⇒ không được",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "confirmed",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "reissue",
+          "now": 100,
+          "salt": "s2"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "OFFER_CLOSED",
+          "reply": null
+        }
+      },
+      {
+        "name": "rút lời đề nghị ⇒ báo bên nhận",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "to": "ketoan-1",
+          "fromEpoch": 1,
+          "status": "confirmed",
+          "code": {
+            "expiresAt": 600000,
+            "attempts": 0
+          },
+          "peerEpoch": null,
+          "declineReason": null
+        },
+        "event": {
+          "kind": "withdraw"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "to": "ketoan-1",
+            "fromEpoch": 1,
+            "status": "withdrawn",
+            "code": {
+              "expiresAt": 600000,
+              "attempts": 0
+            },
+            "peerEpoch": null,
+            "declineReason": null
+          },
+          "reply": {
+            "kind": "withdrawn",
+            "offerId": "o2"
+          }
+        }
+      }
+    ]
+  },
+  "receiver": {
+    "cases": [
+      {
+        "name": "nhận lời mời",
+        "event": {
+          "kind": "offered",
+          "offerId": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "reason": null,
+          "salt": "s1"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "offered",
+            "salt": "s1",
+            "attemptsLeft": null,
+            "note": null
+          },
+          "send": null
+        }
+      },
+      {
+        "name": "lời mời CŨ tới trễ không ghi đè lời mời mới (mô hình tìm ra)",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "accepted",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "offered",
+          "offerId": "o1",
+          "seq": 1,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "reason": null,
+          "salt": "s0"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "OFFER_MISMATCH"
+        }
+      },
+      {
+        "name": "đồng ý ⇒ gửi lời đồng ý, chờ xác nhận",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "offered",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "consent"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "consent_sent",
+            "salt": "s1",
+            "attemptsLeft": null,
+            "note": null
+          },
+          "send": {
+            "kind": "consent",
+            "offerId": "o2"
+          }
+        }
+      },
+      {
+        "name": "đồng ý lần nữa khi đang chờ ⇒ chặn",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "consent_sent",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "consent"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "WAITING_CONFIRMATION"
+        }
+      },
+      {
+        "name": "bên mời báo sai ⇒ gõ lại, biết còn mấy lần",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "consent_sent",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "wrong",
+          "offerId": "o2",
+          "attemptsLeft": 3
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "offered",
+            "salt": "s1",
+            "attemptsLeft": 3,
+            "note": null
+          },
+          "send": null
+        }
+      },
+      {
+        "name": "mã chết ⇒ không gõ được nữa",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "consent_sent",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "code_dead",
+          "offerId": "o2",
+          "reason": "PAIRING_CODE_LOCKED"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "code_dead",
+            "salt": "s1",
+            "attemptsLeft": 0,
+            "note": "PAIRING_CODE_LOCKED"
+          },
+          "send": null
+        }
+      },
+      {
+        "name": "xác nhận khi đang chờ ⇒ đã nhận (người gọi nâng epoch)",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "consent_sent",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "confirmed",
+          "offerId": "o2"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "accepted",
+            "salt": "s1",
+            "attemptsLeft": null,
+            "note": null
+          },
+          "send": null
+        }
+      },
+      {
+        "name": "xác nhận tới khi chưa đồng ý ⇒ bỏ qua",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "offered",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "confirmed",
+          "offerId": "o2"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "offered",
+            "salt": "s1",
+            "attemptsLeft": null,
+            "note": null
+          },
+          "send": null
+        }
+      },
+      {
+        "name": "xác nhận tới sau khi bên mời đã rút ⇒ bỏ qua",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "withdrawn",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "confirmed",
+          "offerId": "o2"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "withdrawn",
+            "salt": "s1",
+            "attemptsLeft": null,
+            "note": null
+          },
+          "send": null
+        }
+      },
+      {
+        "name": "từ chối kèm lý do",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "offered",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "decline",
+          "reason": "chưa sẵn sàng"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "declined",
+            "salt": "s1",
+            "attemptsLeft": null,
+            "note": "chưa sẵn sàng"
+          },
+          "send": {
+            "kind": "declined",
+            "offerId": "o2",
+            "reason": "chưa sẵn sàng"
+          }
+        }
+      },
+      {
+        "name": "cấp mã mới ⇒ gõ lại với salt mới",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "code_dead",
+          "salt": "s1",
+          "attemptsLeft": 0,
+          "note": null
+        },
+        "event": {
+          "kind": "reissued",
+          "offerId": "o2",
+          "salt": "s2"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "offered",
+            "salt": "s2",
+            "attemptsLeft": null,
+            "note": null
+          },
+          "send": null
+        }
+      },
+      {
+        "name": "đã nhận thì không từ chối được",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "accepted",
+          "salt": "s1",
+          "attemptsLeft": null,
+          "note": null
+        },
+        "event": {
+          "kind": "decline",
+          "reason": "x"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "ALREADY_ACCEPTED"
+        }
+      }
+    ]
+  }
+}

@@ -35,5 +35,7 @@ export const ManTaiSan = defineScreen({
   entity: 'vidu.tai-san', views: ['list', 'form', 'detail'],
   searchable: ['code', 'name'], filters: ['loai', 'trang_thai', 'archived_at'],
   actions: ['create', 'update', 'archive'], export: true, activities: true,
+  // [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — bật nút "Nhập…" (sheet Nhập từ tệp, mockup n1…n7) trên app mẫu
+  import: true,
   menu: { group: 'vidu', label: 'Sổ tài sản', order: 10 },
 });

@@ -12,11 +12,13 @@ import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Permission } from '../core/auth.js';
 import { MONEY_SCALE } from '@bizcity/contracts';
 import { listDefJson } from '../core/list.js';
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — màn / menu của module đã tắt ở đơn vị bị ẩn
+import { disabledGatedModules, unloadedModules } from '../core/module-registry.js';
 import { entityExtensions, getEntity, refDisplayOf, type EntityDef, type FieldDef } from './entity.js';
 
 export type ScreenView = 'list' | 'form' | 'detail';
 export type ExportFormat = 'csv' | 'json' | 'ndjson' | 'xlsx';
-const EXPORT_NOW: readonly ExportFormat[] = ['csv', 'json', 'ndjson']; // xlsx: S005-F8-3
+const EXPORT_NOW: readonly ExportFormat[] = ['csv', 'json', 'ndjson', 'xlsx']; // [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — xlsx có ở lõi
 const ENTITY_VERBS = ['create', 'update', 'archive', 'import', 'get', 'list', 'export'] as const;
 
 export interface ScreenInput {
@@ -57,6 +59,8 @@ export interface DocumentScreenDef {
 }
 export type AnyScreenDef = ScreenDef | DocumentScreenDef;
 const screens = new Map<string, AnyScreenDef>();
+// [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — sổ khai báo action hàng loạt theo màn (cho entity/bulk.ts)
+const bulkActionDefs = new Map<string, Map<string, AnyActionDef>>();
 let documentMeta: ((s: DocumentScreenDef, can: (p: Permission) => boolean) => unknown) | null = null;
 /** Cho document-screen.ts: đăng ký màn chứng từ + bộ sinh metadata của nó. */
 export function registerScreenDef(def: Omit<DocumentScreenDef, 'kind'> & { kind: 'document' }): DocumentScreenDef {
@@ -107,6 +111,11 @@ export function defineScreen(input: ScreenInput): ScreenDef {
   const columns = input.columns ? must(input.columns, listed, 'cột') : listed.filter((n) => n !== 'archived_at');
   const actions = (input.actions ?? []).map((a) => refOf(e, a, who));
   const bulk = (input.bulk ?? []).map((a) => refOf(e, a, who));
+  // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — nhớ khai báo action của từng nút hàng loạt (ActionRef đi vào metadata nên không mang def) cho core.bulk.run
+  const bulkDefs = new Map((input.bulk ?? []).map((a) => {
+    const d = typeof a === 'string' ? (e.actions as Record<string, AnyActionDef | undefined>)[a]! : a;
+    return [d.id, d] as const;
+  }));
   const writes = new Set(['create', 'update', 'archive']);
   if (actions.some((a) => writes.has(a.verb)) && !input.views.includes('form') && actions.some((a) => a.verb !== 'archive' && writes.has(a.verb))) {
     throw new Error(`${who}: nút thêm / sửa cần views có 'form'`);
@@ -116,7 +125,7 @@ export function defineScreen(input: ScreenInput): ScreenDef {
   if (input.export) {
     const formats = input.export === true ? [...EXPORT_NOW] : [...input.export];
     const later = formats.filter((f) => !EXPORT_NOW.includes(f));
-    if (later.length) throw new Error(`${who}: định dạng xuất chưa có ở lõi: ${later.join(', ')} (xlsx — S005-F8-3)`);
+    if (later.length) throw new Error(`${who}: định dạng xuất chưa có ở lõi: ${later.join(', ')} (có: ${EXPORT_NOW.join(', ')})`);
     exp = { action: refOf(e, 'export', who), formats };
   }
   if (input.menu && !GROUP_RE.test(input.menu.group)) throw new Error(`${who}: menu.group không hợp lệ`);
@@ -126,13 +135,19 @@ export function defineScreen(input: ScreenInput): ScreenDef {
     ...(input.menu ? { menu: { group: input.menu.group, label: input.menu.label ?? input.label ?? e.label, order: input.menu.order ?? 100 } } : {}),
   };
   screens.set(key, def);
+  bulkActionDefs.set(key, bulkDefs);
   return def;
 }
+
+/** Khai báo action `actionId` mà màn `screenKey` khai trong `bulk`; màn không khai ⇒ undefined. */
+export const screenBulkAction = (screenKey: string, actionId: string): AnyActionDef | undefined => bulkActionDefs.get(screenKey)?.get(actionId);
 
 /** Bí danh tương thích S003-3 (Q-P5-7): khai nhiều màn một lần. */
 export function registerScreens(list: readonly ScreenInput[]): ScreenDef[] { return list.map(defineScreen); }
 export const listScreens = (): AnyScreenDef[] => [...screens.values()];
-export const resetScreens = (): void => { screens.clear(); };
+export const resetScreens = (): void => { screens.clear(); bulkActionDefs.clear(); };
+/** Màn theo khoá (thực thể hoặc chứng từ). */
+export const getScreen = (key: string): AnyScreenDef | undefined => screens.get(key);
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — cờ theo NGƯỜI XEM (máy chủ tính, giao diện không tự kiểm quyền): masked (thiếu quyền xem trường nhạy cảm), readOnly (thiếu quyền ghi / bị che /
 // không xem được thực thể đích của ref); scale cho number / money (tiền đi dây hiện là SỐ JSON, trần 15 chữ số có nghĩa — đổi sang chuỗi chờ ADR-0009; gửi lên dạng số hoặc chuỗi thập phân, máy chủ kiểm bằng checkDecimal); ref: thực thể đích + action danh sách cho ô chọn.
@@ -168,7 +183,8 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
     list: s.views.includes('list') ? {
       action: e.actions.list.id,
       // [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — cột / bộ lọc enum mang nhãn giá trị
-      columns: s.columns.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ...(col(n).sort ? { sort: true } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}),
+      // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 — cột khai `sum` mang cờ sum ⇒ màn danh sách xin `sums=1` và vẽ dòng tổng theo bộ lọc (tổng do CSDL cộng)
+      columns: s.columns.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ...(col(n).sort ? { sort: true } : {}), ...(col(n).sum ? { sum: true } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}),
         // [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — cột tham chiếu: nhãn nằm sẵn trong dòng ở `field`
         ...(e.fields[n]?.kind === 'ref' ? { ref: { entity: e.fields[n]!.to!, display: refDisplayOf(e.fields[n]!), field: `${n}__display` } } : {}) })),
       search: s.search, filters: s.filters.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ops: col(n).filter, ...(e.fields[n]?.values ? { values: e.fields[n]!.values } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}) })),
@@ -191,14 +207,19 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
   };
 }
 
-const Out = z.object({ screens: z.array(z.record(z.unknown())) });
+// [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] DX-P1 — chủ chốt 2026-12-04 (mục 4): `disabled` = màn người xem ĐỌC ĐƯỢC nhưng đang ẩn vì module của nó tắt ở đơn vị ⇒ giao diện báo
+//   "phân hệ đang tắt" thay vì "chưa có quyền". Màn người xem không đọc được thì không nêu (không lộ có màn đó). Trường tuỳ chọn: người gọi cũ không đổi.
+const Out = z.object({ screens: z.array(z.record(z.string(), z.unknown())), disabled: z.array(z.object({ key: z.string(), module: z.string() })).optional() });
 /** `core.meta.screens` — GET /api/v1/meta/screens[?key=]: màn người gọi được thấy, nút đã lọc theo quyền. */
 export const screensMetaAction = defineAction({
   id: 'core.meta.screens', title: 'Màn hình', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({ key: z.string().optional() }), output: Out, expose: { http: { method: 'GET', path: '/api/v1/meta/screens' }, mcp: true, ai: 'read' },
   async handler(ctx, { key }) {
-    const list = listScreens().filter((s) => !key || s.key === key).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
-    return { screens: list as Record<string, unknown>[] };
+    const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: màn của module đã tắt ⇒ không có (như thiếu quyền)
+    const list = listScreens().filter((s) => (!key || s.key === key) && !off.has(s.key.split('.')[0]!)).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
+    // [2026-12-07 12:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 — module KHÔNG NẠP (chưa cài) không phải "đang tắt": không nêu ở disabled (giao diện không mời bật một phân hệ không chạy)
+    const disabled = off.size ? listScreens().filter((s) => (!key || s.key === key) && off.has(s.key.split('.')[0]!) && !unloadedModules().has(s.key.split('.')[0]!) && ctx.can(readPermOf(s))).map((s) => ({ key: s.key, module: s.key.split('.')[0]! })) : [];
+    return { screens: list as Record<string, unknown>[], ...(disabled.length ? { disabled } : {}) };
   },
 });
 
@@ -208,7 +229,8 @@ export const menuMetaAction = defineAction({
   input: z.object({}), output: z.object({ groups: z.array(z.object({ group: z.string(), items: z.array(z.object({ screen: z.string(), label: z.string(), order: z.number() })) })) }),
   expose: { http: { method: 'GET', path: '/api/v1/meta/menu' }, mcp: false },
   async handler(ctx) {
-    const items = listScreens().filter((s) => s.menu && ctx.can(readPermOf(s))).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
+    const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: menu không còn mục của module đã tắt
+    const items = listScreens().filter((s) => s.menu && ctx.can(readPermOf(s)) && !off.has(s.key.split('.')[0]!)).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
     const groups = [...new Set(items.map((i) => i.group))].sort().map((g) => ({
       group: g, items: items.filter((i) => i.group === g).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'vi')).map(({ screen, label, order }) => ({ screen, label, order })),
     }));

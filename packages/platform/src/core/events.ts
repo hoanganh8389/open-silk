@@ -71,6 +71,9 @@ export interface EmitInput {
   causationId?: string | null;
   /** Chống phát trùng trong một đơn vị (vd `bizcity.clock.daily:2026-10-30`): đã có thì không phát, trả null. */
   dedupeKey?: string;
+  // [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 — hẹn giờ: việc giao của sự kiện này chưa chạy trước mốc (tuyệt đối) hoặc trước "bây giờ + delayMs" theo ĐỒNG HỒ CSDL (HOTFIX-CLOCK)
+  notBefore?: Date;
+  delayMs?: number;
 }
 
 export interface SubscriberContext {
@@ -172,7 +175,9 @@ export async function emitEvent(trx: Db, e: EmitInput): Promise<string | null> {
     if (!row) return null;
     const subs: SubscriberDef[] = [];
     for (const s of subscribersOf(e.type)) if (!s.accepts || await s.accepts(trx, e.tenantId, e.type)) subs.push(s);
-    if (subs.length) await trx.insertInto('event_deliveries').values(subs.map((s) => ({ tenant_id: e.tenantId, consumer: s.id, event_id: id }))).execute();
+    // [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 — hẹn giờ ⇒ next_at của việc giao (dispatcher vốn chỉ nhận việc next_at <= now())
+    const due = e.notBefore ? sql<Date>`greatest(${e.notBefore.toISOString()}::timestamptz, clock_timestamp())` : e.delayMs ? dbAfterMs(e.delayMs) : undefined;
+    if (subs.length) await trx.insertInto('event_deliveries').values(subs.map((s) => ({ tenant_id: e.tenantId, consumer: s.id, event_id: id, ...(due ? { next_at: due } : {}) }))).execute();
     return id;
   });
 }
@@ -184,6 +189,12 @@ const envelope = (r: OutboxRow): EventEnvelope => ({
   source: { module: r.source_module }, subject: r.subject, actor: { kind: r.actor_kind, id: r.actor_id },
   correlationId: r.correlation_id, causationId: r.causation_id, data: (r.data ?? {}) as Record<string, unknown>,
 });
+
+// [2026-12-01 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-CLOCK — hạn (next_at / next_check_at) tính bằng ĐỒNG HỒ CSDL, không bằng giờ máy app: bước chọn việc đến hạn
+//   so với now() của CSDL; ghi hạn bằng giờ Node ⇒ máy app nhanh hơn máy CSDL bao nhiêu thì việc "đến hạn ngay" trễ bấy nhiêu (gặp: T06 đỏ chập chờn khi
+//   đồng hồ VM Docker trôi). clock_timestamp() (không phải now() = lúc bắt đầu giao dịch) ⇒ mốc không sớm hơn lúc ghi.
+/** Mốc "sau `ms` mili giây" theo đồng hồ CSDL, dùng trong SET / VALUES. */
+export const dbAfterMs = (ms: number) => sql<Date>`clock_timestamp() + make_interval(secs => ${Math.max(0, ms) / 1000})`;
 
 export function retryDelayMs(def: SubscriberDef, attempts: number): number {
   const r = { ...DEFAULT_RETRY, ...def.retry };
@@ -303,7 +314,7 @@ async function deliverInTenant(d: DueDelivery, def: SubscriberDef, out: Dispatch
         }, dead ? `Subscriber ${d.consumer} lỗi, hết ${n}/${max} lượt thử (dead): xem /api/v1/system/events` : `Subscriber ${d.consumer} lỗi, lần ${n}/${max} — sẽ thử lại`);
       }
       await db.updateTable('event_deliveries')
-        .set({ attempts: n, status: dead ? 'dead' : 'pending', last_error: String((err as Error)?.message ?? err).slice(0, 500), next_at: new Date(Date.now() + retryDelayMs(def, n)) })
+        .set({ attempts: n, status: dead ? 'dead' : 'pending', last_error: String((err as Error)?.message ?? err).slice(0, 500), next_at: dbAfterMs(retryDelayMs(def, n)) })
         .where('consumer', '=', d.consumer).where('event_id', '=', d.event_id).where('status', '=', 'pending').execute();
       if (dead) out.dead += 1; else out.failed += 1;
       metrics.outboxAttempts.inc({ consumer: d.consumer, result: dead ? 'dead' : 'retry' });
@@ -368,7 +379,7 @@ export async function replayEvents(trx: Db, a: { tenantId: string; consumer: str
   const ids = (await q.execute()).map((r) => r.id);
   if (!ids.length) return 0;
   await trx.insertInto('event_deliveries').values(ids.map((id) => ({ tenant_id: a.tenantId, consumer: a.consumer, event_id: id })))
-    .onConflict((oc) => oc.columns(['consumer', 'event_id']).doUpdateSet({ status: 'pending', attempts: 0, next_at: new Date(), last_error: null, done_at: null, consumed_at: null }))
+    .onConflict((oc) => oc.columns(['consumer', 'event_id']).doUpdateSet({ status: 'pending', attempts: 0, next_at: dbAfterMs(0), last_error: null, done_at: null, consumed_at: null }))
     .execute();
   return ids.length;
 }

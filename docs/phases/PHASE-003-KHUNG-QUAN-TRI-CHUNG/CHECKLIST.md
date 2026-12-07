@@ -7,7 +7,7 @@
 | Mã | Việc | Trạng thái |
 |---|---|---|
 | S003-1 | chuẩn `bizcity_list@1` (0.1 bản nháp → 0.2 schema + vector) | ◐ |
-| S003-2 | `user_meta` ở migration lõi + `ctx.userMeta` | ☐ |
+| S003-2 | `user_meta` ở migration lõi + `ctx.userMeta` <!-- [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 --> | ◐ PR mở (`feat/s003-2-user-meta`): bảng `user_meta_values` (0017, tên khác `user_meta` của Cake có chủ ý như 0008), `registerUserMetaKeys`, `ctx.userMeta`, `core.me.meta.*`; open-cake dời dữ liệu theo expand → backfill → chuyển ở repo Cake |
 | S003-3 | `registerScreens` / `registerMenu` + `/api/v1/man-hinh`, `/api/v1/menu` | ⛔ dời từ open-ketoan khi NT-HT-003 trả chỗ |
 | S003-4 | `defineListAction` + xuất CSV / XLSX + MCP chỉ đọc | ◐ lõi xong: `defineListAction` + xuất csv / json / ndjson, 57 / 57; còn xlsx, xuất nền, MCP đã sẵn sàng (đọc), ListScreen (S003-6) |
 | S003-5 | hook lõi mới (danh sách đóng) | ☐ |
@@ -26,3 +26,4 @@
 | S003-18 | `ledger_ref {book, org_unit_code}` + cây đơn vị + catalog feed / đề xuất từ kế toán (NC-007 §1–2) | ☐ |
 | S003-19 | `Money` + `fx_rate` ở trục chứng từ (đa tiền tệ, Q-ERP-1 chốt có — NC-007 §8) | ◐ lõi xong: `currency` / `fx_rate` / `total_fc` (0005), contracts `currencyDigits` / `roundCurrency` / `toBaseAmount`, `resolveMoney`; còn bảng tỷ giá phía kế toán, spine 1.3 |
 | S003-20 | tìm chứng từ chuẩn hoá `core.document.list` + `core.document.export` (một ListDef, S003-4) + `list-query.ts` (NC-006 §3, NC-007 §3) | ◐ lõi xong; còn palette ⌘K ở web-shell, app đưa action vào mountActions |
+| S003-21 | người dùng · đăng nhập · vai theo đơn vị ở lõi (`core.auth.*`, `core.users.*`, `core.roles.*`) — [thiết kế 50](50-NGUOI-DUNG-DANG-NHAP-VAI.md) <!-- [2026-12-04 09:00 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE --> | ☐ thiết kế + mockup u1…u9 chờ chủ duyệt; bước đầu: mở rộng chuẩn `bizcity_users@1` 1.2.0 |

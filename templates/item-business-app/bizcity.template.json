@@ -1,0 +1,51 @@
+{
+  "contract": "bizcity_template@1",
+  "id": "item-business-app",
+  "name": "Item business app (accounting and other business on UIF)",
+  "kind": "app",
+  "version": "0.1.0",
+  "description": "Khuôn cho nghiệp vụ viết thêm (kế toán, kho, POS…) đi theo Universal Item Framework: sáu hồ sơ vàng khai thành DỮ LIỆU, cổng ghi recordItemSteps, người nhận ghi SỔ CỦA APP từ sự kiện bước (tiền ở app, không ở lõi), luật AGENTS.md cho người và AI, sổ nợ, và cổng kiem-uif-ung-dung chạy trên chính app.",
+  "owner": "OpenSilk core (lane T)",
+  "license": "GPL-2.0-or-later",
+  "provenance": {
+    "source": "hoanganh8389/open-silk",
+    "path": "templates/item-business-app"
+  },
+  "compat": {
+    "core": ">=0.8.0-beta.0 <0.9.0",
+    "tested": "0.8.0-beta.3"
+  },
+  "requires": {
+    "node": ">=22.12",
+    "postgres": ">=15"
+  },
+  "files": [
+    "README.md",
+    "AGENTS.md",
+    "core.mjs",
+    "item-types.mjs",
+    "step.mjs",
+    "posting.mjs",
+    "bizcity.item-lifecycle.json",
+    "bizcity.uif-no.json",
+    "test",
+    "ci"
+  ],
+  "params": [
+    {
+      "name": "appName",
+      "label": "Tên app",
+      "pattern": "^[a-z][a-z0-9-]{1,40}$"
+    }
+  ],
+  "render": [
+    "README.md",
+    "AGENTS.md",
+    "bizcity.item-lifecycle.json"
+  ],
+  "acceptance": [
+    "test/*.test.mjs"
+  ],
+  "deploy": "local-dev",
+  "digest": "sha256:f944ac169d2d8652fbf938957881937543b7911288b91a859b5d59e11dadd472"
+}

@@ -9,13 +9,15 @@ import { defineAction } from '@bizcity/module-sdk';
 import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
-import { CATALOG_READ, CATALOG_WRITE, catalogGate, partMigrations, registerCatalogReference, type CatalogPart } from './khung.js';
+import { CATALOG_READ, CATALOG_WRITE, catalogGate, partMigrations, registerCatalogReference, type CatalogPart, defineCatalogAxis } from './khung.js';
 import { assertCodeFree, caseTwins, codeHistoryAction, codeInput, codeResolveAction, moveCode, newUid, openCode, uidInput, branchCodeInput } from './ma.js';
 
 const PART = 'warehouse';
 const AXIS = 'warehouse';
 const KEY = 'catalog.warehouse';
 const TABLE = 'cc_warehouses';
+// [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — khai trục cho màn Chủ dữ liệu (tên gợi ý, entityType, tiền tố sự kiện, bản ghi để đề xuất ánh xạ)
+defineCatalogAxis({ axis: AXIS, part: PART, label: 'Kho', key: KEY, table: TABLE, entityType: AXIS, idType: 'text' });
 const PATH = '/api/v1/catalog/warehouse';
 
 export const Warehouse = defineEntity({

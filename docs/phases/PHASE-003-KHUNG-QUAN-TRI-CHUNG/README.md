@@ -52,3 +52,4 @@ open-cake có ít nhất ba danh sách chạy bằng `defineListAction` + `ListS
 
 - 2026-11-28: mở phase (kế hoạch) — chủ đồng ý chuẩn hoá về open-core.
 - 2026-11-28: <!-- [2026-11-28 06:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-003 — chủ đồng ý NC-005 (2026-11-28): thêm chatter, nhập chung, việc nền, bizcity_ux@1, scoreboard --> thêm S003-9…13; mockup web-shell 6 khung (danh sách, chi tiết + hoạt động, sheet, nhập chạy thử, tình trạng nền tảng, bốn bước) chờ duyệt.
+- 2026-12-04: <!-- [2026-12-04 09:00 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE --> chủ: "bỏ qua SSO; quản lý người dùng, đăng nhập, đăng ký, vai theo đơn vị dưới dạng action ở lõi — không để open-cake, open-ketoan tự tạo" ⇒ thiết kế [50 · Người dùng, đăng nhập, vai](50-NGUOI-DUNG-DANG-NHAP-VAI.md) + mockup u1…u9 chờ duyệt (S003-21).

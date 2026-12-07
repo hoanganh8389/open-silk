@@ -20,7 +20,7 @@ if (!process.env.DATABASE_URL) { console.error('Thiếu DATABASE_URL (CSDL thử
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const { buildViDuApp } = await import('./app.mjs');
-const { app, key } = await buildViDuApp({ log: (m) => console.log(`migration: ${m}`) });
+const { app, key, viewerKey } = await buildViDuApp({ log: (m) => console.log(`migration: ${m}`) });
 
 // Trang web: danh sách tệp cố định
 const UMD = (pkg, f) => path.join(root, 'node_modules', '.pnpm', pkg === 'react' ? 'react@18.3.1' : 'react-dom@18.3.1_react@18.3.1', 'node_modules', pkg, 'umd', f);
@@ -28,6 +28,11 @@ const STATIC = {
   '/': [path.join(here, 'web', 'index.html'), 'text/html; charset=utf-8'],
   '/app.mjs': [path.join(here, 'web', 'app.mjs'), 'text/javascript'],
   '/app.css': [path.join(here, 'web', 'app.css'), 'text/css'],
+  // [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ — thẻ màn Tổng quan (tệp thuần dùng chung với test)
+  '/tong-quan.mjs': [path.join(here, 'tong-quan.mjs'), 'text/javascript'],
+  // [2026-12-02 08:07 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 — tên bản cài / trục THỬ (dùng chung với máy chủ)
+  '/ket-noi.mjs': [path.join(here, 'ket-noi.mjs'), 'text/javascript'],
+  '/ket-noi-view.mjs': [path.join(here, 'web', 'ket-noi-view.mjs'), 'text/javascript'],
   '/tokens.css': [path.join(root, 'docs', 'ui', 'mockup-src', 'tokens.css'), 'text/css'],
   '/vendor/react.js': [UMD('react', 'react.development.js'), 'text/javascript'],
   '/vendor/react-dom.js': [UMD('react-dom', 'react-dom.development.js'), 'text/javascript'],
@@ -39,10 +44,13 @@ for (const [url, [file, type]] of Object.entries(STATIC)) {
   app.get(url, async (_req, reply) => {
     let body = readFileSync(file, 'utf8');
     if (url === '/') body = body.replace('__VI_DU_KEY__', key); // chỉ trang của máy chạy thử
+    // [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 — khoá chỉ xem cho self-check bơm lỗi; không bơm lỗi ⇒ để trống
+    if (url === '/') body = body.replace('__VI_DU_KEY_XEM__', viewerKey ?? '');
     return reply.type(type).header('cache-control', 'no-store').send(body);
   });
 }
-const WS = /^[a-z][a-z-]*\.js$/;
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-141 — chữ số được phép (web-shell i18n-core.js, i18n.js: thiếu ⇒ 404 ⇒ trang trắng); vẫn không dấu chấm / gạch chéo ⇒ không thoát thư mục
+const WS = /^[a-z][a-z0-9-]*\.js$/;
 app.get('/web-shell/:file', async (req, reply) => {
   const f = req.params.file;
   if (!WS.test(f)) return reply.code(404).send('');

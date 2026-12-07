@@ -10,12 +10,14 @@ import { defineAction } from '@bizcity/module-sdk';
 import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
-import { CATALOG_READ, CATALOG_WRITE, assertNotReferenced, catalogGate, partMigrations, type CatalogPart } from './khung.js';
+import { CATALOG_READ, CATALOG_WRITE, assertNotReferenced, catalogGate, partMigrations, type CatalogPart, defineCatalogAxis } from './khung.js';
 
 const PART = 'category';
 const AXIS = 'category';
 const KEY = 'catalog.category';
 const TABLE = 'cc_categories';
+// [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — khai trục cho màn Chủ dữ liệu (tên gợi ý, entityType, tiền tố sự kiện, bản ghi để đề xuất ánh xạ)
+defineCatalogAxis({ axis: AXIS, part: PART, label: 'Phân loại', key: KEY, table: TABLE, entityType: AXIS, idType: 'bigint', kindColumn: 'kind' });
 export const CATEGORY_KINDS = ['group', 'label', 'industry', 'brand'] as const;
 const KIND_LABEL: Record<(typeof CATEGORY_KINDS)[number], string> = { group: 'nhóm', label: 'nhãn', industry: 'ngành', brand: 'thương hiệu' };
 // [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 Q-ID-1 — mã giữ nguyên chữ người dùng nhập, khớp chính xác; mã chỉ khác hoa / thường thì BÁO (case_twins), không chặn

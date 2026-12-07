@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-01 12:00 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 — CSS thành phần ui-kit: tiền tố bz-, chỉ var(--tên) (SC-UX-1 — không mã màu ở đây),
 //   thẻ không đổ bóng (viền 1 px, chuẩn §1), điện thoại ≥ 360 px: sheet toàn màn (R-UX-12).
-export const UI_KIT_CSS = `
+const BASE_CSS = `
 .bz-panel,.bz-panel *,.bz-search,.bz-search *,.bz-btn,.bz-chip{box-sizing:border-box}
 .bz-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:var(--control-sm);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--card);color:var(--foreground);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 .bz-btn:hover:not(:disabled){background:var(--muted)}
@@ -49,3 +49,19 @@ export const UI_KIT_CSS = `
 .bz-dialog .bz-body input{width:100%;height:var(--control-sm);margin-top:var(--space-2);padding:0 var(--space-3);border:1px solid var(--input);border-radius:var(--radius-sm);font:inherit}
 @media (max-width:640px){.bz-panel{width:100%;border-left:0}}
 `;
+// [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số (PinDisplay / PinInput); chỉ var(--tên)
+export const PIN_CSS = `
+.bz-pin-box{display:flex;align-items:center;gap:var(--space-5);flex-wrap:wrap;border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-3) var(--space-4);background:var(--background)}
+.bz-pin-box small,.bz-pin-in small{color:var(--muted-foreground);font-size:var(--fs-xs)}
+.bz-pin{display:flex;gap:var(--space-2);margin-top:var(--space-1)}
+.bz-pin b,.bz-pin input{box-sizing:border-box;width:52px;height:62px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--card);color:var(--foreground);display:grid;place-items:center;text-align:center;font:800 30px var(--font-mono);padding:0}
+.bz-pin input{width:46px;height:54px;font-size:24px}
+.bz-pin input:focus,.bz-pin input.bz-pin-cur{outline:none;border:2px solid var(--primary)}
+.bz-pin input[aria-invalid=true]{border-color:var(--destructive)}
+.bz-pin-meta{display:grid;gap:var(--space-1);justify-items:start;font-size:var(--fs-sm);color:var(--muted-foreground)}
+.bz-pin-dead .bz-pin b{color:var(--subtle-foreground);text-decoration:line-through}
+.bz-pin-in{display:grid;gap:var(--space-1)}.bz-pin-in .bz-err{color:var(--destructive);font-size:var(--fs-sm)}
+`;
+
+/** CSS thành phần ui-kit (gồm mã ghép). */
+export const UI_KIT_CSS = BASE_CSS + PIN_CSS;

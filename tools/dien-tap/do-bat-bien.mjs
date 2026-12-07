@@ -29,6 +29,9 @@ const hashByTenant = (table, cols, where = 'true') => `SELECT tenant_id::text AS
 /** Băm kết quả một câu (mỗi dòng kết quả là một "dòng báo cáo"). */
 const hashQuery = (q, cols) => `SELECT count(*)::text AS n, ${ROW_HASH(cols.map((c) => `t.${c}`))} AS h FROM (${q}) t`;
 const ALL = ['t']; // cả dòng (t::text)
+// [2026-12-07 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 (L-184) — cột / bảng lõi 0.8 thêm (0011…0022) cho H-3.users và W-9…W-11
+const USERS_0021 = ['password_set_at', 'must_change_password', 'invited_at', 'invited_by', 'signup_pending', 'failed_login_count', 'locked_until'];
+const MOI_0011_0020 = ['notification_deliveries', 'notification_prefs', 'event_inbox', 'sync_cursors', 'sync_inbox', 'sync_quarantine', 'user_meta_values', 'sync_changelog', 'import_jobs'];
 
 /**
  * Mục "dòng": NỘI DUNG từng dòng (cả dòng t::text), chia ô theo khoá. Bảng nâng cấp lõi không đổi cột (sổ, chứng từ kế toán, danh mục) nên cả dòng phải giống hệt.
@@ -59,11 +62,15 @@ export const MUC = [
   { ma: 'L-3', nhom: 'L', bb: 'ketoan', ten: 'số phát sinh theo (đơn vị, tài khoản, tháng)', kieu: 'bang', can: { ledger_lines: ['tenant_id', 'account_code', 'posting_date', 'debit', 'credit'] },
     sql: `SELECT count(*)::text AS n, ${ROW_HASH(['t.tenant_id', 't.account_code', 't.m', 't.no', 't.co'])} AS h FROM (SELECT tenant_id, account_code, date_trunc('month', posting_date)::date AS m, sum(debit) AS no, sum(credit) AS co FROM ledger_lines GROUP BY 1, 2, 3) t`,
     chiTiet: `SELECT tenant_id::text AS tenant, account_code AS tk, to_char(date_trunc('month', posting_date), 'YYYY-MM') AS thang, sum(debit)::text AS no, sum(credit)::text AS co FROM ledger_lines GROUP BY 1, 2, 3 ORDER BY 1, 2, 3` },
+  // [2026-12-01 10:14 PM Johnny Chu - Chu Hoàng Anh] DG-KIEM L-4 — so theo (đơn vị, chi nhánh, tài khoản, ngày), KHÔNG theo đối tượng: số dư ngày chỉ tách đối tượng ở tài khoản
+  //   theo dõi đối tượng (còn lại partner_id = 0 — NO_PARTNER_ID), dòng sổ mang partner_id thật (hoặc NULL). So kèm partner ⇒ báo lệch GIẢ
+  //   (đo 2026-12-01: 1527 trên dữ liệu đúng; đúng luật: 0). Cùng luật với chẩn đoán của open-ketoan (kernel ledger.diagnostics.ts).
   { ma: 'L-4', nhom: 'L', bb: 'ketoan', ten: 'số dư ngày khớp tính lại từ dòng sổ (phải 0 lệch)', kieu: 'khong',
-    can: { ledger_balances_daily: ['tenant_id', 'branch_id', 'account_code', 'posting_date', 'partner_id', 'debit', 'credit'], ledger_lines: ['tenant_id', 'branch_id', 'account_code', 'posting_date', 'partner_id', 'debit', 'credit'] },
-    sql: `WITH l AS (SELECT tenant_id, branch_id, account_code, posting_date, partner_id, sum(debit) d, sum(credit) c FROM ledger_lines GROUP BY 1, 2, 3, 4, 5)
-          SELECT count(*)::text AS n FROM l FULL JOIN ledger_balances_daily b USING (tenant_id, branch_id, account_code, posting_date, partner_id)
-          WHERE coalesce(l.d, 0) <> coalesce(b.debit, 0) OR coalesce(l.c, 0) <> coalesce(b.credit, 0)` },
+    can: { ledger_balances_daily: ['tenant_id', 'branch_id', 'account_code', 'posting_date', 'debit', 'credit'], ledger_lines: ['tenant_id', 'branch_id', 'account_code', 'posting_date', 'debit', 'credit'] },
+    sql: `WITH l AS (SELECT tenant_id, branch_id, account_code, posting_date, sum(debit) d, sum(credit) c FROM ledger_lines GROUP BY 1, 2, 3, 4),
+               b AS (SELECT tenant_id, branch_id, account_code, posting_date, sum(debit) d, sum(credit) c FROM ledger_balances_daily GROUP BY 1, 2, 3, 4)
+          SELECT count(*)::text AS n FROM l FULL JOIN b USING (tenant_id, branch_id, account_code, posting_date)
+          WHERE coalesce(l.d, 0) <> coalesce(b.d, 0) OR coalesce(l.c, 0) <> coalesce(b.c, 0)` },
   { ma: 'L-5', nhom: 'L', bb: 'ketoan', ten: 'băm nội dung bút toán (content_hash, body_hash)', kieu: 'bang', can: { ledger_entries: ['id', 'content_hash', 'body_hash'] },
     sql: hashOf('ledger_entries', ['t.id', 't.content_hash', 't.body_hash']), chiTiet: hashByTenant('ledger_entries', ['t.id', 't.content_hash', 't.body_hash']) },
   { ma: 'L-6', nhom: 'L', bb: 'ketoan', ten: 'bút toán đảo mồ côi (phải 0)', kieu: 'khong', can: { ledger_entries: ['id', 'is_reversal', 'reverses_entry_id'] },
@@ -97,9 +104,17 @@ export const MUC = [
   { ma: 'M-2.chong', nhom: 'M', bb: 'ketoan', ten: 'mã mặt hàng có hai khoảng hiệu lực chồng nhau (MD-2, phải 0)', kieu: 'khong', can: { item_codes: ['id', 'tenant_id', 'kind', 'code', 'valid_from', 'valid_to'] },
     sql: `SELECT count(*)::text AS n FROM item_codes a JOIN item_codes b ON a.tenant_id = b.tenant_id AND a.kind = b.kind AND a.code = b.code AND a.id < b.id
           AND daterange(a.valid_from, a.valid_to, '[)') && daterange(b.valid_from, b.valid_to, '[)')` },
-  { ma: 'M-2.tai', nhom: 'M', bb: 'ketoan', ten: 'mã đã cấp dùng lại cho mặt hàng khác (MD-2, phải 0)', kieu: 'khong', can: { item_codes: ['tenant_id', 'kind', 'code', 'item_id'] },
-    sql: `SELECT count(*)::text AS n FROM (SELECT 1 FROM item_codes GROUP BY tenant_id, kind, code HAVING count(DISTINCT item_id) > 1) x`,
-    chiTiet: `SELECT tenant_id::text AS tenant, kind, code, string_agg(DISTINCT item_id, ', ') AS item_ids FROM item_codes GROUP BY 1, 2, 3 HAVING count(DISTINCT item_id) > 1 ORDER BY 1, 2, 3 LIMIT 50` },
+  // [2026-12-02 09:17 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 SD-1 — MD-2 sửa đổi 1: mã đi theo GỘP có dấu vết (items.merged_into_item_id) là hợp lệ ⇒
+  //   so theo GỐC chuỗi gộp của mỗi item_id; chỉ đếm mã nằm ở hơn một gốc (mặt hàng không quan hệ gộp). Đo 2026-12-02 trên dữ liệu test open-ketoan: 4 → 2.
+  { ma: 'M-2.tai', nhom: 'M', bb: 'ketoan', ten: 'mã đã cấp dùng lại cho mặt hàng không cùng chuỗi gộp (MD-2 + ADR-0001 SD-1, phải 0)', kieu: 'khong',
+    can: { item_codes: ['tenant_id', 'kind', 'code', 'item_id'], items: ['item_id', 'merged_into_item_id'] },
+    sql: `WITH RECURSIVE ch AS (SELECT item_id, item_id AS cur FROM items UNION ALL SELECT ch.item_id, i.merged_into_item_id FROM ch JOIN items i ON i.item_id = ch.cur WHERE i.merged_into_item_id IS NOT NULL),
+               goc AS (SELECT ch.item_id, ch.cur AS root FROM ch JOIN items i ON i.item_id = ch.cur WHERE i.merged_into_item_id IS NULL)
+          SELECT count(*)::text AS n FROM (SELECT 1 FROM item_codes c JOIN goc g USING (item_id) GROUP BY c.tenant_id, c.kind, c.code HAVING count(DISTINCT g.root) > 1) x`,
+    chiTiet: `WITH RECURSIVE ch AS (SELECT item_id, item_id AS cur FROM items UNION ALL SELECT ch.item_id, i.merged_into_item_id FROM ch JOIN items i ON i.item_id = ch.cur WHERE i.merged_into_item_id IS NOT NULL),
+               goc AS (SELECT ch.item_id, ch.cur AS root FROM ch JOIN items i ON i.item_id = ch.cur WHERE i.merged_into_item_id IS NULL)
+          SELECT c.tenant_id::text AS tenant, c.kind, c.code, string_agg(DISTINCT c.item_id, ', ') AS item_ids FROM item_codes c JOIN goc g USING (item_id)
+          GROUP BY 1, 2, 3 HAVING count(DISTINCT g.root) > 1 ORDER BY 1, 2, 3 LIMIT 50` },
   dong('M-2.entity_codes', 'M', 'entity_codes', 't.id', 'ketoan', 'lịch sử mã đối tượng / chi nhánh / kho', ['id', 'tenant_id', 'entity_type', 'kind', 'code', 'valid_from', 'valid_to']),
   { ma: 'M-2.entity_chong', nhom: 'M', bb: 'ketoan', ten: 'mã đối tượng / chi nhánh / kho có khoảng hiệu lực chồng nhau (MD-2, phải 0)', kieu: 'khong', can: { entity_codes: ['id', 'tenant_id', 'entity_type', 'kind', 'code', 'valid_from', 'valid_to'] },
     sql: `SELECT count(*)::text AS n FROM entity_codes a JOIN entity_codes b ON a.tenant_id = b.tenant_id AND a.entity_type = b.entity_type AND a.kind = b.kind AND a.code = b.code AND a.id < b.id
@@ -155,7 +170,10 @@ export const MUC = [
   { ma: 'H-2', nhom: 'H', bb: 'core', ten: 'việc giao sự kiện theo trạng thái', kieu: 'bang', can: { event_deliveries: ['status'] },
     sql: `SELECT count(*)::text AS n, coalesce(md5(string_agg(status || ':' || c::text, ',' ORDER BY status)), '') AS h FROM (SELECT status, count(*) c FROM event_deliveries GROUP BY status) x` },
   { ma: 'H-2.outbox', nhom: 'H', bb: 'core', ten: 'số sự kiện outbox', kieu: 'bang', can: { event_outbox: ['id'] }, sql: hashOf('event_outbox', ['t.id']) },
-  ...['users', 'tenant_roles', 'tenant_role_rules', 'user_role_assignments'].map((b) => ({ ma: `H-3.${b}`, nhom: 'H', bb: 'core', ten: `${b} (cả dòng)`, kieu: 'bang', can: { [b]: [] }, sql: hashOf(b, ALL) })),
+  // [2026-12-07 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 (L-184) — users: cả dòng TRỪ bảy cột 0021 thêm (đo bằng to_jsonb − tên cột: trước 0021 thiếu cột = no-op).
+  //   Trước đây băm t::text ⇒ mọi lần nâng lõi qua 0021 (0.7.x → 0.8) đều hỏng B1 dù dữ liệu cũ không đổi; giá trị cột mới kiểm riêng ở W-10.
+  { ma: 'H-3.users', nhom: 'H', bb: 'core', ten: 'users (cả dòng, trừ cột mới của 0021 — kiểm ở W-10)', kieu: 'bang', can: { users: [] }, sql: hashOf('users', [`to_jsonb(t) - '{${USERS_0021.join(',')}}'::text[]`]) },
+  ...['tenant_roles', 'tenant_role_rules', 'user_role_assignments'].map((b) => ({ ma: `H-3.${b}`, nhom: 'H', bb: 'core', ten: `${b} (cả dòng)`, kieu: 'bang', can: { [b]: [] }, sql: hashOf(b, ALL) })),
   { ma: 'H-5.setting_values', nhom: 'H', bb: 'core', ten: 'cài đặt (cả dòng)', kieu: 'bang', can: { setting_values: [] }, sql: hashOf('setting_values', ALL) },
   { ma: 'H-5.tenant_secrets', nhom: 'H', bb: 'core', ten: 'bí mật — bản mã (không giải mã)', kieu: 'bang', can: { tenant_secrets: [] }, sql: hashOf('tenant_secrets', ALL) },
 
@@ -187,6 +205,16 @@ export const MUC = [
   { ma: 'W-7', nhom: 'W', bb: 'core', mig: '0009_platform_hoat_dong_thuc_the.sql', ten: 'bảng mới entity_activities rỗng (0009 — hoạt động cũ không bịa ra)', kieu: 'sau', can: { entity_activities: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_activities` },
   // [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — 0010 (lane T, S005-F7-2) vào cùng bản 0.7.0
   { ma: 'W-8', nhom: 'W', bb: 'core', mig: '0010_platform_viec_co_han.sql', ten: 'bảng mới entity_tasks rỗng (0010 — việc có hạn không bịa ra)', kieu: 'sau', can: { entity_tasks: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_tasks` },
+  // [2026-12-07 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 (L-184) — danh sách trắng cho 0011…0022 (0.8): bảng mới rỗng sau nâng cấp; cột mới của users là mặc định,
+  //   trừ backfill KHAI BÁO của 0021 (password_set_at = created_at: người dùng cũ đã có mật khẩu dùng được).
+  { ma: 'W-9', nhom: 'W', bb: 'core', mig: '0011…0020', ten: 'bảng mới 0011…0020 rỗng (thông báo đã gửi, tuỳ chọn nhận, sổ nhận, đồng bộ, tuỳ chọn cá nhân, nhật ký thay đổi, việc nhập — nâng cấp không bịa ra)', kieu: 'sau',
+    can: Object.fromEntries(MOI_0011_0020.map((b) => [b, []])), sql: `SELECT (${MOI_0011_0020.map((b) => `(SELECT count(*) FROM ${b})`).join(' + ')})::text AS n` },
+  { ma: 'W-10', nhom: 'W', bb: 'core', mig: '0021_platform_nguoi_dung_phien.sql', ten: 'cột mới 0021 của users là mặc định (trừ password_set_at = created_at đã khai); bảng user_sessions rỗng', kieu: 'sau',
+    can: { users: USERS_0021, user_sessions: [] },
+    sql: `SELECT ((SELECT count(*) FROM users WHERE password_set_at IS DISTINCT FROM created_at OR must_change_password OR invited_at IS NOT NULL OR invited_by IS NOT NULL
+            OR signup_pending OR failed_login_count <> 0 OR locked_until IS NOT NULL) + (SELECT count(*) FROM user_sessions))::text AS n` },
+  { ma: 'W-11', nhom: 'W', bb: 'core', mig: '0022_platform_ma_mot_lan_bo_ham.sql', ten: 'bảng mới user_tokens / auth_throttle rỗng (0022 — không bịa mã một lần)', kieu: 'sau', can: { user_tokens: [], auth_throttle: [] },
+    sql: `SELECT ((SELECT count(*) FROM user_tokens) + (SELECT count(*) FROM auth_throttle))::text AS n` },
 ];
 
 async function coCot(client) {

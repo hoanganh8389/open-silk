@@ -1,0 +1,34 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "personal.insurance",
+  "key": "insurance",
+  "kind": "module",
+  "version": "1.0.1",
+  "label": "Bảo hiểm tài sản",
+  "description": "Drop-in sample module for personal-assets: insurance policies (provider, policy number, period, premium) kept in the module's own schema mod_insurance.",
+  "owners": [
+    "@opensilk-examples"
+  ],
+  "standard": "^1.0",
+  "requires": {
+    "capabilities": []
+  },
+  "actions": [
+    "insurance.policy.list",
+    "insurance.policy.export",
+    "insurance.policy.get",
+    "insurance.policy.activities",
+    "insurance.policy.note",
+    "insurance.policy.create",
+    "insurance.policy.update",
+    "insurance.policy.archive",
+    "insurance.policy.import",
+    "insurance.policy.import-template"
+  ],
+  "data": {
+    "schema": "mod_insurance",
+    "tables": [
+      "policies"
+    ]
+  }
+}

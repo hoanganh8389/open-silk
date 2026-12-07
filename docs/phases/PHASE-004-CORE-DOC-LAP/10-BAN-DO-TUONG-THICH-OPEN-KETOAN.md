@@ -93,7 +93,9 @@ Ma trận app chạy codemod trên bản tạm trước khi đo (trả tệp g�
 1. `node tools/ma-tran-app.mjs --chay-that --ketoan <repo>`: khớp tên 0 thiếu, lỗi kiểu MỚI = 0 (sau B2), làn chạy thật của kế toán đạt.
 2. `npm test` của open-ketoan trên gói release đạt đủ (không ít hơn số test trên nền riêng).
 3. [20 — diễn tập](20-DIEN-TAP-NANG-CAP.md) đạt trên bản sao CSDL thật: bất biến lệch = 0. <!-- [2026-11-30 12:31 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 --> CSDL dev: **đạt** (20 §5b); bản sao CSDL thật: chưa.
-4. Claim R-FLOW trên tệp nền đã nhả (NT-HT-003, NT-MH-011, HT20).
+4. Claim R-FLOW trên tệp nền đã nhả (NT-HT-003, NT-MH-011, HT20). <!-- [2026-12-01 07:02 PM Johnny Chu - Chu Hoàng Anh] S004-W1-7 — cổng ④ --> **Đạt 2026-12-01**: open-ketoan `docs/phases/CLAIMS.md` nhả cả ba dòng (R-FLOW-6, 05:22 PM).
+
+**Lõi đích của lần đổi nguồn:** **0.7.x** (0.7.4 hoặc bản vá trên `release/0.7`), **không** phải `main` — chủ chốt 2026-12-01, xem [50 §4a](50-KE-HOACH-0-8.md).
 
 **Đo cổng ②** <!-- [2026-11-29 09:50 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② -->: `KETOAN_TEST_DATABASE_URL=… node tools/ma-tran-app.mjs --ketoan <repo> --only tgz --tgz --chay-that` — bản tạm riêng, bỏ ba gói nền khỏi workspace, cài lõi từ tgz (đóng từ mã lõi đang sửa, `dong-goi --goc file:…`), `tsc` + vitest `apps/api`, so với mốc nền riêng. Kết quả: **đạt** <!-- [2026-11-29 11:35 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② --> — 3116 / 22 trên tgz (nền riêng 3122 / 21), tệp hỏng MỚI chỉ `phan-quyen-tgs` (G-6); chi tiết PHASE-004 · 40 §4. Cần **0.7.1** (0.7.0 mang điều kiện `development` trong exports).
 

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>06 Trạng thái lỗi và chưa kiểm chứng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1b2430}
+a{color:#1d5fd1}a:hover{color:#123f8f}
+.mk{background:#1b2430;color:#fff;font-size:13px;padding:8px 24px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600;white-space:nowrap}
+.st{background:#fff;border:1px solid #e3e7ec;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.st h2{margin:0;font-size:17px}
+.st p{margin:0;font-size:14px;color:#3a4553}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #c9d1db;background:#fff;color:#1b2430;font:500 14px Inter,sans-serif;cursor:pointer;align-self:flex-start}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#f6f7f9;display:flex;flex-direction:column">
+  <div class="mk">MOCKUP — thiết kế đề xuất · tình huống mô phỏng (fixture), không phải lỗi thật của app</div>
+  <header style="height:64px;background:#fff;border-bottom:1px solid #e3e7ec;display:flex;align-items:center;gap:16px;padding:0 24px;font-weight:700;font-size:17px">
+    Tài sản cá nhân
+    <div style="flex:1"></div>
+    <a href="TrustCenter.dc.html" class="chip" style="background:#fdecea;color:#8a1c12;border:1px solid #f3b8b1;text-decoration:none;font-size:13px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+      Tin cậy: 1 phép kiểm thất bại · Chi tiết
+    </a>
+  </header>
+  <main style="flex:1;padding:28px 40px;display:flex;flex-direction:column;gap:20px">
+    <div>
+      <h1 style="margin:0;font-size:28px">Khi bằng chứng không đủ</h1>
+      <p style="margin:6px 0 0;color:#5b6675;font-size:15px">Mỗi trạng thái có chữ, có biểu tượng, có việc cần làm. Không trạng thái nào tự đổi thành xanh. Không hiện log thô, mã khoá hay dữ liệu cá nhân.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+      <section class="st" style="border-color:#f3b8b1">
+        <span class="chip" style="background:#fdecea;color:#8a1c12;align-self:flex-start">Thất bại</span>
+        <h2>Không đọc được bản sao lưu</h2>
+        <p>Lần diễn tập khôi phục gần nhất không mở được tệp sao lưu. Đây là cổng bắt buộc, không được bù bằng điểm khác.</p>
+        <p style="font-size:13px;color:#5b6675">Mã tra cứu: [MÃ TRA CỨU] · đã ghi vào sổ lỗi</p>
+        <button class="btn">Xem hướng dẫn khắc phục</button>
+      </section>
+      <section class="st">
+        <span class="chip" style="background:#fff4e0;color:#7a4500;align-self:flex-start">Quá hạn</span>
+        <h2>Bằng chứng đã cũ</h2>
+        <p>Phép kiểm "ứng dụng sẵn sàng" chạy lần cuối [THỜI ĐIỂM]; quá hạn làm mới. Kết quả cũ không còn được tính.</p>
+        <button class="btn">Chạy lại phép kiểm</button>
+      </section>
+      <section class="st">
+        <span class="chip" style="background:#eef1f5;color:#3a4553;align-self:flex-start">Chưa kiểm chứng</span>
+        <h2>Thiếu nguồn của số liệu</h2>
+        <p>Thẻ "Tổng giá mua" chưa gắn nguồn. Thẻ vẫn hiện số, kèm nhãn này, không có dấu xanh.</p>
+        <button class="btn">Gắn nguồn cho thẻ</button>
+      </section>
+      <section class="st">
+        <span class="chip" style="background:#f3f0fa;color:#4b3a7a;align-self:flex-start">Không có quyền</span>
+        <h2>Bạn không xem được bằng chứng này</h2>
+        <p>Bằng chứng thuộc không gian khác. Màn chỉ đọc không cấp quyền; quyền do máy chủ quyết.</p>
+        <button class="btn">Yêu cầu quyền xem</button>
+      </section>
+      <section class="st">
+        <span class="chip" style="background:#eef1f5;color:#3a4553;align-self:flex-start">Không có nguồn</span>
+        <h2>Mất kết nối máy chủ</h2>
+        <p>Không lấy được trạng thái kiểm tra. Hiện "chưa rõ", không giữ kết quả xanh của lần trước.</p>
+        <button class="btn">Thử kết nối lại</button>
+      </section>
+      <section class="st">
+        <span class="chip" style="background:#fff4e0;color:#7a4500;align-self:flex-start">Thiếu phép kiểm bắt buộc</span>
+        <h2>Phép kiểm phân quyền chưa có</h2>
+        <p>Phép kiểm bắt buộc mà không có thì không được coi là đạt, và không bị gỡ khỏi danh sách để làm đẹp kết quả.</p>
+        <button class="btn">Xem ai phụ trách</button>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

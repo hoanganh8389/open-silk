@@ -7,8 +7,8 @@
  *
  * Xuất lại CÓ CHỌN LỌC từ @bizcity/platform (không `export *`): khai action / subscriber, kiểu ngữ cảnh, lỗi chuẩn, zod, tiền.
  * Cố ý KHÔNG có (API.md §4): `db` / Kysely gốc, kiểu bảng, `writeAudit`, `requirePermission`, `ok`, `@opentelemetry/*`,
- * `postDocumentIn`, `ledgerService`, `eventStore`, `voucherService`. Module ghi sổ qua `ctx.ledger.submit`, đọc sổ qua
- * `ctx.ledger.query`, bằng chứng do runtime ghi.
+ * `postDocumentIn`, `ledgerService`, `eventStore`, `voucherService`. Module gọi sổ qua cổng của app (`ctx.port(LEDGER)`: nộp, đọc,
+ * huỷ chứng từ — bí danh `ctx.ledger` đã xoá ở 0.8.0-beta.5), bằng chứng do runtime ghi.
  *
  * v0.1 (2026-11-02): `defineModule` kiểm khai báo khớp manifest; registry nạp module theo manifest + hash là PHASES 3.13.
  * `ctx.data.tx` vẫn là giao dịch Kysely đầy đủ (giới hạn theo schema mod_<key> ở PHASES 3.10 / ADR-0011 D4).
@@ -25,6 +25,9 @@ import { defineSecretsReadAction, registerModuleSecrets } from '@bizcity/platfor
 export { defineAction } from '@bizcity/platform/core/actions';
 export type { ActionContext, ActionDef, AnyActionDef, ActionEffect, ActionIdempotency, ActionSideEffect } from '@bizcity/platform/core/actions';
 export { defineSubscriber } from '@bizcity/platform/core/events';
+// [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — khai trục dữ liệu chủ: mã trục, tên gợi ý, entityType, tiền tố sự kiện, cách đọc bản ghi (màn Chủ dữ liệu bước 3)
+export { defineAxis } from '@bizcity/platform/core/axes';
+export type { AxisDef, AxisRecord, AxisPage } from '@bizcity/platform/core/axes';
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G3): điểm móc của Core (masterdata.referenceCheck)
 export { defineHook, HOOKS } from '@bizcity/platform/core/hooks';
 export type { HookDef, HookContext, ReferenceCheckInput } from '@bizcity/platform/core/hooks';
@@ -82,6 +85,9 @@ export { moduleSecrets, secretsErrors } from './manifest.js';
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — vòng đời + phụ thuộc + kế hoạch cài (PHASE-005 · 50)
 export { CORE_VERSION, satisfies, validRange, planModules, dependentsOf, extensionErrors } from './vong-doi.js';
 export type { ModuleRequires, ModuleLifecycle, LifecycleCtx, ModuleExtension, PlannableModule } from './vong-doi.js';
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — khám thư mục module drop-in (chỉ đọc tệp, không chạy mã module)
+export { inspectModuleDir, MANIFEST_FILE, ENTRY_FILE } from './discover.js';
+export type { InspectContext, InspectReport, InspectPlan, InstalledModule } from './discover.js';
 
 export interface ModuleDef {
   manifest: ModuleManifestLike;
@@ -112,7 +118,10 @@ export function defineModule(def: { manifest: ModuleManifestLike; actions?: AnyA
   if (m.kind !== 'module') bad.push(`kind "${m.kind}" (defineModule chỉ cho module)`);
   const today = new Date().toISOString().slice(0, 10);
   const waived = new Set((m.waivers ?? []).filter((w) => w.expires && w.expires >= today).map((w) => w.rule));
-  const declared = new Set(m.actions ?? []);
+  // [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] MOD-1.7 — chủ chốt 2026-12-04 (bizcity_module@1 1.7.0-draft, bizcity-platform #58): action Core SINH cho thực thể module khai trong `entities`
+  //   coi là đã khai — manifest.actions chỉ liệt kê action module tự viết. Trước đây Core thêm action sinh (import-template, import-start) ⇒ mọi module có thực thể không nạp được (open-silk L-143).
+  const generated = (def.entities ?? []).flatMap((e) => Object.values((e as { actions?: Record<string, { id: string } | undefined> }).actions ?? {}).filter((a): a is { id: string } => !!a).map((a) => a.id));
+  const declared = new Set([...(m.actions ?? []), ...generated]);
   for (const a of def.actions ?? []) {
     if (!a.id.startsWith(`${m.key}.`) && !waived.has('STD-ACT-6')) bad.push(`action ${a.id} phải bắt đầu "${m.key}." (STD-ACT-6)`);
     if (!declared.has(a.id)) bad.push(`action ${a.id} chưa khai trong manifest.actions (STD-MOD-2)`);

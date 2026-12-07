@@ -1,6 +1,6 @@
 {
   "name": "@bizcity/catalog",
-  "version": "0.7.4",
+  "version": "0.8.0-beta.10",
   "license": "GPL-2.0-or-later",
   "private": true,
   "description": "Common Catalog Modules (ADR-0002, PHASE-005 · 35): danh mục TRUNG LẬP NGÀNH dùng chung cho app chạy độc lập — mỗi module con một nguồn migration riêng, bật theo instance và theo đơn vị, ghi qua service của lõi (lớp master) sau cổng chủ dữ liệu. Kế toán không cài gói này.",
@@ -22,8 +22,8 @@
     "@bizcity/contracts": "workspace:*",
     "@bizcity/module-sdk": "workspace:*",
     "@bizcity/platform": "workspace:*",
-    "kysely": "0.27.4",
-    "zod": "3.25.76"
+    "kysely": "0.28.20",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "20.17.6",

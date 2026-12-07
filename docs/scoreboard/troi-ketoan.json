@@ -1,7 +1,0 @@
-{
-  "$comment": "S004-W1-13 — open-ketoan: commit đã bắt trôi nền riêng (packages/{platform, contracts, module-sdk}) sang lõi tới đó. Đổi sau commit này ⇒ ma trận báo; chạy tools/doi-nguon/bat-troi.mjs rồi cập nhật.",
-  "da_bat_toi": "6acfd6fd80bb236fa0b433161cb8d77772fa4eb2",
-  "luc": "2026-11-30",
-  "diem_tach": "4e5cbc8",
-  "nhanh": "dev"
-}

@@ -1,0 +1,78 @@
+{
+  "$comment": "[2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — scope of the personal-assets sample: what the mockup shows, what was assumed, what is still open. The approval hash covers this file plus the screen metadata the user saw (run.mjs). [2026-12-03 08:00 PM Johnny Chu - Chu Hoàng Anh] DX-P0-C — revision 2: follow-up request (warranty end date + expiring-soon filter).",
+  "app": "personal-assets",
+  "revision": 2,
+  "request": "request.md",
+  "goal": "Record personal assets, search them, and see the total purchase price.",
+  "screens": [
+    {
+      "key": "tong-quan",
+      "kind": "dashboard",
+      "shows": [
+        "asset count (not archived)",
+        "total purchase price (not archived)",
+        "assets whose warranty ends within 30 days (not archived)"
+      ],
+      "actions": [
+        "personal.asset.list"
+      ]
+    },
+    {
+      "key": "personal.asset",
+      "kind": "list · form · detail",
+      "entity": "personal.asset",
+      "actions": [
+        "personal.asset.list",
+        "personal.asset.get",
+        "personal.asset.create",
+        "personal.asset.update",
+        "personal.asset.archive",
+        "personal.asset.export"
+      ]
+    }
+  ],
+  "fields": [
+    "name",
+    "category",
+    "purchased_on",
+    "purchase_price",
+    "status",
+    "warranty_until",
+    "note"
+  ],
+  "assumptions": [
+    "Currency is VND only, whole đồng (no decimals). Amounts are stored as numeric(18,0) and summed in PostgreSQL, never in the browser.",
+    "The total purchase price counts every asset that is not archived, whatever its status (sold assets included).",
+    "Archive hides an asset and keeps it; nothing is ever deleted. Archived assets can be restored.",
+    "One workspace per person or family. Each workspace sees only its own assets.",
+    "Asset groups are a fixed list: electronics, vehicle, furniture, jewelry, other.",
+    "Statuses are a fixed list: in use, stored, broken, sold.",
+    "\"Expiring soon\" means the warranty ends between today and 30 days from today (both included). Assets without a warranty date never show as expiring."
+  ],
+  "openQuestions": [
+    "Do you need your own asset groups instead of the fixed list?",
+    "Do you need more than one currency?",
+    "Is 30 days the right window for \"expiring soon\"?"
+  ],
+  "outOfScope": [
+    "depreciation",
+    "market value",
+    "tax",
+    "accounting entries",
+    "sharing between workspaces",
+    "photos and attachments"
+  ],
+  "sensitiveActions": "none — the app records and reads the user's own list; it posts nothing to a ledger and sends nothing outside",
+  "requests": [
+    "request.md",
+    "Thêm ngày hết hạn bảo hành và bộ lọc tài sản sắp hết bảo hành."
+  ],
+  "decisions": [
+    {
+      "question": "Should sold assets be left out of the total purchase price?",
+      "answer": "No: sold assets count toward the total (as mocked).",
+      "by": "Johnny Chu - Chu Hoàng Anh",
+      "at": "2026-12-03"
+    }
+  ]
+}

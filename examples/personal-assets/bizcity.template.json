@@ -1,0 +1,55 @@
+{
+  "contract": "bizcity_template@1",
+  "id": "personal-assets",
+  "name": "Personal assets",
+  "kind": "app",
+  "version": "0.2.0",
+  "description": "Sổ tài sản cá nhân: một yêu cầu → mockup → duyệt → app chạy trên PostgreSQL thật; tổng giá mua, bảo hành, module drop-in mẫu (bảo hiểm).",
+  "owner": "OpenSilk core (lane I)",
+  "license": "GPL-2.0-or-later",
+  "provenance": {
+    "source": "hoanganh8389/open-silk",
+    "path": "examples/personal-assets"
+  },
+  "compat": {
+    "core": ">=0.8.0-beta.0 <0.9.0",
+    "tested": "0.8.0-beta.1"
+  },
+  "requires": {
+    "node": ">=22.12",
+    "postgres": ">=15"
+  },
+  "files": [
+    ".env.example",
+    "README.md",
+    "README.vi.md",
+    "request.md",
+    "scope.json",
+    "fixtures.json",
+    "core.mjs",
+    "deps.mjs",
+    "app.mjs",
+    "cards.mjs",
+    "trust.mjs",
+    "doctor.mjs",
+    "module.mjs",
+    "modules.mjs",
+    "preview.mjs",
+    "run.mjs",
+    "serve.mjs",
+    "migrations",
+    "modules",
+    "web",
+    "test"
+  ],
+  "spec": [
+    "request.md",
+    "scope.json"
+  ],
+  "acceptance": [
+    "test/*.test.mjs"
+  ],
+  "seed": "fixtures.json",
+  "deploy": "local-dev",
+  "digest": "sha256:b19d5d4e19bdfb9b7b375c417089388650a81cb6d2342090a3489b6b287ae921"
+}

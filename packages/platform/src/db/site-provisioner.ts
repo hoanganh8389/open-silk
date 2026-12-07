@@ -202,6 +202,24 @@ export async function createSite<T = undefined>(input: CreateSiteInput, initiali
 
     await step('seed_owner', 'done');
 
+    // [2026-12-02 07:14 PM Johnny Chu - Chu Hoàng Anh] SITE-DUONG-APP — registry ghi db_host / db_port theo DATABASE_URL (đường ứng dụng sẽ dùng), còn database tạo
+    //   qua PROVISION_DATABASE_URL. Hai biến lệch máy chủ ⇒ site 'active' mà ứng dụng không vào được. Kiểm đúng đường ứng dụng (vai trò site,
+    //   máy chủ / cổng của DATABASE_URL) trước khi bật; hỏng ⇒ dọn ngược như mọi bước khác. Không đổi db_host: PROVISION_DATABASE_URL có thể là
+    //   đường trực tiếp còn DATABASE_URL đi qua bộ gộp kết nối — cùng máy chủ, khác đường.
+    const appUrl = new URL(env.DATABASE_URL);
+    appUrl.username = appRole;
+    appUrl.password = password;
+    appUrl.pathname = `/${dbName}`;
+    const ac = new pg.Client({ connectionString: appUrl.toString() });
+    try {
+      await ac.connect();
+      await ac.query('SELECT 1');
+    } catch (err) {
+      throw new SiteProvisionError('SITE_PROVISION_FAILED', `Đã tạo database ${dbName} nhưng vai trò ứng dụng không nối được theo DATABASE_URL — PROVISION_DATABASE_URL và DATABASE_URL phải trỏ cùng một máy chủ PostgreSQL (docs/ops/NHIEU-SITE.md)`, { cause: err });
+    } finally {
+      await ac.end().catch(() => undefined); // nuot-loi: đóng kết nối kiểm; lỗi đóng không đổi kết quả kiểm
+    }
+
     // 5. registry: vai trò + mật khẩu mã hoá, lược đồ (cổng lược đồ, R-SITE-9), site chạy
     await step('activate', 'running');
     const vc = new pg.Client({ connectionString: adminUrlFor(dbName) });

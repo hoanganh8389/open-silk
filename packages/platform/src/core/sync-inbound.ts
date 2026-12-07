@@ -11,6 +11,7 @@
  *   mountSyncInbound(app)     gắn `POST /api/v1/sync/inbound` (+ bí danh `POST /api/v1/documents/inbound`): route công khai về phiên người dùng,
  *                              xác thực bằng chữ ký cặp bản cài; giữ thân THÔ để kiểm chữ ký.
  *
+ *                              Gói thử kết nối (bizcity.sync.ping.sent): qua ①…⑤ rồi trả biên nhận gói thử ngay, không ghi sổ nhận. ([2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối)
  * Sổ nhận chỉ NHẬN (trạng thái `received`). Xử lý nghiệp vụ, đệm, biên nhận nghiệp vụ: S002-4e.
  */
 import { sql } from 'kysely';
@@ -20,7 +21,7 @@ import { db } from '../db/client.js';
 import { AppError } from './errors.js';
 import { selfInstance } from './instance.js';
 import { currentRequest, withRequestContext } from './request-context.js';
-import { SYNC_CONTRACT, bodyHash, deliveryEnvelopeSchema, inboxDecision, verifySignature, type DeliveryReceipt, type SyncTarget } from './sync-wire.js';
+import { PING_EVENT_TYPE, SYNC_CONTRACT, bodyHash, deliveryEnvelopeSchema, inboxDecision, verifySignature, type DeliveryReceipt, type PingReceipt, type SyncTarget } from './sync-wire.js';
 
 export interface PeerSourceDef {
   /** Bản cài gửi (khớp `Bizcity-Source-Instance` và `event.source.instance`). */
@@ -31,6 +32,8 @@ export interface PeerSourceDef {
   keys(): Promise<{ active: Record<string, string>; revoked?: string[] }>;
   /** Slug đơn vị đích được phép nhận từ bản cài này; bỏ trống = mọi đơn vị có thật ở đây. */
   tenants?: string[];
+  // [2026-12-03 12:07 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL — kéo từ chủ (BIZCITY-SYNC §5b): trục bản cài này được đọc digest / feed ở đây; bỏ trống = không đọc trục nào
+  reads?: string[];
 }
 
 const INSTANCE_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
@@ -44,15 +47,21 @@ const sources = new Map<string, PeerSourceDef>();
 export function registerPeerSource(def: PeerSourceDef): void {
   if (!INSTANCE_RE.test(def.instance)) throw new Error(`Nguồn "${def.instance}": instance phải dạng [a-z0-9-]`);
   for (const t of def.on) if (!TYPE_RE.test(t)) throw new Error(`Nguồn ${def.instance}: loại sự kiện "${t}" sai khuôn`);
+  // [2026-12-03 12:07 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL — trục được đọc phải đúng khuôn mã trục
+  for (const ax of def.reads ?? []) if (!/^[a-z][a-z0-9_]{0,39}$/.test(ax)) throw new Error(`Nguồn ${def.instance}: trục đọc "${ax}" sai khuôn`);
   if (sources.has(def.instance)) throw new Error(`Nguồn ${def.instance} khai hai lần`);
   sources.set(def.instance, def);
 }
+// [2026-12-01 07:27 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2b — đọc khai báo nguồn (đối chiếu khoá đã dán, core/pair-check.ts); không lộ ra ngoài lõi qua HTTP
+export const peerSourceOf = (instance: string): PeerSourceDef | undefined => sources.get(instance);
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — màn Kết nối liệt kê mọi bản cài được phép gửi tới đây (core.sync.peers.list)
+export const listPeerSources = (): PeerSourceDef[] => [...sources.values()];
 
 const fail = (code: ErrorCode, reason: string, message: string, extra: Record<string, unknown> = {}) =>
   new AppError(code, message, ERROR_CATALOG[code].http, { reason, ...extra });
 
 export interface InboundRequest { headers: Record<string, string | string[] | undefined>; rawBody: string; now?: number; requestId?: string }
-export interface InboundResponse { status: 200 | 202 | 409; body: DeliveryReceipt | { ok: false; error: { code: 'CONFLICT'; message: string; details: { reason: 'SYNC_CONTENT_MISMATCH' } } } }
+export interface InboundResponse { status: 200 | 202 | 409; body: DeliveryReceipt | PingReceipt | { ok: false; error: { code: 'CONFLICT'; message: string; details: { reason: 'SYNC_CONTENT_MISMATCH' } } } }
 
 const h = (headers: InboundRequest['headers'], k: string) => { const v = headers[k]; return Array.isArray(v) ? v[0] : v; };
 
@@ -79,6 +88,10 @@ export async function receiveDelivery(req: InboundRequest): Promise<InboundRespo
   if (src.tenants && !src.tenants.includes(env.target.tenant)) throw fail(ERROR_CODES.NOT_FOUND, 'SYNC_TARGET_UNKNOWN', 'Đơn vị đích không có ở đây');
   const t = await db.selectFrom('tenants').select('id').where('code', '=', env.target.tenant).where('is_active', '=', true).executeTakeFirst();
   if (!t) throw fail(ERROR_CODES.NOT_FOUND, 'SYNC_TARGET_UNKNOWN', 'Đơn vị đích không có ở đây');
+  // [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối — gói thử: mọi bản cài đã ghép cặp được gửi; trả biên nhận ngay, không ghi sổ nhận, không chạy handler, không phát gì
+  if (env.event.type === PING_EVENT_TYPE) {
+    return { status: 200, body: { contract: SYNC_CONTRACT, kind: 'ping', eventId: env.event.id, source: src.instance, target: env.target, bodyHash: bodyHash(env.event), receivedAt: new Date().toISOString() } };
+  }
   // ⑥ loại sự kiện được phép từ nguồn này
   if (!src.on.includes(env.event.type)) throw fail(ERROR_CODES.FORBIDDEN, 'SYNC_PEER_NOT_ALLOWED', 'Bản cài gửi chưa được phép gửi loại sự kiện này');
   // ⑦ sổ nhận — một giao dịch trong ngữ cảnh đơn vị đích (RLS); trả lời SAU commit

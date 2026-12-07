@@ -1,0 +1,230 @@
+{
+  "$comment": "[2026-12-06 01:44 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6 — khai sáu loại, MỖI hồ sơ vàng một loại: chỉ là DỮ LIỆU (0 mã, 0 DDL). Đổi khoá mine.* thành khoá của bạn và thêm fields / extra_transitions khi cần.",
+  "schema": "bizcity_item_lifecycle_app@1",
+  "app": "{{appName}}",
+  "golden_version": "1.2.0",
+  "types": [
+    {
+      "key": "mine.goods",
+      "label": "Hàng hóa",
+      "extends": "goods",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "stock",
+        "sell",
+        "transfer",
+        "return_customer",
+        "return_supplier"
+      ],
+      "transitions": [
+        "mua",
+        "nhap_kho",
+        "ton_kho",
+        "ban",
+        "dieu_chuyen",
+        "khach_tra",
+        "nhap_lai",
+        "tra_ncc"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "lot",
+        "serial"
+      ],
+      "tests": [
+        "test/golden-path.test.mjs"
+      ]
+    },
+    {
+      "key": "mine.service",
+      "label": "Dịch vụ",
+      "extends": "service",
+      "capabilities": [
+        "purchase",
+        "accept_service",
+        "use",
+        "sell",
+        "reverse"
+      ],
+      "transitions": [
+        "mua",
+        "nghiem_thu",
+        "su_dung",
+        "nghiem_thu_tung_phan",
+        "huy_dieu_chinh",
+        "ban",
+        "cung_ung"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "acceptance_ref"
+      ],
+      "tests": [
+        "test/golden-path.test.mjs"
+      ]
+    },
+    {
+      "key": "mine.consumable",
+      "label": "Vật tư tiêu hao",
+      "extends": "consumable",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "stock",
+        "transfer",
+        "consume"
+      ],
+      "transitions": [
+        "mua",
+        "nhap_kho",
+        "ton_kho",
+        "tieu_hao",
+        "dieu_chuyen"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "lot"
+      ],
+      "tests": [
+        "test/golden-path.test.mjs"
+      ]
+    },
+    {
+      "key": "mine.raw_material",
+      "label": "Nguyên vật liệu",
+      "extends": "raw_material",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "stock",
+        "transfer",
+        "issue",
+        "produce"
+      ],
+      "transitions": [
+        "mua",
+        "nhap_kho",
+        "ton_kho",
+        "xuat_dung",
+        "san_xuat",
+        "dieu_chuyen"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "lot",
+        "production_order"
+      ],
+      "tests": [
+        "test/golden-path.test.mjs"
+      ]
+    },
+    {
+      "key": "mine.tool",
+      "label": "Công cụ dụng cụ",
+      "extends": "tool",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "issue",
+        "assign_holder",
+        "handover",
+        "transfer",
+        "recall",
+        "dispose"
+      ],
+      "transitions": [
+        "mua",
+        "nhan",
+        "cap_phat",
+        "dieu_chuyen",
+        "thu_hoi",
+        "thanh_ly",
+        "ban_giao"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "serial",
+        "holder"
+      ],
+      "tests": [
+        "test/golden-path.test.mjs"
+      ]
+    },
+    {
+      "key": "mine.fixed_asset",
+      "label": "Tài sản cố định",
+      "extends": "fixed_asset",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "recognize_asset",
+        "use",
+        "assign_holder",
+        "transfer",
+        "recall",
+        "depreciate",
+        "dispose"
+      ],
+      "transitions": [
+        "mua",
+        "nghiem_thu",
+        "ghi_tang",
+        "su_dung",
+        "dieu_chuyen",
+        "thu_hoi",
+        "thanh_ly"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "serial",
+        "holder",
+        "asset_id"
+      ],
+      "tests": [
+        "test/golden-path.test.mjs"
+      ]
+    }
+  ]
+}

@@ -2,8 +2,8 @@
 //   qua được bộ kiểm chung tools/users-check.mjs (schema + luật chéo), thứ tự ổn định, không xuất vai owner của nền.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +16,13 @@ const { authzManifest } = await import('../dist/core/authz-manifest.js');
 const TOOL = process.env.BIZCITY_PLATFORM_DIR
   ? join(process.env.BIZCITY_PLATFORM_DIR, 'tools/users-check.mjs')
   : fileURLToPath(new URL('../../../../bizcity-platform/tools/users-check.mjs', import.meta.url));
+// [2026-12-05 02:17 PM Johnny Chu - Chu Hoàng Anh] TEST-ENV-ORDER (L-159) — thiếu repo bizcity-platform cạnh bên (máy CI / container Linux) ⇒ trước đây ca hỏng
+//   MODULE_NOT_FOUND, còn ca ngược assert.throws lại "đạt" nhờ chính lỗi thiếu tệp (kiểm giả). Tách: khuôn manifest luôn chạy; phần users-check bỏ qua CÓ LÝ DO khi thiếu
+//   công cụ (SKIP không phải PASS), và ca ngược phải bị bộ kiểm chặn thật (mã thoát 1 + có thông báo), không phải lỗi nạp.
+const noTool = existsSync(TOOL) ? false : `không có ${TOOL} (cần repo bizcity-platform cạnh bên hoặc BIZCITY_PLATFORM_DIR) — phần users-check CHƯA chạy`;
+let manifest;
 
-test('authzManifest: đủ phần, sắp xếp ổn định, không có owner, qua users-check', () => {
+test('authzManifest: đủ phần, sắp xếp ổn định, không có owner', () => {
   auth.registerModulePermissions('mrp', [
     { key: 'mrp:lenh-sx-xem', label: 'Xem lệnh sản xuất' },
     { key: 'mrp:lenh-sx-duyet', label: 'Duyệt lệnh sản xuất', risk: 'high' },
@@ -39,15 +44,19 @@ test('authzManifest: đủ phần, sắp xếp ổn định, không có owner, q
   assert.deepEqual(m.roles[1].permissions, ['mrp:lenh-sx-xem', 'reports:read']); // bỏ trùng, sắp xếp
   assert.deepEqual(m.api_scopes['mrp:read'], ['mrp:lenh-sx-xem']);
   assert.ok(m.core_permissions.includes('users:write'));
+  manifest = m;
+  roles.resetRolesForTest();
+});
 
+test('authzManifest qua bộ kiểm chung users-check; phạm vi khoá mang quyền rủi ro cao ⇒ bộ kiểm chặn', { skip: noTool }, () => {
+  assert.ok(manifest, 'cần ca khuôn manifest chạy trước');
   const dir = mkdtempSync(join(tmpdir(), 'authz-'));
   const ok = join(dir, 'ok.json');
-  writeFileSync(ok, JSON.stringify(m));
+  writeFileSync(ok, JSON.stringify(manifest));
   execFileSync(process.execPath, [TOOL, '--manifest', ok]); // ném lỗi nếu KHÔNG ĐẠT
-
-  // thử ngược: phạm vi khoá mang quyền rủi ro cao ⇒ bộ kiểm chặn
   const bad = join(dir, 'bad.json');
-  writeFileSync(bad, JSON.stringify({ ...m, api_scopes: { 'mrp:read': ['mrp:lenh-sx-duyet'] } }));
-  assert.throws(() => execFileSync(process.execPath, [TOOL, '--manifest', bad], { stdio: 'pipe' }));
-  roles.resetRolesForTest();
+  writeFileSync(bad, JSON.stringify({ ...manifest, api_scopes: { 'mrp:read': ['mrp:lenh-sx-duyet'] } }));
+  const r = spawnSync(process.execPath, [TOOL, '--manifest', bad], { encoding: 'utf8' });
+  assert.equal(r.status, 1, `bộ kiểm phải CHẶN (mã 1), không phải lỗi nạp: ${r.stderr.slice(0, 300)}`);
+  assert.doesNotMatch(r.stderr, /MODULE_NOT_FOUND|Cannot find module/);
 });

@@ -11,19 +11,23 @@
  */
 import { useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — chữ chân trang qua khoá `footer.version` (hàm thuần nhận `t`, thành phần dùng useT)
+import { shellT, type ShellT } from './i18n-core.js';
+import { useT } from './i18n.js';
 
 /** Phần đọc được trong `core.meta.about` mà chân trang dùng. */
 export interface AboutLike { openSilk?: { version?: string } }
 
 /** Hàm thuần: "Open Silk phiên bản 0.7.0"; thiếu số ⇒ chuỗi rỗng (không hiện "phiên bản undefined"). */
-export function openSilkLabel(about: AboutLike | null | undefined): string {
+export function openSilkLabel(about: AboutLike | null | undefined, t: ShellT = shellT): string {
   const v = about?.openSilk?.version?.trim();
-  return v ? `Open Silk phiên bản ${v}` : '';
+  return v ? t('footer.version', { version: v }) : '';
 }
 
 const STYLE = { display: 'flex', justifyContent: 'flex-end', padding: '4px 16px', fontSize: 12, lineHeight: '16px', color: 'var(--muted-foreground, #5c6b84)' } as const;
 
 export function OpenSilkFooter({ call, initial }: { call: Call; initial?: AboutLike }): ReactElement {
+  const { t } = useT();
   const [about, setAbout] = useState<AboutLike | null>(initial ?? null);
   useEffect(() => {
     if (initial) return;
@@ -31,7 +35,7 @@ export function OpenSilkFooter({ call, initial }: { call: Call; initial?: AboutL
     call('core.meta.about', {}).then((r) => { if (live) setAbout((r?.data ?? r) as AboutLike); }).catch(() => { /* giữ chỗ trống */ });
     return () => { live = false; };
   }, [call, initial]);
-  const label = openSilkLabel(about);
+  const label = openSilkLabel(about, t);
   return (
     <footer className="bz-footer" style={STYLE}>
       <small className="bz-version" title={label || undefined}>{label || ' '}</small>

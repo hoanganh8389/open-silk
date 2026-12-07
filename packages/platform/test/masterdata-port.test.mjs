@@ -12,7 +12,22 @@ const { lanGanTheoChiNhanh } = await import('../dist/core/authz/scope.js');
 const { loadAuthzSnapshot } = await import('../dist/core/authz/store.js');
 const { providePort, clearPorts } = await import('../dist/core/ports.js');
 const { MASTERDATA } = await import('../dist/core/masterdata-port.js');
-const { ketoanMasterdata } = await import('../dist/ketoan-legacy/index.js');
+// [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 (0.8.0-beta.3) — khu ketoan-legacy của lõi đã xoá: nhà cấp mẫu kiểu open-ketoan chép vào test (ĐÚNG câu SQL của bản cũ) để vẫn đo cổng MASTERDATA của lõi.
+const ketoanMasterdata = (tx, tenantId) => ({
+  async orgScopes(ids) {
+    const out = { branch: {}, warehouse: {}, orgUnit: {} };
+    if (ids.branch.length) for (const r of (await sql`SELECT id::text, code FROM branches WHERE tenant_id = ${tenantId} AND id = ANY(${[...ids.branch]}::bigint[])`.execute(tx)).rows) out.branch[r.id] = { code: r.code };
+    if (ids.warehouse.length) for (const r of (await sql`
+      SELECT w.id::text, b.id::text AS branch_id, b.code FROM warehouses w JOIN branches b ON b.tenant_id = w.tenant_id AND b.id = w.branch_id
+       WHERE w.tenant_id = ${tenantId} AND w.id = ANY(${[...ids.warehouse]}::bigint[])`.execute(tx)).rows) out.warehouse[r.id] = { branchId: r.branch_id, branchCode: r.code };
+    if (ids.orgUnit.length) for (const r of (await sql`
+      SELECT n.id::text, n.code, replace(n.unit_path, '/', chr(92)) AS path,
+             coalesce(array_agg(b.id::text ORDER BY b.code) FILTER (WHERE b.id IS NOT NULL), '{}') AS ids, coalesce(array_agg(b.code ORDER BY b.code) FILTER (WHERE b.id IS NOT NULL), '{}') AS codes
+        FROM branches n LEFT JOIN branches b ON b.tenant_id = n.tenant_id AND (b.unit_path = n.unit_path OR left(b.unit_path, length(n.unit_path) + 1) = n.unit_path || '/')
+       WHERE n.tenant_id = ${tenantId} AND n.id = ANY(${[...ids.orgUnit]}::bigint[]) GROUP BY n.id, n.code, n.unit_path`.execute(tx)).rows) out.orgUnit[r.id] = { code: r.code, path: r.path, branchIds: r.ids, branchCodes: r.codes };
+    return out;
+  },
+});
 
 let t, u;
 before(async () => {

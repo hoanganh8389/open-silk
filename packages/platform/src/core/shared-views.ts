@@ -1,0 +1,126 @@
+// @bizcity-layer P view
+// [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 — bộ lọc dùng chung theo đơn vị / chi nhánh (S007-V-3 phần 2, lane I nhờ; chủ duyệt làm 2026-12-02).
+/**
+ * BỘ LỌC DÙNG CHUNG — bộ lọc đã lưu mà mọi người trong đơn vị (hoặc trong một chi nhánh) cùng thấy, cạnh "★ Bộ lọc của tôi" (theo người,
+ * khoá bizcity.list.saved_views). Không bảng mới: khoá lõi `bizcity.list.shared_views` ở setting_values (valueType `saved-views`), phạm vi
+ * `tenant` hoặc `branch` (id chi nhánh) ⇒ mỗi lần sửa là một phiên bản (ai, lúc nào, lý do); mỗi bộ lọc còn ghi người tạo + lúc tạo.
+ *
+ *   core.views.shared.list    GET    /api/v1/views/shared/:screen          (đăng nhập) bộ lọc của đơn vị + của các chi nhánh người xem thuộc về
+ *   core.views.shared.save    POST   /api/v1/views/shared/:screen          (settings:write) thêm / thay theo tên (không phân biệt hoa thường)
+ *   core.views.shared.delete  POST   /api/v1/views/shared/:screen/delete   (settings:write)
+ * Lưu ở chi nhánh: chi nhánh phải có thật (cổng MASTERDATA) và — khi vai bị giới hạn chi nhánh — nằm trong phạm vi của người ghi.
+ * Cùng khuôn giá trị với bộ lọc theo người (web-shell saved-views-model.ts): { "<màn>": { views: [{ name, search, by?, at? }] } }.
+ */
+import { sql } from 'kysely';
+import { z } from 'zod';
+import { defineAction, type ActionContext, type AnyActionDef } from './actions.js';
+import type { Db } from '../db/client.js';
+import { Errors } from './errors.js';
+import { masterdataFor } from './masterdata-port.js';
+import { getSetting, registerCoreSetting, setSetting } from './settings.js';
+
+export const SHARED_VIEWS_KEY = 'bizcity.list.shared_views';
+export const SHARED_VIEW_MAX = 20;
+registerCoreSetting({ key: SHARED_VIEWS_KEY, owner: 'core', scopes: ['tenant', 'branch'], storage: 'setting_values', default: '{}', class: 'C', permission: 'settings:write',
+  valueType: 'saved-views', label: 'Bộ lọc dùng chung' });
+
+interface View { name: string; search: string; by?: string; at?: string }
+type Value = Record<string, { views: View[] }>;
+const Screen = z.string().regex(/^[a-z][a-z0-9-]*(\.[a-z0-9_-]+)+$/, 'mã màn dạng <module>.<màn>');
+const Name = z.string().trim().min(1, 'đặt tên bộ lọc').max(60, 'tên bộ lọc ≤ 60 ký tự');
+const Search = z.string().max(2000).refine((s) => !s.startsWith('?') && !/(^|&)cursor=/.test(s), 'chuỗi lọc không có "?" và không có con trỏ trang');
+const Scope = z.enum(['tenant', 'branch']);
+const BranchId = z.string().regex(/^\d{1,19}$/);
+const Out = z.object({ name: z.string(), search: z.string(), scope: Scope, branchId: z.string().nullable(), branchCode: z.string().nullable(), by: z.string().nullable(), at: z.string().nullable() });
+
+const asValue = (v: unknown): Value => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Value) : {});
+const viewsOf = (v: unknown, screen: string): View[] => { const s = asValue(v)[screen]; return Array.isArray(s?.views) ? s.views : []; };
+
+/** Mã các chi nhánh (id ⇒ mã) qua cổng MASTERDATA; không có nhà cấp ⇒ rỗng (không xác nhận được chi nhánh nào). */
+async function branchCodes(tx: Db, tenantId: string, ids: string[]): Promise<Record<string, string>> {
+  if (!ids.length) return {};
+  const info = await masterdataFor(tx, tenantId, 'core.views.shared')?.orgScopes({ branch: ids, warehouse: [], orgUnit: [] });
+  return Object.fromEntries(Object.entries(info?.branch ?? {}).map(([id, b]) => [id, (b as { code: string }).code]));
+}
+
+/** Giá trị hiện hành CỦA ĐÚNG một bậc (không rơi về bậc rộng hơn): phiên bản mới nhất có hiệu lực ≤ hôm nay. */
+async function ownValue(tx: Db, tenantId: string, scope: 'tenant' | 'branch', scopeId: string): Promise<Value> {
+  const r = (await sql<{ value: unknown }>`
+    SELECT value FROM setting_values WHERE tenant_id = ${tenantId} AND key = ${SHARED_VIEWS_KEY} AND scope_type = ${scope} AND scope_id = ${scopeId}
+       AND valid_from <= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date ORDER BY valid_from DESC, version DESC LIMIT 1`.execute(tx)).rows[0];
+  return asValue(r?.value);
+}
+
+async function mutate(ctx: ActionContext, screen: string, scope: 'tenant' | 'branch', branchId: string | undefined, change: (cur: View[]) => View[], reason: string): Promise<{ views: View[]; changed: boolean }> {
+  const tx = ctx.data.tx as Db;
+  if (scope === 'branch') {
+    if (!branchId) throw Errors.validation('Lưu theo chi nhánh cần branchId', { field: 'branchId' });
+    const code = (await branchCodes(tx, ctx.tenant.id, [branchId]))[branchId];
+    if (!code) throw Errors.notFound(`chi nhánh ${branchId} của đơn vị`);
+    if (ctx.branchScope !== null && !ctx.branchScope.includes(code)) throw Errors.forbidden(`Chi nhánh ${code} ngoài phạm vi vai của bạn`);
+  }
+  const scopeId = scope === 'tenant' ? '' : branchId!;
+  await sql`SELECT pg_advisory_xact_lock(hashtext(${`shared_views:${ctx.tenant.id}:${scope}:${scopeId}`}))`.execute(tx); // hai người lưu cùng lúc không mất bộ lọc của nhau
+  const base = await ownValue(tx, ctx.tenant.id, scope, scopeId);
+  const before = viewsOf(base, screen);
+  const after = change(before);
+  if (JSON.stringify(after) === JSON.stringify(before)) return { views: before, changed: false }; // không đổi ⇒ không thêm phiên bản
+  await setSetting(tx, { tenantId: ctx.tenant.id, actor: ctx.actor.id, can: (p) => ctx.can(p as never) }, SHARED_VIEWS_KEY,
+    { value: { ...base, [screen]: { views: after } }, scope, ...(scope === 'branch' ? { scopeId } : {}), reason });
+  return { views: after, changed: true };
+}
+
+export const sharedViewsListAction = defineAction({
+  id: 'core.views.shared.list', title: 'Bộ lọc dùng chung của một màn', permission: 'documents:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ screen: Screen }),
+  output: z.object({ items: z.array(Out), canWrite: z.boolean() }),
+  expose: { http: { method: 'GET', path: '/api/v1/views/shared/:screen' }, mcp: true, ai: 'read' },
+  async handler(ctx, { screen }) {
+    const tx = ctx.data.tx as Db;
+    const items: z.infer<typeof Out>[] = [];
+    for (const v of viewsOf((await getSetting(tx, ctx.tenant.id, SHARED_VIEWS_KEY)).value, screen)) items.push({ name: v.name, search: v.search, scope: 'tenant', branchId: null, branchCode: null, by: v.by ?? null, at: v.at ?? null });
+    // bản hiện hành của từng chi nhánh (phiên bản mới nhất ≤ hôm nay), rồi chỉ giữ chi nhánh trong phạm vi vai
+    const rows = (await sql<{ scope_id: string; value: unknown }>`
+      SELECT DISTINCT ON (scope_id) scope_id, value FROM setting_values
+       WHERE tenant_id = ${ctx.tenant.id} AND key = ${SHARED_VIEWS_KEY} AND scope_type = 'branch' AND valid_from <= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+       ORDER BY scope_id, valid_from DESC, version DESC`.execute(tx)).rows;
+    const codes = await branchCodes(tx, ctx.tenant.id, rows.map((r) => r.scope_id));
+    for (const r of rows) {
+      const code = codes[r.scope_id];
+      if (!code || (ctx.branchScope !== null && !ctx.branchScope.includes(code))) continue;
+      for (const v of viewsOf(r.value, screen)) items.push({ name: v.name, search: v.search, scope: 'branch', branchId: r.scope_id, branchCode: code, by: v.by ?? null, at: v.at ?? null });
+    }
+    return { items, canWrite: ctx.can('settings:write') };
+  },
+});
+
+export const sharedViewsSaveAction = defineAction({
+  id: 'core.views.shared.save', title: 'Lưu bộ lọc dùng chung', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
+  input: z.object({ screen: Screen, name: Name, search: Search, scope: Scope.default('tenant'), branchId: BranchId.optional() }),
+  output: z.object({ views: z.array(z.object({ name: z.string(), search: z.string(), by: z.string().optional(), at: z.string().optional() })) }),
+  expose: { http: { method: 'POST', path: '/api/v1/views/shared/:screen' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'shared-view', objectId: (i) => `${i.screen}:${i.scope}:${i.branchId ?? ''}:${i.name}` },
+  async handler(ctx, { screen, name, search, scope, branchId }) {
+    const { views } = await mutate(ctx, screen, scope, branchId, (cur) => {
+      const same = cur.findIndex((x) => x.name.toLowerCase() === name.toLowerCase());
+      if (same < 0 && cur.length >= SHARED_VIEW_MAX) throw Errors.validation(`Màn này đã có ${SHARED_VIEW_MAX} bộ lọc dùng chung — xoá bớt rồi lưu`, { field: 'name' });
+      const v = { name, search, by: ctx.actor.id, at: new Date().toISOString() };
+      return same < 0 ? [...cur, v] : cur.map((x, i) => (i === same ? v : x));
+    }, `lưu bộ lọc "${name}"`);
+    return { views };
+  },
+});
+
+export const sharedViewsDeleteAction = defineAction({
+  id: 'core.views.shared.delete', title: 'Xoá bộ lọc dùng chung', permission: 'settings:write', effect: 'write', idempotency: 'natural', sideEffects: ['settings'],
+  input: z.object({ screen: Screen, name: Name, scope: Scope.default('tenant'), branchId: BranchId.optional() }),
+  output: z.object({ views: z.array(z.object({ name: z.string(), search: z.string(), by: z.string().optional(), at: z.string().optional() })), removed: z.boolean() }),
+  expose: { http: { method: 'POST', path: '/api/v1/views/shared/:screen/delete' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'shared-view', objectId: (i) => `${i.screen}:${i.scope}:${i.branchId ?? ''}:${i.name}` },
+  async handler(ctx, { screen, name, scope, branchId }) {
+    const r = await mutate(ctx, screen, scope, branchId, (cur) => cur.filter((x) => x.name.toLowerCase() !== name.toLowerCase()), `xoá bộ lọc "${name}"`);
+    return { views: r.views, removed: r.changed };
+  },
+});
+
+export const SHARED_VIEWS_ACTIONS: readonly AnyActionDef[] = [sharedViewsListAction, sharedViewsSaveAction, sharedViewsDeleteAction] as AnyActionDef[];

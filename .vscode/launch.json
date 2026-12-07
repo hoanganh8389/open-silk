@@ -1,0 +1,17 @@
+{
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — debug the first-app sample (Run and Debug › "personal-assets: debug app"). Breakpoints work in examples/personal-assets/*.mjs
+  //   and in packages/*/dist. Settings from examples/personal-assets/.env.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "personal-assets: debug app", "type": "node", "request": "launch",
+      "program": "${workspaceFolder}/examples/personal-assets/run.mjs", "args": ["dev"], "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal", "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "personal-assets: debug doctor", "type": "node", "request": "launch",
+      "program": "${workspaceFolder}/examples/personal-assets/run.mjs", "args": ["doctor"], "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal", "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}

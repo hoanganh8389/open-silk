@@ -82,6 +82,9 @@ const envSchema = z.object({
    */
   // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — thêm 'sampled' (ADR-0006 sửa đổi 1)
   INSPECTOR: z.enum(['', 'off', 'dev', 'sampled']).default(''),
+  // [2026-12-01 08:50 PM Johnny Chu - Chu Hoàng Anh] S006-I5 Q-I5-3 — ngưỡng tô "câu trùng" của Bàn soi: cùng dấu câu từ bấy nhiêu lần trong một lượt (chủ chốt 2026-11-30: mặc định 3, chỉnh được)
+  /** Bàn soi: số lần cùng một câu (cùng dấu vân) trong một lượt thì tô "trùng". 2…50, mặc định 3. */
+  INSPECTOR_DUP_MIN: z.coerce.number().int().min(2).max(50).default(3),
   // [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — công tắc lớp cache chung (bizcity_cache@1 R-STD-CACHE-4, SC-CACHE-P2): 'off' ⇒ mọi lần đọc đi thẳng nguồn; bộ test phải xanh khi tắt
   /** Lớp cache chung (`defineCache`). Trống / 'on' = bật. 'off' = không đọc, không ghi đệm — hệ chậm đi, không sai đi (bizcity_cache@1 §0). */
   CACHE: z.enum(['', 'on', 'off']).default(''),

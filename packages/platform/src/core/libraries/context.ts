@@ -21,6 +21,7 @@ import { flushLibraryUsage, recordLibraryUsage, shouldFlush } from './usage.js';
 import { currentLibraryConfig, type LibraryConfig } from './settings.js';
 import type { LibraryFinding, LibraryInput, ValidateResult } from './types.js';
 import { appRoot } from '../app-root.js';
+import { defineCache } from '../../cache/cache.js';
 
 export interface LibraryDecl { id: string; fields?: string[]; at?: 'docDate' | 'today'; required?: boolean }
 export interface LibraryCallOpts { at?: string; field?: string }
@@ -39,27 +40,28 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const REPO = appRoot();
 const modulesDir = (): string => (env.BIZCITY_MODULES_DIR ? path.resolve(env.BIZCITY_MODULES_DIR) : path.join(REPO, 'modules'));
 
-const declCache = new Map<string, LibraryDecl[]>();
+// [2026-12-02 08:24 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 — đệm khai báo thư viện dời sang defineCache (ADR-0007, R-STD-CACHE-1): phạm vi 'global'
+//   (tệp manifest của mã, không thuộc site / đơn vị nào), hạn 5 phút ⇒ sửa manifest có hiệu lực không cần khởi động lại; hiện ở listCaches / Bàn soi; CACHE=off đọc thẳng tệp.
+const declCache = defineCache<LibraryDecl[]>({ name: 'core.libraries.module-decls', scope: 'global', max: 500,
+  invalidatedBy: ['bizcity.module.json của module đổi (hết hạn 5 phút)', 'resetModuleLibraryDecls (test)'] });
 /** `libraries[]` trong bizcity.module.json của module (theo thư mục modules/<key>); module không có manifest → []. */
 export function moduleLibraryDecls(moduleKey: string): LibraryDecl[] {
   const dir = modulesDir();
-  const k = `${dir}\u0001${moduleKey}`;
-  const hit = declCache.get(k);
-  if (hit) return hit;
-  let out: LibraryDecl[] = [];
-  const file = path.join(dir, moduleKey, 'bizcity.module.json');
-  if (/^[a-z][a-z0-9-]{1,31}$/.test(moduleKey) && existsSync(file)) {
-    try {
-      const m = JSON.parse(readFileSync(file, 'utf8')) as { libraries?: LibraryDecl[] };
-      if (Array.isArray(m.libraries)) out = m.libraries.filter((d) => d && typeof d.id === 'string');
-    } catch { /* nuot-loi: manifest hỏng đã bị bộ kiểm khởi động / SC-MOD chặn; ở đây coi như không khai */ }
-  }
-  declCache.set(k, out);
-  return out;
+  return declCache.wrapSync(`${dir}\u0001${moduleKey}`, {}, () => {
+    let out: LibraryDecl[] = [];
+    const file = path.join(dir, moduleKey, 'bizcity.module.json');
+    if (/^[a-z][a-z0-9-]{1,31}$/.test(moduleKey) && existsSync(file)) {
+      try {
+        const m = JSON.parse(readFileSync(file, 'utf8')) as { libraries?: LibraryDecl[] };
+        if (Array.isArray(m.libraries)) out = m.libraries.filter((d) => d && typeof d.id === 'string');
+      } catch { /* nuot-loi: manifest hỏng đã bị bộ kiểm khởi động / SC-MOD chặn; ở đây coi như không khai */ }
+    }
+    return out;
+  });
 }
 /** Nạp lại (test). */
 export function resetModuleLibraryDecls(): void {
-  declCache.clear();
+  declCache.forgetAll();
 }
 
 /** Mã chuẩn của mục đã khớp (sau bí danh); không có khi mã lạ. Không bao giờ ghi giá trị người nhập. */

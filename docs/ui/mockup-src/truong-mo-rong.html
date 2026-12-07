@@ -1,0 +1,166 @@
+<!doctype html>
+<!-- [2026-12-02 07:04 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — mockup "Thông tin thêm" (trường app khai thêm vào thực thể bằng extendEntity) Chủ DUYỆT 2026-12-02 07:31 PM (Q-E-1: một nút Lưu · Q-E-2: hiện bậc nguồn trên chi tiết).
+     Khung 1400 × 900; mở #e1…#e4 để chụp từng khung. Hợp đồng lõi: screenMeta(…, app) ⇒ form.extension { app, fields } ; lưu qua <thực thể>.<app>.get / .set
+     (packages/platform/src/entity/entity.ts extensionActions): .set nhận scope tenant | org | branch; .get trả { value, source } — source cho biết giá trị đến từ bậc nào.
+     Mọi tên, mã, số liệu là MINH HOẠ. Cùng token và khuôn form / chi tiết của web-shell.html (f2, f3 đã duyệt). -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thông tin thêm (trường mở rộng của app) — mockup e1…e4</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
+  .fr { width: 1400px; height: 900px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 52px 1fr 24px; }
+  body.one .fr { margin: 0; } body.one .fr:not(:target) { display: none; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .top b { font-size: 16px; } .top span { color: var(--muted-foreground); font-size: 13px; }
+  .body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; }
+  .nav { background: var(--sidebar); padding: 14px 10px; display: grid; align-content: start; gap: 4px; }
+  .nav a { padding: 8px 12px; border-radius: 8px; font-size: 15px; } .nav a.on { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+  .main { padding: 46px 28px 18px; display: grid; gap: 14px; align-content: start; min-height: 0; overflow: hidden; }
+  .foot { display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12px; color: var(--muted-foreground); }
+  .cap { position: absolute; left: 240px; top: 60px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 5; }
+  .demo { position: absolute; right: 16px; top: 60px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 5; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .sheet { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); display: grid; max-width: 620px; }
+  .sheet > header { display: flex; align-items: baseline; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); } .sheet > header h2 { margin: 0; font-size: 18px; flex: 1; }
+  .sheet > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+  .flds { padding: 14px 20px; display: grid; gap: 12px; }
+  .f { display: grid; gap: 4px; } .f label { font-size: 13px; font-weight: 600; } .f label small { font-weight: 400; color: var(--muted-foreground); }
+  .in { height: 36px; border: 1px solid var(--input); border-radius: 8px; padding: 0 10px; display: flex; align-items: center; font-size: 14px; background: var(--card); }
+  .in.ro { background: var(--muted); color: var(--muted-foreground); }
+  .grp { border-top: 1px solid var(--border); margin: 0 20px; padding: 12px 0 4px; display: grid; gap: 12px; }
+  .grp h3 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; } .grp h3 small { font-weight: 500; color: var(--muted-foreground); }
+  .app { display: inline-flex; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 700; align-items: center; }
+  .btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+  .btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; } .btn.sm { height: 30px; font-size: 13px; padding: 0 10px; }
+  .hint { font-size: 13px; color: var(--muted-foreground); } .err { font-size: 13px; color: var(--destructive); }
+  .ok { border: 1px solid var(--success); background: var(--success-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .bad { border: 1px solid var(--destructive); background: var(--destructive-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .info { display: grid; grid-template-columns: 200px 1fr; gap: 8px 16px; font-size: 14px; padding: 14px 18px; } .info dt { color: var(--muted-foreground); } .info dd { margin: 0; }
+  .src { display: inline-flex; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); margin-left: 8px; align-items: center; }
+  .src.br { background: var(--warning-soft); color: var(--warning); }
+  .h { display: flex; align-items: center; gap: 12px; } .h h1 { margin: 0; font-size: 24px; flex: 1; }
+  .sec { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--border); } .sec h3 { margin: 0; font-size: 15px; flex: 1; }
+  .scope { display: grid; gap: 6px; } .scope label { display: flex; gap: 8px; align-items: center; font-size: 14px; } .scope i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--input); display: inline-block; } .scope i.on { border: 5px solid var(--primary); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .st { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 18px; } .card.st { grid-auto-flow: row; } .st b { font-size: 13px; }
+  .q { border: 1px dashed var(--border-strong); border-radius: 8px; padding: 10px 14px; font-size: 13px; background: var(--card); }
+  .phone { width: 390px; height: 820px; border-radius: 36px; border: 10px solid #1c2433; background: var(--background); overflow: hidden; display: grid; grid-template-rows: 52px 1fr; }
+  .ptop { display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--card); border-bottom: 1px solid var(--border); font-size: 15px; }
+  .pbody { padding: 12px; display: grid; gap: 10px; align-content: start; }
+  .psheet { position: relative; margin-top: auto; background: var(--card); border-radius: 16px 16px 0 0; border-top: 1px solid var(--border); padding: 14px; display: grid; gap: 10px; }
+  .psheet .btn { height: 44px; justify-content: center; }
+</style>
+</head>
+<body>
+
+<!-- e1 — form sheet: trường của thực thể, rồi nhóm "Thông tin thêm · <app>" -->
+<section class="fr" id="e1">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a class="on">Sổ tài sản</a><a>Đơn xin nghỉ</a><a>Nhân viên</a></div>
+    <main class="main">
+      <div class="grid2">
+        <div class="sheet">
+          <header><h2>Sửa tài sản</h2><span class="hint">Esc để đóng</span></header>
+          <div class="flds">
+            <div class="f"><label>Mã tài sản *</label><div class="in">TS-0142</div></div>
+            <div class="f"><label>Tên tài sản *</label><div class="in">Máy chiếu phòng họp</div></div>
+            <div class="f"><label>Loại *</label><div class="in">Máy tính ▾</div></div>
+          </div>
+          <div class="grp">
+            <h3>Thông tin thêm <span class="app">Kế toán</span><small>do app Kế toán khai — lưu riêng</small></h3>
+            <div class="f"><label>Tài khoản khấu hao <small>· mặc định đơn vị</small></label><div class="in">2141 ▾</div></div>
+            <div class="f"><label>Số tháng khấu hao</label><div class="in">36</div></div>
+            <div class="f"><label>Mã số thuế người bán <small>· đã che</small></label><div class="in ro">03•••••789</div></div>
+          </div>
+          <footer><span class="btn">Huỷ</span><span class="btn pri">Lưu</span></footer>
+        </div>
+        <div class="card st">
+          <b>Cách lưu (một nút "Lưu")</b>
+          <div class="hint">1. Lưu trường của thực thể (<span class="mono">vidu.tai-san.update</span>).<br>2. Có sửa trong "Thông tin thêm" ⇒ lưu tiếp phần của app (<span class="mono">vidu.tai-san.ketoan.set</span>, phạm vi <b>cả đơn vị</b>).<br>3. Bước 2 lỗi ⇒ sheet vẫn mở, báo rõ phần nào đã lưu:</div>
+          <div class="bad"><b>Đã lưu tài sản, chưa lưu "Thông tin thêm".</b> Số tháng khấu hao phải từ 1 tới 600 — Cách sửa: sửa ô đỏ rồi bấm Lưu lại.</div>
+          <b>Ô bị che / không có quyền sửa</b>
+          <div class="hint">Lõi gửi <span class="mono">masked</span> / <span class="mono">readOnly</span> theo người xem ⇒ ô khoá, kèm chữ "đã che" hoặc "chỉ xem". Không gửi lại giá trị đã che.</div>
+          <div class="q"><b>Câu hỏi Q-E-1:</b> lưu chung một nút như trên (đề xuất), hay "Thông tin thêm" có nút Lưu riêng?</div>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">e1 · Sheet sửa: nhóm "Thông tin thêm" của app, một nút Lưu</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- e2 — chi tiết: mục "Thông tin thêm" có nguồn giá trị theo bậc + sheet sửa chọn phạm vi -->
+<section class="fr" id="e2">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a class="on">Sổ tài sản</a><a>Đơn xin nghỉ</a><a>Nhân viên</a></div>
+    <main class="main">
+      <div class="h"><h1>TS-0142 · Máy chiếu phòng họp</h1><span class="btn">Sửa</span><span class="btn">Lưu trữ</span></div>
+      <div class="grid2">
+        <div class="card">
+          <dl class="info"><dt>Loại</dt><dd>Máy tính</dd><dt>Ngày mua</dt><dd>01/05/2026</dd><dt>Nguyên giá</dt><dd>15.000.000</dd><dt>Trạng thái</dt><dd>Đang dùng</dd></dl>
+          <div class="sec" style="border-top:1px solid var(--border)"><h3>Thông tin thêm <span class="app">Kế toán</span></h3><span class="btn sm">Sửa thông tin thêm…</span></div>
+          <dl class="info">
+            <dt>Tài khoản khấu hao</dt><dd>2141<span class="src br">theo chi nhánh Quận 1</span></dd>
+            <dt>Số tháng khấu hao</dt><dd>36<span class="src">mặc định đơn vị</span></dd>
+            <dt>Mã số thuế người bán</dt><dd>03•••••789<span class="src">đã che</span></dd>
+          </dl>
+        </div>
+        <div class="sheet">
+          <header><h2>Sửa thông tin thêm · Kế toán</h2><span class="hint">Esc để đóng</span></header>
+          <div class="flds">
+            <div class="f"><label>Áp cho</label>
+              <div class="scope"><label><i></i>Cả đơn vị (mặc định)</label><label><i></i>Tổ chức: Miền Nam</label><label><i class="on"></i>Chi nhánh: Quận 1 <small class="hint">— thay giá trị mặc định chỉ ở chi nhánh này</small></label></div></div>
+            <div class="f"><label>Tài khoản khấu hao</label><div class="in">2141 ▾</div></div>
+            <div class="f"><label>Số tháng khấu hao</label><div class="in">36</div></div>
+            <div class="hint">Trường "lưu theo bản ghi" (không theo tổ chức) chỉ sửa được ở "Cả đơn vị"; chọn bậc khác ⇒ ô khoá kèm lý do.</div>
+          </div>
+          <footer><span class="btn">Huỷ</span><span class="btn pri">Lưu cho Quận 1</span></footer>
+        </div>
+      </div>
+      <div class="q"><b>Câu hỏi Q-E-2:</b> hiện bậc nguồn của giá trị ("theo chi nhánh Quận 1", "mặc định đơn vị") ngay trên chi tiết (đề xuất), hay chỉ hiện khi rê chuột?</div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">e2 · Chi tiết: mục "Thông tin thêm" + nguồn theo bậc · sheet sửa chọn phạm vi</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- e3 — bốn trạng thái của mục "Thông tin thêm" trên chi tiết -->
+<section class="fr" id="e3">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a class="on">Sổ tài sản</a><a>Đơn xin nghỉ</a><a>Nhân viên</a></div>
+    <main class="main">
+      <div class="grid2">
+        <div class="card"><div class="sec"><h3>Thông tin thêm <span class="app">Kế toán</span></h3></div><div class="st"><b>Đang tải</b><div class="in ro">Đang đọc thông tin thêm…</div></div></div>
+        <div class="card"><div class="sec"><h3>Thông tin thêm <span class="app">Kế toán</span></h3><span class="btn sm">Nhập thông tin thêm…</span></div><div class="st"><b>Chưa có</b><div class="hint">Chưa nhập thông tin Kế toán cho tài sản này.</div></div></div>
+        <div class="card"><div class="sec"><h3>Thông tin thêm <span class="app">Kế toán</span></h3><span class="btn sm">Thử lại</span></div><div class="st"><b>Lỗi</b><div class="bad"><b>Không đọc được thông tin thêm.</b> Cách sửa: thử lại; vẫn lỗi thì báo quản trị kèm mã <span class="mono">INTERNAL_ERROR · req-7f2a</span>.</div><div class="hint">Phần còn lại của chi tiết vẫn hiện bình thường.</div></div></div>
+        <div class="card"><div class="sec"><h3>Thông tin thêm <span class="app">Kế toán</span></h3></div><div class="st"><b>Không có quyền</b><div class="hint">Bạn chưa có quyền xem phần Kế toán của tài sản — nhờ quản trị cấp quyền.</div></div></div>
+      </div>
+      <div class="hint">App không khai trường mở rộng nào cho thực thể ⇒ không có mục này (không hiện khung rỗng).</div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">e3 · Bốn trạng thái: đang tải · chưa có · lỗi · không có quyền</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- e4 — điện thoại 390 px -->
+<section class="fr" id="e4">
+  <div class="top"><b>App mẫu</b><span>điện thoại</span></div>
+  <div class="body" style="grid-template-columns: 1fr"><main class="main" style="grid-auto-flow: column; justify-content: center; gap: 40px">
+    <div class="phone"><div class="ptop"><b>TS-0142</b></div><div class="pbody">
+      <div class="card"><dl class="info" style="grid-template-columns: 1fr"><dt>Loại</dt><dd>Máy tính</dd><dt>Nguyên giá</dt><dd>15.000.000</dd></dl></div>
+      <div class="card"><div class="sec"><h3>Thông tin thêm <span class="app">Kế toán</span></h3></div>
+        <dl class="info" style="grid-template-columns: 1fr"><dt>Tài khoản khấu hao</dt><dd>2141<span class="src br">chi nhánh Q1</span></dd><dt>Số tháng khấu hao</dt><dd>36<span class="src">mặc định</span></dd></dl>
+        <div style="padding: 0 14px 14px"><span class="btn" style="width: 100%; justify-content: center; height: 44px">Sửa thông tin thêm…</span></div></div>
+    </div></div>
+    <div class="phone"><div class="ptop"><b>TS-0142</b></div><div class="pbody" style="opacity: .35"><div class="card" style="height: 120px"></div></div>
+      <div class="psheet" style="margin-top: -420px"><b>Sửa thông tin thêm · Kế toán</b>
+        <div class="f"><label>Áp cho</label><div class="in">Chi nhánh: Quận 1 ▾</div></div>
+        <div class="f"><label>Tài khoản khấu hao</label><div class="in">2141 ▾</div></div>
+        <div class="f"><label>Số tháng khấu hao</label><div class="in">36</div></div>
+        <span class="btn pri">Lưu cho Quận 1</span><span class="btn">Huỷ</span></div></div>
+  </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap" style="left: 24px">e4 · Điện thoại 390 px: mục thành thẻ; sheet đáy, nút cao 44 px, "Áp cho" là ô chọn</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+</body>
+</html>

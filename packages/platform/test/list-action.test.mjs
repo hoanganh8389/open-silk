@@ -75,7 +75,15 @@ test('xuất json / ndjson: header bizcity_list_export@1 có bộ lọc, cột, 
 
 test('quyền xuất riêng + bằng chứng: audit ghi list, format, số dòng, băm bộ lọc; AI không xuất được; định dạng lạ bị chặn', { skip }, async () => {
   assert.equal(await ma(goi(documentExportAction, nguoi(t1, 2, 'documents:write'), { format: 'csv' })), 'FORBIDDEN');
-  assert.equal(await ma(goi(documentExportAction, xem(t1), { format: 'xlsx' })), 'ZOD');
+  assert.equal(await ma(goi(documentExportAction, xem(t1), { format: 'pdf' })), 'ZOD');
+  // [2026-12-03 08:31 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — xlsx: base64, cùng bộ lọc, cột tiền là ô số thật, mỗi dòng một hàng + hàng tiêu đề
+  const { unzip } = await import('./_unzip.mjs');
+  const xl = (await goi(documentExportAction, xem(t1), { format: 'xlsx', 'f.org_unit_code.eq': 'CN02' })).data;
+  assert.deepEqual([xl.format, xl.encoding, xl.filename.endsWith('.xlsx'), xl.contentType], ['xlsx', 'base64', true, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+  const sh = unzip(Buffer.from(xl.content, 'base64'))['xl/worksheets/sheet1.xml'].toString();
+  assert.equal((sh.match(/<row /g) ?? []).length, 1 + xl.rowCount, 'tiêu đề + đúng số dòng đã lọc');
+  assert.match(sh, /<c r="[A-Z]+2" s="\d+"><v>-?\d+(\.\d+)?<\/v><\/c>/, 'có ô số thật');
+  assert.ok(!/<f>/.test(sh));
   assert.equal(await ma(goi(documentExportAction, xem(t1), {})), 'ZOD');
   assert.equal(documentExportAction.expose.ai, 'deny'); assert.equal(documentExportAction.expose.mcp, false);
   assert.equal(documentListAction.expose.mcp, true);

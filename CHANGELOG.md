@@ -2,8 +2,1281 @@
 
 ## [Chưa phát hành]
 
-### Thêm (LOI-DA-GAP L-03 — bằng chứng không chép dữ liệu cá nhân của đầu vào; lane R)
-- 2026-12-01 — <!-- [2026-12-01 05:47 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 --> `defineAction({ evidence: { input } })`: `'full'` (mặc định, như cũ) · `'hash'` = `audit_logs.after_data.input` chỉ còn `{ ref: 'in:sha256:<băm>' }` (cùng băm với `inputHash`, đối chiếu được thân gốc) · `'none'` = bỏ hẳn. Áp cho cả bằng chứng thành công lẫn `result_ok = false`. Action nhận mã xác minh, nội dung tin, thông tin khách nên khai `'hash'` (STD-EVD-5). open-cake bỏ được bộ chuyển đổi tự băm (#16). Test: `packages/platform/test/bang-chung-dau-vao.test.mjs` (5 ca, có kiểm "bằng chứng không chứa chuỗi đầu vào").
+### Added (LOI-DA-GAP L-03 — evidence without the input's personal data; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — nối lại PR #167 --> New option `defineAction({ evidence: { input } })` decides what `audit_logs.after_data.input` keeps (STD-EVD-5):
+  - `'full'` (default, unchanged): the input as today, with password and key fields masked.
+  - `'hash'`: only `{ ref: 'in:sha256:<hash>' }`, the same hash as `inputHash`, so the original body can still be matched.
+  - `'none'`: no input at all.
+  - It applies to successful evidence and to `result_ok = false` evidence. Notes written with `ctx.evidence.note` are kept. Actions that take verification codes, message text or customer details should declare `'hash'`; open-cake can then drop its own hashing adapter (open-cake #16).
+
+### Fixed (UAR-AT-31 — fixture Distribution có trong git; lane R)
+- 2026-12-07 — <!-- [2026-12-07 06:31 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 --> `packages/server/test/at31-version-matrix.test.mjs` hỏng trên mọi bản clone (ENOENT): fixture Distribution nằm ở `fixtures/at31/dist/`, khớp luật `dist/` của `.gitignore` nên chưa từng vào git. Fixture chuyển sang `fixtures/at31/distribution/` (năm tệp gốc, không đổi nội dung); test đổi đường dẫn. AT-31 chạy thật: 1/1.
+
+### Added (UAR AT-26 — open-cake on the Runner, measured from the core; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-26 --> `createServer` now mounts the read actions of the Inspector (`core.inspect.traces / trace / caches / links / pack`), as the Runner contract already said (`docs/uar/30-TUONG-THICH-CHUYEN-DOI.md` §2). Without them, open-cake hosted by `createServer` failed its Inspector test (404). The write action `core.inspect.sample` is not mounted. Opt out with the new optional `createServer({ inspectorActions: false })`.
+- `tools/do-open-cake-runner.mjs` measures open-cake on the Runner without changing the open-cake repo.
+  - It clones open-cake into a temp folder and points `@bizcity/*` at the given core tarballs, the same way the core packages point at each other. This avoids two copies of the core in one app.
+  - It runs the whole open-cake test suite three ways: the current path, every action through the core `runAction`, and the app hosted by `createServer`.
+  - A mutation checks that the Runner path is really used. The tool exits 1 when the Runner or core path fails a test the current path passes.
+- Result on open-cake `b0d6296`: 211 of 212 on all three paths. The one failure is a Windows-only bug in an open-cake test, which also fails on the current path. 73 HTTP-level tests go through `createServer`. Report for the open-cake maintainer: `docs/uar/AT-26-OPEN-CAKE-TREN-RUNNER.md`. AT-26 stays PARTIAL until open-cake switches its own start path to `createServer`.
+
+### Added (UAR AT-23 — SelfFix of the Runner, ADR-0015; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-23 (ADR-0015) --> Core actions `core.repair.list`, `core.repair.plan` and `core.repair.apply` (REST under `/api/v1/system/repair/*`, and MCP). `@bizcity/server` mounts them by default. Turn them off with the new optional `createServer({ repairActions: false })`.
+  - `plan` is a dry run: it runs the check and returns a plan, and changes nothing. The tenant comes from the session.
+  - `apply` checks the plan, applies an **F1** recipe once, then rechecks on its own. **F2 / F3** plans can be made but not applied (`BLOCKED`).
+  - A database advisory lock per (check, tenant) stops two app instances from applying the same fix at once.
+  - Both actions write their result, including the app instance, into the audit evidence (hash chain). No new table.
+- `bizcity repair list | plan | apply` in `@bizcity/cli` calls the same actions. `plan --out <file>` saves the plan. `apply <file|->` exits 1 unless the result is `VERIFIED`.
+- `inspect/repair` is no longer experimental. Plans are now signed with HMAC (a key derived from `JWT_SECRET`) instead of a plain sha256, because callers over HTTP could recompute a plain hash. `applyRepair` accepts an optional `tryLock`. Plans made before this change no longer verify; make a new plan (they expire after 15 minutes anyway).
+- Test `packages/cli/test/at23-repair.test.mjs` uses a real app process (production profile, unprivileged runtime role), real Postgres and the real CLI. 11 of 11 mutations are caught. UAR acceptance: 31 of 35 cases verified, score 88.5.
+
+### Fixed (tests)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-23 (ADR-0015) --> `packages/cli/test/doctor.test.mjs` changed a shared fixture module in place to test "code changed after install". A CLI test running at the same moment then saw `MODULE_IMMUTABLE`. The doctor test now edits a copy (L-191).
+
+## [0.8.0-beta.10] — 2026-12-07
+<!-- [2026-12-07 10:54 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — PHÁT HÀNH 0.8.0-beta.10 — lane R -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.9 (sections below).
+>
+> **New package `@bizcity/cli`** (`bizcity` / `opensilk`, experimental, ADR-0014, case `cll:0002`). It is now in the release tarballs: `bizcity-cli-0.8.0-beta.10.tgz`, with `@bizcity/server` pointing to the same release. Commands: `status`, `module list | enable | disable | install | uninstall | new | check`, `migrate plan | apply`, `doctor`, `doctor --tim`, `dev link-core`, `template list | check | digest | create`, and app commands. Install it in an app as a dev dependency: `"@bizcity/cli": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.10/bizcity-cli-0.8.0-beta.10.tgz"`. `doctor --tim` and `template` also need an open-silk checkout (`--core`).
+>
+> **From apps: open-ketoan** (`packages/cli` @ `d2311968`). open-ketoan keeps its own local `@bizcity/cli` until it renames it (ADR-0014 D4). No API change for apps; Trust re-measured for this tag.
+
+### Changed (release packaging — `@bizcity/cli` is released; lane R)
+- 2026-12-07 — <!-- [2026-12-07 10:54 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phát hành 0.8.0-beta.10 --> `tools/dong-goi.mjs` and `tools/kiem-ban-phat-hanh.mjs` now pack and require 8 packages, adding `cli` after `server`. A package with no `build` script (`cli` ships `.mjs` as is) is not required to have `dist`. `packages/cli/package.json` is no longer `private`.
+- `packages/platform/test/at33-release-check.test.mjs` checks the 8 packages and the CLI tarball: `bin` entries, `@bizcity/server` pointing to the same release, `src/template.mjs` present, no tests shipped.
+
+
+### Added (S005-ML-3 — `bizcity module check`; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 module check --> `bizcity module check <key|dir>` checks a module without a database.
+  - It applies the install-time manifest rules (`inspectModuleDir` from the app's `@bizcity/module-sdk`).
+  - It loads `module.mjs` in both shapes the core accepts: a static `defineModule` object, and a drop-in `(sdk) => defineModule(…)` called the way the dev loader calls it.
+  - It compares manifest and code: declared actions must be defined (entity-generated actions count, MOD-1.7), and keys must match.
+  - It warns when the module is not in the app's module list. Exit 1 (`CLI_OPERATION_FAILED`) lists every error.
+- On any failed operation with several errors, human output now lists all of them, not only the first.
+- CLI tests: the runtime roles of the doctor and AT-35 tests carry the same worktree suffix as their test databases. A role belongs to the whole shared Postgres cluster, so two worktrees running the same test interfered (L-190). The doctor test retries once, logged, on the Windows exit crash 0xC0000409 (L-189, root cause not found yet).
+- From apps: open-ketoan (`packages/cli` `moduleCheck` @ `3fce2964`): a new module must pass the check before more is written. The open-ketoan steps (selfcheck, typecheck, vitest, accounting check) stay in that repo.
+
+### Added (S005-ML-3 wave 4 — `bizcity template`; ADR-0014 §4 complete; lane R)
+- 2026-12-07 — <!-- [2026-12-07 10:46 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 --> `bizcity template list | check | digest | create` brings the template tool into the core CLI.
+  - The CLI loads `tools/opensilk-template.mjs` (lane I, TPL-0.1, `bizcity_template@1`) from the open-silk checkout and calls its exports: `listTemplates`, `checkTemplate`, `computeDigest`, `createApp`. **The tool is unchanged**, so the rules and the `TPL-1` to `TPL-7` codes are the same as running it directly.
+  - The CLI adds the shared JSON output and exit codes, a repeatable `--param k=v`, and paths resolved from the folder the command runs in.
+  - `list` exits 1 with `CLI_TEMPLATE_INVALID` when a template is not usable. `check` exits 1 with `TPL-3` when the core does not match. A checkout without `tools/opensilk-template.mjs` exits 2 with `CLI_CORE_NOT_FOUND`; an unbuilt one fails with `CLI_CORE_NOT_BUILT`.
+- Tests (real processes): `packages/cli/test/template.test.mjs`, 4/4. `list`, `check` and the `create` plan match the tool's functions; `create` writes the planned files, renders `{{appName}}`, writes the lock file and refuses to overwrite; a changed file gives `TPL-4`; `digest --write` changes only the digest field; usage errors exit 2.
+
+### Added (S005-ML-3 wave 3 — `bizcity module new` and `bizcity dev link-core`; ADR-0014 §4 complete except template; lane R)
+- 2026-12-07 — <!-- [2026-12-07 10:11 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 --> `bizcity module new <key> --owner @team` creates `modules/<key>/`, a drop-in module that imports nothing from the core.
+  - Contents: one entity on the module's own schema `mod_<key>`, one screen, and `migrations/0001_items.sql` with `tenant_id`, row level security, FORCE and a tenant policy.
+  - `requires.core` follows the installed core's minor line (prerelease lower bound, L-188).
+  - It writes nothing outside the new folder and never overwrites. Usage errors exit 2; an existing folder exits 1 with `CLI_MODULE_EXISTS`.
+  - Template files live in `packages/cli/templates/module/*.tpl`, so the core's SQL and JSON checks never read an unfilled template. No business strings and no default owner (R-PLAT-1).
+  - From apps: open-ketoan (`packages/cli` `moduleNew` @ `d2311968`): key pattern, copy-then-substitute, refuse an existing folder.
+  - **Keys with `-` are refused for now.** `bizcity_module@1` allows `-` in a module key, but `defineEntity` does not allow it before the dot (`packages/platform/src/entity/entity.ts` `KEY_RE`), so such a module cannot define an entity. Reported; not changed in this wave.
+- `bizcity dev link-core <open-silk dir>` runs an app on a local open-silk checkout, on a developer machine only (PHASE-005 · 95 §2 ③, S005-BX-2).
+  - The installed `node_modules/@bizcity/*` entries that exist in the checkout become links (junctions on Windows) to its `packages/*`. The pinned entries are kept in `node_modules/.bizcity-link-core/`.
+  - `package.json`, the lockfile and git-tracked files are untouched. `--undo` puts the pinned packages back; if `pnpm install` already reinstalled one, it is left as is.
+  - Refused when `CI` is set or `NODE_ENV=production`. An unbuilt checkout fails with `CLI_LINK_CORE_NOT_BUILT` and the build command.
+- Tests (real processes):
+  - `packages/cli/test/module-new.test.mjs`, 4/4: the generated module passes `inspectModuleDir`, loads with the drop-in SDK with manifest actions equal to entity actions, and its migration runs on Postgres with no D4 table problems;
+  - `packages/cli/test/link-core.test.mjs`, 3/3.
+  - Also tried on an open-cake worktree: linked, `@bizcity/platform` ran the local beta.9 code; after undo, the pinned beta.8; git clean.
+- The template manifest lists the entity's 12 actions, including `export-start` and `import-start`. The sample `examples/personal-assets/modules/insurance/bizcity.module.json` still lists 10 (not changed here).
+
+### Added (S005-ML-3 wave 2 — `bizcity doctor` and `bizcity doctor --tim`; lane R)
+- 2026-12-08 — <!-- [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 --> `bizcity doctor` checks an app before it runs, and changes nothing.
+  - Checks, in order: `node`, `core`, `env`, `app`, `db`, `role`, `migrations`, `modules` (via `installModules({ dryRun })`), and `ledger` (the failure ledger, FL-03b: unreadable or missing means `warn`, never `pass`).
+  - It uses the same check contract as `examples/personal-assets/doctor.mjs`: `{ id, title, run(ctx) → { status, message, remedy } }`. Apps add their own checks through `package.json` `"bizcity": { "doctor": "./bizcity.doctor.mjs" }`.
+  - Exit codes: 0 no failure · 1 failure (`CLI_DOCTOR_FAILED`, report in `error.details`) · 2 usage.
+- `bizcity doctor --tim <words…>` searches the core through `search()` from `tools/tim-loi.mjs`, with the same JSON result. It needs an open-silk checkout (`--core`, `OPENSILK_CORE_DIR`, or found by walking up from the app); without one it fails with `CLI_CORE_NOT_FOUND`.
+- `@bizcity/cli` now depends on `pg` (already in the core's dependency tree, ADR-0014 D5).
+- New `@bizcity/server` export `closeDatabase()` closes the core's database pool after operations that don't go through `createServer`. The CLI calls it before exiting: exiting with open pool connections crashed Node on Windows (0xC0000409) about one run in four.
+- The fixture app's runtime log (`packages/cli/test/fixtures/app/data/`), committed by mistake in #439, is removed and ignored.
+- The `ledger` check reads the same receipts as the release lane. When a lesson's evidence is stale (for example L-188 after #434, until the 0.8.0-beta.9 re-measurement), it fails for the affected operation.
+
+## [0.8.0-beta.9] — 2026-12-07
+<!-- [2026-12-07 09:08 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A (cll:0001) — PHÁT HÀNH 0.8.0-beta.9 — lane R -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.8 (sections below).
+>
+> **Đến từ app: open-ketoan.** `ensureRuntimeRole` / `migrate({ runtimeRole })` now grants the runtime role once and never re-grants rights an app revoked (ADR-0013 addendum A, case `cll:0001`). Apps that revoke rights from their runtime role, such as open-ketoan for its ledger tables, can now use the core helper. open-cake and open-kiot need no change.
+>
+> **Behaviour change (L-188):** `requires.core: "^0.8.0"` no longer matches a `0.8.0-beta.N` core; declare `">=0.8.0-beta.0 <0.9.0"`. Trust re-measured for this tag (`trust-scoreboard --run / --ratchet / --gate`).
+
+### Added (UAR-AT-35 / S005-ML-3 wave 1 — core CLI `bizcity` / `opensilk`: the same operations as the API and MCP; lane R)
+- 2026-12-08 — <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 --> New package `@bizcity/cli` (`packages/cli`, experimental, ADR-0014).
+- **Remote commands** call the core actions over their own HTTP routes. MCP exposes the same actions.
+  - `status` reads readiness.
+  - `module list | enable | disable` call `core.module.list | enable | disable`.
+  - They need only `BIZCITY_SERVER` plus `BIZCITY_API_KEY` (read) or `BIZCITY_TOKEN` (operator session). No database access, no app secrets, no SSH.
+  - Server errors keep the server's code and HTTP status.
+- **Deploy commands** run in the app folder with the migration role, using the `@bizcity/server` the app has installed: `migrate plan | apply` and `module install | uninstall`.
+- **Output:** every command takes `--json` (one line, `{ ok, data }` / `{ ok: false, error: { code, message, remedy?, details? } }`). Write commands take `--dry-run`. Exit codes: 0 ok · 1 failed · 2 usage.
+- **App commands:** an app adds its own commands with `package.json` `"bizcity": { "cli": "./bizcity.cli.mjs" }`. A command that shadows a core command is refused.
+- **Additive core API:**
+  - `@bizcity/server` exports `pendingMigrationFiles({ migrations })`.
+  - `installModules(…, { dryRun })` and the new `planUninstallModules(modules, keys)` run the same planning and per-module decision without migrations, hooks or registry writes. The report carries `planned`.
+- **From apps: open-ketoan** (`packages/cli` @ `d2311968`): flag style, exit codes 0 / 1 / 2, and the `BIZCITY_SERVER` / `BIZCITY_API_KEY` variables.
+- **Not yet:** `doctor`, `module new`, `dev link-core`, `template`. `@bizcity/cli` is not in the release tarballs yet. open-ketoan still has a local package named `@bizcity/cli`; it keeps working (its workspace resolves its own copy) until it renames per ADR-0014 D4.
+
+### Changed (ADR-0013 addendum A — the runtime role is granted once; rights an app revoked stay revoked; case `cll:0001`; lane R)
+- 2026-12-07 — <!-- [2026-12-07 08:57 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A --> `ensureRuntimeRole` (`@bizcity/platform/db/runtime-role`, called by `migrate({ runtimeRole })`) now grants data rights only once.
+  - **Marker.** `pg_default_acl` has a default-privilege entry on tables in `public`, set by the migrating user (`CURRENT_USER`) for the runtime role.
+  - **No marker yet** (new role, or an install from before this change): the core grants on all existing objects and runs `ALTER DEFAULT PRIVILEGES` for tables, sequences and functions, in one transaction.
+  - **Marker present:** the core grants nothing. Tables created by later migrations get their rights from the default privileges.
+  - **Why.** On 0.8.0-beta.8, every `migrate()` re-ran `GRANT … ON ALL TABLES / ALL FUNCTIONS`. That gave back rights an app had deliberately revoked. In open-ketoan this means `DELETE` on ledger tables, `UPDATE` on amount columns and `EXECUTE` on a `SECURITY DEFINER` cost-writing function. Because of this, open-ketoan could not adopt the core helper.
+  - **Defaults set by the app.** An app that sets default privileges for its runtime role in its own migrations (like open-ketoan 0032) is never granted anything by the core.
+  - **Warning only.** Tables the role has no right on at all are logged as `CẢNH BÁO …` and not granted. This happens when migrations ran under another account, or when the app revoked everything on purpose.
+  - **Return value.** The result gains `granted: boolean`.
+- **No change needed in apps.** open-cake and open-kiot get the same rights on their first `migrate()` with this core, because their installs have no default privileges yet.
+- Test `packages/server/test/cll0001-runtime-role.test.mjs` (real process, real Postgres): the 6 §4 cases plus 3 cases from addendum A.4, 9/9 pass. The new cases cover:
+  - revoked `DELETE` / column `UPDATE` / `EXECUTE` survive a second `migrate()`;
+  - an old install is granted once, then not again;
+  - app-set default privileges mean no grant at all, plus the warning.
+
+### Added (UAR-AT-34 — performance budget: no regression in bootstrap, latency or memory; lane R)
+- 2026-12-08 — <!-- [2026-12-08 08:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-34 --> New `tools/do-hieu-nang.mjs` (`opensilk perf`) measures an installed app running in production from the outside. It records:
+  - `bootstrapMs`: time to the READY line;
+  - `p50Ms` / `p95Ms` for each path;
+  - `rssMb`: RSS after warm-up, read from `/metrics`;
+  - `rssGrowthMb`: RSS growth across the request batch.
+- `--so-voi <previous app>` runs the current app and the same app on the previous core alternately (A B A B …). It fails if any metric exceeds the previous value × factor + floor. `--write` records a budget in `docs/scoreboard/perf-budget.json` (`bizcity_perf_budget@1`). Exit codes: 0 = within budget, 1 = over budget (each problem names its metric), 2 = usage error or the app did not start.
+- `docs/scoreboard/perf-budget.json` holds a first baseline for `templates/tarball-app` on 0.8.0-beta.8. It was measured on one Windows machine; re-run `--write` on other machines.
+- Test `templates/tarball-app/test/perf.test.mjs` compares the current core with the published 0.8.0-beta.8 (downloaded and checked against `SHA256SUMS`). It then injects three fake regressions: a start slowed by the bootstrap limit itself (a fixed 2.5 s slipped through on a busy machine), +25 ms per request, and a 1 MB leak per request. Each must be reported under the right metric, and no other metric may be flagged.
+
+### Changed (L-188 — module version ranges now honour prerelease tags; owner chose option a; lane R)
+- 2026-12-08 — <!-- [2026-12-08 05:30 PM Johnny Chu - Chu Hoàng Anh] L-188 --> `satisfies` (`@bizcity/module-sdk`, `@bizcity/platform/core/module-plan`) compares prerelease tags per semver §11: `beta.2 < beta.10 < 1.0.0`.
+  - It follows node-semver: a prerelease version satisfies a range only if the same comparator set has a prerelease bound on the same major.minor.patch.
+  - Before, the `-beta.N` part was ignored, so `0.8.0-beta.6` satisfied `>=0.8.0-beta.7`.
+- **Behaviour change:** `requires.core: "^0.8.0"` no longer matches a `0.8.0-beta.N` core. Declare `">=0.8.0-beta.0 <0.9.0"` while the core is in beta. open-ketoan, open-cake and open-kiot-ts declare no `requires.core` (checked).
+- New optional `satisfies(version, range, { includePrerelease })` compares order only. Module discovery uses it to detect upgrades to prerelease versions.
+- Templates (`minimal-app`, `item-business-app`, `item-lifecycle-app`) and `examples/personal-assets` now declare `compat.core: ">=0.8.0-beta.0 <0.9.0"`. The `insurance` module declares `>=0.8.0-beta.0 <1.0.0`, and the `personal-assets` digest was rewritten.
+
+
+## [0.8.0-beta.8] — 2026-12-06
+<!-- [2026-12-06 11:03 PM Johnny Chu - Chu Hoàng Anh] ADR-0013 (cll:0001) — PHÁT HÀNH 0.8.0-beta.8 — lane R; bản lõi đầu tiên có điểm học từ app (sổ học năng lực, ca cll:0001) -->
+
+> **Pre-release, no breaking change for apps.** Contains every change merged into `main` after beta.7 (sections below, lanes R / T / I).
+>
+> **Đến từ app: open-cake, open-kiot.** `migrate({ runtimeRole })` (ADR-0013, case `cll:0001`) creates and grants the app runtime DB role, so the two apps can delete their copied `ensureAppRole` when they move to this version.
+>
+> `docs/scoreboard/api-surface.json` was re-taken in #432 (`@bizcity/server › migrate` gained an optional field). Trust re-measured for this tag (`trust-scoreboard --run / --ratchet / --gate`); the beta.7 re-measure (#425) was dropped in favour of this one.
+
+
+### Added (ADR-0013 — the core creates the app runtime DB role at migrate; case `cll:0001`; lane R)
+<!-- [2026-12-06 10:14 PM Johnny Chu - Chu Hoàng Anh] ADR-0013 (cll:0001) -->
+
+Đến từ app: open-cake, open-kiot.
+
+- `migrate({ runtimeRole })` of `@bizcity/server` (default: env `APP_RUNTIME_ROLE`; the parameter wins). After the migrations it creates the role if missing (`NOLOGIN NOSUPERUSER NOBYPASSRLS`), grants it to the migration login, and grants `USAGE` on schema `public`, DML on all tables, `USAGE, SELECT` on all sequences and `EXECUTE` on all functions. No DDL, no ownership.
+- The name is checked against `^[a-z_][a-z0-9_]{1,62}$` before any connection (`RUNTIME_ROLE_INVALID`); SQL is built with `format('%I')`. An existing role that is superuser or BYPASSRLS stops the step (`RUNTIME_ROLE_PRIVILEGED`). Running it twice is safe. `createServer()` / `start()` never create roles.
+- New module `@bizcity/platform/db/runtime-role` (`ensureRuntimeRole`, `assertRuntimeRoleName`).
+- Test: `packages/server/test/cll0001-runtime-role.test.mjs` covers ADR-0013 §4 with real processes on a real Postgres. The app runs with `DB_SET_ROLE` set to the new role; `/ready` role check passes, DDL is refused (42501), RLS hides other tenants.
+- open-cake and open-kiot can now delete `ensureAppRole` and pass `runtimeRole` (their `CAKE_APP_ROLE` / `KIOT_APP_ROLE`).
+
+### Added (UAR-AT-31 — core, Distribution and extension versioned independently, pinned in the lock; lane R)
+- 2026-12-08 — <!-- [2026-12-08 03:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 --> `bizcity.lock.json` (`computeLock`) pins all three parts of a customer app:
+  - the core: `core.version` plus the new optional `coreDigest`, a hash of the installed platform and server builds, so a rebuilt or replaced core with the same version number is drift;
+  - the Distribution: the new optional `distribution` block, `{ id, version, digest }`;
+  - every module, as before.
+- `computeLock({ distribution })` and `createServer({ distribution })` are new optional inputs. `verifyLock` names the drifted part: core, Distribution, or a module. Locks without these fields are not compared on them.
+- Test: `packages/server/test/at31-version-matrix.test.mjs` installs a demo Distribution and a customer extension from tarballs outside the monorepo, then:
+  - upgrades the core (`0.8.1`), the Distribution (`1.1.0`) and the extension (`1.0.1`) one at a time. Each time, only that part drifts and changes in the lock, and upgrading the core changes no extension file;
+  - checks that a Distribution `2.0.0` (outside the extension's `^1.0.0`) and a core `0.9.0` (outside `<0.9.0`) are refused.
+- Found L-188 (open): the module semver check ignores prerelease tags, so `0.8.0-beta.6` satisfies `>=0.8.0-beta.7`.
+
+### Docs (CLL-06 — first two Capability Learning cases decided; ADR-0013, ADR-0014; lane R)
+<!-- [2026-12-06 09:20 PM Johnny Chu - Chu Hoàng Anh] CLL-06 -->
+
+- ADR-0013 (case `cll:0001`, owner-approved 2026-12-06): `migrate({ runtimeRole })` of `@bizcity/server` will create the app runtime DB role (NOLOGIN, no BYPASSRLS, data grants only) so open-cake and open-kiot can delete their copied `ensureAppRole`. Implemented: see the ADR-0013 block above.
+- ADR-0014 (case `cll:0002`): the core gets `@bizcity/cli` by extracting the generic commands of open-ketoan's CLI (doctor, `doctor --tim`, `dev link-core`, module, migrate); accounting commands stay in open-ketoan and plug in. Lane R takes S005-ML-3. Not implemented yet.
+- AGENTS.md "Core First" block and PR template updated to the bizcity-platform 1.3 copy (points to `tools/tim-loi.mjs` / `tools/ung-vien-loi.mjs`).
+
+### Added (S005-BX-1 / BX-2 lookup — core-candidate finder and core lookup; bizcity-platform PHASE-004 CLL-05a; lane T · R)
+<!-- [2026-12-06 08:32 PM Johnny Chu - Chu Hoàng Anh] S005-BX-1 / CLL-05a -->
+
+- `tools/tim-loi.mjs <keywords>` — step ① of Core First: search the core before writing. Indexes actions (`defineAction` / `defineListAction` id + title), exports of `packages/*/src` with their import path and doc line, `register*` / `define*` hooks, and CHANGELOG headings. Diacritic-insensitive, camelCase-aware, all keywords must match; common Vietnamese task words map to English code terms (`nhập` → import, `danh sách` → list…). No server, no permissions; `bizcity doctor --tim` (S005-ML-3, not built yet) will wrap its `search()`.
+- `tools/ung-vien-loi.mjs --apps <dirs>` — step ② of Core First: finds core candidates in app checkouts — files marked `@bizcity-core-candidate`, functions duplicated across ≥ 2 apps after normalisation (comments dropped, local names alpha-renamed, literals folded; member names kept), app functions identical to a core function, and app tables named like core tables. Read-only, deterministic report with digest: `docs/scoreboard/UNG-VIEN-LOI.md` + `ung-vien-loi.json`; `--check` runs in the test suite. Candidates are not decisions: the tool never opens Capability Learning cases. Complements `tools/kiem-repo-khach.mjs` (UAR-AT-30): that gate blocks whole-file copies of the core in customer repos; this one is advisory and works per function, so copy-then-edit still shows up.
+- First run on `main` (open-ketoan `bc4f4876`, open-cake `89cf4597`, open-kiot `4345fee4`): 1 candidate — `ensureAppRole` (NOLOGIN app DB role for RLS) copied in open-cake and open-kiot; 0 app copies of core functions; 28 open-ketoan tables share core names (legacy migrations the core took over, not a deletion task).
+- Tests: `packages/platform/test/ung-vien-loi.test.mjs`, `tim-loi.test.mjs` (10 cases, incl. negative cases: test / `node_modules` / below-threshold ignored, renamed method is not a duplicate, missing app checkout exits 1).
+
+### Added (UAR-AT-30 — customer repositories only add, never copy the core; lane R)
+- 2026-12-08 — <!-- [2026-12-08 10:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 --> New `tools/kiem-repo-khach.mjs <repo> --loi <release dir | .tgz | source dir>… [--json]` (`opensilk check extension`) checks that a customer repository only adds to the core. It exits 0, 1 with the problems, or 2 on wrong usage. It fails when:
+  - a file has the same hash as a file in a core or Distribution package (line endings normalized; license files and files under 64 bytes skipped);
+  - SQL alters, drops, recreates, writes to, indexes, triggers, sets policies or grants on a core table, or replaces a core function;
+  - a module uses a core key or declares an action outside its own prefix;
+  - `defineEntity` redefines an entity the repository does not own.
+- New sample `templates/extension-app` (computer-shop-extension): two actions and its own `mod_computer_specs` schema with row-level security, nothing else.
+- `tools/ban-phat-hanh.mjs` exports `tgzEntries(tgz)` (all files in a tarball); `readFromTgz` now uses it.
+- Test: `templates/extension-app/test/extension.test.mjs` packs the core and installs the sample outside the monorepo. It compares the public schema of a core-only database with a core-plus-extension database: they must be identical. It also checks that seven mutations are caught.
+- `templates/tarball-app` migration renamed to `0100_tarball_app_notes.sql`: the runner sorts core (`00xx`) and app migrations together by file name, so `0001_` ran between core migrations (L-187). The checker now rejects app migrations that sort before the core's last one.
+
+
+### Added (UAR-AT-33 — release bundle with checksums, manifest and SBOM; install and upgrade from tarball; lane R)
+- 2026-12-07 — <!-- [2026-12-07 11:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-33 --> `tools/dong-goi.mjs` now writes `SHA256SUMS` (previously made by hand), `release-manifest.json` and `sbom.cdx.json` next to the tarballs, then checks the bundle and stops if the check fails.
+  - The manifest (`bizcity_release_manifest@1`) records the source commit, each tarball's sha256 and npm integrity, the core migration checksums and the API-surface fingerprint.
+  - The SBOM is CycloneDX 1.5 and lists every runtime dependency at its installed version, transitively. The output has no timestamps, so packing again gives the same files.
+- New `tools/kiem-ban-phat-hanh.mjs <dir> [--json]` (`opensilk release check`) verifies a release folder. It checks checksums, integrity, each tarball's `package.json` (no `workspace:`, no `development` condition, `@bizcity/*` pointing at the same release) and SBOM coverage.
+- `templates/tarball-app` ships `pnpm-workspace.yaml` with `blockExoticSubdeps: false`: pnpm 11 refuses URL sub-dependencies, so `pnpm install` from a GitHub Release failed (L-186). Owner decision (2026-12-07): this per-app setting is the supported install path; release packaging stays as it is.
+- Tests: `packages/platform/test/at33-release-check.test.mjs`, and `templates/tarball-app/test/upgrade.test.mjs`, which installs the published 0.8.0-beta.7 and verifies its SHA256SUMS, then upgrades offline to the new bundle with data kept.
+
+
+### Changed (UAR-AT-28 — restore never silently overwrites newer transactions; core upgrade drill works across 0.7 → 0.8; lane R)
+- 2026-12-07 — <!-- [2026-12-07 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-28 --> `restoreSite` now compares the running database with the backup manifest after writes are blocked. **Behaviour change:**
+  - If anything was written after the backup (rows, edits, schema), or the backup has no manifest, it refuses with `SiteRestoreNewerDataError` (`code: SITE_RESTORE_FAILED`, `newerData` lists the tables) and reopens the site unchanged.
+  - Pass `discardNewer: true` to roll back anyway. The result lists `discarded`, and the previous database still holds the newer data (L-185).
+- 2026-12-07 — `tools/dien-tap` invariant probe:
+  - `H-3.users` ignores the seven columns added by 0021.
+  - New checks W-9…W-11: tables new in 0011…0022 are empty, and the 0021 user columns hold their defaults except the declared `password_set_at` backfill.
+  - Before this, every real 0.7 → 0.8 core upgrade drill failed B1 (L-184).
+- Tests: `packages/platform/test/at28-core-upgrade-drill.test.mjs` (real Runner `migrate()` on a copy) and `at28-restore-guard.test.mjs`. Seven mutations turn them red.
+
+
+### Added (UAR-AT-21 — staging never sends real invoices, payments, messages or mail; lane R)
+- 2026-12-07 — <!-- [2026-12-07 06:45 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 --> New core egress gate (`@bizcity/platform/core/egress`, re-exported by `@bizcity/server`):
+  - `OPENSILK_ENV=staging` neutralizes all outbound effects and cannot be overridden: `OPENSILK_EGRESS=live` on staging refuses to boot (`UAR_EGRESS_STAGING_LIVE`). `OPENSILK_EGRESS=neutral` turns it on elsewhere.
+  - `OPENSILK_EGRESS_ALLOW` lists sandbox targets as `<kind>` or `<kind>:<host[:port]>` (kinds: `mail`, `notify`, `peer`, `http`). Nothing is allowed by default, not even loopback. Bad entries refuse to boot (`UAR_EGRESS_INVALID`).
+  - When neutral: transactional mail is not sent but the flow continues; external notification channels are not called and no "sent" row is written; peer deliveries stay `pending` without using an attempt and are retried after 10 minutes; `fetch` and `http(s).request` (including named ESM imports) throw `UAR_EGRESS_NEUTRALIZED` before connecting.
+  - The runner installs the process guard before modules load, adds `checks.egress` to readiness and `egress` to `status()`. Code that opens raw sockets calls `assertEgress(kind, target)` itself.
+  - Non-breaking: `ServerStatus.egress` and `PeerDispatchResult.neutralized` are optional; `UarCode` is unchanged (config errors are `EgressConfigError` with their own `code`).
+  - Runbook: `docs/trust/TE-0-KIEM-KE.md` §13c. Test: `packages/server/test/at21-staging-neutral.test.mjs` (real processes; six mutations turn it red).
+
+### Added (FL-07 — first root-cause confirmation: L-82; lane I)
+- 2026-12-06 — <!-- [2026-12-06 07:35 PM Johnny Chu - Chu Hoàng Anh] FL-07 --> `docs/trust/xac-nhan-nguyen-nhan.json`: first entry, `open-silk:L-82` (idempotency key reused by a second actor in the same unit). Proposed by an AI agent session, confirmed by the project owner (human, in the owner's own chat answer, 2026-12-06T12:24Z) on red/green control evidence (`fl-doi-chung.json`, commit 7f9a1304; the comparison is still present in `actions.ts`). `--d0`: FW01 is now `measured` as 1/1 but with `smallSample` and **no percentage printed for n < 5** (1/1 would read "100%" and mean nothing); the number appears from n = 5. FW02, FW03, FW04 and LDT-K22 stay `not_measured`. LOCAL evidence (Actions billing lock).
+
+### Fixed (FL-03b — doctor-ledger real-ledger test; lane I)
+- 2026-12-07 — <!-- [2026-12-07 05:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> `examples/personal-assets/test/doctor-ledger.test.mjs`: the "real ledger" test (#404) wrongly assumed the real ledger never fails. A stale receipt on a risky operation is a REAL block (doctor `fail` is by design): since `migrate.test.mjs` changed after the last `trust-evidence.json` run, `migrate.apply` is blocked on `main`. The test now requires only that the tool read the ledger (no `unavailable`), and that a `fail` cites a real lesson id and says it cannot be waived. The stale evidence itself is NOT refreshed here.
+
+### Added (FL-07 — root-cause confirmation; lane I)
+- 2026-12-07 — <!-- [2026-12-07 05:00 PM Johnny Chu - Chu Hoàng Anh] FL-07 --> `tools/kiem-loi-da-gap.mjs`: `rootCauseStatus: confirmed` is set ONLY from `docs/trust/xac-nhan-nguyen-nhan.json` (append-only, new, empty) and only when an entry is valid in FORM: proposer ≠ confirmer, confirmer is not an agent name, valid `confirmedAt`, `prRef`, `rootCause`, evidence `red-green` (must match a live `controlProof`) or `alternative` (with a ref). Invalid entry ⇒ status stays `hypothesis` + `confirmationInvalid`; `revoked` entries lower the status; a broken file confirms nobody and is reported (`loadConfirmations`). `--d0` now reports `confirmations` (entries / valid / invalid / orphans / fileError); FW01 notes a small sample (n < 5); FW02 stays `not_measured` (no verified/covered timestamp yet). Convention: bizcity-platform PHASE-003 · 40 (#84). **Form check only, NOT identity**: the real guarantee is the PR review that adds the entry. No retroactive load, nothing inferred from prose; the file is empty, so every metric is unchanged. 9 tests + 11 red mutations (LOCAL; Actions billing lock).
+
+### Added (UAR-AT-20 — isolated restore drill with reconciliation and RPO / RTO; lane R)
+- 2026-12-07 — <!-- [2026-12-07 04:15 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 --> `backupSite` now opens a REPEATABLE READ transaction, exports its snapshot, and runs `pg_dump --snapshot` on it. Inside the same snapshot it takes a fingerprint of every table (row count plus a constant-memory sum of row hashes) and of the schema. The result is written to `<file>.manifest.json` with the dump's sha256. Writes that land during the backup are in neither the file nor the fingerprint.
+  - New `drillRestore(site, { backupId?, keep? })`:
+    - restores into an **isolated** database `<db>_dt_<time>` (no connect for PUBLIC, the sites' parent role or the app role);
+    - reconciles it against the manifest;
+    - returns `{ ok, rtoMs, rpoMs, snapshotAt, tables, rows, mismatches }`;
+    - drops the database afterwards;
+    - never touches the live site.
+  - A dump changed after the manifest is refused before restoring. A backup without a manifest gives `SITE_BACKUP_NOT_FOUND`.
+  - `PgTools` gains an optional `dumpAt(conn, file, snapshot)`. Tools without it still work but write no manifest. `backupSite({ fingerprint: false })` skips the extra scan.
+  - Runbook: `docs/trust/TE-0-KIEM-KE.md` §13b. Test: `packages/platform/test/at20-drill-restore.test.mjs`.
+  - L-183 (open): `api-surface` flags an optional parameter added to an interface method as breaking.
+
+### Tests (UAR-AT-02 — one start command; shutdown releases the pool and workers; lane R)
+- 2026-12-07 — <!-- [2026-12-07 03:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-02 --> New `packages/server/test/at02-shutdown.test.mjs` runs a real process against Postgres. The server is started with one leased background loop and one plain loop, and `close()` is requested while a leased job is in flight. The test checks that:
+  - both in-flight jobs finish before `close()` returns, and no new round starts;
+  - a second `close()` is harmless and the state is `STOPPED`;
+  - the advisory lease is released and no database connection is left;
+  - 300 ms after `close()`, only the test's stdio pipes are still active;
+  - the process exits by itself with code 0, without `process.exit`.
+  
+  No product code changed. Three mutations turn it red: no pool close, no event-runtime stop, and an event runtime that does not wait for in-flight loop rounds.
+
+## [0.8.0-beta.7] — 2026-12-06
+<!-- [2026-12-06 06:32 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.7 — lane R; PHASE-004 · 50 đợt B bước 3b: xoá ba hàm no-op registerLedger* -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn gọi `registerLedger*`.** open-ketoan bỏ ba lời gọi ở `apps/api/src/app.ts` cùng lúc lên bản này. Gồm mọi thay đổi đã vào `main` sau beta.6 (các mục dưới, lane R / T / I).
+>
+> **Đã xoá (đợt B bước 3b, S004-W2-7):** `registerLedgerReader`, `registerLedgerSubmitter`, `registerLedgerCancelGate` khỏi `@bizcity/platform/core/actions` (no-op, deprecated từ beta.5). App cấp cổng sổ bằng `providePort(LEDGER, …)`; module gọi `ctx.port(LEDGER)`. Test kiểu `packages/platform/test/types/ledger-noop.ts` bỏ theo; `ports.test.mjs` kiểm `core/actions` không còn xuất các hàm này.
+>
+> **Bề mặt API:** `docs/scoreboard/api-surface.json` chụp lại — 3 phá vỡ có chủ đích (ba export trên), 4 thêm (`moduleDirEscapes`, `CreateServerOptions.root`, `@bizcity/server` `installModules` / `uninstallModules` — đã vào `main` sau beta.6).
+>
+> **Sổ nợ ranh giới:** 3 → **0** (R-SO 3 → 0). `kiem-ranh-gioi --strict` đạt: lõi sạch.
+
+### Added (UAR-AT-22 — strict per-app deploy gate; lane R)
+- 2026-12-07 — <!-- [2026-12-07 02:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-22 --> `node tools/trust-scoreboard.mjs --deploy app:<name> [--json]`, approved by the owner on 2026-12-07. The core release gate (`--gate`) still blocks only regressions against the baseline. The new deploy gate is strict for one app scope.
+  - It blocks when:
+    - any mandatory check is FAIL, BLOCKED, UNKNOWN or SKIPPED, or WARN without an accepted upgrade debt, including blockers already in the baseline;
+    - an accepted debt is past due;
+    - the scope has no checks in the rubric;
+    - the evidence is missing, was measured with another rubric, or the code changed since it was measured.
+  - It does not block for optional checks, N/A with a reason, or debts still within their due date.
+  - Exit code 0 means deploy, 1 means do not deploy, 2 means usage error. `--json` returns `{ ok, scope, blockers, problems }` for Open-Setup.
+  - Today both `app:personal-assets` and `core` are refused (existing blockers). Apps without a rubric scope (open-ketoan, open-cake) are refused until checks are declared.
+  - Docs: `docs/trust/TE-0-KIEM-KE.md` §13a. Test: `packages/platform/test/at22-deploy-gate.test.mjs`.
+
+### Added (UAR-AT-01 — an app in its own repository, core from release tarballs; lane R)
+- 2026-12-07 — <!-- [2026-12-07 01:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-01 --> `@bizcity/server` now exports the deploy-time operations `installModules(modules, { by, policy? })` and `uninstallModules(modules, keys, { by })`, next to `migrate`. An app outside the monorepo no longer imports `@bizcity/platform/core/module-lifecycle` to install its modules. Start still never installs.
+  - New reference app `templates/tarball-app`:
+    - `package.json` lists only `@bizcity/server` and `@bizcity/module-sdk`;
+    - `main.mjs` is the whole bootstrap (under 30 lines);
+    - `ops.mjs` runs migrate and install;
+    - one module imports only the SDK.
+  - Test `templates/tarball-app/test/tarball.test.mjs`, end to end on an empty Postgres database:
+    - packs the current core, installs the app in a temporary folder outside the repository with `pnpm install --offline`, then runs migrate;
+    - a production start before install is refused;
+    - after install, the module action answers 200;
+    - installing again reports unchanged;
+    - it also checks that no core code is copied into the app.
+  - Known gap (L-182, open): a bad core configuration (for example a short `JWT_SECRET` in production) prints an `EnvError` stack instead of one `UAR_CONFIG_MISSING` line, because `@bizcity/module-sdk` loads the core configuration on import.
+
+### Fixed (S004-W2-7 — test chung của đợt C; lane R)
+- 2026-12-06 — <!-- [2026-12-06 04:20 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> `packages/platform/test/migrate.test.mjs`: test "CSDL cũ + runMigrations() không tham số" (thêm ở beta.6) đỏ trên Postgres thật vì chỉ khai `isApplied`. Hook này chỉ được `pendingMigrations` dùng; `runMigrations` ghi nhận tệp gốc qua `beforeApply`, như `ketoanLegacyHooks` vẫn làm. Test nay khai cả hai. Mã lõi không đổi. Gói tgz của beta.6 không chứa test nên không bị ảnh hưởng.
+
+### Added (UAR-AT-10 — API surface snapshot and release gate; lane R)
+- 2026-12-07 — <!-- [2026-12-07 08:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-10 --> `tools/api-surface.mjs` measures which `@bizcity/*` subpaths the real consumers import (open-ketoan `dev` and open-cake `main`, static and dynamic imports, scanned from git without touching those repos, comments ignored), adds the runner and SDK entry points, and snapshots every export of those subpaths from the built `.d.ts` files into `docs/scoreboard/api-surface.json` (declaration text hashed, so the result does not depend on which other files are loaded). `--check` reports breaking changes (removed subpath or export, changed kind or signature, removed or retyped member, optional → required, new required member or parameter) separately from additions, and exits 1 on a break. `tools/dong-goi.mjs` now runs it before packing and stops on a break unless `--cho-phep-pha-api "<reason>"` is given. Against the v0.8.0-beta.5 release it reports one break (`@bizcity/server` `UarCode` gained a code) and 56 additions.
+### Security (UAR-AT-05 — module code must stay inside what is hashed; lane R)
+- 2026-12-07 — <!-- [2026-12-07 10:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 L-181 --> **Fixed (L-181):** `hashModuleDir` hashes regular files only, so a symlink or Windows junction inside a module folder that points outside it (for example `lib` → another folder, or `index.mjs` → a file elsewhere) was not covered by the install hash or by `bizcity.lock.json`. Adding such a link after install, or changing the code it points to, left the hash unchanged, and production loaded the module. New `moduleDirEscapes(dir, root?)` in `@bizcity/platform/core/module-registry` lists links that leave the module folder, broken links and, when an artifact root is given, a module folder that resolves outside that root.
+  - `@bizcity/server`: in production a module with an escape is refused (`UAR_MODULE_ESCAPE` in the details of `UAR_MODULE_NOT_INSTALLED`); in dev it loads with a warning in `status().modules`. New option `root` (default `OPENSILK_ROOT`): module code and migration folders must resolve inside it. Without a root, only escaping links are checked.
+  - `installModules` no longer records a hash for a folder with an escape; the dev drop-in loader skips such a module at `load()` (install already refused links).
+  - The hash itself is unchanged, so running installations see no hash drift. **Upgrade note:** a production app whose module folders contain links to outside code will stop at start: copy the files into the module folder.
+  - Tests: `packages/platform/test/at05-load-policy.test.mjs`, `packages/server/test/at05-load-policy.test.mjs` (real Postgres, production and dev boots).
+
+
+## [0.8.0-beta.6] — 2026-12-06
+<!-- [2026-12-06 03:27 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — PHÁT HÀNH 0.8.0-beta.6 — lane R; PHASE-004 · 50 đợt C: hai tệp *-ketoan-legacy rời lõi -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn import hai tệp chuyển tiếp của kế toán.** open-ketoan đã giữ bản sao (open-ketoan #960) nên không bị ảnh hưởng. Gồm mọi thay đổi đã vào `main` sau beta.5 (các mục dưới, lane R / T / I).
+>
+> **Đã xoá (đợt C, S004-W2-7):**
+> - `@bizcity/platform/core/authz-ketoan-legacy` (`ketoanAuthzPreset`: vai / quyền / phạm vi khoá kế toán) và `@bizcity/platform/db/migrate-ketoan-legacy` (`ketoanLegacyHooks`, `CORE_COVERED_BY_KETOAN`). App kế toán tự giữ và khai qua `registerRoles` / `registerModulePermissions` / `registerApiScopes` và `registerMigrationDefaults({ hooks })`.
+> - Test riêng kế toán (bảng vai cũ, hook gộp gốc / đổi tên, quyết định cho từng migration lõi, 0012 sau `event_deliveries`) chuyển sang open-ketoan. Lõi giữ một test chung cho đường `runMigrations()` không tham số với đủ bốn loại hook.
+> - `tools/kiem-luoc-do.mjs --hooks ketoan` nạp hook từ cây app (`<app>/packages/ketoan-legacy/dist/migrate-hooks.js` hoặc `--hooks-module <tệp>`).
+>
+> **Sổ nợ ranh giới:** 27 → **3** (R-VAI 22 → 0, R-TEP 2 → 0). Còn R-SO 3: ba hàm `registerLedger*` no-op — xoá ở 0.8.0-beta.7 khi open-ketoan bỏ lời gọi ở `app.ts` (dòng PHASE-045 B3a/B3b).
+
+### Added (FL-03b — ledger lookup attached to the sample doctor; lane I)
+- 2026-12-06 — <!-- [2026-12-06 07:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> `node tools/kiem-loi-da-gap.mjs --thao-tac <start|migrate.apply|module.upgrade|action.write>` + map `docs/trust/fl-nang-luc.json`: operation → queries → usable / stale / reference_only cases and a gate (`risk_sensitive`, `blocked`, `waivable:false`). New `ledger` check in `examples/personal-assets/doctor.mjs`: ledger unreadable ⇒ **warn** (degraded, NOT a pass); risky operation with blocking evidence ⇒ **fail**, cannot be waived; no match ⇒ pass but says "not proof of safety". No remote fetch; `/ready` and `server.start()` untouched (ADR-0012). Not done: lane R must lift the check into generic `bizcity doctor` (LANES §6 request). Evidence is LOCAL (Actions billing lock); red controls run for 5 mutations.
+
+### Fixed (FL-03 — L-181; lane I)
+- 2026-12-06 — <!-- [2026-12-06 07:30 PM Johnny Chu - Chu Hoàng Anh] FL-03b --> L-181: the text cleaner in `kiem-loi-da-gap.mjs` (shipped in #400) used `/s+/g` instead of `/\s+/g` plus a stray NUL byte, turning every letter "s" in summaries into a space. Fixed with a test (red when the bug is reintroduced); `resolverFor` now resolves full test paths exactly and basenames to all duplicates (false blockers for L-142/L-143 removed).
+
+### Added (UAR-AT-15 — soft module uninstall, Q-UAR-7; lane R)
+- 2026-12-07 — <!-- [2026-12-07 04:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 L-180 --> `uninstallModules(mods, keys, { by })` in `core/module-lifecycle`: an install-time operation (like `installModules`, not run at start) that sets `module_registry.status = 'disabled'`. It never drops the module's schema, tables, roles or data, and there is no purge operation. It refuses while another installed module requires the module (`UAR_MODULE_BLOCKED`, unless both are uninstalled in the same call), runs the new optional `onUninstall` hook before recording (a failing hook leaves the registry unchanged so a retry runs it again), treats a second uninstall as `unchanged`, and reports how many tenants still had the module enabled. `installModules` gains a `reinstall` step for an uninstalled row: it runs `onInstall` again and returns to `active`, and the old data is still there.
+
+### Fixed (UAR-AT-15 — runner ignored registry status for modules without `dir`; L-180; lane R)
+- 2026-12-07 — <!-- [2026-12-07 04:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 L-180 --> `@bizcity/server` now checks `module_registry.status` for every module. Before, a module without `dir` loaded even when its status was not `active`, and in production a module with `dir` in that state stopped the start. An uninstalled module is now reported as `uninstalled` and skipped, and production still starts.
+
+### Fixed (UAR-AT-09 — surfaces listed modules that the runner did not load; L-179; lane R)
+- 2026-12-07 — <!-- [2026-12-07 01:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 --> When `@bizcity/server` skips a module (not installed, or code changed since install in dev), the core now treats it as disabled for every tenant: `core.meta.entities`, `core.meta.screens`, `core.meta.menu`, `core.search` and the registry snapshot no longer list its entities and screens. Before, the UI got screens whose API returned 404, and `core.search` failed with 500 for every user because it queried the missing table. `core.meta.entities` also hides entities of a module disabled for the tenant, like screens and menu already did. New `markModulesUnloaded()` / `unloadedModules()` in `core/module-registry`.
+
+### Added (UIF-OS-4g — UIF-AT14 perf measurement; lane T)
+- 2026-12-06 — `packages/platform/test/item-perf.test.mjs` + `kiem-uif` UIF-C16.perf: real PostgreSQL, published load 30 chains × 7 steps = 210 calls of `recordItemSteps`. Asserts no N+1 (7-step batch = 27 queries vs 10 for one step), latency does not grow with table size, the four trace/read queries have a usable index (EXPLAIN with seqscan off), and 0 new tables. Measured on a dev machine: p50 ~480 ms, p95 ~560 ms — that is a Windows+Docker artifact (~50 ms per write statement; a bare `pg` insert is ~6 ms), so absolute numbers are a marker of the machine, not an SLA (bound 2000 ms). UIF-C15 now covers AT14; AT09 and AT13 remain unproven in the core.
+### Added (FL-02 — red/green control; lane I)
+- 2026-12-06 — <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] FL-02 --> `docs/trust/fl-doi-chung.json` + `controlProof`: `red-green` only when re-introducing the bug turns the declared test RED on the right case and the fix turns it GREEN, and the test file's sha256 is unchanged (`stale` otherwise, `none` without data). First control: L-82 (idempotency key shared across actors) — bug re-introduced at `actions.ts:526` ⇒ 6/7 pass, only "khoá idempotency theo người gọi" red; restored ⇒ 7/7 green. 2 new tests.
+
+### Added (FL-02 — receipts from existing Trust evidence; lane I)
+- 2026-12-06 — <!-- [2026-12-06 03:30 PM Johnny Chu - Chu Hoàng Anh] FL-02 --> `tools/kiem-loi-da-gap.mjs --json` derives run receipts from the existing `docs/trust/trust-evidence.json` (no new store): PASS needs exit 0, ≥ 1 case, all cases pass; dirty tree, a test file changed since the measurement (`stale`, sha256) or any declared test without a receipt ⇒ not `verified`. New `controlProof: 'none'` — `verified` means "test green at the recorded commit", not yet proof it catches the bug (no red-on-buggy-version control). 3 new tests.
+
+### Added (FL-01/02 — Failure Ledger index; lane I)
+- 2026-12-06 — <!-- [2026-12-06 02:45 PM Johnny Chu - Chu Hoàng Anh] FL-01 --> `tools/kiem-loi-da-gap.mjs`: records gain `failureId` (`open-silk:L-xxx`) + `aliases`, `legacyLifecycle` (unchanged heuristic), `rootCauseStatus` (never auto-`confirmed`), `testRefs` (full path; `missing` / `ambiguous` are not evidence), `missingTests`, and `learningState` — `verified` only with a run receipt (`--bien-nhan <json>`: failureId, full path, commit, runId, result PASS); otherwise `candidate`. `--json` keeps stdout pure JSON (errors → stderr). 6 new tests (FL-AT01…04, G11). No ledger rows changed; `lifecycle` field kept for existing consumers.
+
+### Added (UIF-OS-4f — AT coverage matrix; lane T)
+- 2026-12-06 — `kiem-uif` UIF-C15.coverage: maps UIF-AT01…AT16 to the core check that proves each (13), and states plainly the three the core does not prove (AT09 money lives in the app per UIF-R07; AT13 upgrade/restore and AT14 load numbers have no evidence yet). Goes red if a proving check disappears or fails.
+
+### Added (UIF-OS-4e — AT06 value split recipe; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:33 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4e --> Guide sample 4 (`docs/guides/ITEM-LIFECYCLE.md`, test in `item-guide.test.mjs`, `UIF-C10` now 4 tests): one purchase line → N unit cards, **value** split with the single existing `allocate` (R-MONEY-3: largest remainder, the remainder goes to the earlier cards; never a hand-written "last card takes the rest"). The core keeps no money (UIF-R07) and needs no new function: the gate side of AT06 (one document, many units, resend, batch split) was already covered on real PostgreSQL. Found while checking a proposed core helper; no code added to the core.
+### Added (UIF-OS-2c — wire the app gate; lane T)
+- 2026-12-06 — `pnpm run kiem-uif-ung-dung -- --app <thư mục>`; template `item-business-app` ships `ci/uif-gate.yml` (copy to `.github/workflows/`) so a new app fails CI on a UIF rule break. Digest rewritten.
+
+### Fixed (UAR-AT-14 — a disabled module was still reachable through core paths; L-177, L-178; lane R)
+- 2026-12-06 — <!-- [2026-12-06 10:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 --> When a module is disabled for a tenant, these core paths now block it too (`MODULE_DISABLED`) or hide its rows. Before, only the module's own actions were blocked:
+  - `ctx.port(KEY)` for a port named `<module>.…`, called from another module's action.
+  - `core.search`: sources of the disabled module are skipped.
+  - Shared lists that declare `scope.modules` (such as `core.document.list` and its export) hide rows of the disabled module.
+  - `core.document.detail`, `core.document.transition` and `core.document.note` check the module of the `docRef`.
+  - The data is kept; enabling the module again shows everything as before.
+- <!-- [2026-12-06 10:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-178 --> `core.search` now runs each source inside the list's `runAs`, like the list action. Before, a module entity with a search column in its own schema (`storage.module`) made every search fail with "permission denied for schema mod_<key>".
+- Test `packages/platform/test/module-disable-matrix.test.mjs`. Removing any of the four new checks fails it.
+
+### Fixed (UAR-AT-08 — a port provided twice by different providers was replaced silently; L-176; lane R)
+- 2026-12-06 — <!-- [2026-12-06 08:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 --> `providePort(key, make, { replaces })` (`@bizcity/platform/core/ports`): providing the same port again with a different provider still replaces it, but is now recorded in `portOverrides()` and logs a warning unless `replaces` gives a reason. Providing the same provider again (same function or same source, as when an app is built several times in tests) stays silent. This follows the existing rule of `registerDiagnostics`.
+- `checkRegistry()` (`core/registry-index`) now reports `UAR_REGISTRY_COLLISION` for a port or a diagnostic check replaced without `replaces`.
+- `@bizcity/server` runs `checkRegistry()` after `extend` (step 7): in `production` a collision stops `createServer` with `UAR_REGISTRY_COLLISION` and closes the database pool; in `dev` readiness shows `registry: warn`. Readiness has the `registry` key only when there is a finding.
+- Test `packages/server/test/at08-collision.test.mjs`: 13 core registries reject a different object under the same key and accept the same object again; real child processes cover ports, diagnostic checks and duplicate HTTP routes. Without the fix, 2 cases fail.
+
+
+### Fixed (UIF-CANON-3 — gate `kiem-uif-ung-dung` found by first use on open-ketoan; lane T)
+- 2026-12-06 — <!-- [2026-12-06 11:26 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-3 --> `--ghi` refused to create the FIRST debt ledger (every count looked like growth); the first write now records the current measure, only later writes compare. AC-3 no longer counts `migrations/` files (one-time backfills are history, not a running write path); AC-2 still scans them.
+### Tests (UAR-AT-16 — two tenants and two sites in parallel do not mix; lane R)
+- 2026-12-06 — <!-- [2026-12-06 07:20 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-16 --> `packages/server/test/at16-isolation.test.mjs` with the `fixtures/at16-server.mjs` child process: a real `@bizcity/server`, real HTTP, and a runtime role that cannot bypass RLS. The test route reads without a `tenant_id` filter on purpose.
+  - Two tenants: 400 interleaved requests, 40 at a time, on a 10-connection pool. Every response sees only its own tenant, inside and outside a transaction. Writing to the other tenant is refused by RLS; writing to its own tenant works.
+  - Two sites (`SITE_MODE=multi`, two databases, the same tenant id) resolved by host name: every response sees only its own database. An unknown host gets 404.
+  - Background work: 60 interleaved events of two tenants; a subscriber that reads without a filter sees only the tenant of its event.
+- Mutations, each on the built core and then restored: not resetting `bizcity.tenant_id` when a connection changes tenant (318/400 responses mixed), giving site B the pool of site A (150/300 mixed), dropping the tenant from the event delivery context. Each one fails its case.
+
+### Added (UIF-OS-7 — Item Journey screen, custom-field list screen, registry kinds; lane T by owner order)
+- 2026-12-06 — <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 --> `@bizcity/web-shell`: `ItemJourneyScreen` (read-only; coverage always shown, `docs-only` draws no timeline, `partial` only when the server says so, unknown steps / broken state chains flagged in words, filters + selection in the URL) and `ItemFieldsTable` (per-type custom fields: table, .xlsx export, bulk import = read CSV / Excel paste → dry run → per-row errors → write). Pure models `journey-model`, `item-fields-model`. Tests: 12 + 5 (HTTP, real PostgreSQL) + 6; code-breaking mutations turn them red. Not yet: a browser screenshot of the real screens, shortcut keys, role arrows in the chain drawer, lifecycle diagram.
+- 2026-12-06 — <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 --> Registry facade (`core.meta.registry`) gains kinds `item-type` and `item-event` (key, owner module, version only — no fields, no capabilities). Touches lane R file `registry-index.ts` at the owner's request; noted in LANES.
+
+### Added (UIF-CANON-1/2 — canon + mold + gate for business code written on UIF; lane T)
+- 2026-12-06 — <!-- [2026-12-06 10:57 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-1 --> Owner decision: business code written from now on (accounting first) uses UIF from the core. Canon = standard `bizcity_item_lifecycle@1` 1.3.0 §2c, R-STD-UIF-17…22 (bizcity-platform). Gate `tools/kiem-uif-ung-dung.mjs --app <dir> [--strict|--ghi]`: static checks AC-1 declaration (+ `item-lifecycle-check --strict` when open-platform is present, else SKIP) · AC-2 no per-type tables · AC-3 no direct state/holder UPDATE outside `recordItemSteps` · AC-4 no money keys in the declaration · AC-5 golden-path test exists · AC-6 step event registered · AC-7 no copy of core runtime. Debt ledger `bizcity.uif-no.json` per rule and file: an existing app may owe, the count only goes down, a new file that breaks a rule fails; new code runs `--strict`. Self-test on 8 prepared apps (1 clean, 7 broken, each caught by exactly its rule). It is a pattern check, not proof the business is right — proof is the golden-path test on PostgreSQL.
+- 2026-12-06 — <!-- [2026-12-06 10:57 AM Johnny Chu - Chu Hoàng Anh] UIF-CANON-2 --> Template `templates/item-business-app` (`bizcity_template@1`): `item-lifecycle-app` + `AGENTS.md` (seven rules for people and AI agents) + `posting.mjs` (subscriber of `<module>.item.stepped` where the app posts to its own book; money from the app's source document, never from the core; rejects money keys; idempotent by event id) + `bizcity.uif-no.json` + `test/gate.test.mjs` (runs the gate on itself). `kiem-uif` gains UIF-C13 (gate self-test + template strict) and UIF-C14 (template golden paths on real PostgreSQL).
+
+### Added (UIF-OS-5b — custom-field list, export, bulk import; lane T)
+- 2026-12-06 — <!-- [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5b --> Three `catalog.item` actions over per-type custom fields: `fields.table` (GET, `ai: read`: one type's items + field columns, keyset paging ≤ 200), `fields.export` (GET, .xlsx, ≤ 2000 rows, reusable as the import file) and `fields.import` (POST, `ai: propose`: up to 500 rows matched by item code, dry-run by default, all-or-nothing, per-row errors `ITEM_NOT_FOUND` / `TYPE_MISMATCH` / `ITEM_RETIRED` / `DUPLICATE_CODE` / `FIELD_*`; blank cell = skipped, clearing stays explicit). One validation + write rule shared with `fields.set` (no second rule). No money, no new table. Test: 6 on real PostgreSQL (+2); two code-breaking mutations (write despite errors; drop tenant filter) turn it red.
+
+### Fixed (UAR-AT-17 — `/ready` role check misses schema rights and a privileged login role; L-175; lane R)
+- 2026-12-06 — <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> `checks.role` in `@bizcity/server` readiness now also reports:
+  - `warn: UAR_ROLE_DDL` when the runtime role can change the schema: it owns a table, view or sequence, has `CREATE` on a schema, or has `CREATEDB` (all profiles).
+  - `warn: UAR_ROLE_PRIVILEGED login role …` in `production` when the login role is superuser / BYPASSRLS / CREATEROLE and `DB_SET_ROLE` only switches down from it: `RESET ROLE` gets the privileged role back. Not reported in `dev`, where `freshDb` uses this setup on purpose.
+  - Both are warnings, so existing apps that run as the table owner still deploy. The superuser / BYPASSRLS / CREATEROLE check on the runtime role is unchanged (`fail` in `production`).
+- Test `packages/server/test/at17-db-roles.test.mjs`: 8 cases, one child process per role setup on a real Postgres. Each result is checked against a real action on the runtime connection (a clean role gets 42501 on CREATE / DROP / ALTER and sees no rows of another tenant; a role with the right can really do it). Without the fix, 4 cases fail.
+### Changed (UIF-OS-5/6 follow-up — golden 1.2.0; lane T)
+- 2026-12-06 — <!-- [2026-12-06 10:10 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5/6 --> Golden profiles synced to open-platform standard 1.2.0 (`uif-sync-golden`); `item-lifecycle-app` template declares `golden_version` 1.2.0 (digest rewritten). `kiem-uif` 12/12 on real PostgreSQL, 0 SKIP.
+
+### Tests (UAR-AT-07 — fault injection at each start-up step of `@bizcity/server`; lane R)
+- 2026-12-06 — <!-- [2026-12-06 04:10 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-07 --> `packages/server/test/at07-boot.test.mjs` and the `fixtures/at07-boot.mjs` child process. Each scenario runs in its own process that never calls `process.exit`, so it can only end once nothing keeps the event loop alive.
+  - A failure at config, module plan, not-installed module, lock drift, registry drift, assembly (duplicate action id) or `extend` gives the right error code; the process exits on its own and the core pool has 0 connections.
+  - A listen failure (busy port) gives `START_FAILED`, then `close()` gives `STOPPED`.
+  - Two restarts with an installed module do not re-run its install hook and add no migration rows.
+- Mutation: removing `closeDb()` on `extend` failure fails the test. It is caught by the "pool has 0 connections" check, not by "exits on its own": `pg` closes idle clients after 10 s, so the process still ends.
+
+### Added (UIF-OS-5 — per-type custom fields; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 --> An item type may declare `fields` (≤ 20; kinds `text` `number` `date` `bool` `enum`; **no money, no relation** — UIF-R07 / SC-ENT-5). Child types inherit and may add, never retype a parent field; a new version may only add fields (stored values must not be orphaned). Values live in the existing `entity_field_values` (`type.<name>`), **no new table, no migration**. `catalog.item.fields` (GET, MCP + assistant read) returns label / kind / required / value per field plus `missing_required`, read by the item's **pinned** type version (a type not loaded ⇒ `TYPE_NOT_LOADED`, never an empty list); `catalog.item.fields.set` (PUT, MCP) validates against the pinned type (unknown field, wrong kind, out-of-enum, impossible date, over-long text, malformed decimal), `null` clears except required fields, retired items are read-only. `number` is an exact decimal string, never a float. 4 PostgreSQL tests; three mutations (drop required guard, drop version pin, drop tenant filter) each turn a test red; `kiem-uif` **UIF-C11**. Not yet: list columns from custom fields, import/export of them, the type-definition standard (`fields` in the app file — bizcity-platform 1.2.0).
+
+### Added (UIF-OS-6 — `item-lifecycle-app` template; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:45 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6 --> `templates/item-lifecycle-app` (`bizcity_template@1`, digest written with `tools/opensilk-template.mjs`, which is lane I's tool and was **not** changed): the six golden lifecycles declared as **data** in `bizcity.item-lifecycle.json` (one type per profile, 0 code, 0 DDL), `item-types.mjs` (`loadItemTypes()`: parents first, then registers the `<module>.item.stepped` event), `step.mjs` (write-action template: gate first, the app's table after), README. Acceptance `test/golden-path.test.mjs` on real PostgreSQL: UIF-AT01 (declaration has no SQL; loading six types creates no table), each profile walks its full golden path through `recordItemSteps` with every step linked to the previous document, and negative cases (skipping a state, missing previous document, type not loaded). 8/8; an app created from the template into a folder **outside** the checkout (`OPENSILK_CORE`) also passes 8/8; the declaration passes `item-lifecycle-check --app --strict` once the app name is rendered. `kiem-uif` **UIF-C12**. Not yet: a server / screens in the template (library skeleton only), try-out on a real app (open-ketoan, UIF-KT-1).
+
+## [0.8.0-beta.5] — 2026-12-06
+<!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.5 — lane R; PHASE-004 · 50 §2 đợt B: XOÁ bí danh ctx.ledger và kiểu sổ khỏi @bizcity/contracts. Điều kiện: open-ketoan đã chuyển module sang ctx.port(LEDGER) (open-ketoan #937) và đưa kiểu sổ về @ketoan/ledger-port (bước 3a). -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn dùng `ctx.ledger`.** open-ketoan dùng cổng riêng `ctx.port(LEDGER)` (`@ketoan/ledger-port`) nên không bị ảnh hưởng. Nâng từ beta.3: không migration, không đổi phụ thuộc.
+>
+> **Đã xoá (đợt B, S004-W2-8):**
+> - `ctx.ledger.{query, submit, cancel, get, allocateDebt}` của `ActionContext` và cầu nối sang cổng tên `ledger`. App tự cấp cổng bằng `providePort(definePort(<tên>), …)` và module gọi `ctx.port(KHOÁ)`.
+> - kiểu `LedgerQuery`, `LedgerQueryRow`, `LedgerQueryGroup`, `ledgerQuerySchema` (`@bizcity/contracts`) và `IngestResult`: app kế toán giữ riêng.
+> - kiểu `LedgerReader`, `LedgerSubmitter`, `LedgerCancelGate`, `LedgerDocStatus`.
+>
+> **Còn một bản nữa:** `registerLedgerReader / Submitter / CancelGate` nay là **no-op** (@deprecated) để app còn gọi chúng lúc khởi động lên được beta.5 mà chưa sửa — xoá hẳn ở 0.8.0-beta.6.
+> Chữ ký của ba hàm no-op nhận hàm / đối tượng có tham số kiểu bất kỳ (`(...args: any[]) => unknown`) để mã cũ không báo `implicit any`; có test kiểu `packages/platform/test/types/ledger-noop.ts`.
+>
+> **Còn lại tới đợt C:** `core/authz-ketoan-legacy.ts`, `db/migrate-ketoan-legacy.ts` (vai / quyền kế toán, hook migration).
+
+### Đổi (S004-W2-8 — đợt B xoá; lane R)
+- 2026-12-06 — <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> Sổ nợ ranh giới `docs/scoreboard/ranh-gioi.json`: R-SO **19 → 3** (ba hàm no-op), tổng 43 → 27; còn R-VAI 22, R-TEP 2. Test `ports.test.mjs`: phép thử cầu nối `ctx.ledger` đổi thành "ctx.ledger không còn, cổng `ledger` của app chạy qua `ctx.port`, `registerLedger*` là no-op".
+
+## [0.8.0-beta.4] — 2026-12-06
+
+<!-- [2026-12-06 01:01 AM Johnny Chu - Chu Hoàng Anh] S004 / UAR R2 — phát hành 0.8.0-beta.4 (chủ duyệt 2026-12-06) -->
+**Bản thử (pre-release), `@bizcity/server` nhãn experimental (Q-UAR-4).** Chủ dự án duyệt phát hành 2026-12-06 để open-ketoan (UAR-05B, PHASE-045 B3b) dùng được `readinessChecks` / `moduleActions: false` (V1 / V2) từ gói phát hành thay vì bản dựng tại chỗ. Các mục dưới đây (từ UAR-02b tới UAR-AT-19) là thay đổi kể từ 0.8.0-beta.3. **Chưa** bỏ `ctx.ledger` (đợt B của open-ketoan; dời sang bản sau). Cổng R2 (UAR-AT-08…25) chưa đủ hết — trạng thái từng ca ở `docs/uar/50-NGHIEM-THU.md`.
+
+### Fixed (UAR-AT-19 — concurrent migrate jobs on an empty database; L-172; lane R)
+- 2026-12-06 — <!-- [2026-12-06 12:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-172 --> `runMigrations` (`@bizcity/platform/db/migrate`) now takes `pg_advisory_lock(727001)` **before** it creates or alters `schema_migrations`. Before, `CREATE TABLE IF NOT EXISTS` and three `ALTER … ADD COLUMN IF NOT EXISTS` ran outside the lock. With two jobs on an empty database (a first deploy where two instances run the migrate job), one job failed with "duplicate key value violates unique constraint pg_type_typname_nsp_index". `IF NOT EXISTS` does not protect against concurrent creation.
+- New test `packages/server/test/at19-migrate.test.mjs` runs real child processes, each a migrate job:
+  - Three jobs at once on a database that already has the core: each file is applied once.
+  - Three jobs at once on an **empty** database: before the fix this case failed 3 times out of 3.
+  - A job killed in the middle of a file: the file is not recorded, and a job started right away waits, then applies the file exactly once. Removing the lock makes case 1 fail.
+- 2026-12-06 — <!-- [2026-12-06 01:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-19 L-173 --> **Also fixed (L-173):** PostgreSQL does not notice a dead client while a statement is still running (`client_connection_check_interval` is 0 by default), so a crashed migrate job kept the lock until its statement ended (about 30 s in the test). `runMigrations` now sets `client_connection_check_interval = '2s'` on its own session; it is ignored on PostgreSQL < 14 or where unsupported. The re-run job now finishes in about 3 s; without the setting the test fails at 29.7 s.
+### Added (UIF-OS-4d — dev guide, runnable examples, step-event registry; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:24 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4d --> `docs/guides/ITEM-LIFECYCLE.md` (four steps, the write-action template, three samples, error table, optional ports) with the three samples running for real on PostgreSQL (`item-guide.test.mjs`, `kiem-uif` **UIF-C10**: goods with a customer-return reversal, tool with serial + holder, quantity conservation). `@bizcity/platform/core/item-events`: `registerItemStepEvent(module)` / `listItemStepEventTypes()` — Q-UIF-10 = C, so shared receivers (reconciliation, Trust) can subscribe to the exact `<module>.item.stepped` strings; in-process, no table; module name is validated. 3 pure tests. `kiem-uif` 10 PASS · 0 FAIL · 0 SKIP. This closes UIF-OS-4; the screen is lane I (handoff in LANES.md).
+
+### Tests (HOTFIX-TEST — flaky throttle test; L-174; lane R for lane T)
+- 2026-12-06 — <!-- [2026-12-06 02:15 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST L-174 --> `packages/platform/test/auth-token-actions.test.mjs`, case "bộ hãm forgot.email". It compared the full error body for a known and an unknown email, including `retryAfter`, which counts the seconds left in the window. Two calls a few milliseconds apart can fall into different seconds (seen 2026-12-06: 256 vs 257). The case now compares the bodies without `retryAfter` and allows `retryAfter` to differ by at most one second. Its intent is unchanged: a known and an unknown email get the same answer.
+
+### Changed (UIF-OS-4c3 — golden profiles synced to 1.1.0; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c3 --> `item-lifecycle-golden.ts` regenerated from bizcity-platform `golden-profiles.json` 1.1.0 (`tools/uif-sync-golden.mjs`): every profile now carries `state_labels` (vi/en) for all states; `UifProfile` type gains `state_labels`. `kiem-uif` 9 PASS · 0 FAIL · 0 SKIP (C1 golden match now proven against the 1.1.0 source, C8 12/12, C9 8/8).
+
+### Added (UIF-OS-4c2 — journey fields `actor`, `stateVerified`, `partial`; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:00 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c2 --> Owner-approved Q-UIF-15/16. `ITEM_JOURNEY` entries may carry optional `actor` (app user code, not a name/contact) and `stateVerified` (passed the ITEM_STATE gate or not); the result may carry `partial` that the port reports when it filtered by `branchScope`. The core passes `partial` through and never infers it. Still `.strict()` (no money). 1 new PostgreSQL test (8/8), mutation "infer partial from branchScope" turns it red. Additive and optional, so existing ports keep working.
+### Fixed (HOTFIX-TEST — the root `pnpm test` chain; L-171)
+- 2026-12-06 — <!-- [2026-12-06 09:55 AM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST L-171 --> The step `node tools/kiem-uif.mjs --json >/dev/null` (added in `2be1f10`) broke `pnpm test` in two ways:
+  - On Windows, pnpm runs scripts with `cmd.exe`, which has no `/dev/null` ("The system cannot find the path specified.").
+  - On a clean clone, and on CI, which runs only `pnpm install` then `pnpm test`, it ran **before** `pnpm run build`, so it could not load `dist` and exited with 2.
+- The step now runs right after `pnpm run build`, without the redirect: its exit code is what matters.
+- New test `packages/platform/test/chuoi-test.test.mjs`: no step may use `/dev/null`, and any tool that imports from `dist` must run after the build. It is a pure check with negative cases, plus a check of the repo's real chain.
+
+### Tests (UAR-AT-25, sync inbox part — UAR-AT-25 is now VERIFIED; lane R)
+- 2026-12-06 — <!-- [2026-12-06 09:10 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 sổ nhận --> `packages/server/test/at25-inbox.test.mjs` and the `fixtures/at25-inbox-worker.mjs` child process. Packages enter the inbox through the real signed receive point (`receiveDelivery`).
+  - Two processes run the inbox loop on 30 packages: each package has exactly one effect and all 30 end `processed` (measured contention: 15 / 15).
+  - A process killed (SIGKILL) inside a handler: the uncommitted effect is rolled back, the package stays pending, no attempt is counted, and another instance processes it exactly once.
+  - Checked by mutation: dropping `FOR UPDATE SKIP LOCKED` in `sync-inbox` fails case 1, and writing outside `ctx.tx` fails cases 2 and 3.
+- With the outbox part (#358), UAR-AT-25 moves to VERIFIED in docs/uar/50. Remaining limits, written there: graceful shutdown is measured on the outbox only, the order inside `close()` is not proven separately, and effects outside the database stay at-least-once.
+
+### Added (UAR-05B V1 / V2 — app readiness checks and opt-out of core module actions in `@bizcity/server`; lane R)
+- 2026-12-06 — <!-- [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 / V2 --> `createServer({ readinessChecks })`: the app adds its own checks to the core readiness (`checks['app:<name>']`, level `fail` or `warn`, timeout, `UAR_READINESS_INVALID` on a bad declaration). `createServer({ moduleActions: false })`: the runner does not mount `core.module.list / enable / disable` when the app keeps its own. Both found by running open-ketoan through the runner (open-ketoan PHASE-045 B3: duplicate `/api/v1/system/health` route, duplicate `core.module.enable` action). Test: `packages/server/test/server-app-hooks.test.mjs` (3 cases).
+
+### Thêm (DT-UI-5 — biên nhận thiết lập, mockup t05; lane I / T)
+- 2026-12-06 — <!-- [2026-12-06 12:15 AM Johnny Chu - Chu Hoàng Anh] DT-UI-5 --> **Lõi.** Action chỉ đọc `core.setup.receipt` (`@bizcity/platform/core/setup-receipt`, `SETUP_ACTIONS`, `registerSetupSources`): app khai nơi đọc `approval.json`, `modules.lock.json`, `bizcity.template.lock.json`; lõi chuẩn hoá và chỉ trả trường an toàn (lần duyệt gần nhất, thành phần đã khoá, khuôn nguồn). KHÔNG trả nội dung đặc tả đã duyệt, đường dẫn, tham số khuôn; không có tệp duyệt ⇒ "chưa có lần duyệt nào" (không tự sinh); nguồn lỗi / sai khuôn ⇒ `unavailable`, không chép lỗi. `ai: read`, `mcp: true`. **web-shell.** `SetupReceiptDrawer` + `setupReceiptView`: thành phần, khuôn, lần duyệt, phạm vi kế toán, điều kiện trước khi dùng thật; "đã ghi" không bao giờ thành "đã kiểm chứng", test nghiệm thu và diễn tập khôi phục hiện "chưa có nguồn đo". `TrustPanel` / `TrustCenter` nhận `onOpenSetup` (liên kết "Xem biên nhận thiết lập"). **personal-assets.** nối action và mở bằng `?setup=1`. Hai mục bề mặt `core/setup-receipt#SETUP_ACTIONS`, `#registerSetupSources` thêm tay. Test: `setup-receipt.test.mjs` (platform 3, web-shell 4), `personal-assets.test.mjs` (+1). Ảnh thật `docs/ui/mockup-shots/that-dt5-bien-nhan-thiet-lap.png`.
+
+### Added (UIF-OS-4c-UI — Item Journey mockup; lane T)
+- 2026-12-06 — <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c-UI --> `docs/ui/HANH-TRINH-ITEM.md` + `docs/ui/mockup-src/hanh-trinh-item.html` (12 frames j0–j11, screenshots in `docs/ui/mockup-shots/ij*.png`): the Item Journey screen designed part by part (anatomy, timeline, serial grouping, chain drawer, step detail, docs-only mode, filters/URL, four states, type map, branch scope, phone, symbols). Every field the API does not provide is drawn dashed "chưa có". Questions Q-UIF-14…17 await the owner. **No UI code until the mockup is approved.**
+
+### Added (UIF-OS-4c — `core.item.journey`, item journey read; lane T)
+- 2026-12-06 — <!-- [2026-12-06 01:30 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4c — cập nhật theo bản đã làm --> `@bizcity/platform/core/item-journey`: read-only action `core.item.journey` (`GET /api/v1/item-journey`, `documents:read`, MCP + assistant read-only; mount with `ITEM_JOURNEY_ACTIONS`) over an **optional** app port `ITEM_JOURNEY` (Q-UIF-12 = C). It reports `coverage` honestly: `by-item`, or `docs-only` with a note when the app provides no port (entries empty — never pretends). Entries are `.strict()` (no money/price/account keys: a port returning one is treated as broken), get a `known` flag (transition belongs to the pinned type version), are sorted old→new by real instant (not string order), paginated (default 50, max 200), the caller's `branchScope` is passed to the port, and tenants are isolated. No table, no copy of the journey in the core. 7 PostgreSQL tests (end-to-end with the 4b write gate: the app writes its row after the gate, the port reads it back, `core.trace.lookup` resolves the entry's `doc_ref` to the purchase chain); seven mutations each turn a test red (one exposed a gap in the ordering test, now covered). `tools/kiem-uif.mjs` + `UIF-C9.journey` (**SKIP** without `TEST_DATABASE_URL`). Not yet: foreign-app `external`/`nextApp`, the app-file `journey` declaration (needs an open-platform standard PR), the screen, 4d.
+
+### Added (UIF-OS-4b — `recordItemStep(s)`, the lifecycle write gate; lane T)
+- 2026-12-06 — <!-- [2026-12-06 12:25 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-4b --> `@bizcity/platform/core/item-record`: `recordItemSteps(ctx, steps)` / `recordItemStep` run **inside the app action's transaction, gate first, app writes after** (Q-UIF-13). It validates every step purely first (nothing written on any error), checks the previous document exists in the tenant, optionally cross-checks `fromState` through the app-provided `ITEM_STATE` port (Q-UIF-9: optional; `qtyIn` returning `null` = the app does not track that cell; lines hitting the same cell are summed; `qtyInMany` once per call; `requireState` is the business layer's switch → `STATE_PORT_MISSING`), links to the previous step with the role from the golden profile (`ctx.documents.link`, `ON CONFLICT DO NOTHING`), snapshots the document version (type + pinned version + keys), and emits **one** `<module>.item.stepped` event per document and transition with a batch-numbered `dedupeKey` (Q-UIF-11). **No new table, no new column.** Verified on real PostgreSQL with a fake `uifdemo` module through `runAction`: 12 tests (7-step fixed-asset chain + `core.trace.lookup` walking back to the purchase, idempotency replay, one document → many units, service chain, tenant/module isolation, ITEM_STATE, version pinning, dry-run and rollback after the gate, atomic batch, 450 lines → 3 events). **Measured:** a 200-item event is 29,098 bytes (~145 bytes/item), so the 200 cap stays. Six mutations of the gate each turn a test red. `tools/kiem-uif.mjs` + `UIF-C8.record` (runs that suite; **SKIP** without `TEST_DATABASE_URL`). `validateItemStep` now also returns `fromInitial`. Not yet: `ITEM_JOURNEY` (4c), developer guide + event-type registration (4d).
+
+### Tests (UAR-AT-25 — the outbox does not lose or duplicate work when a process stops; lane R)
+- 2026-12-06 — <!-- [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 --> `packages/server/test/at25-outbox.test.mjs` runs **real child processes** on a real PostgreSQL. It covers three cases:
+  - Two processes run the dispatcher at the same time on 30 events. Each event has exactly one effect (measured contention: 16 / 14).
+  - A process is killed (SIGKILL) inside a handler. The uncommitted effect is rolled back, the delivery stays pending with its attempt count unchanged, and another instance delivers it exactly once.
+  - `close()` during a running handler waits for it, then commits exactly once.
+- Checked by mutation: dropping `FOR UPDATE SKIP LOCKED` fails case 1, and writing outside `ctx.tx` fails cases 2 and 3a. Not caught: `close()` without awaiting the event runtime still passes, because `pool.end()` already waits for checked-out connections. This is an equivalent mutant here, and the test proves the outcome but not the order inside `close()`.
+- The scope is effects written through `ctx.tx`. Effects outside the database (HTTP, messages) remain at-least-once. The sync inbox (`sync_inbox`) is not covered yet, so UAR-AT-25 stays PARTIAL.
+
+### Thêm (DT-UI-4 — phép kiểm nghiệp vụ của app cho Trung tâm tin cậy; lane I / T)
+- 2026-12-06 — <!-- [2026-12-06 08:00 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 --> **Lõi.** `registerTrustProbes(probes)` (`@bizcity/platform/core/trust-summary`): app đăng ký phép kiểm của mình (`{ id, label, layer, required?, source, run(ctx) }`); chạy CUỐI trong giao dịch chỉ đọc, đã giới hạn đơn vị, của `core.trust.summary`, có giới hạn 5 giây, và nhận biên nhận `trust-run:<id>` như phép kiểm của lõi. Mã sai khuôn hoặc mượn tiền tố `diag.` / `module.` bị từ chối; kết quả lạ, ném lỗi, quá giờ ⇒ `unavailable` (không bao giờ "đạt"); lỗi hệ thống không chép ra chữ trả về. **web-shell.** Lớp nghiệp vụ chỉ "Đã kiểm chứng" khi phạm vi kế toán là "không áp dụng" (chưa xác định / cần / có điều kiện ⇒ tối đa "Chưa kiểm chứng"; thất bại vẫn hiện). Thẻ số khai `evidence.check` lấy trạng thái và mã bằng chứng TỪ phép kiểm đó (`DashboardScreen` thêm `trustChecks`, `trustAt`); `trust` tự khai không thắng phép kiểm đã khai. **personal-assets.** `trust.mjs`: phép kiểm `personal.totals-reconcile` so số tài sản và tổng giá mua trên màn hình với tổng từng bản ghi (cộng số nguyên BigInt trong app, kết quả không có số tiền); app khai kế toán "không áp dụng" theo `scope.json` (chủ xác nhận). Mục bề mặt `core/trust-summary#registerTrustProbes` thêm tay. Test: `trust-summary.test.mjs` (+3), `evidence.test.mjs` (+2, 12 tổng), `personal-assets.test.mjs` (+2). Ảnh thật `docs/ui/mockup-shots/that-dt4-*.png`.
+
+### Thêm (DT-UI-3 — ngăn bằng chứng và biên nhận của một lượt kiểm; lane I)
+- 2026-12-06 — <!-- [2026-12-06 05:40 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 --> `@bizcity/web-shell/evidence-model` (hàm thuần: `parseRunRef`, `kpiStatus`, `metricEvidenceView`, `runReceiptView`) và `@bizcity/web-shell/evidence` (`EvidenceDrawer`, `RunReceiptDrawer`, `RunReceiptBody`). Nút "Xem nguồn" của thẻ số mở ngăn bằng chứng: loại số liệu, nguồn, cách tính, mã bằng chứng, phạm vi kế toán, và LIỆT KÊ vì sao chưa kiểm chứng (không mã bằng chứng, chưa khai cách tính, phạm vi kế toán chưa xác định). Thẻ số không bao giờ "Đã kiểm chứng" khi thiếu mã bằng chứng, dù app truyền trạng thái gì. Trung tâm tin cậy: phép kiểm có mã đúng khuôn `trust-run:<id>` có nút "Xem biên nhận" (đọc lại lượt đã lưu bằng `core.trust.summary { runId }`, hiện mã, thời điểm, băm, đếm theo trạng thái tính theo giờ máy chủ); mã lạ không bao giờ gửi lên máy chủ; lỗi đọc chỉ hiện câu chung, không chép thông báo của máy chủ. Đổi hành vi so với DT-UI-1: nút "Xem nguồn" của thẻ mở ngăn (liên kết `href` chuyển vào trong ngăn); `KpiEvidence` thêm `calc`, `evidenceRef`; `DashboardScreen` thêm `accounting`, `onOpenTrust`, `onOpenReceipt`, `openEvidence`. personal-assets khai cách tính cho hai thẻ số; `?evidence=<mã thẻ>` và `?receipt=<mã lượt>` mở thẳng (ảnh chụp thật). Test `packages/web-shell/test/evidence.test.mjs` 10/10. Ảnh thật `docs/ui/mockup-shots/that-dt3-*.png`.
+
+### Added (UIF-OS-4a — one lifecycle step: pure validation; lane T)
+- 2026-12-05 — <!-- [2026-12-05 11:05 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4a --> Slice 4a of `docs/phases/PHASE-005-*/32-UIF-LIFECYCLE-RUNTIME.md` (owner decisions Q-UIF-9…13 recorded in §15). `@bizcity/contracts` `item-step.ts`: strict `itemStepInputSchema` (no money / account fields, UIF-R07), exact decimal `qtyCmp` / `qtyAdd` / `assertQtyConserved` (BigInt: 0.1 + 0.2 = 0.3; one line → N units conserved), `splitItemStepBatches` (one event per document, ≤ 200 items — size **not yet measured**), `itemStepDedupeKey`. `@bizcity/platform` `core/item-step.ts`: `validateItemStep` (pure: type + **pinned** version, transition + capability, trace keys, previous-document link) returning issues with a stable `reason` (`TYPE_UNKNOWN`, `BAD_TRANSITION`, `CAPABILITY_OFF`, `KEYS_MISSING`, `KEYS_UNEXPECTED`, `LINK_REQUIRED`, `LINK_UNEXPECTED`, `LINK_SELF`, `STEP_INVALID`) and `assertItemStep` (throws core `Errors.*`). `requireState` is only carried through (Q-UIF-9: strictness is the business layer's call). **Not** `recordItemStep` yet (4b: links, version snapshot, event, optional `ITEM_STATE` port). `tools/kiem-uif.mjs` + `UIF-C7.step` (40/40 mandatory transitions pass, 14 negative cases); five mutations each turn it red. Tests: `packages/platform/test/item-step.test.mjs` (10, no database).
+
+### Sửa (L-169 + L-170 — chẩn đoán migration biết nguồn của app; mốc giờ máy chủ cho Trung tâm tin cậy; lane T / I)
+- 2026-12-06 — <!-- [2026-12-06 03:25 AM Johnny Chu - Chu Hoàng Anh] L-169 --> **L-169.** `registerMigrationSources(sources)` (`@bizcity/platform/db/migrate`): app đăng ký NGUỒN migration mà nó chạy để chẩn đoán L1 (`MIGRATIONS_PENDING`, `MIGRATION_CHECKSUM`) và lời gọi không tham số dùng đúng nguồn đó; chỉ đổi nguồn, hook đã đăng ký còn nguyên. `createServer`, personal-assets, minimal-app gọi nó. Trước đây hai phép kiểm này báo "không chạy được (ENOENT)" trên mọi app có nguồn migration riêng. Trên personal-assets lớp kỹ thuật của Trung tâm tin cậy từ "Không có nguồn" thành "Đã kiểm chứng" (năm phép kiểm bắt buộc có biên nhận). Phân hệ không khai `health` không còn là phép kiểm bắt buộc (hiện "Chưa kiểm chứng", không chặn lớp).
+- 2026-12-06 — <!-- [2026-12-06 03:25 AM Johnny Chu - Chu Hoàng Anh] L-169 --> **L-170.** `core.trust.summary` trả thêm `serverTime`; web-shell (`resolveTrustLoad`, `useTrustChecks`) so thời điểm quan sát / hạn với giờ máy chủ thay vì đồng hồ trình duyệt. Trước đây đồng hồ máy khách chậm hơn máy chủ khiến lượt vừa tạo bị coi là "quan sát ở tương lai" và không bao giờ xanh. Không có `serverTime` thì giữ hành vi cũ. Mục bề mặt `db/migrate#registerMigrationSources` thêm, `core/trust-summary#TRUST_ACTIONS` đổi chữ ký (thêm tay hai mục, không dùng `--ghi`). Test: `trust-summary.test.mjs` (10 + serverTime), `server.test.mjs` (L-169), `web-shell/test/trust.test.mjs` (lệch đồng hồ).
+
+### Added (UAR-01c — background loops with a lease in `@bizcity/server`; lane R)
+- 2026-12-06 — <!-- [2026-12-06 04:20 AM Johnny Chu - Chu Hoàng Anh] UAR-01c --> No new scheduler: the core already has `registerEventLoop` (`core/events.ts`), the only timer, and event jobs (`defineJob`, `defineSchedule`). This adds the missing piece for apps that still run their own `setInterval`.
+  - `createServer({ loops })` registers app loops in the core event runtime (needs `events: true`). Name `<module>.<name>`, unique, `everyMs` ≥ 100; otherwise `UAR_LOOP_INVALID`, before the core is loaded.
+  - `leased(name, run)` / `withLease(pool, name, fn)`: one tick at a time per name across processes on the same database, with `pg_try_advisory_lock(727002, hashtext(name))` held on one connection for the tick. A busy lease skips the tick (no waiting). The lock is released in `finally`; a crashed process drops it with its session. `727001` stays the migrate lock.
+  - Found while reading open-cake: only `retryQueuedOrders` and `reconcileSentOrders` need a lease; `retryChannelCommands` already uses `FOR UPDATE SKIP LOCKED`. Earlier docs said all three were unlocked; corrected in docs/uar and LANES §8.
+  - Tests: `packages/server/test/server-loops.test.mjs` (5, real PostgreSQL, including a second session that holds the lease). Forcing the lease to always succeed makes 3 of the 5 fail.
+
+### Added (UIF-OS-4 — lifecycle runtime design; lane T, docs only)
+- 2026-12-05 — <!-- [2026-12-05 10:30 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 --> `docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/32-UIF-LIFECYCLE-RUNTIME.md`: **design only, no code**. A core gate `recordItemStep(s)` that runs inside the app action transaction (type version pinned, valid transition, trace keys, `document_links` to the previous step, app-prefixed `<module>.item.stepped` event with `dedupeKey`), an optional `ITEM_STATE` port to verify `fromState` (flag `stateVerified:false` when absent), an `ITEM_JOURNEY` port, reuse of `core.trace.lookup`; no new table or column. Rejected alternatives, 8 error codes, test matrix (UIF-AT04…15), four slices (4a…4d), open questions Q-UIF-9…13 for the owner.
+
+### Added (UIF-OS-T — `tools/kiem-uif.mjs`, evidence for the Trust Engine; lane T)
+- 2026-12-05 — <!-- [2026-12-05 08:05 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-T --> New check for the **core** part of the Universal Item Framework (`bizcity_item_lifecycle@1`): `UIF-C1` golden parity with the open-platform master (sha256; no master ⇒ **SKIP**, never PASS), `UIF-C2` six golden profiles + an Nth type register from config, `UIF-C3` 13 negative cases (service+stock, unknown/conflicting capability, missing required, SQL/table/handler in a definition, extra transition without link, missing trace keys), `UIF-C4` server guard error codes, `UIF-C5` versioning and ≤ 3-level inheritance, `UIF-C6` no per-type table (migrations scanned; `0912` only ALTERs `cc_items`). `--json` prints a `bizcity_conformance_report@1`. Wired into `pnpm test`. Mutation-tested: drifted golden, a `gold_items` migration, and a disabled capability guard each turn it red. It does **not** touch `docs/trust/trust-rubric.json` (weights are owner-approved) and it does not prove the six real lifecycles — those are app tests (open-ketoan, UIF-L1).
+
+### Thêm (DT-UI-2 — `core.trust.summary`, nguồn thật cho Dual Trust UI; lane I / T)
+- 2026-12-05 — <!-- [2026-12-05 07:36 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 --> `@bizcity/platform/core/trust-summary`: action chỉ đọc `core.trust.summary` (`GET /api/v1/trust/summary`, quyền `conformance:read`, MCP + AI đọc). Chạy phép kiểm kỹ thuật có sẵn của lõi (chẩn đoán L1 / L3 + sức khoẻ module), LƯU một lượt có mã (nhật ký vận hành JSONL, không bảng mới, không migration) và trả từng phép kiểm kèm `evidenceRef = trust-run:<id>`, thời điểm quan sát, hạn 24 giờ. `runId` đọc lại đúng lượt đã lưu (tách theo đơn vị). Gọi lại trong 60 giây dùng lại lượt. Phép kiểm không chạy được ⇒ unavailable / forbidden; "không có gì để xét" ⇒ chưa kiểm chứng, không bắt buộc; lưu lượt lỗi ⇒ KHÔNG mã bằng chứng. Chữ trả ra che đường dẫn máy chủ và chuỗi kết nối. `TRUST_ACTIONS` đăng ký ở personal-assets và minimal-app (khoá băm khuôn mẫu sinh lại); trang personal-assets đọc từ đây thay cho `/health/ready`. Mục bề mặt `platform/core/trust-summary#TRUST_ACTIONS` thêm vào `docs/trust/be-mat-cong-khai.json` (thêm tay đúng một mục; `--ghi` trên máy thiếu nguồn open-ketoan / open-cake sẽ làm mất hàng trăm mục). Test `packages/platform/test/trust-summary.test.mjs` 8/8 + `examples/personal-assets/test` DT-UI-2 (HTTP: 401 không khoá, 403 vai không đủ quyền, 404 sang workspace khác). Lỗi thật phát hiện: L-169.
+
+### Added (UAR-01b — observability, event runtime and shutdown order in `@bizcity/server`; Q-UAR-6 R1b approved by the owner; lane R)
+- 2026-12-06 — <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UAR-01b --> Pulled up from open-cake (`observability.ts`, 114 lines) and open-ketoan (`core/observability.ts` + `metrics.routes.ts`), which carried near-identical copies (R-CORE-10 path A). Apps delete their copy when they move to this version.
+  - `registerObservability` (on by default): `X-Request-Id` on every response (`genReqId` keeps a valid caller id), `traceparent` continues the caller's trace, one `xong yêu cầu` log line per request, `bizcity_http_*` metrics, tenant and actor in the log only, `GET /metrics` (Bearer `METRICS_TOKEN` when set; runs registered collectors; pool gauges). It is open when the token is not set, as in both apps.
+  - `logger: true` uses the core `loggerOptions`; new options `service`, `version`, `tracing`, `observability`, `events`.
+  - `events: true` starts `startEventRuntime` after `listen`. `close()` stops it and waits for the job in flight, then closes HTTP, flushes tracing and closes the pool (the order from open-ketoan `main.ts`).
+  - Tests: `packages/server/test/server-runtime.test.mjs` (6, real PostgreSQL). The event test emits an event with events off (not delivered) and then on (delivered once); disabling `events` in the built output makes it fail.
+
+### Sửa (Trust Engine TE-1 đợt 12 — đóng blocker T02.lean-v0; lane I làm việc lane T theo chỉ đạo chủ)
+- 2026-12-05 — <!-- [2026-12-05 07:40 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 12 --> **Migration lõi 0023**: 14 chỉ mục phủ 16 khoá ngoại thiếu chỉ mục (xoá / sửa dòng cha không còn quét cả bảng con). Chỉ thêm chỉ mục; `kiem-lean --strict` về 0 phát hiện, sổ nợ về 0 (**L-164** đã sửa).
+  - **Hành vi đổi cho site:** `CREATE INDEX` giữ khoá ghi các bảng `user_sessions`, `user_tokens`, `notifications`… tới khi xong — site lớn chạy migration giờ thấp điểm.
+
+### Added (UAR-03 — `assertHookIdempotent` in `@bizcity/testing`; Q-UAR-2 approved by the owner; UAR-AT-15; lane R)
+- 2026-12-06 — <!-- [2026-12-06 12:10 AM Johnny Chu - Chu Hoàng Anh] UAR-03 hook --> `assertHookIdempotent(module, { watch })`: installs the module, snapshots its `mod_<key>` tables and the `watch` tables, runs `onInstall` a second time and compares. A hook that is not idempotent fails with the table, the row counts and the fix. It is the missing check behind #317, which runs hooks before the module is recorded: the hook may run again after a crash, so it must be safe to repeat. Tests: `packages/testing/test/hook-idempotent.test.mjs` (3, real PostgreSQL).
+
+### Added (UAR-02c — registry digest in the lockfile; lane R)
+- 2026-12-05 — <!-- [2026-12-05 11:50 PM Johnny Chu - Chu Hoàng Anh] UAR-02c --> `@bizcity/server`: after assembly, `server.status().registry` holds the registry snapshot digest (`core/registry-index`, #326).
+  - `computeLock({ registry })` puts it in the lock, so the lock also pins the app's shape: actions, entities, screens, permissions and so on.
+  - A different registry at start stops the start in `production` (`UAR_LOCK_DRIFT`) and shows `lock: warn` in `dev`. `verifyLock` compares the registry when both sides have one.
+  - The server also mounts `core.meta.registry`.
+  - Tests: `packages/server/test` 15/15.
+
+### Thêm (Trust Engine TE-1 đợt 10 — cổng Trust trong lệnh phát hành; chủ chỉ đạo; lane I)
+- 2026-12-05 — <!-- [2026-12-05 05:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`node tools/trust-scoreboard.mjs --gate`** chạy trong `.github/workflows/release.yml` (sau `pnpm test`, trước đóng gói) và qua script `pnpm trust`. Chặn: bằng chứng lệch thước đo, **mã đổi sau lần đo**, **thoái lui** so với `docs/trust/trust-baseline.json` (điểm / độ phủ / blocker mới), nợ nâng cấp quá hạn. **Không** đòi hết blocker; blocker còn lại luôn được in. `--ratchet` nâng baseline, không ghi thấp hơn.
+  - **Hành vi đổi cho lane R:** mỗi lần gắn thẻ sau khi mã đổi phải đo lại (`--run`) rồi `--ratchet`, commit `docs/trust` — quy trình ở `docs/trust/TE-0-KIEM-KE.md` §13.
+
+### Added (UIF-OS-2b — item type reference; lane T)
+- 2026-12-05 — <!-- [2026-12-05 08:15 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2b --> **Items point at their type** (owner decision: no new table). Migration `catalog-item` `0912_cc_item_type_ref.sql` adds two nullable columns to `cc_items`: `type_key`, `type_version` (CHECK: both-or-none, key shape; no FK, no index). `catalog.item.create` / `update` accept `type_key`: the type must be registered in `core/item-types` (else VALIDATION `TYPE_UNKNOWN`), the type version is pinned at assignment (a later type version does not change existing items, R-STD-UIF-8), and the type can only change while the item is `draft` (else CONFLICT `TYPE_LOCKED`). `type_key` is a list filter. Tests: `packages/catalog/test/item-type-ref.test.mjs` (5, real PostgreSQL). Decision and lean assessment: `docs/phases/PHASE-005-*/31-*` §2b.
+
+### Added (UIF-OS-1/2/3 — Universal Item Framework core; lane T)
+- 2026-12-05 — <!-- [2026-12-05 07:40 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2 --> **Item type registry + capability guard** (open-platform standard `bizcity_item_lifecycle@1` 1.0.0). `@bizcity/contracts`: `item-lifecycle.ts` (strict `itemTypeDefSchema`, `validateItemType`, `uifTraceKeys`) and a generated `item-lifecycle-golden.ts` (six golden profiles + 30-capability ledger, synced from open-platform by `tools/uif-sync-golden.mjs`, `--check` detects drift). `@bizcity/platform`: `core/item-types.ts` — `defineItemType` (validated against the golden profile; type-to-type `extends` up to 3 levels, never dropping the parent's capabilities; re-register only with a higher `version`, old versions stay readable), `assertItemCapability` (FORBIDDEN), `availableItemTransitions` / `itemTransition` (CONFLICT on shortcuts). In-process only: no table, no DDL, no second catalog. 10 tests in `packages/platform/test/item-types.test.mjs` (sha parity with the open-platform master needs `BIZCITY_PLATFORM_DIR`, else SKIP). Audit and what is NOT done yet: `docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/31-UNIVERSAL-ITEM-FRAMEWORK.md`.
+
+### Added (UAR-03 — `@bizcity/testing`, experimental; S005-ML-4; lane R)
+- 2026-12-05 — <!-- [2026-12-05 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-03 testing --> New dev-only package **`@bizcity/testing`**. It is extracted from two copies that did the same job: `packages/platform/test/_csdl.mjs` and open-cake `apps/api/test/fresh-db.ts` (R-CORE-10 path A).
+  - `freshDb(name, { migrations, appRole })` gives each test file one clean database (with a per-folder suffix). It applies core and app migrations through `migrate()` of `@bizcity/server` and sets up a non-privileged app role (`NOLOGIN NOSUPERUSER NOBYPASSRLS`) with DML grants and `DB_SET_ROLE`. It stops with a fix-it message if the core configuration was loaded before the test database existed (L-159).
+  - Also `addTenant`, `testServer` (`createServer` with the `dev` profile), `testDbName` and `testDbSkip`.
+  - DDL names are quoted server-side with `format(%I)`, as the core does (SEC-5).
+  - `tools/dong-goi.mjs` packs it after `server`. Tests: `packages/testing/test/*.test.mjs` (4, real PostgreSQL).
+- 2026-12-05 — <!-- [2026-12-05 11:20 PM Johnny Chu - Chu Hoàng Anh] UAR-03 L-168 --> Fixed `tools/kiem-bao-mat.mjs`: in a git repo it now also scans **untracked** files (`git ls-files --cached --others --exclude-standard`, ignored files skipped). Before, a new file with hand-built SQL passed `--check` until it was committed (L-168).
+
+### Thêm (Trust Engine TE-1 đợt 11 — ma trận app × bản lõi phát hành; lane I làm việc lane T theo chỉ đạo chủ)
+- 2026-12-05 — <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 --> **`tools/ma-tran-ban-phat-hanh.mjs`** + `docs/trust/ma-tran-ung-dung.json`: app × N thẻ phát hành, ô trượt ở bản mới nhất làm cả ma trận trượt; repo ngoài là SKIPPED tới UAR-05.
+  - `be-mat --ghi`: giữ changelog, đòi `--ly-do` khi đổi / mất chữ ký; bộ in chữ ký alias in thành phần thật. Chụp lại 28 khoá sau khi `HookDef` thành union (USERS-CORE 3b), lý do ở changelog của ảnh chụp.
+
+### Added (UAR-02a — generated lockfile `bizcity_app_lock@1`; ADR-0012 D4; lane R)
+- 2026-12-05 — <!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a --> `@bizcity/server`:
+  - `computeLock({ app, modules, migrations })` builds the lock from the same inputs as `createServer`. It reuses core functions: module hash = `hashModuleDir`, migration checksum = `migrationChecksum` (CRLF = LF), file list = `planMigrations`. The digest is the `sha256` of canonical JSON, without `generatedAt`. Module order does not change the digest.
+  - `verifyLock(locked, actual)` is a pure function that lists drift: code changed without a version bump, a migration changed after lock, a file or module added or removed, a core version mismatch, or a lock edited by hand.
+  - `createServer({ lock })`: drift stops the start in `production` (`UAR_LOCK_DRIFT`, before the module registry is read). In `dev` it only shows `lock: warn` in readiness.
+  - Tests: `packages/server/test/lock.test.mjs` (3) plus one production case and one dev case (12 in total).
+
+### Thêm (USERS-CORE lát 3b — `core.users.*` quản trị người dùng + xác thực lại; PHASE-003 · 50 B7, B8 (phần step-up), B10; lane T)
+- 2026-12-05 — <!-- [2026-12-05 05:41 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B --> **`USER_ACTIONS` thêm 13 action** (bizcity_users@1 1.2.0 §16.1, §16.3, §16.4): `core.users.list` (+ `core.users.export`, `.export-start`) · `get` · `effective-permissions` · `invite.resend` · `invite.revoke` · `create` (mật khẩu tạm) · `update` · `lock` · `unlock` · `clear-lockout` · `reset-password` · `sessions.revoke`; **`AUTH_ACTIONS` thêm `core.auth.step-up`** (`POST /api/v1/auth/step-up {password}`). Không action nào mở cho trợ lý (`mcp: false`, `ai: 'deny'`); mọi quyền gác `users:write` (thời kỳ chuyển — `users:read` / `roles:*` chưa vào `PERMISSIONS`, lane R sở hữu `KETOAN_PERMISSIONS`; cùng cách với lát 3a).
+  - Danh sách `bizcity_list@1` (lọc / sắp / con trỏ / xuất csv·json): trạng thái **suy ra** bằng SQL (`pending_approval · locked · invited · temporarily_locked · must_change_password · active`), số phiên đang mở, lần gán vai còn hiệu lực theo lô (`assignments`); không băm mật khẩu / vé / mã. Hồ sơ `get` thêm phiên đang mở (`SessionInfo`); `effective-permissions` trả quyền + nguồn (vai chính / phụ / vai nền của vai đơn vị / Cho) + luật Cấm đã gỡ quyền nào (`deniedBy`).
+  - Luật máy chủ R-USER-34 gom ở `core/users-admin-actions.ts`: không tự khoá / đổi vai / đặt lại mật khẩu / thu hồi phiên của mình (403 `AUTHZ_SELF_ASSIGN`; họ tên của mình sửa được) · không đụng người giữ quyền mình không có, không cấp vai quá quyền mình (403 `AUTHZ_ROLE_EXCEEDS_GRANTOR`) · còn ≥ 1 quản trị hoạt động (409 `AUTHZ_LAST_OWNER`) · vai phải có trong sổ · email trùng ⇒ `USER_EMAIL_TAKEN` kèm trạng thái. Người đơn vị khác ⇒ 404 (RLS + điều kiện đơn vị).
+  - R-USER-21: đổi vai chính ⇒ `session_version++` + thu hồi mọi phiên, ghi `ctx.evidence.note('roleChange', {userId, from, to})` (lịch sử vai `primary_role_changed`), phát `core.user.role-changed`. Khoá ⇒ `is_active = false` + `session_version++` + thu hồi phiên: vé cũ chết ở yêu cầu kế, đăng nhập đúng mật khẩu ⇒ `AUTH_ACCOUNT_DISABLED`; phát `core.user.locked`. Mở khoá phát `core.user.unlocked`; mở khoá người **tự đăng ký chờ duyệt** là bước duyệt (thêm `core.user.activated`, `via: 'approval'`). Đặt lại mật khẩu (cả hai chế độ) thu hồi mọi phiên.
+  - **Hook đọc đóng `user.beforeDeactivate`** (`core/hooks.ts`, `deactivationBlocks`): module trả câu chặn ⇒ `lock` từ chối (409, `details.blockedBy`); module tắt ở đơn vị không bị hỏi. `HookDef` thành hợp kiểu theo `hook`.
+  - **Mật khẩu tạm** (`create`, `reset-password` `mode: 'temporary'`): lõi sinh (≥ 20 ký tự, nhóm 5, bỏ ký tự dễ nhầm, hoặc dài bằng ngưỡng đơn vị), qua `checkPassword`, trả **một lần**, `must_change_password = true`; gửi lặp nhận `***`. `mode: 'email'` dùng lại `issueToken` / `buildMail` của lát 2 (mã 30 phút, thư `password_reset`, mật khẩu cũ dùng được tới khi đặt lại). `invite.resend` dùng lại cùng đường (mã mới huỷ mã cũ); `invite.revoke` ⇒ `is_active = false`, huỷ mã mời, giữ dòng.
+  - **Xác thực lại (R-USER-29)** `core/step-up.ts`: `requireStepUp(tx, me, confirmPassword?)` — còn hiệu lực (`user_sessions.step_up_at` ≤ 10 phút, gắn vào phiên `ssn`) ⇒ qua; chưa mà có `confirmPassword` đúng ⇒ ghi `step_up_at`; không ⇒ 403 `AUTH_STEP_UP_REQUIRED`. Đòi ở `lock`, `reset-password`, `create` (mật khẩu tạm); `core.auth.step-up` là cửa riêng cho màn nhập lại mật khẩu. **Có hãm**: nhập sai đếm vào `users.failed_login_count` (cùng bộ đếm tạm khoá của đăng nhập, ngưỡng của đơn vị) ⇒ tới ngưỡng 429 `AUTH_TEMPORARILY_LOCKED`; đang khoá thì đúng mật khẩu cũng chưa qua. Cùng cơ chế với `core.roles.assign` (lát 3a, `confirmPassword`).
+  - Khoá cài đặt mới `bizcity.auth.lockout_threshold` (`integer[3..5]`, mặc định 5, chỉ siết): `core.auth.login` đọc theo đơn vị (`LoginFacts.threshold`, `lockoutSeconds` đã có tham số). Xuất thêm từ `auth-token-actions.ts`: `issueToken`, `buildMail`, `inviteTtlSec`, `minLengthOf`, `emailTaken`, `emailChannelMissing`, `roleLabel`, `authSetting`, `lockoutThresholdOf` (chỉ thêm `export`).
+  - Không migration mới (dùng `user_sessions.step_up_at` của 0021). Kiểm: `users-admin-actions.test.mjs` 16 / 16 trên Postgres thật (vai `oc_app`); đột biến 14 bản đều bị bắt (bảng ở báo cáo PR).
+  - Chưa làm: `adminVisible` ở `core.users.get` (B9, user meta), bí danh `core.user.*` của open-ketoan và app chuyển sang bộ lõi (B13–B15), `users:read` / `roles:*` vào `PERMISSIONS` (lane R), màn user-management u1–u9 (lane I — xem LANES §8).
+
+### Thêm (DT-UI-1 — Dual Trust UI trong web-shell; lane I)
+- 2026-12-05 — <!-- [2026-12-05 07:14 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 --> `@bizcity/web-shell/trust-model` (bảy trạng thái DTUI §7; xanh chỉ khi đạt + có bằng chứng + có thời điểm + còn hạn; gộp không phần trăm; phạm vi kế toán chưa xác định không thành "không áp dụng"; bộ chuyển `/health/ready`), `@bizcity/web-shell/trust` (`TrustBadge`, `AppTrustEntry`, `TrustCenter`, `TrustPanel`, `useTrustChecks`), `trust-css`; thẻ số `KpiCard.evidence` + `DashboardScreen.trust` (thêm trường, không đổi thẻ cũ). personal-assets: nút Tin cậy, Trung tâm tin cậy (`?trust=1`), thẻ số có nghĩa + nguồn, dải môi trường bỏ nền xanh. Test `packages/web-shell/test/trust.test.mjs` 7/7 (False Verified State = 0); web-shell + personal-assets 224/224. Ảnh chụp thật `docs/ui/mockup-shots/that-t0{1,3,6,7}-*.png`.
+
+### Added (UAR-02b — read-only Framework Registry facade; ADR-0012 D8; lane R, registry owner lane T to review)
+- 2026-12-05 — <!-- [2026-12-05 08:25 PM Johnny Chu - Chu Hoàng Anh] UAR-02b --> `@bizcity/platform/core/registry-index`: one read-only view over the existing registries. There is no new table and no second registry; each registry stays the source of truth.
+  - `describeRegistry({ kinds })` returns one `RegistryDescriptor` per item, covering modules, actions, entities, screens, permissions, roles, document types, hooks, subscribers, jobs, settings, ports, axes, caches and diagnostics. Each descriptor has `key`, `ownerModule` (prefix, STD-ACT-6), `version`, `visibility`, `dependencies`, `requiredPermissions` and `lifecycleScope`. It carries no functions, SQL or secrets.
+  - `registrySnapshot()` gives canonical JSON plus a `sha256` digest (the same registry always gives the same digest), for the artifact and the future lockfile. `diffRegistry(a, b)` lists what was added, removed or changed.
+  - `checkRegistry()` reports `UAR_REGISTRY_FOREIGN` for an action registered under another module's prefix without that module declaring it, and `UAR_REGISTRY_UNMOUNTED` for an action a module declares but nobody registered.
+  - Action `core.meta.registry` (`GET /api/v1/meta/registry?kinds=…`): requires `devtools:read`, not exposed to MCP or AI.
+  - Also added `listHooks()` (`core/hooks`) and `listPorts()` (`core/ports`), both read-only.
+  - Not yet: freezing registration after start (it needs every `register*`; next step). Tests: `packages/platform/test/registry-index.test.mjs` (5).
+
+### Thêm (Trust Engine TE-1 đợt 10 — bề mặt công khai của lõi; lane I)
+- 2026-12-05 — <!-- [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`tools/be-mat.mjs`** + `tools/lib/import-scan.mjs`: bề mặt công khai = tên + chữ ký mà app thật sự import (examples, open-cake, open-ketoan), ảnh chụp `docs/trust/be-mat-cong-khai.json`. `--check` báo MẤT / ĐỔI / CHƯA KHAI. Thước đo `0.6-draft` (`T01.public-api`).
+  - Lần đầu: open-ketoan import 9 tên lõi không còn (**L-167**).
+
+## [0.8.0-beta.3] — 2026-12-05
+<!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.3 — lane R; PHASE-004 · 50 §2 đợt A: XOÁ phần đã ngừng dùng ở beta.1 (điều kiện: open-ketoan chạy đạt trên lõi beta.2 — open-ketoan #915 / #922 đã vào dev). -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn dùng phần đã xoá.** open-ketoan đã chuyển sang bản riêng (`@ketoan/legacy`, `@ketoan/contracts`, `@ketoan/ledger-port`) nên không bị ảnh hưởng. Nâng từ beta.2: không migration, không đổi phụ thuộc.
+>
+> **Đã xoá (PHASE-004 · 50 đợt A, S004-W2-7):**
+> - khu `@bizcity/platform/ketoan-legacy/*` (`installKetoanLegacy`, `ketoanMasterdata`, `ketoanSettingImpact`, `SYSTEM_ROLES`, `KETOAN_PERMISSIONS`, kiểu bảng kế toán, `resolveInstallation`, khoá `okti_`, ký phiếu, cảnh báo danh mục);
+> - năm tệp trỏ đường cũ: `masterdata/{catalog-ensure, default-warehouse, partner.repository}`, `documents/signature.routes`, `core/catalog-warn`;
+> - gói `@bizcity/accounting-contracts` (không còn trong Release; `tools/dong-goi.mjs` đóng 5 gói);
+> - công cụ chuyển nguồn open-ketoan: `tools/doi-nguon/{ketoan-0.7, bat-troi}.mjs`, `docs/scoreboard/troi-ketoan.json`, phần open-ketoan của `tools/ma-tran-app.mjs` (còn open-cake).
+>
+> **Còn lại tới đợt C:** `core/authz-ketoan-legacy.ts`, `db/migrate-ketoan-legacy.ts` (vai / quyền kế toán, hook migration); đợt B: bí danh `ctx.ledger`, kiểu sổ trong `@bizcity/contracts`.
+
+### Đổi (S004-W2-7 — đợt A xoá; lane R)
+- 2026-12-05 — <!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> Sổ nợ ranh giới `docs/scoreboard/ranh-gioi.json`: R-CACH-LY **26 → 0** (tổng 69 → 43; còn R-SO 19, R-VAI 22, R-TEP 2); bỏ 5 dòng `chuyen_tiep` của đợt A. Test `masterdata-port`, `b15-moc` mang nhà cấp mẫu kiểu open-ketoan trong chính test (đúng câu SQL cũ) để vẫn đo cổng `MASTERDATA` và nguồn kỳ khoá / bể chờ của lõi; bỏ test `accounting-contracts`, `doi-nguon` và phép kiểm kiểu `types-ketoan`.
+
+### Thêm (Trust Engine TE-1 đợt 9 — app chạy trên bản lõi đã phát hành; lane I)
+- 2026-12-05 — <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 --> **`tools/app-tren-ban-phat-hanh.mjs`**: chạy test của một app trong repo trên thẻ phát hành mới nhất (worktree + `OPENSILK_CORE`), bắt app lặng lẽ dựa vào lõi chưa phát hành. Thước đo Trust `0.5-draft` (`A04.matrix`).
+  - Lần đầu: khuôn personal-assets trên `v0.8.0-beta.2` trượt 10 / 16 ca — cần `@bizcity/module-sdk/dev-loader` (sau thẻ) (**L-166**).
+  - `kiem-lean` thêm `--no <tệp>`; sau USERS-CORE 0021 có 4 khoá ngoại mới không chỉ mục (**L-164**, 16 tổng).
+
+### Thêm (Trust Engine TE-1 đợt 8 — gỡ blocker theo đề xuất chủ duyệt; lane I)
+- 2026-12-05 — <!-- [2026-12-05 02:37 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 8 --> **Chính sách nợ nâng cấp** trong bảng điểm Trust: thay đổi phá vỡ đã công bố mà app chưa nâng ⇒ WARN tới hạn chót (không điểm, không blocker, hiện riêng), chỉ khi lỗi đúng hình đã biết; quá hạn / lỗi mới ⇒ FAIL. open-cake: nợ kysely 0.27 → 0.28 tới 2027-01-03.
+  - **`tools/kiem-lean.mjs` + `db/lean-check.ts`** — DB Lean v0 tĩnh trên migration lõi: chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL. Lõi có **12 khoá ngoại không chỉ mục** (**L-164**, sổ nợ chỉ được giảm).
+  - **`kiem-loi-da-gap --app <tên>`** — bài học "đã sửa" của một app phải P ≥ 2 và tệp test còn tồn tại (personal-assets 12 / 12).
+  - **Sửa PASS giả** (**L-165**): công cụ thoát 0 nhưng tự báo KHÔNG ĐẠT ⇒ FAIL; ma trận chạy `--strict`.
+  - Thước đo `0.4-draft`: lõi 87,0 / 100 (độ phủ 97 %, 3 blocker, 1 nợ nâng cấp), app personal-assets 81,7 / 100 (1 blocker).
+
+### Thêm (Trust Engine TE-1 đợt 7 — độ phủ của app personal-assets; lane I theo lệnh chủ)
+- 2026-12-05 — <!-- [2026-12-05 12:21 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 7 --> Thước đo Trust `0.3-draft`: phạm vi `app:personal-assets` gán thêm bằng chứng từ test sẵn có (DX-AT-04 dữ liệu thật, DX-AT-05 cô lập, DX-AT-03 sẵn sàng nói thật); T06 · T08 N/A có lý do (chủ duyệt 2026-12-05); T04 · T09 khai còn thiếu. App **72,0 / 100** (trước 32,0), độ phủ 72 %, 2 blocker, TẠM. Không đổi trọng số trụ cột.
+
+### Added (UAR-01 — `@bizcity/server`, experimental; S004-W3-1; lane R)
+- 2026-12-05 — <!-- [2026-12-05 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-01 --> New package **`@bizcity/server`** with `createServer`: it runs a business app on the core without the app writing its own bootstrap (ADR-0012, proposed).
+  - Config is checked **before** the core is loaded. `DATABASE_URL` is required, so there is no fallback to the core default database (`UAR_CONFIG_MISSING`). Core `EnvError` is mapped to the same code.
+  - The module plan must be valid (`UAR_MODULE_PLAN`). Modules must already be installed; the `production` profile refuses missing or changed modules (`UAR_MODULE_NOT_INSTALLED`). Start never installs and never migrates.
+  - Fastify is assembled from core pieces: zod compilers, request context, error handler, `authPlugin`, `mountActions` with app and module actions, plus `core.meta.*` and `core.module.*`. `extend(app)` adds routes that are not actions.
+  - Core health routes (TE0-7): `/api/v1/system/health` is liveness and never touches the database. `/api/v1/system/health/ready` checks the database, pending migrations (`UAR_SCHEMA_PENDING`), a privileged role (`UAR_ROLE_PRIVILEGED`: fail in production, warn in dev) and module health. It answers only with codes.
+  - Instance state machine `decideInstance` (pure, with vectors): `CREATED → STARTING → READY ⇄ DEGRADED → DRAINING → STOPPED`.
+  - `migrate({ migrations })`: the separate migrate operation (core + app sources). `start` never calls it.
+  - `tools/dong-goi.mjs` packs `@bizcity/server` after `module-sdk`. Tests: `packages/server/test/*.test.mjs` (7, real PostgreSQL).
+  - External probe (UAR-AT-01, local): an app outside the monorepo with only `package.json` + a 9-line `main.mjs`, core installed from the packed tarballs. Before migrate, readiness is 503 (`schema: fail`). `migrate()` applies 20 files, and 0 on the second run. After migrate, readiness is 200.
+
+### Thêm (USERS-CORE lát 2 — mã một lần: quên / đặt lại mật khẩu, mời + nhận lời mời, tự đăng ký; PHASE-003 · 50 B6, B10; lane T)
+- 2026-12-05 — <!-- [2026-12-05 03:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 --> **`AUTH_ACTIONS` thêm 6 action** (bizcity_users@1 1.2.0 §10.1, §12): `core.auth.password.forgot` · `core.auth.password.reset` · `core.auth.invite.inspect` · `core.auth.invite.accept` · `core.auth.register` · `core.auth.signup.verify`; **`USER_ACTIONS`** mới (`@bizcity/platform/core/auth-actions`, app gắn `mountActions(app, [...AUTH_ACTIONS, ...USER_ACTIONS])`) mở đầu bằng `core.users.invite`. Không action nào mở cho trợ lý.
+  - Mã một lần: 32 byte base64url, chỉ lưu băm (`tokenHash`), tra bằng băm, dùng một lần (`UPDATE … WHERE used_at IS NULL` — một lời gọi thắng), mã mới huỷ mã còn sống cùng `(người, loại)` (chỉ mục duy nhất một phần của 0022 giữ "một mã còn sống"; lời gọi song song chèn trước ⇒ không phát mã thứ hai). Sai / hết hạn / đã dùng / bị huỷ / sai loại ⇒ cùng một câu `AUTH_TOKEN_INVALID`. Mật khẩu yếu không tiêu mã.
+  - Quên mật khẩu luôn trả `{accepted: true}` (email có / không có / đã khoá / của đơn vị khác / đơn vị lạ cùng hình); thư gửi **sau commit, không chờ** (cùng lớp thời gian). Đặt lại: `session_version++` + thu hồi mọi phiên, huỷ lời mời còn sống, **không** tự đăng nhập (Q-U-4). Nhận lời mời: đặt mật khẩu (+ họ tên) ⇒ đăng nhập luôn (`LoginResult`), phát `core.user.activated`.
+  - `core.users.invite` (`users:write`, `Idempotency-Key` bắt buộc, 201): người dùng chưa có mật khẩu + thư mời 72 giờ (`bizcity.auth.invite_ttl_hours` chỉ rút ngắn), phát `core.user.invited`; email đã có ⇒ `CONFLICT` + `USER_EMAIL_TAKEN` kèm `status` suy ra; vai lạ ⇒ `VALIDATION_ERROR`; vai có quyền người mời không có ⇒ `FORBIDDEN` + `AUTHZ_ROLE_EXCEEDS_GRANTOR`; chưa có bộ gửi email ⇒ `VALIDATION_ERROR` + `EMAIL_CHANNEL_MISSING`.
+  - Tự đăng ký **mặc định tắt** (404 `AUTH_SIGNUP_DISABLED`, cùng hình cả khi đơn vị lạ): `request` ⇒ người chờ duyệt + thông báo cho người có `users:write`; `open` ⇒ vai `bizcity.auth.self_signup_role` (vai trong sổ, không quản trị, không quyền rủi ro cao, không `users:write` / `settings:write` — sai ⇒ coi như tắt) + thư xác nhận 24 giờ (`core.auth.signup.verify`); `bizcity.auth.self_signup_domains` giới hạn tên miền (ngoài danh sách ⇒ cùng câu, không tạo). Email đã có ⇒ cùng câu.
+  - Bộ hãm (§14.2) qua `auth_throttle`: `forgot.email` 3 / giờ, `register.ip` 10 / giờ, `token.ip` 30 / 15 phút ⇒ 429 `AUTH_THROTTLED` + `Retry-After`.
+  - Khoá cài đặt lõi `bizcity.auth.self_signup` (`off`) · `self_signup_role` · `self_signup_domains` · `invite_ttl_hours` (1…72) · `password_min_length` (10…128; áp ở đặt lại / nhận lời mời / đăng ký) — khoảng giá trị chặn giá trị nới khi lưu (R-USER-27).
+  - **Cổng thư giao dịch** `core/mailer.ts`: `registerMailer(m)` (app / add-on; lõi không giữ máy chủ thư, không khoá); không đăng ký thì dùng lại bộ gửi kênh `email` của thông báo; không có gì ⇒ `EMAIL_CHANNEL_MISSING`. `createRecordingMailer()` chỉ ghi (máy dev / test), dòng log không có liên kết / mã. Mẫu thư vi / en (`defineMessages('auth')`), tên người gửi = tên đơn vị; liên kết `<gốc>/#/dang-nhap/{moi|dat-lai|xac-nhan}?token=…` (mã sau `#`), gốc từ `registerAuthLinkBase` hoặc mục đầu `CORS_ORIGINS`.
+  - Dời phần dùng chung của lát 1 sang `core/auth-session.ts` (không đổi thuật toán; `auth-actions.ts` xuất lại tên công khai cũ). `notify-rules.ts` thêm `notificationChannelSender` (chỉ thêm).
+  - Không migration mới (dùng `user_tokens`, `auth_throttle` của 0022).
+  - Kiểm: `auth-token-actions.test.mjs` 15 / 15 trên Postgres thật (vai `oc_app`). Đột biến 10 bản (bỏ kiểm loại mã, tiêu mã không ghi `used_at`, quên mật khẩu lộ email lạ, đặt lại không tăng `session_version`, không thu hồi phiên, phát mã không huỷ mã cũ, mời không kiểm vượt quyền, băm sai mã, bỏ bộ hãm `forgot.email`, open nhận vai rủi ro) đều bị bắt.
+  - Chưa làm (lát 3): `core.users.invite.resend` / `.revoke`, `create`, `update`, `lock` / `unlock`, `clear-lockout`, `reset-password`, `sessions.revoke`, `list` / `get`, `core.roles.*`, xác thực lại (R-USER-29), duyệt người tự đăng ký chờ duyệt.
+
+### Thêm (DX-SLO — đo SLO DX/AX đúng chuẩn §11; lane I)
+- 2026-12-05 — <!-- [2026-12-05 05:16 PM Johnny Chu - Chu Hoàng Anh] DX-SLO --> `tools/do-slo-dx.mjs` (`run` / `report`): lặp n lần "clone sạch → pnpm install → build → tạo app từ khuôn `minimal-app` ngoài repo → `run.mjs dev --create-db` đến khi `/health/ready` 200 → một lần ghi + đọc lại qua API", bấm giờ từng bước, lạnh / ấm tách riêng (cold = kho pnpm mới), hồ sơ phải khớp hệ điều hành, CSDL thử `slo_<id>_dev` dùng một lần xoá sau mỗi lần. Thống kê không số giả: lần hỏng nằm trong mẫu số, lần sập native Windows (`3221226505`, L-160) là `invalid` kèm lý do, trung vị theo hạng gần nhất, p95 chỉ từ 20 lần, trạng thái `unknown` dưới 10 lần hợp lệ hoặc khi không có danh mục. Xuất số đo ZF03 / ZF04 cho `bizcity_adoption_scoreboard@1` (qua `tools/scoreboard-check.mjs` của bizcity-platform). Hướng dẫn `docs/guides/MEASURE-SLO.md`. Test `packages/platform/test/do-slo.test.mjs` 6/6 (không cài / build thật). Chạy thật hai lần, n = 1, ấm, Windows: 90,4 s và 75,8 s — chưa phải baseline.
+
+### Thêm (USERS-CORE lát 3a — vai theo đơn vị `core.roles.*`; PHASE-003 · 50 B8, chủ duyệt 2026-12-04; lane T)
+- 2026-12-05 — <!-- [2026-12-05 05:09 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3 --> **`ROLE_ACTIONS`** (`@bizcity/platform/core/role-actions`, app gắn `mountActions(app, [...ROLE_ACTIONS])`): `core.roles.list` · `get` · `permissions` · `create` · `update` · `archive` · `assign` · `revoke` · `history` đúng đường dẫn của `bizcity_users@1` 1.2.0 §16.2. Không action nào mở cho trợ lý (`expose.mcp: false`, `ai: 'deny'`); action ghi chỉ cho người đăng nhập (`AUTHZ_USER_ONLY`).
+  - Vai riêng `r-<slug>` (job · privilege · restriction) trên `tenant_roles` / `tenant_role_rules` có sẵn; vai hệ thống chỉ đổi bằng bản phát hành (`CONFLICT`). Sửa vai: tên + thêm / gỡ luật (gỡ có lý do), `version` tuỳ chọn ⇒ `VERSION_STALE`; ngừng dùng không xoá, gọi lại không đổi gì.
+  - Luật máy chủ R-USER-34: không cấp vai / luật có quyền mình không có, không đụng người đang giữ quyền mình không có (`AUTHZ_ROLE_EXCEEDS_GRANTOR`), không tự gán (`AUTHZ_SELF_ASSIGN`), không thu hồi người quản trị cuối ở phạm vi cả đơn vị (`AUTHZ_LAST_OWNER`, khoá giao dịch theo đơn vị). Gán vai có quyền rủi ro cao ⇒ `AUTH_STEP_UP_REQUIRED` trừ khi phiên đã xác thực lại ≤ 10 phút hoặc gửi `confirmPassword` (ghi `user_sessions.step_up_at`; đầu vào bí mật, không vào bằng chứng).
+  - Gán lại đúng dòng đang mở trả dòng cũ (`created: false`); thu hồi lại trả `alreadyRevoked`. Gán / thu hồi / đổi luật có hiệu lực ở yêu cầu kế trên **cùng vé** (trigger `authz_version` + xoá đệm sau commit). Phạm vi chi nhánh / kho / tổ chức lưu và hiện đúng, không cấp quyền cả đơn vị (Q-U-11); app kiểm id phạm vi bằng `registerRoleScopeCheck`.
+  - `core.roles.history` hợp nhất `user_role_assignments` · `tenant_role_rules` · `audit_logs` thành `RoleHistoryItem` (khớp vector chuẩn), kèm biên nhận bằng chứng, lọc theo người / vai / phạm vi / loại / thời gian, con trỏ keyset (micro giây). Không bảng / migration mới.
+  - Sự kiện `core.role.assigned` · `core.role.revoked` · `core.role.changed` (outbox, cùng giao dịch). Thời kỳ chuyển: mọi action gác `users:write`; `users:read` / `roles:read` / `roles:write` chờ lane R (LANES §8).
+  - Test: `role-actions.test.mjs` 14 / 14 (Postgres thật, vai `oc_app`, Fastify inject); 9 / 11 đột biến bị bắt (2 tương đương: xoá đệm khi đã có `authz_version`, điều kiện `tenant_id` thừa dưới RLS).
+
+### Fixed (UAR-03 — module lifecycle; lane R)
+- 2026-12-05 — <!-- [2026-12-05 04:45 PM Johnny Chu - Chu Hoàng Anh] UAR-03 --> **`installModules`** (`@bizcity/platform/core/module-lifecycle`), from the Universal App Runner audit (docs/uar/30 §3):
+  - A failing `onInstall` / `onUpgrade` hook no longer leaves the module recorded as installed. Hooks now run **before** `module_registry` is written, so the next install retries the hook (hooks must be idempotent). The error is reported in `errors` instead of rejecting the whole call (L-161).
+  - When a module fails at run time (missing hash, migration, hook), every module that requires it, directly or indirectly, is **blocked**: no migration, no hook. New field `InstallReport.blocked: { key, by[] }[]`. Each blocked module still gets an `errors` line starting with `<key>: `, so existing prefix filters keep working (L-162).
+  - Same version with a different code hash: `policy: production` (default when `NODE_ENV=production`) refuses with `MODULE_IMMUTABLE` and keeps the old hash; `dev` still re-hashes (L-163). The step rule is the pure function `decideInstall` with test vectors.
+  - `core.module.enable` / `core.module.disable` declare `ai: propose`: an assistant may only propose enabling or disabling a module (SEC-6).
+  - Tests: `packages/platform/test/module-lifecycle-uar.test.mjs` (5, real PostgreSQL); existing `module-lifecycle` / `module-gate` tests unchanged and passing.
+
+### Thêm (LIST-EXPORT-NEN — xuất danh sách lớn ở nền, R-STD-LIST-8; scoreboard P6 "xuất nền > 10 000 dòng"; lane T)
+- 2026-12-05 — <!-- [2026-12-05 02:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN --> **`<module>.<thực thể>.export-start`** (`POST <path>/export-jobs`, sinh cùng `export` bởi `defineListAction`; thực thể có sẵn ở `actions.exportStart`): cùng quyền xuất + cùng đầu vào (`format` + bộ lọc), `Idempotency-Key` bắt buộc ⇒ `{ jobEventId, format, estimatedRows }`. Kiểm ngay dạng, bộ lọc, ước số dòng theo đúng phạm vi + quyền người gọi; chụp quyền (quyền xuất + quyền xem cột nhạy cảm) và phạm vi chi nhánh lúc bắt đầu; xếp việc `bizcity.platform.list-export` subject `export:<người>` (mỗi người một việc, việc sau xếp hàng). Không bảng mới, không migration.
+  - Việc chạy lại đúng truy vấn của danh sách (`listEngine.exportFile`: bộ lọc, phạm vi, che cột như xuất ngay), trang 1 000 dòng; tệp vào kho tệp của lõi (loại tạm `list-export`, docRef `bizcity.export:<người>`), một dòng nhật ký `list.export` (danh sách, dạng, số dòng, `filterHash`, mã tệp — không dữ liệu dòng), chuông `link: /exports/<mã tệp>`. Lỗi ⇒ chuông kèm lý do. Giao lại việc đã xong ⇒ không làm lại.
+  - Trần nền 200 000 dòng csv / json / ndjson, **100 000 dòng xlsx** (trang tính dựng trọn trong bộ nhớ), tệp ≤ 64 MB; vượt ⇒ `VALIDATION_ERROR` `EXPORT_TOO_LARGE` có `max`, `rows`, `fix: 'filter'`.
+  - Xuất ngay quá 10 000 dòng vẫn từ chối (`NOT_READY` `EXPORT_TOO_LARGE`) nhưng kèm `details.background = true` + `details.action` (như nhập nền).
+  - **`core.exports.list`** (`GET /api/v1/exports`: tệp của tôi chưa hết hạn kèm `expiresAt`, việc đang chờ) · **`core.exports.link`** (`POST /api/v1/exports/link`: đường dẫn ký tải). Chỉ tệp của chính người gọi; `core.files.link` cũng từ chối tệp xuất của người khác (`NOT_FOUND`). Lịch `bizcity.platform.list-export-cleanup` (hằng ngày) xoá tệp quá 7 ngày. App bật: `registerJobs(EXPORT_JOBS)` + `mountActions(app, EXPORT_ACTIONS)` (`@bizcity/platform/core/list-export`). Không mở cho trợ lý / MCP.
+  - Sửa kèm: `core/xlsx.ts` dùng vòng lặp thay `Math.max(...mảng)` — đo 200 000 dòng trước đó vỡ "Maximum call stack size exceeded"; `listEngine.run` không ghi `limit` > 200 vào `meta.query`.
+  - Kiểm: `list-export-nen.test.mjs` 8 / 8 trên Postgres thật, dispatcher thật (12 000 dòng đúng theo bộ lọc + che MST + phạm vi chi nhánh CN01, đơn vị khác không lẫn; xlsx mở được, 12 001 hàng; chuông; nhật ký không có dữ liệu dòng; người khác / đơn vị khác không thấy, không xin được đường dẫn; một người hai việc chạy theo thứ tự xếp; vượt trần; dọn quá hạn; `.omit` — L-138). Đột biến 6 / 6 bị bắt (bỏ chặn tệp riêng ở `core.files.link` · ở `core.exports.link` · ở `core.exports.list` · chụp mọi quyền ⇒ hết che · bỏ chụp phạm vi chi nhánh · bỏ gợi ý nền).
+  - Đo (một việc, máy dev, bảng thử 8 cột không chỉ mục sắp xếp, `LIST_EXPORT_BENCH=1`): csv 200 000 dòng 36 s · đỉnh ~209 MB · tệp 11,2 MB; ndjson 32 s · ~232 MB · 20,6 MB; json 21 s · ~153 MB · 20,6 MB; xlsx 100 000 dòng 13 s · ~402 MB · 2,8 MB. Thời gian chủ yếu là truy vấn keyset trên bảng không chỉ mục.
+  - Màn (đề nghị xuất nền, chuông, tải qua đường dẫn ký) là của lane I — LANES §8.
+
+### Tài liệu (SCOREBOARD-0.1 — tầm nhìn + bảng chỉ số công khai; chủ giao 2026-12-05)
+- 2026-12-05 — <!-- [2026-12-05 03:30 PM Johnny Chu - Chu Hoàng Anh] SCOREBOARD-0.1 --> README.md / README.vi.md: khối `scoreboard` sinh bằng opensilk-growth `automation/readme-blocks` (không sửa tay trong marker) — tầm nhìn "The default foundation for AI-built business applications", sứ mệnh, North Star, 9 chỉ số North Star với mục tiêu D90 / D365 (ghi rõ là mục tiêu R&D, chưa đo), liên kết tới bảng chỉ số sống (opensilk-growth `reports/scoreboard.md`) và chiến lược Agent-Centric (bizcity-platform `docs/strategy/`). Phụ thuộc: bizcity-platform #62, opensilk-growth #11.
+
+### Thêm (USERS-CORE lát 1 — đăng nhập, phiên, đổi mật khẩu về lõi; PHASE-003 · 50 B2…B6, chủ duyệt 2026-12-04; lane T)
+- 2026-12-05 — <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> **`AUTH_ACTIONS`** (`@bizcity/platform/core/auth-actions`, app gắn `mountActions(app, [...AUTH_ACTIONS])`, lịch dọn `registerJobs([...AUTH_JOBS])`): `core.auth.login` · `core.auth.refresh` · `core.auth.logout` · `core.auth.me` · `core.auth.change-password` đúng đường dẫn / lý do của `bizcity_users@1` 1.2.0 §10–§11 (+ `BIZCITY-ERRORS` 1.3.0 §4d). Không action nào mở cho trợ lý (`expose.mcp: false`, `ai: 'deny'`).
+  - Đăng nhập: đơn vị = mã đơn vị nếu gửi, không thì bộ giải theo tên miền của app (`registerAuthTenantResolver`), không thì đơn vị duy nhất của bản cài (Q-U-2); đặt ngữ cảnh RLS rồi mới đọc `users`. Sai mật khẩu / email không có / chưa đặt mật khẩu ⇒ cùng mã + câu + hình, email lạ vẫn chạy scrypt trên hash giả và bị đếm, tạm khoá như email có (bộ đếm băm ở `auth_throttle`). 5 lần sai ⇒ 15 phút, gấp đôi, trần 24 giờ; bộ hãm 50 lần / IP / 15 phút; 429 kèm `Retry-After` (bộ xử lý lỗi chung đặt header từ `details.retryAfter`).
+  - Phiên: vé truy cập JWT **30 phút** có claim `ssn` = `user_sessions.id`; `checkSession` kiểm phiên chưa thu hồi trong CÙNG truy vấn khoá chính (không đệm). Vé làm mới 32 byte base64url, chỉ lưu băm, cookie `bizcity_rt` (HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth) hoặc thân JSON (`refreshTransport: 'body'`); xoay mỗi lần, dùng lại vé đã xoay ⇒ thu hồi cả họ + bằng chứng (`AUTH_REFRESH_REUSED`), không ân hạn (Q-USER-4). Đăng xuất máy này / mọi máy (`session_version++`). Đổi mật khẩu: kiểm mật khẩu cũ ⇒ chính sách ⇒ thu hồi mọi phiên khác ⇒ vé mới cho máy này.
+  - Cổng "phải đổi mật khẩu" (R-USER-22): `authPlugin` (route) + `runAction` (mọi đường vào) chỉ cho `me` / `change-password` / `logout` ⇒ `FORBIDDEN` + `AUTH_PASSWORD_CHANGE_REQUIRED`.
+  - **Thời kỳ chuyển:** vé không `ssn` (đường đăng nhập riêng của app) vẫn hợp lệ tới hết hạn — `checkSession` đi đúng câu cũ, không chạm cột của 0021 (open-ketoan chưa áp 0021 không đổi gì).
+  - Hàm thuần `core/security/auth-policy.ts` chép bản tham chiếu `tools/lib/users-auth.mjs`: `checkPassword` (NFC / NFKC, thứ tự luật), `lockoutSeconds`, `tokenHash`, `normEmail` / `normIp` (IPv6 /64), `bucketHash`, `throttleDecision`, `loginOutcome`, `refreshDecision`, `oneTimeTokenDecision`, `userStatus`, `stepUpValid`. Vector chép nguyên từ bizcity-platform `8cc16cc`: `packages/contracts/vectors/users-auth-algorithms.vectors.json`, `users-auth.vectors.json`, `users-auth.schema.json`.
+  - **Danh sách mật khẩu phổ biến:** `packages/platform/db/auth/common-passwords.txt` — 10 021 mục từ SecLists `xato-net-10-million-passwords-1000000.txt` (**MIT**, © Daniel Miessler; lọc 10–128 ký tự, NFKC + chữ thường, theo tần suất) + `commonSample` của chuẩn + vài mật khẩu tiếng Việt; nguồn, băm tệp nguồn và lệnh sinh lại ở `db/auth/README.md`.
+  - Runtime action (chỉ thêm): `ActionDef.publicWrite { reason }` — action ghi công khai có khai báo cho cửa trước đăng nhập (bỏ qua Idempotency-Key, cấm mở cho trợ lý); `ActionDef.secretInput` — băm đầu vào của bằng chứng tính trên bản đã che (R-USER-30); `ctx.http` (IP, user-agent, cookie, header phản hồi; null ngoài HTTP); `readCookie`. `ERROR_REASONS` thêm 13 lý do §4d.
+  - Migration **0021** (`users`: `password_set_at` — backfill `created_at` chỉ ở lần thêm cột —, `must_change_password`, `invited_at`, `invited_by`, `signup_pending`, `failed_login_count`, `locked_until`; bảng `user_sessions`) · **0022** (`user_tokens`, `auth_throttle` + hàm `bizcity_auth_throttle_hit`). RLS FORCE trừ `auth_throttle` (bảng cơ chế trước đăng nhập, khoá băm). `CORE_COVERED_BY_KETOAN`: hai dòng "chờ" (R-FLOW). Lịch `core.auth-cleanup` (4 giờ sáng) dọn phiên / mã quá 30 ngày, bộ hãm quá 1 ngày.
+  - Kiểm: `users-auth-policy.test.mjs` 12 / 12 (mọi ca vector: 18 mật khẩu, 15 tạm khoá, 16 đăng nhập, 9 làm mới, 10 trạng thái…; danh sách ≥ 10 000 chứa `commonSample`; khuôn `LoginResult` / `MeResult` đúng / sai). `auth-actions.test.mjs` 16 / 16 trên Postgres thật + Fastify inject, vai `oc_app` (RLS). Đột biến 6 bản đều bị bắt: dùng lại vé chỉ bị từ chối (không thu hồi họ) · không ghi `locked_until` · bỏ scrypt ở email lạ (tỷ lệ thời gian 0,24) · không đếm email lạ · `checkSession` bỏ kiểm `revoked_at` · băm đầu vào chứa mật khẩu thật.
+  - Chưa làm (lát sau): mã một lần (mời / quên / đặt lại / đăng ký — lát 2), `core.users.*` / `core.roles.*` (lát 3), cài đặt `bizcity.auth.*` (đang dùng số mặc định), đổi mật khẩu sai chưa đếm vào tạm khoá.
+
+### Sửa (TEST-ENV-ORDER — test chạm CSDL dev; lỗi chập chờn của pnpm test trên Windows; lane I)
+- 2026-12-05 — <!-- [2026-12-05 02:17 PM Johnny Chu - Chu Hoàng Anh] TEST-ENV-ORDER --> `packages/platform/test/_csdl.mjs`: `csdlMoi` ở lần gọi đầu kiểm cấu hình lõi đã trỏ đúng CSDL thử; tệp nào nạp lõi trước thì dừng ngay, nêu cách sửa. `about.test.mjs` trước đây chạy `core.meta.about` vào CSDL dev của open-ketoan (`localhost:5434`) do thứ tự import — đã sửa. `authz-manifest.test.mjs` bỏ qua có lý do khi thiếu repo `bizcity-platform` cạnh bên (trước: ca ngược "đạt" nhờ lỗi thiếu tệp). Ghi L-160: tệp test hỏng không lời trên Windows là `node.exe` sập native (`0xC0000409`); cùng bộ trên Linux 3 lượt không sập. L-159; đóng L-31.
+
+### Thêm (Trust Engine TE-1 đợt 6 — ma trận tương thích với app thật vào lượt đo; lane I theo lệnh chủ)
+- 2026-12-04 — <!-- [2026-12-04 09:14 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 6 --> **`tools/trust-scoreboard.mjs`:** máy kiểm khai được `requires.env` (repo app trên máy đo); thiếu ⇒ SKIPPED, không bao giờ PASS; bằng chứng ghi commit của repo app, không ghi đường dẫn máy. Thước đo `0.2-draft`: `T04.matrix` chạy `tools/ma-tran-app.mjs` thật.
+  - Lần đo: lõi 87,0 / 100, độ phủ 95 % (trước 87 %), 3 blocker; `T04.matrix` FAIL thật — open-cake 42 lỗi kiểu mới (kysely 0.27 ↔ 0.28), open-ketoan không đo được vì nền riêng trôi (**L-158**).
+
+### Tài liệu (USERS-CORE — người dùng, đăng nhập, vai theo đơn vị về lõi; chờ chủ duyệt; lane T · I)
+- 2026-12-04 — <!-- [2026-12-04 09:00 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE --> Thiết kế [PHASE-003 · 50](docs/phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/50-NGUOI-DUNG-DANG-NHAP-VAI.md) + mockup u1…u9 (`docs/ui/mockup-src/nguoi-dung-vai.html`, ảnh `docs/ui/mockup-shots/u*`), **chờ chủ duyệt**, chưa có mã: `core.auth.*` (đăng nhập mật khẩu, làm mới phiên, đăng xuất, quên / đặt lại, nhận lời mời, tự đăng ký theo cài đặt), `core.users.*` (mời, tạo mật khẩu tạm, khoá / mở khoá, đặt lại, thu hồi phiên), `core.roles.*` (vai theo đơn vị, gán / thu hồi có bằng chứng, lịch sử); đề xuất migration 0021 / 0022 (chưa giữ số); bước đầu là mở rộng chuẩn `bizcity_users@1` 1.2.0 + `BIZCITY-ERRORS`. SSO để sau.
+
+### Thêm (chuông thông báo + mở lại việc nhập nền — S005-F8-3 đợt 2; lane I)
+- 2026-12-04 — <!-- [2026-12-04 07:23 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 (chuông, lane I) --> **web-shell `NotificationBell`:** 🔔 với số chưa đọc, bảng thông báo (chấm chưa đọc, giờ, "Đánh dấu đã đọc"), đọc lại mỗi 60 giây; máy chủ chưa gắn `core.notify.*` thì không vẽ. Bấm thông báo `/imports/<id>` ⇒ `ImportJobView` mở lại sheet của việc nhập nền (đang chạy · có lỗi · chờ ghi · đã ghi).
+  - App mẫu: gắn `core.notify.mine` / `core.notify.read`, 🔔 trên thanh trên, đường `#/imports/<id>`.
+
+### Đổi (DX-LOADER — bộ nạp module drop-in dùng chung; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 08:18 PM Johnny Chu - Chu Hoàng Anh] DX-LOADER --> `@bizcity/module-sdk/dev-loader` (đường vào riêng, mặt tiền của module không xuất): `createDropInLoader({ dir, lockFile })` với `inspect` / `install` / `load`, theo PHASE-005 · 50 §7 (L-1…L-7). Hành vi giữ nguyên: lock, băm mã trước khi import, người duyệt, dry-run. Chặn khi `NODE_ENV=production`. Lõi không đổi. personal-assets và minimal-app bỏ hai bản bộ nạp riêng, chỉ giữ `modules.mjs` mỏng; hai khuôn lên 0.2.0. Test `packages/platform/test/dev-loader.test.mjs` (không cần CSDL) 6/6, 7 đột biến đều bị bắt; test vòng đời trên CSDL của hai app vẫn đạt.
+
+### Thêm (S005-F8-2 — thao tác hàng loạt chạy ở máy chủ; lane T)
+- 2026-12-04 — <!-- [2026-12-04 07:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 --> **`core.bulk.run`** (`POST /api/v1/bulk`, `@bizcity/platform/entity/bulk`, app gắn `mountActions(app, BULK_ACTIONS)`): `{ screen, action, ids (1–500, không trùng), input? }` ⇒ `{ action, total, done, failed, results[{ id, ok, code?, message?, remedy?, data? }] }`. Chỉ chạy action **đã khai** ở `bulk` của màn và người gọi thấy trong metadata màn (thiếu quyền ⇒ FORBIDDEN; chưa khai / action đọc ⇒ VALIDATION_ERROR kèm `remedy`); không có UPDATE hàng loạt bằng SQL.
+  - Mỗi dòng là một lần `runAction` của action đích với đúng ngữ cảnh người gọi (quyền, phạm vi chi nhánh, kiểm input, bằng chứng, sự kiện), giao dịch riêng: dòng lỗi không huỷ dòng đã xong, không chặn dòng sau. Khoá dòng = `<Idempotency-Key>:<id>` (dài quá 128 ⇒ băm) ⇒ gửi lại lượt hỏng giữa chừng không làm đôi dòng đã xong; gửi lặp cùng khoá ⇒ phản hồi lần đầu.
+  - Tối đa 2 lượt cùng lúc mỗi tiến trình (lượt giữ một kết nối suốt lúc chạy, mỗi dòng mượn thêm) — lượt vượt bị từ chối ngay `RATE_LIMITED`, gửi lại cùng khoá sau đó. Không mở cho trợ lý AI / MCP.
+  - `ActionContext.idempotencyKey` (chỉ thêm): khoá của lời gọi, để action dẫn khoá con ổn định. `screen.ts` thêm `getScreen`, `screenBulkAction`.
+  - Kiểm: `bulk-run.test.mjs` 7 / 7 trên Postgres thật (5 ID: 1 không có + 1 đơn vị khác ⇒ 3 xong / 2 NOT_FOUND; dòng ghi rồi ném chỉ huỷ phần nó; phạm vi chi nhánh theo dòng; gửi lặp; khoá dòng; giới hạn đồng thời; `.omit` — L-138). Đột biến: bỏ kiểm "đã khai" · dừng ở dòng lỗi · ném lỗi dòng ra ngoài · bỏ kiểm quyền metadata · một khoá cho mọi dòng · bỏ giới hạn đồng thời ⇒ đều có test hỏng. Màn web-shell vẫn gọi từng ID (`runBulk`) — lane I chuyển (LANES §8).
+
+### Đổi (DX-UI-DETAIL — khối Hoạt động của màn chi tiết theo chuẩn view framework; chủ báo 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL --> `@bizcity/web-shell`: một khối `ActivityFeed` dùng chung cho chi tiết bản ghi (`EntityActivities`) và chứng từ (`DocumentDetail`) — thẻ có viền như phần Thông tin, ô ghi chú kiểu ô nhập chuẩn (viền, vòng focus), nút **Gửi** màu chính bên phải + đếm ký tự + Ctrl+Enter, dòng thời gian không đánh số (chấm theo loại), giờ **địa phương** `dd/mm/yyyy HH:mm` (trước: cắt chuỗi UTC). Ô Thông tin trống hiện "—". Lõi `@bizcity/platform`: `<key>.activities` và `core.document.detail` trả thêm `actorName` / `createdByName` (`users.full_name` **cùng đơn vị**; người đơn vị khác / tác nhân không phải người ⇒ `null`, giao diện hiện "Người dùng #<số>" / "Hệ thống") — thôi hiện mã thô `user:1`. Kiểm: `entity-activities.test.mjs` (tên cùng đơn vị, không lộ tên đơn vị khác), `web-shell.test.mjs`, trình duyệt thật bước `detail-activities` (13 / 13 bước trên app chạy thật). LOI-DA-GAP L-157.
+
+### Thêm (DX-P1A-6 — khung module trên app mẫu thứ hai; đặc tả DX/AX §5.4 mục 6; lane I)
+- 2026-12-04 — <!-- [2026-12-04 07:40 PM Johnny Chu - Chu Hoàng Anh] DX-P1A-6 --> `templates/minimal-app` có thư mục `modules/`, bộ nạp `modules.mjs` và lệnh `run.mjs modules discover | install | enable | disable`, cùng vòng đời với personal-assets. Module `insurance` của personal-assets thả **nguyên xi** (cùng băm mã) chạy được trong app tạo từ minimal-app: lược đồ riêng `mod_insurance`, tắt / bật giữ dữ liệu, cài lại không trùng, mã bị sửa thì bị bỏ qua. Test `templates/minimal-app/test/modules.test.mjs` 4/4. Nợ: bộ nạp đang có hai bản (đề xuất gom vào `@bizcity/module-sdk`, cần chốt thiết kế).
+
+### Thêm (TPL-0.1 — khuôn mẫu app / template drop-in; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 06:40 PM Johnny Chu - Chu Hoàng Anh] TPL-0.1 --> `tools/opensilk-template.mjs` (tạm, `@bizcity/cli` gom sau) theo `bizcity_template@1` 0.1.0-draft (bizcity-platform #60): `list` / `check` / `digest` / `create --dry-run`. Kiểm TPL-1…7 chỉ đọc tệp, không chạy mã của khuôn. App tạo ra ghi `bizcity.template.lock.json`. Khuôn `templates/minimal-app` (một thực thể, PostgreSQL thật + RLS, 4 test nghiệm thu) và `examples/personal-assets`. personal-assets tìm lõi qua `core.mjs` (`OPENSILK_CORE` hoặc thư mục cha), không còn `../../packages`. Bản clone sạch: tạo app ra ngoài repo, 4/4 + 16/16 test nghiệm thu đạt. Hướng dẫn `docs/guides/FIRST-TEMPLATE.md`. `pnpm test` chạy thêm `templates/*/test`. Test tên CSDL thử (L-155) quét thêm `examples/` và `templates/`.
+
+### Thêm (S002-5 = S004-W4-4 — `core.trace.lookup` truy nguồn chứng từ; lane T)
+- 2026-12-04 — <!-- [2026-12-04 06:50 PM Johnny Chu - Chu Hoàng Anh] S002-5 --> **`core.trace.lookup`** (`core/trace-lookup.ts`, quyền `documents:read`, `GET /api/v1/trace`, MCP / trợ lý chỉ đọc; app gắn `TRACE_ACTIONS`): từ **đúng một** trong `docRef` · `traceId` · `requestId` (kiểm ở handler, không `.refine` — L-138) trả chuỗi `document_links` hai chiều **trong CSDL này**, có trần độ sâu / số nút (`truncated`, `truncatedBy`). Mỗi nút: loại, số, trạng thái, đơn vị, phiên bản mới nhất, số tệp, gói đã gửi tới bản cài khác và gói nhận về.
+  - Ngoài phạm vi chi nhánh của vai ⇒ nút "Không xem được" (không doc_ref, không dữ liệu, không duyệt tiếp — Q-DD-4).
+  - Chứng từ không ở đây ⇒ **gợi ý app kế**: bản cài đã gửi gói gắn ref tới đây (`inbox`) hoặc đã nhận gói gắn ref từ đây (`delivery`); không gì gắn ⇒ `known: false` + danh sách bản cài đã nối.
+  - `traceId` / `requestId` ⇒ điểm bắt đầu từ `audit_logs` và gói gửi / nhận cùng trace / yêu cầu.
+  - Kiểm: `trace-lookup.test.mjs` 7 / 7 (Postgres thật); đột biến 6 / 6 bị bắt (lọc phạm vi, duyệt qua nút ẩn, trần độ sâu, gợi ý từ inbox / delivery, sai `via`). Màn bàn điều tra là của lane I (S006-I4-2).
+
+## [0.8.0-beta.2] — 2026-12-04
+<!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.2 — lane R; bản vá zod 4 phát hiện khi open-ketoan chạy thử trên beta.1. Xoá đợt A dời sang beta.3 (PHASE-004 · 50 §3: điều kiện "open-ketoan lên beta.N đạt" chưa xong). -->
+
+> **Bản thử (pre-release).** Bản vá zod 4 của lõi (khối ZOD4-BETA2) + các khối lane I / T đã merge sau beta.1 (dưới). Nâng từ beta.1: không migration mới, không đổi phụ thuộc.
+
+### Thêm (Trust Engine TE-1 đợt 5 — Trust Foundation Scoreboard máy sinh; lane I theo lệnh chủ)
+- 2026-12-04 — <!-- [2026-12-04 06:52 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 5 --> **`tools/trust-scoreboard.mjs`** + thước đo `docs/trust/trust-rubric.json` (Trust-100, 0.1-draft, trọng số chờ ADR): chạy test / máy kiểm thật làm bằng chứng, chấm điểm bảo thủ (chỉ PASS có điểm; bỏ qua / chưa chạy / bằng chứng cũ không bao giờ thành PASS), độ phủ, blocker, "tạm"; lõi và app tính riêng. Bản đọc: `docs/trust/TRUST-SCOREBOARD.md`.
+  - Lần đo đầu: lõi 87,0 / 100 (độ phủ 87 %, 3 blocker — ba trụ cột chưa có bằng chứng), app personal-assets 32,0 / 100 (6 trụ cột chưa có phép kiểm cho app). Cả hai TẠM.
+
+### Đổi (UX-0.3 — bộ màu theo open-ketoan "Sáng"; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 05:36 PM Johnny Chu - Chu Hoàng Anh] UX-0.3 --> `@bizcity/web-shell` `ui-kit-tokens.ts` (token một nguồn của `bizcity_ux@1`, bizcity-platform #59 0.3.0-draft): **màu** đổi sang bộ "Sáng" của open-ketoan — `--primary #235da7` / hover `#1f5293` / soft `#dce5f1`, nền `#e9edf4`, viền `#c9d1de`, chữ `#1c273b` / `#5a6574`, trạng thái theo `theme.css` của open-ketoan. Tên token, phông, bán kính, khoảng cách không đổi ⇒ app đè giá trị không vỡ. Khung trang app mẫu: menu trái nền trắng + viền phải, mục đang mở nền xanh nhạt + vạch trái (như `html.gd-xanh.gd-sang`). Tương phản WCAG: chữ trắng / màu chính 6,57, hover 7,82. Kiểm: `ui-kit.test.mjs`, trình duyệt 12 / 12 bước trên app thật.
+
+### Sửa (ZOD4-BETA2 — ba chỗ lõi đổi nghĩa khi lên zod 4; lane R)
+- 2026-12-04 — <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 --> **`manual_journal` bị từ chối mọi lần:** khuôn khai `invoice: z.undefined()` — zod 4 coi là trường bắt buộc ⇒ "invoice: thiếu". Nay `z.undefined().optional()` (vẫn từ chối khi gửi `invoice`).
+- 2026-12-04 — <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 --> **Sửa thực thể ghi đè trường có mặc định:** `defineEntity` dựng khuôn sửa bằng `.partial()` của khuôn tạo; zod 4 vẫn áp `.default()` cho trường vắng ⇒ PATCH một trường đặt lại các trường có mặc định. Nay khuôn sửa dựng từ khai báo, bỏ mặc định. `replicaProjector` dùng cùng khuôn (không áp mặc định cho cột vắng trong feed).
+- 2026-12-04 — <!-- [2026-12-04 06:00 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 --> **Câu báo lỗi kiểm route ra tiếng Anh:** `fastify-type-provider-zod` 7 bỏ `params.issue` (mã ở `keyword`, đường dẫn ở `instancePath`) ⇒ `error.details` / `error.fields` rơi về câu zod tiếng Anh, mất nhãn trường. Nay dựng lại issue ⇒ "Tên: tối đa 255 ký tự", "Dòng phiếu › dòng 1 › Mã: thiếu" như trước.
+- 2026-12-04 — <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 --> Test hồi quy `packages/platform/test/zod4-hoi-quy.test.mjs` (hỏng 3 / 3 trên beta.1, đạt trên beta.2).
+- **Lưu ý cho app khi lên zod 4** (đo trên open-ketoan): `z.record(v)` một đối số bị bỏ; `z.record(z.enum(...), v)` nay bắt buộc ĐỦ mọi khoá (dùng `z.partialRecord`); `.default({...})` của object không còn chạy khuôn con (dùng `.prefault`); `.partial()` của khuôn có mặc định vẫn áp mặc định; `.omit()` cấm trên object có refine (`mountActions` gọi `.omit()` ⇒ input của action không được kèm `superRefine` ở gốc).
+
+### Thêm (DX-UI Q-DT-3 / Q-DT-4 — bảng dữ liệu bước 1; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT --> **Dòng tổng theo bộ lọc:** cột khai `sum` (`field.money(…, { sum: true })`) ⇒ metadata màn mang `sum`, `ListScreen` xin `sums=1` và vẽ `<tfoot>` từ `meta.sums`. Tổng do CSDL cộng cho cả bộ lọc, không phải trang đang thấy. Lõi không cộng lẫn (`sumOnlyWith`) ⇒ "—" kèm lời nhắc. **Sắp nhiều cột:** Shift + bấm tiêu đề thêm / đảo cột; tiêu đề hiện thứ tự (↑1 ↑2) và `aria-sort`. Kiểm: `list-ux.test.mjs` 4 / 4; trình duyệt `totals-and-multisort` trên app thật (tổng 151 070 000 = tổng 14 ô; ngày tăng trong từng nhóm).
+
+### Sửa (DX-UI Q-DT-5 — sheet của view framework mở thành lớp phủ; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 --> web-shell `SheetFrame`: lọc, thêm, sửa mở thành lớp phủ cố định bên phải (điện thoại: từ dưới lên), không còn đẩy bảng xuống (L-156). Esc / bấm nền đóng, không đóng khi đang lưu, khoá cuộn, con trỏ vào ô đầu. Form mở trên danh sách (thêm) hoặc chi tiết (sửa; Huỷ về chi tiết). Ô chọn enum trong lọc có "tất cả". App mẫu nạp `UiKitStyles` ở gốc (token `--overlay`). Kiểm: `ui.test.mjs` thêm bước sheets-are-overlays; web-shell + app mẫu 201 / 201.
+
+### Sửa (HOTFIX-TEST — tên CSDL thử trùng giữa hai tệp; lane T)
+- 2026-12-04 — <!-- [2026-12-04 12:10 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> `search.test.mjs` dùng chung tên CSDL thử `oc_t_search` với `document-search.test.mjs` ⇒ chạy song song thì tệp này xoá CSDL tệp kia đang dùng (chập chờn, LOI-DA-GAP L-152). Đổi tên; thêm `ten-csdl-duy-nhat.test.mjs` chặn tên trùng về sau (không cần CSDL; trả tên cũ về thì bộ kiểm hỏng đúng cặp tệp).
+
+- 2026-12-04 — <!-- [2026-12-04 12:10 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> `search.test.mjs` dùng chung tên CSDL thử `oc_t_search` với `document-search.test.mjs` ⇒ chạy song song thì tệp này xoá CSDL tệp kia đang dùng (chập chờn, LOI-DA-GAP L-155). Đổi tên; thêm `ten-csdl-duy-nhat.test.mjs` chặn tên trùng về sau (không cần CSDL; trả tên cũ về thì bộ kiểm hỏng đúng cặp tệp).
+
+### Thêm (màn "Nhập từ tệp" — S005-F8-3, mockup n1…n7 chủ duyệt 2026-12-03; lane I theo bàn giao #288)
+- 2026-12-04 — <!-- [2026-12-04 10:38 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 màn nhập (lane I) --> **web-shell:** nút **"Nhập…"** trên danh sách (khi màn khai `import`) mở sheet bốn bước ① Chọn tệp · ② Ghép cột · ③ Chạy thử · ④ Ghi (`import-sheet.tsx`, phần thuần `import-model.ts`). Có lỗi thì không ghi dòng nào; tệp hơn 5 000 dòng chuyển sang nhập nền (theo dõi tiến độ, Huỷ việc, tải lỗi .csv, "Ghi" khi chờ ghi); cách ghép cột đã nhớ được ghép sẵn.
+  - App mẫu: Sổ tài sản bật `import: true`; gắn `IMPORT_ACTIONS` + `registerJobs(IMPORT_JOBS)`.
+  - Chưa có: chuông `/imports/<id>`, nút khoá khi thiếu quyền (cần lõi gửi `import` kèm `allowed: false`), lọc các dòng vừa nhập.
+
+### Thêm (Trust Engine TE-1 đợt 4 — diễn tập sao lưu → khôi phục; lane I theo lệnh chủ)
+- 2026-12-04 — <!-- [2026-12-04 09:34 AM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 4 --> **Diễn tập khôi phục có test** (`dien-tap-khoi-phuc.test.mjs`, Postgres thật): sao lưu → đổi dữ liệu và lược đồ → khôi phục ⇒ dữ liệu và lược đồ trùng bản trước sao lưu, database cũ giữ để lùi; tệp sao lưu hỏng ⇒ từ chối, site nguyên vẹn. Trước đợt này sao lưu / khôi phục site chưa có test nào.
+  - Chỉ thêm test, không đổi mã chạy. Ghi **L-154**: lược đồ điều khiển (`sites`, `site_backups`) vẫn chỉ ở open-ketoan — lõi chưa tự dựng được registry nhiều site.
+
+### Thêm (Trust Engine TE-1 đợt 3 — DB Doctor: lược đồ theo từng mục; lane I theo lệnh chủ)
+- 2026-12-03 — <!-- [2026-12-03 10:54 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 3 --> **Ảnh chụp lược đồ** (`db/schema-snapshot.ts`, chỉ đọc catalog): `schemaSnapshot`, `diffSchemas`, `schemaFingerprint`, `itemFingerprint` — so hai CSDL theo từng cột / ràng buộc / chỉ mục / trigger / chính sách RLS / view, nói rõ mục nào lệch.
+  - **`tools/kiem-luoc-do.mjs`** so theo định nghĩa (trước: chỉ tên): khác có chủ ý khớp theo dấu vân, tách migration app hoãn khỏi lệch thật, `--json`, `--hooks none` cho app không phải open-ketoan, chỉ tạo / xoá CSDL tên `oc_*_test` theo worktree. Có test trong `pnpm test`.
+  - **Hành vi đổi cho người chạy công cụ:** khác nhau về mặc định / chỉ mục / chính sách trước đây không bị báo, nay báo KHÔNG ĐẠT. open-ketoan origin/main: ĐẠT (9 khác có chủ ý, gồm `setting_values_scope_type_check` mới ghi — **L-153**).
+
+### Thêm (Trust Engine TE-1 đợt 2 — vòng SelfCheck → kế hoạch → sửa F1 → kiểm lại độc lập; lane I theo lệnh chủ)
+- 2026-12-03 — <!-- [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 2 --> **Sổ recipe sửa** (`inspect/repair.ts`, EXPERIMENTAL tới khi có ADR): mức rủi ro F0…F4 (F4 không khai được; F1 chỉ đổi dữ liệu sinh ra; F2 / F3 chỉ lập kế hoạch), kế hoạch cố định có băm + hạn 15 phút, lúc áp kiểm lại băm · hạn · phiên bản recipe · quyền · lỗi còn y như lúc lập (chống TOCTOU), áp một lần không thử lại, **kiểm lại độc lập** bằng chính phép kiểm ⇒ VERIFIED / FAILED, áp chồng cùng lúc ⇒ BLOCKED. Recipe đầu `core.modules.refresh-disabled-cache` (F1) cho phép kiểm mới **`MODULES_CACHE_FRESH`** (đệm phân hệ tắt lệch `tenant_modules`, lớp lỗi L-11 / L-119). `inspect-repair.test.mjs` 4 / 4 trên Postgres thật.
+  - **Kết quả kiểm có trạng thái chung** (`system/diagnostics.ts`, chỉ thêm): `ran`, `status` (PASS · FAIL · WARN · NOT_APPLICABLE · UNKNOWN · BLOCKED · SKIPPED), `reason`, `notRun` — phép kiểm không chạy được không còn đọc như lỗi dữ liệu (**L-139** đã sửa); `level` giữ nguyên để cổng khoá sổ không đổi.
+  - **Ghi đè phép kiểm không còn im lặng:** phép kiểm KHÁC cùng mã ⇒ ghi lại + cảnh báo, khai `replaces` để nêu lý do; phép kiểm `DIAGNOSTIC_OVERRIDES` (**L-152**).
+
+### Sửa (DX-UI — màn danh sách / khung trang theo phản hồi của chủ 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI --> web-shell: nút chính không còn nhạt khi rê chuột (L-148); `ListScreen` tự **tải tệp** xuất csv / json / ndjson / xlsx khi app không truyền `onExported` (`downloadExport`, L-149); ô tìm vẽ lại theo `q` trên URL (L-150); bộ lọc "trống / có giá trị" có lựa chọn đầu "tất cả". App mẫu: một khung trang chung `examples/web/app.css` (personal-assets nạp `/shell.css`): menu dọc, hover rõ (nền thẻ + chữ màu chính), mục đang mở có vạch trái, chân trang góc dưới phải (L-151). Kiểm: `web-shell/test/list-ux.test.mjs` 3 / 3; kiểm trình duyệt thêm layout-sidebar-footer · hover-visible (tương phản 6,24) · export-downloads.
+
+## [0.8.0-beta.1] — 2026-12-04
+<!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.1 — lane R (người phát hành duy nhất, LANES §1); PHASE-004 · 50 §3: beta.1 = đợt A đánh dấu ngừng dùng, chưa xoá. Chủ chỉ đạo 2026-12-04 ("làm tiếp" sau khi open-ketoan lên 0.7.8). -->
+
+> **Bản thử (pre-release).** Gom mọi thay đổi trên `main` từ 0.7.4 (các bản 0.7.5–0.7.8 phát hành từ nhánh bảo trì `release/0.7` đã gộp xuôi vào đây).
+>
+> **Lưu ý khi nâng từ 0.7.x — có phá vỡ**
+> - **Phụ thuộc:** `zod` 3.25 → **4.6.7**, `fastify-type-provider-zod` 4 → **7.0.0**, `kysely` 0.27 → **0.28.20** (SEC-1; vá GHSA-mrhx-c7xc-m3w5 và lỗ hổng SQL đường dẫn JSON của kysely). App dùng `zod` 3 phải nâng cùng lúc — hai bản `zod` trong một app làm hỏng kiểu ở ranh giới `defineAction` / schema route (đo trên open-ketoan: ≈ 51 lỗi kiểu, PHASE-004 · 50 §4a).
+> - **Module tắt đổi hành vi** (DX-P1): module đã `registerModules` mà bị tắt ở đơn vị ⇒ `runAction` trả `MODULE_DISABLED` (REST, MCP, gọi trong tiến trình), `core.meta.menu` / `core.meta.screens` ẩn màn của module — xem khối DX-P1 dưới.
+> - **Migration lõi mới:** 0016 – 0020 (lời mời chuyển chủ, tuỳ chọn cá nhân, nhật ký thay đổi + chỉ mục, việc nhập) — chỉ thêm bảng / cột / chỉ mục.
+> - **Ngừng dùng (PHASE-004 · 50 đợt A), xoá ở 0.8.0-beta.2:** khu `@bizcity/platform/ketoan-legacy/*` (`installKetoanLegacy`, `ketoanMasterdata`, `ketoanSettingImpact`, `SYSTEM_ROLES`, `KETOAN_PERMISSIONS`, kiểu bảng kế toán); năm tệp trỏ đường cũ `masterdata/{catalog-ensure, default-warehouse, partner.repository}`, `documents/signature.routes`, `core/catalog-warn`; gói `@bizcity/accounting-contracts`. open-ketoan đã có bản riêng (`@ketoan/legacy`, `@ketoan/contracts` — open-ketoan #847) và không còn import các đường này.
+
+### Ngừng dùng (S004-W2-7 — 0.8 đợt A; lane R)
+- 2026-12-04 — <!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> Đánh dấu `@deprecated` toàn khu `ketoan-legacy`, năm tệp trỏ đường cũ và gói `@bizcity/accounting-contracts` (mô tả gói ghi "NGỪNG DÙNG"). Không đổi hành vi. `docs/scoreboard/ranh-gioi.json` giữ các dòng `chuyen_tiep` tới beta.2.
+
+### Thêm (SYNC-BUCKETS — đối chiếu theo vùng, bizcity_sync@1 0.3.0-draft §5c; lane T)
+- 2026-12-04 — <!-- [2026-12-04 10:40 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS --> Trục lớn hơn 50 000 dòng đối chiếu được: chủ trả số dòng + mã băm của từng vùng, bản chiếu tự tính cùng cách trên sổ nhận và **chỉ kéo digest của vùng lệch**.
+  - **Hàm thuần** `core/sync/buckets.ts`: `bucketOf(id, bits)` (bits/4 ký tự hex đầu của sha256(UTF-8(id)), bits ∈ 4 · 8 · 12), `bucketHashes(rows, bits)` (dòng `id \t version \t 0|1` xếp theo **byte UTF-8** của id, nối `\n`, chỉ vùng có dòng). Đặt ở platform, không ở `@bizcity/contracts`: cần sha256 đồng bộ, contracts chạy cả ở trình duyệt nên không import `node:crypto`.
+  - **Vector** chép từ bizcity-platform: `packages/contracts/vectors/buckets.vectors.json` (gồm ca `K22-！` / `K22-😀`: thứ tự UTF-16 ≠ UTF-8).
+  - **Chủ:** `GET /api/v1/sync/:axis/digest/buckets?tenant=&bits=` ⇒ `DigestBuckets`; `GET /api/v1/sync/:axis/digest?tenant=&bucket=<hex>` ⇒ digest một vùng (quá 50 000 dòng ⇒ `400 SYNC_TOO_LARGE`). Cùng chữ ký, quyền đọc, "chỉ chủ phục vụ" như §5b. `bits` / `bucket` sai ⇒ `400 VALIDATION_ERROR` có `field`. Trục không có `AxisServe.buckets` ⇒ `404 SYNC_TARGET_UNKNOWN` cho đường vùng (không lặng lẽ trả cả trục). `tableAxisServe` tính mã băm và lọc vùng **trong SQL** (`sha256(convert_to(…))`, `string_agg … ORDER BY … COLLATE "C"`), không nạp dòng vào JS.
+  - **Bản chiếu:** `peerDigestSource` có thêm `buckets`; `reconcileAxis` dùng vùng khi nguồn có `buckets`: 8 bit, vùng nào > 50 000 dòng ⇒ hỏi lại 12 bit, vẫn quá ⇒ `too_large`. Vùng chỉ chủ có ⇒ kéo; chỉ bản chiếu có ⇒ dòng bên này, không kéo. Chủ trả 404 cho đường vùng (bản 0.2) ⇒ lùi về đối chiếu cả trục. Kết quả (và đầu ra action `core.sync.reconcile.run`) có `buckets { bits, total, mismatched, fetched }`, `null` khi đối chiếu cả trục; số đếm và mẫu giữ nghĩa cũ. Lỗi của `PullError` giờ mang lý do của chủ (trước: `source_error`).
+  - **Kiểm:** `sync-buckets.test.mjs` 7 / 7 trên Postgres thật (CSDL thử `en_US.utf8`): mã băm vùng SQL ≡ JS ở 4 / 8 / 12 bit với chữ có dấu, ngoài BMP, hoa / thường; digest một vùng đúng bằng lọc cả trục; bits / bucket sai; chữ ký phủ query; vùng quá trần; khớp ⇒ kéo 0 vùng; sửa một dòng ⇒ kéo đúng 1 vùng, mẫu `stale` đúng id; lệch bia mộ; vùng chỉ một bên; 8 ⇒ 12 bit; lùi về cả trục. `sync-vectors.test.mjs` 6 / 6. Cả nhóm `sync-*.test.mjs` 67 / 67.
+  - **Đột biến** (đều bị bắt): sắp mặc định của JS trong `bucketHashes` (vector + SQL ≡ JS); bỏ `COLLATE "C"` (SQL ≡ JS); kéo mọi vùng thay vì vùng lệch (đối chiếu theo vùng + action); bỏ cờ ngừng khỏi dòng băm ở SQL (SQL ≡ JS + lệch bia mộ) hoặc ở JS (vector + SQL ≡ JS).
+
+### Thêm (DX-P1B — nền DX: doctor, khởi động lại an toàn, VS Code, hướng dẫn; lane I)
+- 2026-12-03 — <!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B --> `examples/personal-assets/run.mjs doctor [--json]`: 12 phép kiểm chỉ đọc. Gồm Node, pnpm, deps, dist cũ hơn src, `DATABASE_URL` (tên CSDL dev), PostgreSQL (lỗi ECONNREFUSED / 28P01 / 3D000… ⇒ nguyên nhân + lệnh sửa), vai không vượt RLS, migration chờ, duyệt mockup, module (sổ cài vs thư mục), cổng, trình duyệt. `--json` = một đối tượng JSON trên stdout; exit 0 / 1 / 2. Danh sách phép kiểm là đối tượng thuần để `bizcity doctor` (S005-BX-2) rút lên.
+- 2026-12-03 — <!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B --> `dev`: lỗi CSDL dùng chung giải thích của doctor; `dev --watch` khởi động lại khi lưu (chế độ watch của Node; đo 4,4 s). `.env.example` nạp từ thư mục mẫu, biến sẵn có (không rỗng) thắng. `.vscode/tasks.json` + `launch.json`. Hướng dẫn `docs/guides/FIRST-APP.md`, `FIRST-MODULE.md`, `TROUBLESHOOTING.md`.
+- 2026-12-03 — <!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B --> **Sửa L-146:** cổng duyệt chỉ so phần app khai (scope, màn, cột, tìm, lọc, động từ action, trường form). Trước đây lõi thêm định dạng xuất `xlsx` làm mọi lần duyệt mất hiệu lực. **L-147:** doctor thoát bằng `exitCode` (trên Windows, `process.exit` lúc socket đang đóng làm libuv huỷ tiến trình, exit 127).
+- 2026-12-03 — <!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B --> **Cổng P1-B:** clone sạch, làm theo README, chỉ sửa `.env`; doctor, mockup, app chạy trên CSDL mới đều đạt kiểm trình duyệt; khung không bị sửa; 45 s máy (`EVIDENCE.md`). Test: `doctor.test.mjs` 2 / 2, DX-AT-02 thêm ca lõi đổi / app đổi.
+
+### Thêm (DX-P1 — module thả vào: khám → cài → khởi động lại → bật / tắt / nâng; lane I, chạm tệp lane R / T — xem LANES §8)
+- 2026-12-03 — <!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 --> **Lõi, đổi hành vi:** module đã `registerModules` mà bị TẮT ở đơn vị ⇒ `runAction` trả `MODULE_DISABLED` (REST, MCP, gọi trong tiến trình — trước chỉ có `moduleGate` cho route và không nơi nào gắn), `core.meta.menu` / `core.meta.screens` ẩn màn của module đó. Action / màn của tiền tố không đăng ký vòng đời: không đổi.
+- 2026-12-03 — <!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 --> `defineEntity({ storage: { table, module } })`: bảng ở `mod_<khoá>`, SQL trên bảng chạy bằng vai `mod_<khoá>_rw` (ADR-0011 D4; nhật ký / sự kiện vẫn vai app); danh sách / xuất qua `ListDef.runAs`. Chưa nhận trường ref trên thực thể của module (báo lúc khai).
+- 2026-12-03 — <!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 --> `ensureModuleDb`: cấp vai `mod_<khoá>_rw` cho `SITE_APP_PARENT_ROLE` (mặc định `ketoan_app` ⇒ open-ketoan như cũ) + `DB_SET_ROLE`, bỏ chuỗi `ketoan_app` viết cứng (R-PLAT-1).
+- 2026-12-03 — <!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 --> `@bizcity/module-sdk` `inspectModuleDir`: khám thư mục module chỉ bằng đọc tệp (manifest bizcity_module@1, khoá / id, trùng khoá / action / quyền, hạ cấp, phụ thuộc + vòng qua `planModules`, đường dẫn trong thư mục thả, symlink, node_modules, script cài, tên migration, câu phá huỷ ⇒ cảnh báo), trả kế hoạch + mã băm (`hashModuleDir`). Không kiểm bản lõi (chuẩn bỏ `requiresCore` — `defineModule` kiểm khi nạp) và năng lực (chưa có bảng) — ghi trong `notChecked`.
+- 2026-12-03 — <!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-141 --> **Sửa (app mẫu trên main):** trang `examples/server.mjs` trắng từ khi web-shell có `i18n-core.js` / `i18n.js` — bộ lọc tên tệp web-shell không nhận chữ số ⇒ 404. Cho chữ số (vẫn không dấu chấm / gạch chéo); test `examples/personal-assets/test/web.test.mjs` duyệt cả `web-shell/dist`.
+- 2026-12-03 — <!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 --> `examples/personal-assets`: `run.mjs modules discover | install [--dry-run] --by | enable | disable`, `modules.lock.json` (ai, lúc nào, bản, băm), bộ nạp chỉ nạp module trong sổ khi băm khớp, module mẫu `modules/insurance`. Kiểm: `modules.test.mjs` 5 / 5, `module-upgrade.test.mjs` 1 / 1, `platform/test/module-gate.test.mjs` 2 / 2 (Postgres thật, vai `oc_app`).
+
+### Thêm (DX-P0 — app đầu tiên: một yêu cầu → mockup → duyệt → app chạy; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> `examples/personal-assets/`: app tài sản cá nhân dựng từ một câu yêu cầu. `run.mjs preview` vẽ mockup bấm được bằng chính web-shell + metadata màn của lõi, dữ liệu giả trong bộ nhớ, **không CSDL**; `approve --by` ghi lần duyệt kèm mã băm thứ đã xem; `dev` từ chối khi chưa duyệt / mockup đã đổi / tên CSDL không phải dev / `NODE_ENV=production`, chạy dưới vai không phải superuser (RLS có hiệu lực), `/api/v1/system/health/ready` báo đúng CSDL · lược đồ · RLS. Vòng sửa: migration 9102 chỉ thêm (hạn bảo hành + lọc sắp hết hạn), dữ liệu cũ giữ nguyên. Kiểm: 6 test trên Postgres thật (DX-AT-01…05, 07 — mã đề xuất), kiểm trình duyệt thật `test/browser-check.mjs` (Edge headless, không thêm phụ thuộc). Số đo: `EVIDENCE.md`.
+- 2026-12-03 — <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> `defineEntity`: tuỳ chọn `sum` cho trường number / money ⇒ cột danh sách có `sum`, gọi `sums=1` trả `meta.sums` (core/list.ts đã có, cộng numeric ở CSDL). Báo lỗi lúc khai nếu `sum` ở trường không phải số, trường `sensitive` (meta.sums tính trước bước che ⇒ lộ tổng) hoặc `list: false`. Kiểm: `entity-sum.test.mjs`.
+
+### Thêm (S005-F8-3 nhập nền — tệp trên 5 000 dòng chạy thử + ghi ở nền; lane T, phần lõi)
+- 2026-12-03 — <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> Mỗi thực thể ghi được (`defineEntity` lớp config / record) có thêm **`<entity>.import-start`** (POST `<path>/import-jobs`): tệp tới **200 000 dòng · 50 MB · 200 cột** (Q-N-5). Lời gọi kiểm ngay tệp, ghép cột, cột bắt buộc, quyền cột nhạy cảm; việc nền `bizcity.platform.import-file` chạy thử mọi dòng rồi ghi. Tệp ≤ 5 000 dòng vẫn đi `<entity>.import` như cũ.
+  - **Một bộ kiểm cho hai đường** (`EntityDef.importer`: ghép cột · kiểm từng dòng · ghi theo lô). Kiểm trùng trong CSDL hỏi theo lô 1 000 dòng; câu lỗi giữ như cũ.
+  - **Có lỗi ⇒ không ghi dòng nào** (Q-N-2). Danh sách lỗi tải `.csv` qua `core.imports.errors` (giữ 1 000 lỗi đầu, `errorCount` là tổng). Ghi là một giao dịch: lỗi giữa chừng hay tiến trình chết thì không dòng nào được ghi; giao lại không nhân đôi.
+  - **Mỗi người một việc chạy**, việc sau xếp hàng (subject `import:<người>`). Tiến độ đọc được trong lúc chạy. **Huỷ** được khi đang xếp hàng, đang chạy thử hoặc đang chờ ghi.
+  - `autoWrite` (mặc định `true`): chạy thử không lỗi thì ghi luôn; `false` ⇒ chờ người bấm `core.imports.write`.
+  - **Chuông** cho người nhập: có lỗi · chờ ghi · đã ghi · lỗi hệ thống. Tệp tải lên lưu ở kho tệp của lõi (loại `import-upload`) và **xoá khỏi ổ khi việc xong**. Kết quả + lỗi giữ **7 ngày**; lịch `bizcity.platform.import-cleanup` dọn hằng ngày.
+  - Action `core.imports.list / get / errors / cancel / write`: chỉ việc của chính người gọi, không mở cho trợ lý / MCP.
+  - **App bật:** `registerJobs(IMPORT_JOBS)` + `mountActions(app, IMPORT_ACTIONS)` (`@bizcity/platform/entity/import-jobs`). Chưa `registerJobs` ⇒ `import-start` báo `NOT_READY`.
+- **Q-N-1:** khoá lõi `bizcity.import.mappings` nhớ cách ghép cột theo người + thực thể. Ghi khi nhập chạy ngay ghi xong hoặc khi bắt đầu nhập nền; màn đọc bằng `core.me.meta.list`. Nhớ không được (người không có dòng `users`) thì bỏ qua, không làm hỏng lần nhập.
+- **Thiếu cột / ghép sai ⇒ `details.headers`** (tiêu đề của tệp) ở cả hai đường, để màn dựng ô ghép tay mà không tự đọc tệp ở trình duyệt.
+- `<entity>.import` với tệp quá 5 000 dòng (hoặc CSV quá 8 MB) mà còn dưới trần nền ⇒ `VALIDATION_ERROR` có `details.background = true` và tên action nhập nền. Quá trần nền ⇒ `too_many_rows` / `too_large` / `too_many_cols` với câu "tách thành nhiều tệp", `details.fix = 'split'`.
+- Migration **0020** `import_jobs` (RLS FORCE, không cấp quyền); `migrate-ketoan-legacy`: **chờ** R-FLOW. `core/sheet-read.ts` nhận trần đọc (`limits`), không còn trải mọi dòng vào `Math.max(...)`. `documents.attach` nhận `maxBytes` cho tệp tạm (≤ 64 MB); thêm `documents.removeTemporary`.
+  - **Kiểm:** `import-nen.test.mjs` 10 / 10 trên Postgres thật, dispatcher thật: 6 000 dòng ghi đủ; lỗi ⇒ 0 dòng + `.csv`; chờ ghi rồi ghi; huỷ khi xếp hàng và khi đang chạy thử; hai việc một người chạy lần lượt; lô 6 hỏng ở CSDL ⇒ 0 dòng; vượt trần; tiêu đề khi thiếu cột; cột nhạy cảm; nhớ ghép cột; dọn hằng ngày. `entity*` · `jobs*` · `nen-tang` · `screen` · `user-meta` · `documents-events` · `file-links` 73 / 73.
+
+### Tài liệu (S005-F8-3 giao diện — mockup màn "Nhập từ tệp", chờ chủ duyệt; lane T)
+- 2026-12-03 — <!-- [2026-12-03 10:41 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — mockup chờ chủ duyệt --> `docs/ui/NHAP-TU-TEP.md` + `docs/ui/mockup-src/nhap-tu-tep.html` (n1…n6) + 6 ảnh: bốn bước chọn tệp · ghép cột · xem trước + chạy thử · ghi, bốn trạng thái, điện thoại; theo đúng trường của `<entity>.import` / `import-template` (#278). Câu chờ chủ Q-N-1…4 (nhớ cách ghép theo người, không ghi một phần, trên 5 000 dòng, chỉ thêm mới). Chỉ tài liệu, không đổi mã.
+  - <!-- [2026-12-03 10:46 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — chủ trả lời Q-N-1…4 --> Chủ trả lời Q-N-1…4 (2026-12-03): Q-N-1, 2, 4 theo đề xuất; Q-N-3 **"Làm việc nền ngay"** — tệp trên 5 000 dòng chạy thử + ghi ở nền, báo chuông. Thêm khung **n7 "Nhập nền"** (ảnh thứ 7), sửa câu giới hạn ở n1 / n5 / n6, Checklist B thêm phần lõi cho nhập nền (lane T). Câu mới chờ chủ: Q-N-5 trần nhập nền (đề xuất 200 000 dòng · 50 MB, giữ kết quả 7 ngày).
+
+### Thêm (SYNC-PULL-3 — chỉ mục nhật ký thay đổi; lane T)
+- 2026-12-03 — <!-- [2026-12-03 10:36 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-3 --> Migration **0019**: chỉ mục `sync_changelog (tenant_id, axis, txid, id)` cho feed theo vị trí giao dịch; bỏ chỉ mục `(tenant_id, axis, id)` của 0018 (không còn câu nào dùng).
+  - **Kiểm:** `sync-pull.test.mjs` 13 / 13 + `nen-tang`.
+  - Khi tắt quét tuần tự, `EXPLAIN` của ba câu (đọc tiếp feed, vị trí đã chốt cao nhất, kiểm con trỏ) đều dùng `sync_changelog_pos_idx`, và câu feed không phải sắp lại.
+
+### Thêm (Trust Engine TE-1 đợt 1 — checksum migration, Engineering Memory, kiểm kê TE-0; lane I theo lệnh chủ)
+- 2026-12-03 — <!-- [2026-12-03 09:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 1 --> **Checksum migration** (`db/migrate.ts`): mỗi tệp đã áp có dấu vân sha256 (CRLF / LF không tính là sửa); tệp đã áp bị sửa ⇒ `runMigrations` dừng **trước** khi áp bất cứ gì, lỗi `MIGRATION_CHECKSUM_MISMATCH` nêu tên tệp; dòng cũ chưa có dấu vân ⇒ ghi lần đầu (bản cài đang chạy không bị chặn); lối ra duy nhất là hook `acceptChecksumChange` trả lý do. Phép kiểm chỉ đọc `MIGRATION_CHECKSUM` (L1) trong sổ chẩn đoán sẵn có. `migrate.test.mjs` 15 / 15 trên Postgres thật (**L-140**).
+  - **Hành vi đổi cho app:** sửa nội dung một migration đã áp ⇒ nâng cấp dừng. Đổi lược đồ bằng tệp mới.
+  - **Engineering Memory:** `tools/kiem-loi-da-gap.mjs --json` (bản ghi tri thức sinh từ sổ, mã có tiền tố phạm vi `core.L-119`, vòng đời CANDIDATE → TRIAGED → REVIEWED → VERIFIED suy từ bằng chứng) và `--tim "<câu>"` (tìm tất định theo mã / gốc / tên test / từ khoá không dấu; chỉ VERIFIED là gợi ý dùng được). `kiem-loi-da-gap.test.mjs` 7 / 7 (TE-AT-29, TE-AT-30).
+  - **Kiểm kê TE-0:** `docs/trust/TE-0-KIEM-KE.md` — bảng năng lực có đường dẫn / test / trạng thái và 7 phát hiện cần giao (TE0-1…7). Ghi **L-139** (phép kiểm không chạy được bị ghi như lỗi dữ liệu — mở, đợt 2).
+
+### Thêm (S005-F8-3 phần nhập — nhập từ tệp Excel / CSV, ghép cột, xem trước, tệp mẫu; lane T)
+- 2026-12-03 — <!-- [2026-12-03 09:00 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập --> `<entity>.import` của `defineEntity` nhận thêm **`file`** (`{ format: csv | xlsx, content }`, xlsx dạng base64) ngoài `rows` cũ. Nhận cũng một trong hai.
+  - Thêm **`mapping`** (trường ⇒ tiêu đề trong tệp; `""` = bỏ trường). Không ghép thì tự khớp theo nhãn / tên / bí danh như cũ.
+  - Kết quả thêm `columns` (cột nào ghép với tiêu đề nào, tự hay tay, bắt buộc), `unmatched` (tiêu đề không dùng), `preview` (20 dòng đầu đã đọc). Màn dùng kết quả này để hiện bước xem trước trước khi ghi.
+  - Dòng trống giữa tệp bỏ qua. Thiếu cột ⇒ lỗi chỉ cách sửa.
+  - Chạy thử vẫn là mặc định; có lỗi thì không ghi dòng nào, như cũ.
+- **`core/sheet-read.ts`** đọc tệp, không thêm thư viện:
+  - CSV: dấu phẩy hoặc chấm phẩy, ngoặc kép, xuống dòng trong ô, BOM.
+  - XLSX: trang đầu theo quan hệ trong sổ, bảng chuỗi chung (nhiều đoạn, bỏ phiên âm), ô chữ `inlineStr`, ô công thức lấy giá trị đã lưu, ô trống giữ chỗ.
+  - Ô số: số mũ đổi thành thập phân trên chuỗi, rồi làm tròn về 15 chữ số có nghĩa. Lý do: Excel lưu `0.000001` thành `9.9999999999999995E-7` nhưng người dùng thấy `0.000001`.
+  - Tệp có mật khẩu hoặc không phải xlsx ⇒ lỗi có lý do. Trần 5 000 dòng, 200 cột, 8 MB.
+  - Số không đoán định dạng (R-MONEY-13): `1.000,5` vẫn là chữ.
+- **`<entity>.import-template`**: tệp mẫu `.xlsx`, dòng tiêu đề là nhãn trường, cột bắt buộc có `*`. Trường nhạy cảm chỉ có khi người gọi có quyền. Điền xong nhập lại được ngay (dấu `*` được bỏ khi ghép).
+- **Kiểm:**
+  - `entity-import-file.test.mjs` 5 / 5 trên Postgres thật. Đột biến 5 / 5 bị bắt: bỏ làm tròn 15 chữ số, giữ phiên âm, không bỏ dòng trống, bỏ qua ghép tay, không bỏ dấu `*`.
+  - Test thực thể khác + `screen` + `decimal` 43 / 43.
+  - Đọc tệp do **Excel thật** lưu trên máy dev: tiếng Việt, ô công thức, dòng trống, `0.000001` đều đúng.
+- <!-- [2026-12-03 09:28 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập --> **Sửa trước khi merge:** `.refine()` trên input làm hỏng gắn HTTP (L-138); nay kiểm "rows HOẶC file" trong handler, test chặn tái phát (`input.omit` được). Test HTTP web-shell từng hỏng nay đạt 22 / 22.
+- **Chưa có:** màn web-shell cho các bước nhập; nhập trên 5 000 dòng (việc nền).
+
+### Thêm (KHUNG-I18N-3 — màn Cài đặt chung và menu ★ Bộ lọc dùng chung sang i18n; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:24 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 --> **`@bizcity/web-shell`**: phần chữ thêm vào sau KHUNG-I18N-2 nay cũng đi qua khoá `shell`. Không provider ⇒ tiếng Việt y như trước.
+  - **`shell-messages.ts`**: thêm **152 khoá** (`settings.*` 119 + `views.*` dùng chung 33) ⇒ bộ chuỗi `shell` có **342 khoá `vi`** và đủ **342 khoá `en`** (cùng bộ khoá, cùng bộ tham số `{tên}`).
+  - **Màn Cài đặt chung** (`settings-screen.tsx`: `SettingsScreen`, `SettingEditSheet`, `SettingHistorySheet`) dùng `useT()`; phần thuần `settings-model.ts` (`settingValueText`, `settingSourceLabel`, `settingNote`, `groupSettings`, `settingInput`, `parseSettingInput`, `editProblems`, `setError`, `settingsError`) nhận `t` tuỳ chọn ở cuối, mặc định tiếng Việt.
+  - **Menu ★ Bộ lọc** (`components.tsx` `SavedViews`: "Của tôi", "Dùng chung · đơn vị", hộp xoá, "Ai thấy", cảnh báo trùng tên, nút) dùng `t`; nối lại các khoá `views.*` của KHUNG-I18N-2 mà lần gộp nhánh bộ lọc dùng chung đã làm rơi. `saved-views-model.ts` (`sharedViewBy`, `sharedViewLine`, `sharedDeleteState`, `sharedOverwriteWarning`, `sharedViewsError`) nhận `t` tuỳ chọn; `BRANCH_LOCK` / `SHARED_WRITE_LOCK` giữ nguyên giá trị tiếng Việt (dựng từ `shellT`).
+  - Giữ nguyên có chủ ý: tên khoá cài đặt, mã quyền (`settings:write`…), nhãn khoá của sổ cài đặt, tên bộ lọc, câu do máy chủ trả, viết tắt căn cứ "Đ… · K…" (`basisText`), định dạng số / ngày theo `vi-VN`.
+  - Bằng chứng: so HTML của 58 trường hợp (màn Cài đặt ở ba bậc + bốn trạng thái, sheet sửa theo mọi kiểu ô / lớp / lỗi / hộp xác nhận lớp A, sheet lịch sử, menu ★ Bộ lọc ở mọi trạng thái, các hàm thuần) giữa `origin/main` và bản này: giống hệt từng byte (`cases=58 diff=0`, kể cả `<!-- -->`). Test `i18n-shell.test.mjs` thêm 3 test (khoá mới, lời gọi cũ = tiếng Việt cũ, provider `en`); toàn bộ test web-shell 168/168 qua; làm hỏng tra khoá trong `dist` ⇒ test mới đỏ.
+
+### Sửa + Thêm (SYNC-PULL-2 — feed theo vị trí giao dịch, hạn giữ nhật ký, kéo ngay; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:04 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 --> **Sửa lỗi #264:** feed xếp theo id nhật ký có thể mất dòng của giao dịch dài, vì thứ tự id khác thứ tự xid (LOI-DA-GAP L-137).
+  - Feed giờ xếp và đặt con trỏ theo vị trí `(xid, id)`, chỉ phát dòng có `xid < xmin`. Con trỏ mới `c2.<xid>.<id>` / `s2.…`.
+  - Con trỏ `c1` / `s1` của #264 ⇒ `SYNC_CURSOR_EXPIRED` ⇒ bản chiếu chụp lại. Chưa bản cài nào chạy #264.
+  - `xmin` tính trên cả cụm Postgres: giao dịch dài ở CSDL khác làm feed **chậm**, không mất.
+- **Hạn giữ nhật ký:** `bizcity.sync.changelog_keep_days` (mặc định 30) + lịch `core.sync-changelog-prune` (3 giờ sáng).
+  - Mỗi lần dọn ghi mốc đã dọn `bizcity.sync.changelog_pruned`.
+  - Con trỏ cũ hơn mốc ⇒ `SYNC_CURSOR_EXPIRED`, không âm thầm sót. Con trỏ đúng bằng mốc vẫn kéo tiếp được.
+- **Kéo ngay:** `core.sync.pull.run` (`POST /api/v1/sync/pull/:peer/:axis`, `sync:manage`, có bằng chứng, không cho trợ lý).
+- **Kiểm:** `sync-pull.test.mjs` 12 / 12. Ca mới: giao dịch xid nhỏ ghi id lớn (trong khi chạy và mỗi trang một dòng), con trỏ bản trước, dọn theo hạn, kéo ngay.
+  - Đột biến 6 / 6 bị bắt: xếp theo id, bỏ lọc đã chốt, bỏ kiểm mốc, bỏ kiểm dòng con trỏ, nhận con trỏ c1, chụp không tính mốc.
+
+### Thêm (S005-F8-3 phần xuất — danh sách xuất Excel; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:33 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất --> Mọi danh sách `bizcity_list@1` xuất thêm **`xlsx`** (mặc định có trong `exportFormats`; khai báo màn `export: ['xlsx']` không còn bị chặn lúc nạp).
+  - Dùng `core/xlsx.ts` (KHUNG-REPORT-2), cùng bộ lọc, cùng trần 10 000 dòng. Cột `money` / `number` / `qty` là ô số thật; ô bị che giữ dạng chữ.
+  - Kết quả xuất thêm `encoding` (`base64` cho xlsx, `utf8` cho các dạng khác).
+  - **Kiểm:** `list-action` + `screen` + list* + entity* 42 / 42. Đột biến cột số thành chữ bị bắt.
+  - **Còn của S005-F8-3:** phần nhập (ghép cột → xem trước → dry-run → ghi theo lô).
+
+### Thêm (LOI-DA-GAP — loại KG lên P3: máy kiểm kiem-man; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M4 — loại KG --> **`tools/kiem-man.mjs`** (chạy trong `pnpm test` qua `web-shell/test/kiem-man.test.mjs`, 3 / 3): KG-1 mỗi màn `*Screen` của web-shell phải có test VẼ màn qua HTTP thật (L-62); KG-2 mỗi `docs/tools/*.selfcheck.js` chỉ đọc, có nhánh SKIP, in `[claude-handoff] … failed= … skipped=`. Máy kiểm tìm ra hai màn chưa có test HTTP vẽ màn (**L-136**) — đã thêm ca ở `app-mau-http.test.mjs` (DetailScreen) và `authority-http.test.mjs` (DataAuthorityScreen); cất hai ca đi thì máy kiểm báo đúng hai màn. Sổ lỗi: 4 / 9 loại có máy kiểm (GD · QB · SO · KG).
+
+### Thêm (LOI-DA-GAP — xử lý theo lộ trình: sổ lỗi lên M3, máy kiểm CSS; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:20 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M3 / M4 --> Sổ lỗi **M2 ⇒ M3**: 51 / 63 dòng "đã sửa" có test (trước 29 / 62); sổ nợ 33 ⇒ 12. 15 dòng đã có test thật mà sổ chưa ghi tên; test mới `web-shell/test/loi-giao-dien.test.mjs` (L-07, L-22, L-23, L-25) + ca L-115 trong `loi-mo.test.mjs`.
+  - **Máy kiểm `tools/kiem-css.mjs`** (loại GD lên P3; chạy trong `pnpm test` qua `web-shell/test/kiem-css.test.mjs`, 4 / 4): CSS-1 màu cứng / màu dự phòng ngoài TOKENS_CSS (L-24) · CSS-2 lớp không tiền tố `bz-` (L-26) · CSS-3 lớp `bz-*` trần ở hai hằng CSS (L-99) · CSS-4 trang dùng màn ui-kit mà thiếu `UiKitStyles` (L-124). Đọc CSS thật mà gói xuất, không regex nguồn.
+  - **Sửa L-133** (máy kiểm bắt ngay): `.bz-sp` / `.bz-mono` trần ở cả `SYNC_MAILBOX_CSS` lẫn `SYNC_PEERS_CSS` ⇒ đưa vào phạm vi `.bz-mail` · `.bz-mail-pkg` · `.bz-peers`. Bản sửa đầu thiếu gốc `.bz-mail-pkg` làm mất chữ đơn cách ở chi tiết gói — đo trình duyệt bắt được; `ket-noi.selfcheck.js` thêm mục 8 (lớp tiện ích có kiểu thật): k1 / k4 / k5 PASS.
+  - Nối máy kiểm sẵn có: L-83 ⇒ `kiem-bao-mat` SEC-6, L-86 ⇒ `kiem-tien` (đã thử chặn thật). Thêm **L-135** (`kiem-tien` lọt `Number(<tiền>)`), **L-134** (luật chữ dấu giờ / vá tệp lặp lại trong chính đợt này). Yêu cầu `kiem-dau`, mẫu `Number(`, `kiem-dem` vào `pnpm test` (lane R) và `kiem-hop-dong` (lane T) ở LANES §9.4.
+
+### Thêm (LOI-DA-GAP — phân loại sổ lỗi + mức học; lane I)
+- 2026-12-03 — <!-- [2026-12-03 07:45 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP phân loại --> Sổ lỗi `docs/LOI-DA-GAP.md` có mục **Phân loại và mức học**: mỗi dòng thêm cột **Loại** = `<GỐC> · P<n>` — 9 gốc (HD hợp đồng lệch · CU trạng thái cũ · QB quyền và bảo mật · DL dữ liệu và lược đồ · SO số và tiền · TG thời gian và đồng thời · GD giao diện · KG kiểm giả · QT quy trình và công cụ) × 5 mức phòng (P0 chưa phòng … P4 thiết kế loại bỏ), và thang trưởng thành M1–M5 cho cả sổ. Đánh giá hiện tại: **M2** (109 dòng, 98% hiểu gốc; 29 / 62 dòng đã sửa có test; chưa dòng nào nối máy kiểm theo loại; 4 / 6 lần lặp nằm ở luật chữ) + lộ trình lên M3–M5.
+  - **Máy kiểm** `tools/kiem-loi-da-gap.mjs`: mã trùng, trạng thái ngoài bộ từ, Loại sai khuôn, P vượt bằng chứng ghi trong dòng, "mở" mà P > 0; dòng "đã sửa" MỚI chưa có test ⇒ chặn (sổ nợ `tools/kiem-loi-da-gap.no.json`, 33, chỉ giảm). Báo cáo GỐC × P, chuỗi lặp, mức M. Chạy trong `pnpm test` qua `packages/platform/test/kiem-loi-da-gap.test.mjs` (4 / 4).
+  - Dọn sổ: mã trùng L-99 (dòng zod) đổi thành **L-131**; trạng thái "chờ merge #197 / #198 / #200 / #201" (đã merge) ⇒ đã sửa; "một phần", "tìm ra một gốc", "đã có công cụ" ⇒ bộ từ chuẩn; nối lặp L-60→L-95, L-63→L-93; thêm **L-132** (`\b` của JS không nhận chữ có dấu).
+
+### Thêm (KHUNG-I18N-2 — chuỗi giao diện của khung web-shell sang i18n; lane T)
+- 2026-12-03 — <!-- [2026-12-03 12:24 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 --> **`@bizcity/web-shell`**: chữ người dùng thấy trên thành phần chung đi qua khoá; tiếng Việt là nguồn, `en` là bản dịch. Không provider ⇒ tiếng Việt y như trước.
+  - **`shell-messages.ts`**: `SHELL_MESSAGES` vùng tên `shell`, **190 khoá** `vi` + đủ 190 khoá `en` (cùng bộ khoá, cùng bộ tham số `{tên}`).
+  - **`i18n.tsx`** (+ phần thuần `i18n-core.ts`): `makeT(locale, catalogs)` (ngôn ngữ ⇒ tiếng Việt ⇒ chính khoá; tham số thiếu giữ `{tên}`; `t('ns:khoá')` cho vùng tên của máy chủ), `shellT` (tiếng Việt), `I18nProvider({ call?, locale?, initial? })` (khởi đầu tiếng Việt; có `call` ⇒ gọi `core.i18n.catalog` một lần, được thì đổi ngôn ngữ + gộp bộ chuỗi máy chủ, lỗi thì giữ tiếng Việt), `useT()` (dùng được không cần provider), `loadShellCatalog(call, locale?)`. Xuất qua `index.ts`.
+  - Đã chuyển: `components.tsx`, `ui-kit.tsx` (`uiText(t)`; `UI_TEXT` giữ nguyên giá trị tiếng Việt; prop `text` của app vẫn thắng), `dashboard.tsx`, `footer.tsx`, `model.ts`, `field-kinds.ts`, `extension-model.ts`, `saved-views-model.ts`, `action-client.ts`. Module thuần nhận tham số `t` tuỳ chọn (mặc định tiếng Việt; `HttpCallOptions.t` cho action-client) ⇒ lời gọi cũ ra đúng câu cũ. Thêm `OP_TEXT_KEYS`, `OP_LABEL_KEYS`, `opLabel(op, t)`; `OP_TEXT` / `OP_LABEL` giữ giá trị cũ.
+  - **Chưa chuyển — giao lane I:** màn chuyển chủ (`authority-*`), đồng bộ (`sync-*`), ghép cặp (`peer-pair`), thanh soi (`inspector-*`). Câu lỗi do máy chủ trả, nhãn trong metadata và lỗi lập trình viên (`registerFieldKind`) giữ nguyên.
+  - Test `packages/web-shell/test/i18n-shell.test.mjs` (5 test: khoá + tham số vi/en, lùi bậc của `makeT`, không provider = tiếng Việt cũ, provider `en`, máy chủ lỗi ⇒ tiếng Việt). Toàn bộ test web-shell: 153/153 qua. So HTML của 41 trường hợp (thành phần + hàm thuần) giữa bản trước và bản này ở tiếng Việt: giống hệt.
+
+### Thêm (S007-V-3 G4 — Bộ lọc dùng chung theo đơn vị trong menu ★ Bộ lọc; lane I)
+- 2026-12-03 — <!-- [2026-12-03 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 --> `SavedViews` (web-shell) có thêm phần **"Dùng chung · đơn vị"** trên `core.views.shared.*` của lõi (mockup bo-loc-dung-chung v1…v4, chủ duyệt 2026-12-03): khung lưu chọn "Ai thấy" (mặc định "Chỉ mình tôi"), trùng tên ⇒ báo trước sẽ thay, ✕ chỉ khi có `settings:write` và hỏi lại trước khi xoá, bộ lọc chi nhánh hiện để dùng nhưng khoá sửa kèm lý do, bốn trạng thái (lỗi không chặn "Của tôi"), điện thoại thành sheet đáy. App chưa gắn `core.views.shared.*` ⇒ menu như cũ. App mẫu gắn `SHARED_VIEWS_ACTIONS`. Kiểm: `bo-loc-dung-chung.test.mjs` 3 / 3 (HTTP thật), web-shell 157 / 157, self-check `docs/tools/bo-loc-dung-chung.selfcheck.js` 5 / 5 (máy tính + điện thoại).
+
+### Thêm (S007-V-3 G6 — sửa cài đặt + lịch sử phiên bản; lane I)
+- 2026-12-03 — <!-- [2026-12-03 12:29 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> Màn "Cài đặt chung" có **"Sửa…"** (theo `canWrite`; thiếu quyền ⇒ khoá kèm quyền cần) và **"Lịch sử"** theo mockup s1…s4 (chủ duyệt 2026-12-03). Sheet sửa: ô theo kiểu của khoá, Áp cho (đơn vị), Hiệu lực từ (ngày tương lai ⇒ "sắp hiệu lực"), Lý do (bắt buộc lớp A / B), Căn cứ pháp lý (lớp A), Ảnh hưởng (`usedBy`); lớp A ⇒ hộp xác nhận nói hậu quả + gõ lại mã khoá; lỗi lõi (kỳ đã khoá…) hiện trong sheet. Sheet lịch sử đánh dấu "đang áp" / "sắp hiệu lực", bốn trạng thái. App mẫu khai một khoá lớp A thử.
+
+### Thêm (KHUNG-REPORT-2 — báo cáo xuất Excel và trang in; lane T)
+- 2026-12-03 — <!-- [2026-12-03 12:28 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 --> `<key>.export` nhận `format` = `csv` (mặc định, như cũ) | `xlsx` | `html`. Kết quả mang thêm `format` + `encoding`: xlsx là `base64`, còn lại `utf8`.
+  - **Excel** — **`core/xlsx.ts`** tự viết, không thêm thư viện: zip deflate + OOXML một trang tính.
+    - Cột số ghi **ô số thật** từ chuỗi thập phân, không qua `Number` (R-MONEY-13). Số quá 15 chữ số có nghĩa thì ghi dạng chữ: Excel sẽ làm tròn số đó, ghi chữ để không mất đúng.
+    - Định dạng phân cách nghìn theo số chữ số lẻ của cột. Độ rộng cột theo nội dung. Tiêu đề in đậm và cố định; dòng tổng in đậm.
+    - Ô chữ là `inlineStr` nên không bao giờ thành công thức.
+    - Đã mở bằng **Excel thật** trên máy dev: ô số kiểu Double, `SUM` ra `1000000000000.29` đúng tuyệt đối, hiển thị `999,999,999,999.99`, chuỗi `=HYPERLINK(...)` vẫn là chữ.
+  - **PDF** = `format: html`: trang tự đủ khổ A4 (không script, không tài nguyên ngoài, mọi giá trị đã thoát), có tham số và mã lần chạy. Người dùng mở trang rồi in ra PDF từ trình duyệt. PDF dựng sẵn ở máy chủ cần nhúng phông tiếng Việt (thêm tệp phông hoặc thư viện) — **chờ chủ chọn**.
+  - App không được đặt tham số tên `groupBy` / `format` (bị chặn lúc khai).
+  - **Kiểm:** `xlsx.test.mjs` 3 / 3: đọc ngược zip bằng zlib, CRC từng phần, nội dung từng ô. `report.test.mjs` 6 / 6.
+    - Đột biến 5 / 5 bị bắt: bỏ trần 15 chữ số, không thoát XML, không thoát HTML (thêm ca thuần sau khi đột biến này lọt lần đầu), số thành chữ, ô chữ kiểu `str`.
+
+### Thêm (SYNC-PULL — S002-4 phía chủ: kéo digest / feed giữa các bản cài; lane T)
+- 2026-12-03 — <!-- [2026-12-03 12:18 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL --> **`core/sync/pull.ts`** theo `bizcity_sync@1` 0.2.0-draft §5b (bizcity-platform #56, chờ duyệt) và ADR-0003 §2.6.
+  - **Phía chủ:** `servePull` / `mountSyncPull(app)` mở `GET /api/v1/sync/:axis/digest?tenant=` và `GET /api/v1/sync/:axis?tenant=&since=&limit=`. Xác thực bằng chữ ký cặp bản cài trên `GET <đường dẫn + query>`. Nguồn phải được khai đọc trục: `registerPeerSource({ reads })`, nếu chưa ⇒ 403 `SYNC_PEER_NOT_ALLOWED`. Chỉ chủ hiện hành phục vụ, bản chiếu trả 409 `SYNC_NOT_OWNER` kèm chủ nó biết. Trả lời kèm `meta.owner`.
+  - **Feed theo nhật ký thay đổi, không theo mốc thời gian** (migration **0018** `sync_changelog` + hàm trigger `bizcity_sync_log()`): app gắn trigger vào bảng trục bằng `changelogTriggerDdl()` trong migration của chính app.
+    - Feed chụp toàn trục trước, sau đó chạy theo id nhật ký. Chỉ phát phần đã chốt (`xid < xmin` của snapshot), nên giao dịch dài commit muộn không bị sót.
+    - Dòng bị xoá hẳn ⇒ bia mộ. Con trỏ vượt nhật ký (CSDL khác hoặc đã khôi phục) ⇒ 409 `SYNC_CURSOR_EXPIRED`.
+    - Dựng nhanh bằng `tableAxisServe({ axis, table, columns, deleted })` gắn vào `defineAxis({ serve })`.
+  - **Phía bản chiếu:** `pullAxis` kéo tới hết, mỗi trang một giao dịch `syncReceiver.applyPage`. Chủ từ chối hoặc mạng hỏng ⇒ trả `stage` + lý do + câu hướng dẫn, không ném, con trỏ đứng yên. `peerDigestSource(peer, axis)` cắm digest có ký vào "Đối chiếu ngay". Cả hai dùng khoá ghép cặp của kênh gửi (`registerPeer`).
+  - **Kiểm:** `sync-pull.test.mjs` 8 / 8 trên Postgres thật.
+    - Các ca đã chạy: chụp + theo nhật ký nhiều trang; sửa / ngừng / xoá hẳn; giao dịch đang chạy giữ feed lại rồi không mất dòng; từ chối đúng lý do (chữ ký, query sửa sau khi ký, quyền đọc, trục / đơn vị, không phải chủ, con trỏ); đối chiếu ra khớp.
+    - Đột biến 8 / 8 bị bắt: bỏ cổng chủ, bỏ tiền tố đã chốt, bỏ trần đã chốt, ký không gồm query, bỏ quyền đọc, bỏ kiểm con trỏ vượt, xoá hẳn không thành bia mộ, chụp xong dừng luôn.
+  - **Chưa có:** dọn nhật ký theo hạn giữ, đối chiếu theo vùng, action / màn "kéo ngay".
+
+### Thêm (S007-V-3 G5 — màn "Cài đặt chung" vẽ từ sổ cài đặt; lane I)
+- 2026-12-03 — <!-- [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 --> `SettingsScreen` (`@bizcity/web-shell/settings-screen`, mockup f9): "Đang xem ở bậc" Đơn vị · Chi nhánh (khoá kèm lý do: chưa có danh sách chi nhánh) · Cá nhân; nhóm theo miền khoá; mỗi khoá có nhãn, dòng "khoá · lớp · bậc ghi đè · căn cứ", giá trị theo kiểu (bật / tắt, số, liệt kê, bộ lọc dùng chung…) và nguồn ("đặt ở đơn vị · phiên bản N từ ngày", "kế thừa từ đơn vị", "mặc định"). Chỉ đọc đúng như f9 — sửa / lịch sử chờ mockup. App mẫu gắn `SETTINGS_ACTIONS`, menu "Cài đặt", bậc trên URL (`#/cai-dat?bac=user`). Self-check `docs/tools/cai-dat.selfcheck.js`.
+
+### Thêm (S007-④ K2 — Đối soát trên màn Kết nối; lane I)
+- 2026-12-02 — <!-- [2026-12-02 11:50 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát --> Màn Liên kết ứng dụng nối `core.sync.reconcile.*` (#234) đúng mockup k1: ô số thứ năm **"Đối soát gần nhất"** (khớp x / y trục, nêu trục lệch + số dòng hoặc lỗi), **"⟳ Đối soát tất cả"** và **"Đối soát ngay"** theo dòng (chỉ bản cài có trục khai `registerDigestSource`). Sheet chạy lần lượt từng trục, hiện tiến độ + câu của lõi (lệch nêu cách sửa; lỗi theo chặng); lỗi một trục không chặn trục sau. App chưa gắn ⇒ nút khoá kèm lý do. App mẫu khai một nguồn đối soát thử. `ket-noi.selfcheck.js` mục 5 so ô số với máy chủ.
+
+### Thêm (KHUNG-TEST-2 — test bảo mật cho vé phiên đăng nhập; lane T)
+- 2026-12-02 — <!-- [2026-12-02 11:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TEST-2 --> `session-tokens.test.mjs` 4 / 4 cho `signSession` / `verifySession` (P1 có mã ở lõi mà chưa test trực tiếp): vé đúng ⇒ đủ trường, vé cũ không có `sid` / `sv` vẫn nhận ở chế độ một site · sửa payload để leo quyền, sửa chữ ký, khoá khác, `alg: none`, HS512 ⇒ null · hết hạn, thiếu `sub` / `tid` ⇒ null · nhiều site: vé site A dùng ở site B ⇒ null, vé không có `sid` ⇒ null. Đột biến: bỏ giới hạn HS256 ⇒ hỏng; bỏ kiểm site của vé ⇒ hỏng. Không đổi mã nguồn.
+
+### Thêm (KHUNG-JOB-2 — hẹn giờ một việc + huỷ việc chưa chạy; lane T)
+- 2026-12-02 — <!-- [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 --> `defineJob().enqueue` nhận **`runAt`** (mốc tuyệt đối, Date hoặc ISO) hoặc **`delayMs`** (trễ), tối đa 366 ngày, không cả hai. Thêm **`job.cancel(trx, tenantId, eventId, reason?)`**: huỷ việc chưa chạy (đang chờ, chưa thử lần nào) ⇒ `skipped` + lý do, không xoá; đã chạy thì không huỷ được. Ví dụ dùng: "nhắc khách sau 3 ngày", "30 phút chưa thanh toán thì huỷ đơn — đã thanh toán thì cancel".
+  - `emitEvent` nhận `notBefore` / `delayMs` ⇒ `next_at` của việc giao tính theo **đồng hồ CSDL** (cùng cách HOTFIX-CLOCK). Dispatcher không đổi (vốn chỉ nhận việc `next_at <= now()`). Việc hẹn mang subject riêng ⇒ không chặn việc khác cùng loại.
+  - **Kiểm:** `jobs-run-at.test.mjs` 4 / 4 trên Postgres thật (chưa tới giờ ⇒ không chạy · việc thường không bị chặn · tới giờ chạy một lần · runAt quá khứ chạy ngay · huỷ · kiểm lúc xếp · giao dịch huỷ). Đột biến: bỏ ghi next_at ⇒ hỏng; huỷ không kiểm đã chạy ⇒ hỏng. Hồi quy sự kiện / outbox / thông báo / sổ nhận 33 / 33.
+
+### Thêm (KHUNG-I18N-1 — nền đa ngôn ngữ ở lõi; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-1 --> **`core/i18n.ts`** (`I18N_ACTIONS`). Tiếng Việt là ngôn ngữ nguồn (bắt buộc), `en` là bản dịch tuỳ chọn (`LOCALES`).
+  - `defineMessages(ns, { vi, en? })` kiểm lúc khai: khoá đúng khuôn; bản dịch chỉ có khoá của bản tiếng Việt và dùng đúng bộ tham số `{tên}`.
+  - `t(locale, "ns:khoá", params)`: thiếu bản dịch ⇒ tiếng Việt; thiếu cả hai ⇒ khoá.
+  - `resolveLocale`: tham số ⇒ tuỳ chọn người `bizcity.ui.locale` (user meta, enum) ⇒ cài đặt đơn vị `bizcity.ui.locale` (setting_values, enum) ⇒ Accept-Language ⇒ `vi`.
+  - `formatDecimal` bằng thao tác chuỗi (không Number — R-MONEY; vi `1.234.567,5`, en `1,234,567.5`); `formatDate` (vi DD/MM/YYYY, en ISO).
+  - Bộ chuỗi `core` cho khung giao diện (nút cơ bản, bốn trạng thái).
+  - **`core.i18n.catalog`** (`GET /api/v1/i18n?locale=&ns=`): bộ chuỗi đã chọn ngôn ngữ, khoá chưa dịch lùi về tiếng Việt, kèm nguồn (`requested` / `user` / `tenant` / `default`).
+  - Chưa làm: chuyển chuỗi đang viết thẳng trong mã và thông báo lỗi sang khoá (làm dần theo màn); web-shell nạp `core.i18n.catalog` (lane I).
+  - **Kiểm:** `i18n.test.mjs` 5 / 5 (Postgres thật cho catalog). Đột biến: bỏ kiểm tham số bản dịch ⇒ hỏng; định dạng qua Number ⇒ hỏng.
+
+### Thêm (S007-④ K2 — Thử kết nối · Tạm dừng / Chạy lại trên màn Kết nối; lane I)
+- 2026-12-02 — <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 --> Màn Liên kết ứng dụng (k1) và Thông số kết nối (k3) mở khoá theo #218 / #229: **Thử kết nối** (gói thử riêng; kết quả hỏng hiện chặng — khoá / mạng / HTTP / biên nhận — kèm cách sửa và mã gói thử), **Tạm dừng** (lý do bắt buộc, lỗi trong sheet), **Chạy lại** (đang tạm dừng thì chỉ còn nút này, đúng mockup). Bản cài chỉ nhận không có nút. App mẫu truyền `call` cho k3. Test HTTP thật: tạm dừng ⇒ "Tạm dừng" + chỉ Chạy lại; chạy lại ⇒ hết; thử kết nối kho khoá hỏng ⇒ `ok=false` chặng `key`.
+
+### Thêm (KHUNG-VIEWS-1 — bộ lọc dùng chung theo đơn vị / chi nhánh, S007-V-3 phần 2; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 --> **`core/shared-views.ts`** (`SHARED_VIEWS_ACTIONS`). Không bảng mới: khoá lõi **`bizcity.list.shared_views`** ở `setting_values`, phạm vi `tenant` / `branch`. Mỗi lần sửa một phiên bản (ai, lúc nào, lý do); không đổi gì thì không thêm phiên bản; mỗi bộ lọc ghi người tạo + lúc tạo.
+  - `core.views.shared.list` (`GET /api/v1/views/shared/:screen`, đăng nhập): bộ lọc của đơn vị + của các chi nhánh trong phạm vi vai người xem, kèm `canWrite`.
+  - `core.views.shared.save` / `.delete` (`settings:write`, bằng chứng, không cho trợ lý): thêm / thay / xoá theo tên (không phân biệt hoa thường), ≤ 20 bộ lọc / màn. Chi nhánh phải có thật (cổng MASTERDATA) và trong phạm vi vai của người ghi. Khoá tư vấn chống hai người lưu cùng lúc làm mất bộ lọc của nhau.
+  - Kiểu giá trị mới **`saved-views`** trong `checkSettingValue` (chặt, không phải json tự do): ≤ 50 màn, ≤ 20 bộ lọc, tên 1–60, chuỗi lọc ≤ 2000, chỉ các trường `name` / `search` / `by` / `at`. Cùng khuôn với bộ lọc theo người của web-shell.
+  - **Kiểm:** `shared-views.test.mjs` 4 / 4 trên Postgres thật. Đột biến: bỏ kiểm phạm vi chi nhánh khi ghi ⇒ hỏng; bỏ lọc chi nhánh khi đọc ⇒ hỏng. Hồi quy cài đặt 17 / 17.
+
+### Thêm (KHUNG-FILE-1 — đường dẫn ký tải tệp đính kèm; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:48 PM Johnny Chu - Chu Hoàng Anh] KHUNG-FILE-1 --> **`core/file-links.ts`**. Không bảng mới: vé tự mang thông tin + chữ ký.
+  - **`core.files.link`** (`POST /api/v1/files/link`, `documents:read`, `FILE_ACTIONS`, không cho trợ lý): `{ attachmentId, ttlSec? (30–3600, mặc định 300), inline? }` ⇒ `{ url, expiresAt }`. Mỗi lần cấp một dòng nhật ký `file.link`.
+  - **`mountFileLinks(app)`**: `GET /api/v1/files/dl?t=<vé>`, công khai, xác thực bằng vé. Kiểm chữ ký (thời gian hằng) rồi hạn (hết hạn ⇒ 410, sai ⇒ 403); đọc tệp trong **đúng đơn vị / site của vé** (`documents.readAttachment` kiểm băm); tệp đã gỡ hoặc mất trên ổ ⇒ 404 dù vé còn hạn; mỗi lần tải một dòng `file.download`.
+  - Vé = HMAC-SHA256 bằng khoá dẫn xuất riêng từ `JWT_SECRET`: đổi khoá máy chủ ⇒ mọi vé cũ hết hiệu lực; hạn tối đa 1 giờ thay cho thu hồi từng vé.
+  - **Header an toàn:** `nosniff`, CSP `sandbox`, `no-referrer`, cache `private` ≤ hạn, `Content-Disposition` theo RFC 6266 / 5987 (tên tiếng Việt). Chỉ ảnh png / jpeg / gif / webp, PDF, chữ thường mở trong trình duyệt; HTML / SVG luôn tải về dạng nhị phân.
+  - Vé đi qua query (`?t=`) vì tham số đường dẫn của Fastify mặc định trần 100 ký tự (đo được 414).
+  - Chưa có: tải lên qua đường dẫn ký, lưu ở kho đối tượng (S3 / R2).
+  - **Kiểm:** `file-links.test.mjs` 5 / 5 trên Postgres thật + Fastify thật. Đột biến: bỏ kiểm tệp đã gỡ ⇒ hỏng; bỏ kiểm hạn ⇒ hỏng.
+
+### Thêm (KHUNG-REPORT-1 — khung báo cáo ở lõi, S005-F9-1 phần lõi theo PHASE-005 · 85; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-1 --> **`core/report.ts`**: `defineReport({ key, label, permission, params, source, dimensions, measures, labels?, drill?, maxSourceRows? })` ⇒ `<key>.run` (`GET /api/v1/reports/<key>`) + `<key>.export` (CSV, bằng chứng, không cho trợ lý). `core.reports.list` (`REPORT_ACTIONS`) liệt kê báo cáo người xem có quyền chạy.
+  - **Lõi không tính số nghiệp vụ** (Q-P5-12): app khai `source` (truy vấn trong giao dịch đã gắn đơn vị, nhận `branchScope` của vai); lõi nhóm theo chiều chọn (`groupBy`), gộp `sum` / `count` / `min` / `max` (`{ op, of }` để gộp một cột nhiều cách).
+  - **Số thập phân chính xác bằng BigInt** (không Number — R-MONEY): số có phần lẻ phải là chuỗi; tổng vượt 2^53 vẫn đúng.
+  - Drill-down mỗi dòng tới màn danh sách nguồn đã lọc sẵn.
+  - **Vết:** mỗi lần chạy một dòng nhật ký `report.run` (mã lần chạy, tham số, băm truy vấn, số dòng — không chép số liệu); tệp xuất mang mã lần chạy.
+  - **CSV:** BOM, nhãn, dòng tổng, chặn công thức bảng tính.
+  - Trần dòng nguồn (mặc định 100 000) ⇒ lỗi rõ.
+  - Chưa có: PDF / Excel theo mẫu in, chạy nền + chuông, đệm kết quả (`invalidateOn`), màn báo cáo ở web-shell (lane I).
+  - **Kiểm:** `report.test.mjs` 5 / 5 trên Postgres thật. Đột biến: cộng bằng Number ⇒ hỏng; bỏ chặn công thức CSV ⇒ hỏng. `kiem-tien` đạt.
+
+### Thêm (KHUNG-SEARCH-1 — tìm đa thực thể theo quyền, S005-F8-1 phần lõi; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 --> **`core/search.ts`** + action **`core.search.query`** (`GET /api/v1/search?q=&limit=&sources=`, đăng nhập, `SEARCH_ACTIONS`). Dựng trên danh sách bizcity_list@1 đã có, **không bảng chỉ mục mới**: mỗi nguồn là một ListDef có cột `search`, lõi chạy đúng `listEngine.run` của danh sách đó. Vì vậy tìm có cùng quyền xem, cùng phạm vi theo vai, cùng che cột nhạy cảm, cùng điều kiện ngầm (ẩn lưu trữ) như danh sách.
+  - `registerSearchSource({ list, title, subtitle?, label?, route? })`. `defineEntity` có cột `search` **tự là nguồn** (dòng chính = `name` nếu có); chứng từ (`core.document.list`) là một nguồn.
+  - Kết quả nhóm theo nguồn, mỗi nguồn ≤ `limit` (mặc định 5, tối đa 20) + cờ `more`. Nguồn người xem không có quyền đọc ⇒ bỏ cả nhóm, không nêu tên. `list.ts` xuất `listScopeOf` / `listViewerOf`.
+  - Chưa có: bảng lệnh Ctrl K ở web-shell (lane I), xếp hạng giữa các nguồn, tìm bỏ dấu tiếng Việt.
+  - **Kiểm:** `search.test.mjs` 3 / 3 trên Postgres thật (nguồn tự khai · nhóm, giới hạn, cờ còn nữa · quyền đọc nguồn · ẩn lưu trữ · đơn vị khác · lọc nguồn · `%` là chữ · lỗi). Đột biến: bỏ kiểm quyền đọc nguồn ⇒ hỏng. Hồi quy: test entity / danh sách / chứng từ / màn / bản sao 72 / 72.
+
+### Thêm (KHUNG-JOB-1 — việc nền + việc định kỳ cho module; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:30 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-1 --> **`core/jobs.ts`**: lớp khai báo trên outbox + đồng hồ sẵn có. **Không bảng mới, không `setInterval`** (SC-EVT-1). Mỗi việc là một subscriber, nên kế thừa sẵn: một giao dịch, thử lại, dead, module tắt ⇒ skipped, chống trùng giữa nhiều tiến trình, phát lại.
+  - `defineSchedule({ id, module, every, handle })`: `hourly` · `daily` · `{ dailyAt }` · `{ weekly, at? }` · `{ monthly: 1–28, at? }` theo giờ Việt Nam, cho từng đơn vị. Các lượt của một lịch trong một đơn vị **giữ thứ tự**: lượt lỗi chờ thử lại thì lượt sau chờ.
+  - `defineJob({ id, module, input?, handle })` ⇒ `enqueue(trx, { tenantId, data, key?, subject? })`: xếp cùng giao dịch, `key` chống xếp trùng, dữ liệu kiểm bằng zod lúc xếp và lúc chạy.
+  - `registerJobs`, `listJobDefs`, `scheduleDue` (hàm thuần).
+  - Action (`JOBS_ACTIONS`): `core.jobs.list` (`GET /api/v1/jobs`: chờ / thử lại / dead / lần xong cuối / lỗi cuối theo đơn vị) · `core.jobs.run` (`POST /api/v1/jobs/:id/run`, `settings:write`, bằng chứng, không cho trợ lý): chạy ngay một lịch cho đơn vị.
+  - Chưa có: hẹn giờ một việc vào lúc cụ thể (`runAt`), nhịp dưới một giờ.
+  - **Kiểm:** `jobs.test.mjs` 6 / 6 trên Postgres thật, đồng hồ thật của lõi: thứ Hai 08:00 / 09:00, thứ Ba 15/12 10:00 giờ VN, mỗi lịch chạy đúng lúc · đồng hồ lặp không chạy trùng · thử lại + giữ thứ tự · module tắt · giao dịch huỷ ⇒ không có việc · khoá trùng · sai khuôn · `list` / `run` / quyền / trợ lý. Đột biến: bỏ lọc thứ trong tuần ⇒ hỏng; bỏ khoá chống trùng ⇒ hỏng.
+
+### Thêm (KHUNG-TEST-1 — test trực tiếp cho sáu khối framework mỏng test; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:26 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TEST-1 --> `khoi-mong-test.test.mjs` 11 / 11 trên Postgres thật. Đánh giá độ trưởng thành 2026-12-02 thấy sáu khối có mã chạy thật mà không có test API:
+  - **hook**: khai sai bị chặn · module tắt không bị hỏi · đọc bảng module bằng vai `mod_<khoá>_rw` (chưa có vai ⇒ `NOT_READY`, có vai ⇒ đúng vai rồi trả vai cũ);
+  - **bí mật module**: khai sai gộp lỗi · quyền `secrets:read:<module>` · chỉ khoá API đọc được giá trị (phiên giao diện bị chặn dù có quyền) · tên module khác bị chặn · mỗi lần đọc một dòng nhật ký không có giá trị;
+  - **site pool**: một site một pool · `SITE_NOT_FOUND` không rơi sang site khác · multi thiếu ngữ cảnh ⇒ `SITE_CONTEXT_MISSING` · `forEachSite` lỗi một site không chặn site sau, bỏ pool tạm `prov:`;
+  - **`defineWebModule`**: đường dẫn, khe, quyền, gộp lỗi, `webModuleParts`;
+  - **`registerModuleSettings`**: bảy luật kiểm, lỗi thì không ghi khoá nào;
+  - **`registerEventLoop`**: chạy theo nhịp, không chồng lượt, lỗi không dừng vòng, dừng thì chờ lượt đang chạy và gỡ logger.
+  - Đột biến: bỏ bỏ-qua-module-tắt ở hook · bỏ kiểm "chỉ khoá API" khi đọc bí mật · bỏ cờ chống chồng lượt ⇒ mỗi lần một test hỏng. Không đổi mã nguồn.
+
+### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
+- 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
+  - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.
+  - `core.settings.get` (`GET …/values/:key`): giá trị hiệu lực theo `branchId` / `userId` / `date` / `scopes`; không truyền `userId` = chính người gọi; xem của người khác cần `settings:write`.
+  - `core.settings.history` (`GET …/values/:key/history`): mọi phiên bản.
+  - `core.settings.set` (`PUT …/values/:key`): `settings:write` + quyền riêng của khoá, cần `Idempotency-Key`, có bằng chứng `setting`, `mcp: false`, `ai: 'deny'`.
+  - Mục sổ (`SettingEntry`) có thêm `label?` (tuỳ chọn; thiếu ⇒ màn hiện khoá). Đề xuất thêm vào chuẩn ở bizcity_settings@1 1.3.
+  - **Khoá lõi `bizcity.list.saved_views`** (`SAVED_VIEWS_KEY`, `core/user-meta.ts`): tuỳ chọn cá nhân kiểu json cho bộ lọc đã lưu (bản đồ theo mã màn, khuôn `saved-views-model.ts` của web-shell); mọi app có ngay, không phải tự khai.
+  - <!-- [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview --> **`core.settings.overview`** (`GET /api/v1/settings/overview`, 1.2): mọi khoá của sổ — lớp, nhóm, phạm vi, nơi lưu, có phiên bản không, giá trị hiện hành (chỉ khoá có `valueType` và không bí mật), số phiên bản, đổi gần nhất, bản sắp hiệu lực, căn cứ đang áp (`basisFrom`: phiên bản / sổ / thiếu), nơi dùng, sức khoẻ (`total`, `missingBasis`, `changedRecently` 30 ngày, `changedRecentlyClassA`, `upcoming`, `versioned`, `sealMissing`). Cùng khuôn open-ketoan S030-39.
+  - <!-- [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview --> **Khoá tên kiểu bí mật** (`connections` · `secret` · `password` · `token` · `apikey` · `api_key` là một đoạn của khoá, `isSecretSettingKey`): không bao giờ đọc ra giá trị — vắng ở `values`, `get` / `history` ⇒ `NOT_FOUND`, `overview` chỉ trạng thái. Trước đây chỉ lọc theo `valueType`.
+  - Chưa có: `defineSetting` một tên, bộ lọc dùng chung theo đơn vị.
+  - **Kiểm:** `settings-actions.test.mjs` 6 / 6 trên Postgres thật. Đột biến: cho khoá không có `valueType` vào danh sách ⇒ 2 test hỏng; bỏ kiểm quyền xem của người khác ⇒ 1 test hỏng.
+
+### Sửa (S006-C2-3 — bật / tắt phân hệ không còn giữ trạng thái cũ sau commit; lane I viết, lane R duyệt)
+- 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 --> Tắt / bật phân hệ cho đơn vị: một yêu cầu khác đọc chen giữa lúc ghi và lúc commit từng nạp lại trạng thái cũ vào đệm ⇒ phân hệ đã tắt vẫn chạy tới 30 giây. Nay `setModuleEnabled` nhận `ctx` và xoá đệm lại sau commit (như #202). Đệm phân hệ tắt (`core.modules.disabled`) và bật / tắt shadow quyền (`core.authz.shadow-enabled`) dời khỏi `new Map()` sang `defineCache` (giữ hạn 30 / 15 giây, hiện ở Bàn soi).
+
+### Thêm (S006-C2 bước 4 — máy kiểm đệm Map tự viết; lane I)
+- 2026-12-02 — <!-- [2026-12-02 09:52 PM Johnny Chu - Chu Hoàng Anh] S006-C2 bước 4 --> `node tools/kiem-dem.mjs --check`: Map / WeakMap cấp module trong `packages/*/src` có tên cache / memo hoặc giá trị mang mốc `at: number` ⇒ phải dùng `defineCache` (R-STD-CACHE-1); miễn chỉ khi có chú thích `kiem-dem: miễn — <lý do>`. Sổ nợ `tools/kiem-dem.no.json` (4 mục, chỉ được giảm). Test `packages/platform/test/kiem-dem.test.mjs`.
+
+### Thêm (S007-I-5 k1 — "Đối chiếu ngay" digest một trục; lane T)
+- 2026-12-02 — <!-- [2026-12-02 07:42 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 Đối chiếu ngay --> **`core/sync/reconcile.ts`** + **`core.sync.reconcile.run`** (`POST /api/v1/sync/reconcile/:peer/:axis`, `sync:manage`, gọi ra ngoài `external`, bằng chứng `sync-reconcile` `<peer>:<axis>`, không cho trợ lý / MCP) + **`core.sync.reconcile.list`** (`GET /api/v1/sync/reconcile`, đọc). Chủ chọn làm 2026-12-02 (R-SPINE-8: mỗi cặp app – chủ – trục có một phép đối chiếu `RC-SPINE-<trục>`, lệch ⇒ chỉ ra, không ghi đè).
+  - App khai `registerDigestSource({ peer, axis, digest })` (lõi không biết địa chỉ / khoá API của chủ, cùng chỗ app kéo feed); `httpDigest(url, { headers, timeoutMs })` gọi sẵn `GET …/sync/:axis/digest` của chủ (bizcity_master_data@1 §3.1): không theo chuyển hướng, hết giờ, lỗi có lý do (`http:<mã>`, `network:*`, `shape`, `too_large`), không giữ thân phản hồi.
+  - Digest bên này = bản chiếu đã áp (`sync_inbox`) theo đơn vị; so bằng `diffDigest` (hàm thuần, vector chung) ⇒ `counts` (bên này, bên kia, thiếu, thừa, cũ hơn, mới hơn, lệch bia mộ) + tối đa 20 mã mẫu mỗi loại + số dòng cách ly chưa xử lý + số dòng chưa kiểm chủ + con trỏ. Không ghi gì vào sổ nhận. Lỗi lấy digest **không** phải lỗi action: `status: 'error'` + `stage` + câu.
+  - Không bảng mới: lần chạy là bằng chứng (`audit_logs.after_data.notes.reconcile`); `.list` đọc lần cuối mỗi cặp (ai, lúc nào, kết quả).
+  - Chưa có (S002-4 theo ADR-0003 §2.6): băm theo vùng, mốc chung con trỏ + digest ("đồng bộ xong"), digest > 50 000 dòng.
+  - **Kiểm:** `sync-reconcile.test.mjs` 6 / 6 trên Postgres thật: khớp (không ghi sổ nhận, đơn vị khác không lẫn, nguồn nhận đúng mã đơn vị) · đủ năm loại lệch, mẫu sắp theo id, bia mộ chưa có không tính thiếu, đếm cách ly + chưa kiểm chủ · 401 / máy tắt / không phải JSON / sai khuôn / quá trần / nguồn ném lỗi (không lộ chi tiết) · `{ data: [...] }` qua `httpDigest` · lần cuối đọc từ bằng chứng, theo đơn vị · `NOT_FOUND` / `FORBIDDEN` / trợ lý / `ZOD`. Đột biến: bỏ lọc đơn vị ở digest bên này ⇒ 2 test hỏng; lỗi lấy digest ném ra thay vì trả kết quả ⇒ 2 test hỏng.
+
+### Sửa (SITE-DUONG-APP — tạo site kiểm đường ứng dụng trước khi bật)
+<!-- [2026-12-02 09:17 PM Johnny Chu - Chu Hoàng Anh] SITE-DUONG-APP — mục CHANGELOG -->
+- `createSite` ghi `db_host` / `db_port` theo `DATABASE_URL` (đường ứng dụng dùng) nhưng tạo database qua `PROVISION_DATABASE_URL`. Hai biến trỏ hai máy chủ khác nhau ⇒ trước: site `active` mà ứng dụng không vào được; nay: trước khi bật, vai trò của site nối thử database mới theo `DATABASE_URL`; hỏng ⇒ `SITE_PROVISION_FAILED` (nói rõ hai biến phải cùng máy chủ) và dọn ngược database, vai trò, dòng registry.
+- Không đổi `db_host`: `PROVISION_DATABASE_URL` có thể là đường trực tiếp còn `DATABASE_URL` qua bộ gộp kết nối (cùng máy chủ, khác đường) — vẫn đúng.
+- Thử (open-ketoan, lõi vá tạm vào `dist`): cùng máy chủ ⇒ tạo được; `DATABASE_URL` sai cổng ⇒ từ chối, không còn database / vai trò / dòng `sites`; `site-create`, `site-backup`, `site-provisioning-lifecycle`, `site-provisioning-api` 25 / 25 đạt.
+
+### Thêm (S006-C2-4 — dời đệm khai báo thư viện + tệp workflow sang defineCache; lane I)
+- 2026-12-02 — <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> `defineCache` có `wrapSync` (hàm nạp đồng bộ: cùng phạm vi, hạn, số đếm, `CACHE=off`, lỗi nạp không vào đệm). Khai báo thư viện của module (`core.libraries.module-decls`) và tệp workflow (`core.workflow.files`) dời khỏi `new Map()`: phạm vi `global`, hạn 5 phút (sửa tệp có hiệu lực không cần khởi động lại), hiện ở `listCaches` / Bàn soi. Test `cache-dong-bo.test.mjs`.
+
+### Đổi (S007-V2-6 — "Tải thêm" nối trang sau; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 --> Chủ chốt: "Tải thêm" ở cuối danh sách **nối** trang sau vào các dòng đang xem (trước: chuyển trang, thay cả danh sách). URL giữ nguyên (bộ lọc / sắp vẫn trên URL; F5 về trang đầu của cùng bộ lọc). Đang tải ⇒ nút khoá "Đang tải thêm…"; lỗi ⇒ câu + cách sửa, giữ dòng đã có. Kiểm: `tai-them.test.mjs` 2 / 2 (qua HTTP: hai trang nối đủ 53 dòng, không trùng, giữ bộ lọc); Edge thật: 50 → 53 dòng, URL giữ, hết trang ⇒ nút ẩn.
+
+### Thêm (S007-I-6 k2 — "Thử kết nối" giữa hai bản cài; lane T)
+- 2026-12-02 — <!-- [2026-12-02 06:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối --> **`core.sync.peers.test`** (`POST /api/v1/sync/peers/:peer/test`, `sync:manage`, ghi ra ngoài `external`, có bằng chứng `sync-peer`, không cho trợ lý / MCP). Chủ duyệt 2026-12-02: gói thử riêng, gửi thẳng, bên nhận trả biên nhận và không xử lý.
+  - **Loại gói mới `bizcity.sync.ping.sent`** (`PING_EVENT_TYPE`, `sync-wire.ts`) + `PingReceipt` (`kind: 'ping'`). Bên nhận (`receiveDelivery`) kiểm như mọi gói tới bước đích (kích thước, chữ ký, phong bì, nguồn, đích + đơn vị) rồi trả 200 + biên nhận gói thử: **không ghi sổ nhận, không chạy handler, không phát gì**, không cần khai loại này trong `on` của nguồn.
+  - **Bên gửi** `pingPeer()` (`peer-delivery.ts`): ký như gói thường, gửi thẳng (không hàng đợi, không đụng ngắt mạch), chờ tối đa `timeoutMs` của kênh; vẫn thử được khi kênh đang tạm dừng. Lỗi kết nối **không** phải lỗi action: trả `ok` + `stage` (`key` · `network` · `http` · `receipt` · `ok`) + `reason` + câu hướng dẫn + `latencyMs`. Bản cài bên kia còn cũ (chưa biết gói thử) ⇒ 403 `SYNC_PEER_NOT_ALLOWED` ⇒ câu "có thể chưa hỗ trợ gói thử (bản cũ)". Bản cài chưa khai gửi ⇒ `NOT_FOUND`.
+  - **Kiểm:** `sync-peers-ping.test.mjs` 5 / 5 trên Postgres thật qua điểm nhận THẬT: khớp ⇒ biên nhận gói thử, số dòng `event_inbox` / `event_outbox` / `event_deliveries` không đổi, ngắt mạch không đổi, một bằng chứng · khoá hai bên lệch (401 `SYNC_SIGNATURE_INVALID`) · đích sai (404 `SYNC_TARGET_UNKNOWN`) · bản cũ (403) · biên nhận giao thường thay vì biên nhận gói thử · máy tắt (`network:refused`, không mở ngắt mạch dù `breakerAfter` 1) · kho bí mật lỗi (không lộ chi tiết) · kênh tạm dừng vẫn thử được · thiếu quyền / trợ lý ⇒ `FORBIDDEN`. Đột biến: bỏ nhánh gói thử ở bên nhận ⇒ 2 test hỏng; bỏ kiểm `kind: 'ping'` ⇒ 1 test hỏng.
+
+### Thêm (S007-④ — Kết nối + Chủ dữ liệu chạy thật trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> App mẫu (`VI_DU_DEV=1`) có menu **Kết nối** (k1 Liên kết ứng dụng · k3 Thông số · k4 Hộp thư · k5 mở gói) và **Chủ dữ liệu**, vị trí nằm trên URL (R-ROUTE: đổi thư mục / ứng dụng ⇒ thêm lịch sử, đổi lọc ⇒ thay). Dữ liệu THỬ: trục "Tài sản" (`defineAxis`), bản cài "Kế toán mẫu" (gửi tới địa chỉ cục bộ không ai nghe ⇒ thấy đúng trạng thái thử lại) và "Bán hàng mẫu" (chỉ nhận); khoá ghép cặp sinh ngẫu nhiên mỗi lần chạy. Self-check `docs/tools/ket-noi.selfcheck.js`, `docs/tools/chu-du-lieu.selfcheck.js`.
+
+### Sửa (S007-④ — k3 chỉ đọc theo Q-K-3)
+- 2026-12-02 — <!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> Màn Thông số kết nối bỏ nút "Lưu" bị khoá (chủ chốt Q-K-3 = A: chỉ đọc tới 1.0), thay bằng câu nói sửa ở đâu.
+
+### Thêm (S007-V2-5 — "Thông tin thêm": trường mở rộng của app khác trên form và chi tiết; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 --> Màn khai `app` (`form.extension`) có nhóm "Thông tin thêm · app" trong sheet thêm / sửa, **lưu chung một nút** (Q-E-1: lưu bản ghi rồi `<app>.<thực-thể>-ext.set`; bước 2 lỗi ⇒ sheet giữ nguyên, báo phần chính đã lưu) và mục "Thông tin thêm" trên chi tiết có **nhãn nguồn theo bậc** (Q-E-2), bốn trạng thái, sheet "Sửa thông tin thêm" (chỉ "Cả đơn vị"; tổ chức / chi nhánh khoá kèm lý do). Ô bị che không gửi lại. App mẫu thêm app `vdkt` mở rộng Tài sản (màn `vidu.tai-san-kt`). Self-check `docs/tools/thong-tin-them.selfcheck.js`.
+
+### Thêm (S007-③ — màn Tổng quan chạy thật trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ --> App mẫu có màn **Tổng quan** (`#/tong-quan`, trang mặc định): ba thẻ số (tài sản đang dùng, đơn nghỉ chờ duyệt, nhân viên) đếm bằng `count=exact` của action danh sách + danh sách đơn chờ có link tới chi tiết; thẻ khai ở `examples/tong-quan.mjs` (tệp thuần, trang và test dùng chung). `DashboardCardView` nay giữ `meta` của phong bì (`KpiCard.value(d, meta)`, thêm tham số, không đổi tham số cũ) — trước đây bỏ mất `meta` nên thẻ số từ action danh sách không đếm được. Self-check `docs/tools/dashboard.selfcheck.js` (chỉ đọc). Kiểm: `dashboard-app-mau.test.mjs` 2 / 2 (qua HTTP); Edge thật 5 PASS + 1 SKIP; trang khác ⇒ bước "Có màn Tổng quan" SKIP.
+
+### Thêm (S007-V-3 — "★ Bộ lọc của tôi" / "💾 Lưu bộ lọc" theo người; lane I)
+- 2026-12-02 — <!-- [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 --> `SavedViews` bên phải hàng chip của danh sách (mockup f1, f16): chọn bộ lọc đã lưu, lưu bộ lọc đang xem có tên, xoá. Lưu theo **người** qua `core.me.meta.*` (S003-2), một khoá JSON do app khai, truyền cho web-shell bằng `viewsKey` (`ListScreen`, `ScreenRenderer`); lõi chưa gắn `core.me.meta` ⇒ không hiện. Phần thuần `saved-views-model.ts` (tên ≤ 60, ≤ 20 bộ lọc mỗi màn, cùng tên ⇒ thay, so bộ lọc bỏ thứ tự + con trỏ trang). App mẫu: khai `vidu.bo_loc`, gắn `USER_META_ACTIONS`, và **tạo người dùng thử có thật** trong `users` (trước đây khoá dùng thử xưng `user:1` không có bản ghi ⇒ tuỳ chọn cá nhân lỗi `DB_REFERENCE_MISSING`). Kiểm: `bo-loc-cua-toi.test.mjs` 3 / 3 (gồm qua HTTP); Edge thật: lưu "Xe cộ" → bỏ lọc → chọn lại ⇒ URL `?f.loai.in=xe`; hồ sơ trình duyệt mới vẫn thấy (lưu ở máy chủ). Bộ lọc theo tổ chức / đơn vị: chờ lõi.
+
+### Thêm (S007-V2-4 — "＋ Thêm lọc" / sheet "Tất cả bộ lọc"; lane I)
+- 2026-12-02 — <!-- [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 · L-115 --> Danh sách có nút "＋ Thêm lọc" (mockup f1) mở sheet "Tất cả bộ lọc" (f16): một dòng mỗi bộ lọc lõi khai; phép so chỉ trong `ops` lõi cho; ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ – đến · có / không · số · chữ · trống / có giá trị). Phần thuần `defaultOp`, `filterDraft`, `applyFilterDraft` (khoảng một đầu ⇒ `gte` / `lte` vì lõi đòi `between` đủ hai đầu), `OP_LABEL`. Kiểm: `them-loc.test.mjs` 4 / 4 (gồm qua HTTP: lõi nhận đúng chuỗi lọc sheet sinh ra); Edge thật trên app mẫu: lọc 15 → 10 dòng, URL `?f.loai.in=may-tinh`, chip "Loại là Máy tính", F5 giữ nguyên.
+
+### Sửa (L-115)
+- 2026-12-02 — <!-- [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 · L-115 --> Trên app mẫu, tìm / lọc / sắp / bỏ chip ở danh sách **không có tác dụng** (URL thành `??…`, phần sau bị rơi khi đọc lại). `ScreenRenderer` nay trả `search` không kèm `?` đầu (quy ước `ScreenRoute.search`); app mẫu tách hash ở dấu `?` đầu tiên. Chỉ thấy được trên trình duyệt thật — ghi ở `docs/LOI-DA-GAP.md`.
+
+### Thêm (S007-V-1 — đối chiếu kiểu trường lõi × web-shell; lane I)
+- 2026-12-02 — <!-- [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1…3 --> `docs/ui/DOI-CHIEU-WEB-SHELL.md`: kiểu trường form, kiểu cột danh sách (`ColType`), thuộc tính metadata lõi gửi × chỗ web-shell dùng; việc V-2 còn lại. Test `doi-chieu-kieu-truong.test.mjs` đọc kiểu từ mã lõi: kiểu mới chưa vẽ ⇒ trượt. Sửa luôn: cột `datetime` hiện giờ địa phương (trước là chuỗi ISO thô), cột tiền / số theo `scale` của trường form (danh sách = chi tiết), cột `status` hiện nhãn trạng thái của màn chứng từ.
+
+### Thêm (S007-I-3 / I-1 — phép thử 6 + đối chiếu OM16 cho Bàn soi; lane I)
+- 2026-12-02 — <!-- [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-1 / S007-I-3 --> `packages/platform/test/inspect-co-lap.test.mjs` (phép thử 6, một tệp test âm): đơn vị A không đọc được trace / gói truy vết / liên kết / lần đọc đệm của B; giá trị đệm phạm vi tenant không sang B; tiến trình khác không thấy đệm (không kho dùng chung). **Q-I-6 (chủ chốt 2026-12-02):** <!-- [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 --> `defineCache` đếm theo từng đơn vị (đọc, nạp, LRU, xoá tính cho đơn vị sở hữu); `stats(tenantId)` / `listCaches({ tenantId })`; vùng dùng chung xem theo đơn vị ⇒ cỡ `null`. `core.inspect.caches` mặc định chỉ trả số của đơn vị người gọi; `view: 'process'` (mọi đơn vị) qua cổng Vận hành. Thanh Bàn soi: "Của đơn vị này", vùng dùng chung hiện "dùng chung". Bảng đối chiếu OM16 ở `40-HOAN-THIEN-LANE-I.md` §2. Kiểm: `inspect-co-lap` 5 / 5, `cache.test` 16 / 16, `inspector-bar` 7 / 7; `CACHE=off` ⇒ 3 ca đệm SKIP có lý do.
+
+### Thêm (S007-I-4 — bơm lỗi cho Bàn soi trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 --> `examples/ban-soi-thu`: năm action `vidu.soi.*` gây đúng một sự cố mỗi cái (câu trùng / nghi N+1, câu chậm, câu SQL hỏng, gửi trùng new → replayed, từ chối quyền bằng khoá "chỉ xem"), chỉ gắn khi `INSPECTOR=dev` (`buildViDuApp({ faults })`); giá trị tham số mồi để kiểm Bàn soi không giữ giá trị. `docs/tools/ban-soi-bom-loi.selfcheck.js` chế độ ghi, phải bật bằng `window.BZ_BOM_LOI`. Kiểm: `ban-soi-bom-loi.test.mjs` 6 / 6 qua HTTP + Postgres; Edge thật 7 PASS + 1 SKIP (epoch cũ: chờ S006-I4-3 của lane T); web-shell 123 qua + 2 SKIP.
+
+### Thêm (S006-I5-2 / I5-3 — Bàn soi chạy thật trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 02:22 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 --> App mẫu bật Bàn soi khi `INSPECTOR=dev | sampled` (`buildViDuApp({ inspector })`: tracing + `INSPECTOR_ACTIONS`); trang đặt khe `shell:footer:before` và cắm thanh khi bảng tuyến có `core.inspect.traces`. Self-check trình duyệt đầu tiên `docs/tools/ban-soi.selfcheck.js` (chỉ đọc, 8 bước, PASS / FAIL / SKIP, dòng `[claude-handoff]`). Hai lỗi chỉ thấy trên trình duyệt thật, đã sửa: thanh lọt vào cột menu (khe `display:contents` ⇒ app cho khối trong khe suốt bề ngang) và bảng báo "chưa có lượt" (mở bảng nay đọc lại danh sách). Kiểm: `ban-soi-app-mau.test.mjs` 2 / 2 (6 lần liên tiếp), web-shell 117 qua + 2 SKIP (chờ #214 / #217), self-check Edge thật 8 / 8 PASS · tắt ⇒ 8 SKIP · bỏ luật bề ngang ⇒ bước 7 FAIL.
+
+### Thêm (S007-I-6 c3 — lời mời đã tới bên kia chưa; lane I)
+- 2026-12-02 — <!-- [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 --> Sheet chuyển chủ hiện thông điệp mới nhất của mình (lời mời ở bên giao; lời đồng ý / từ chối ở bên nhận) đã tới bên kia chưa: đã tới · đang gửi · đang thử lại (số lần, lỗi, giờ) · không gửi được ⇒ nút "Mở trong Hộp thư" · không có kết nối ⇒ nút "Mở Kết nối". Danh sách trục gắn nhãn khi kẹt. `deliveryView` (thuần) + `DataAuthorityScreen` thêm `onOpenConnections` / `onOpenMailbox`. Đọc `delivery` của `core.authority.get` / `list` (lane T #214, chưa merge). Kiểm: `authority-screen.test.mjs` 24/24, web-shell 107/107. <!-- [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 --> Test HTTP (lời mời tới bản cài chưa nối ⇒ `no_route`): ĐẠT trên bản gộp thử với #214; trên main SKIP tới khi #214 vào.
+
+### Thêm (S007-I-5 k1 / k3 — Liên kết ứng dụng)
+- 2026-12-02 — <!-- [2026-12-02 09:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 / k3 --> `@bizcity/web-shell/sync-peers`: `LinkedAppsScreen` (k1: năm ô số, bảng kết nối, trạng thái "Đang nối" chỉ khi biên nhận khớp mới nhất) và `PeerSettingsView` (k3, chỉ đọc) + `SyncPeersStyles`; phần thuần `sync-peers-model`. Gọi `core.sync.peers.list` (khuôn lane T chốt, **chưa có trong lõi** — lõi cũ báo "Bản lõi này chưa có danh sách liên kết") và `core.authority.list`. Tạm dừng / Thử kết nối / Đối soát / Lưu: nút khoá nói vì sao.
+  - <!-- [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 --> Khớp `core.sync.peers.list` thật của lane T (#217): `keysError` ⇒ trạng thái "Lỗi" + câu ở k3; `lane` null (bản cài chỉ nhận) ⇒ "chỉ nhận từ đây — không có kênh gửi". `test/sync-peers-http.test.mjs`: action-client ⇒ Fastify ⇒ Postgres với máy đích cục bộ — đang nối / lỗi kho khoá / chỉ nhận, không lộ bí mật; chạy trên bản gộp thử với #217 ĐẠT, trên main SKIP tới khi #217 vào.
+
+### Thêm (S007-I-5 k4 — lọc hộp thư kết nối)
+- 2026-12-02 — <!-- [2026-12-02 09:21 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 --> `SyncMailboxScreen`: ba ô chọn Chiều / Vận chuyển / Nghiệp vụ (lựa chọn lấy từ dòng đã nạp) + `Bỏ lọc`; prop `filter` / `onFilter` để app giữ bộ lọc trên URL. `filterRows` nhận thêm `MailFilter` (chuỗi vẫn dùng được), thêm `filterOptions`.
+
+### Thêm (S007-I-6 c8 — Chủ dữ liệu trên điện thoại; lane I)
+- 2026-12-02 — <!-- [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 --> Sheet của màn Chủ dữ liệu ở màn ≤ 640 px thành **sheet đáy** toàn bề ngang (bo hai góc trên), nút chính nằm trên, cao `--control` (44 px); ô trước → sau của Theo chủ mới xếp dọc. Sửa lỗi cả máy tính: đoạn cảnh báo trong sheet (`p.bz-auth-warn`) từng xếp flex nên mã `code` tách thành cột riêng. `DataAuthorityScreen` thêm `initialFollow` (mở sẵn sheet Theo chủ mới cho render máy chủ / test / ảnh; trục không có đề xuất ⇒ bỏ qua). Kiểm: `authority-screen.test.mjs` 24/24, web-shell 107/107; ảnh `docs/ui/mockup-shots/that-c8-theo-chu-moi.png`.
+
+### Thay đổi (ADR-0001 sửa đổi 1 — MD-2: mã đi theo gộp; lane R)
+- 2026-12-02 — <!-- [2026-12-02 09:17 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 SD-1 --> MD-2: mã được chuyển sang mặt hàng khác **chỉ khi** mặt hàng cũ gộp vào mặt hàng đó (trực tiếp hoặc theo chuỗi, có dấu vết bất biến); không cấp lại cho mặt hàng không quan hệ gộp kể cả sau khi khoảng cũ đóng hay mặt hàng cũ đã xoá — tạo lại mặt hàng đã xoá cùng mã ⇒ gắn lại định danh cũ. Chủ chốt 2026-12-02 (open-ketoan #833). `do-bat-bien.mjs` M-2.tai so theo gốc chuỗi gộp (dữ liệu test open-ketoan: 4 → 2; 2 còn lại là việc của open-ketoan).
+
+### Thêm (S003-2 — tuỳ chọn cá nhân ≈ wp_usermeta ở lõi)
+- 2026-12-01 — <!-- [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 --> **Migration 0017** `user_meta_values` (chỉ thêm bảng; tên KHÁC `user_meta` của open-cake 0103 có chủ ý — cùng lý do 0008: migration lõi chạy trước 0103 của Cake trên CSDL mới, lõi tạo `user_meta` thì Cake vỡ). Khoá ngoại tới `users`, RLS FORCE, giá trị ≤ 16 KB.
+  - `core/user-meta.ts`: `registerUserMetaKeys(app, defs)` (khuôn `UserMetaKeyDef` của authz manifest; khoá mang tiền tố app; enum có `values`), `checkUserMetaValue` (kiểm theo kiểu: string · text · int · bool · date · enum · string[] · json), `userMetaFor`.
+  - **`ctx.userMeta`** trong mọi action: `get` / `list(prefix)` / `set` / `delete` cho CHÍNH người gọi; khoá API / công khai ⇒ `UNAUTHORIZED`; khoá chưa đăng ký / sai kiểu ⇒ `VALIDATION_ERROR`.
+  - `core/user-meta-actions.ts`: `core.me.meta.list` (`GET /api/v1/me/meta`), `.set` (`PUT /api/v1/me/meta/:key`), `.delete` — quyền `documents:read` như bộ thông báo của tôi; không mở cho trợ lý; nhóm `USER_META_ACTIONS`.
+  - Kiểm: `user-meta.test.mjs` 4/4 (ctx.userMeta trong action của app, cô lập người / đơn vị, lỗi rõ, trợ lý bị chặn); `nen-tang` (danh sách migration + bảng) đạt. Cần cho open-ketoan đổi nguồn: không (kế toán nhận 0017 khi lên lõi, "chờ").
+
+### Thêm (S007-I-5 k4 / k5 — Hộp thư kết nối)
+- 2026-12-01 — <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> `@bizcity/web-shell/sync-mailbox`: `SyncMailboxScreen` (k4: thư mục + số, "Cần người xem", theo ứng dụng, hai cột Vận chuyển ≠ Nghiệp vụ, ô tìm) và `SyncPackageView` (k5: đầu thư, nội dung đã che chỉ đọc, hai biên nhận, dòng thời gian, các bản cùng mã; Thử lại / Mở lại từ cách ly qua sheet bắt buộc lý do; thiếu `sync:quarantine` ⇒ nút khoá nói vì sao) + `SyncMailboxStyles`; phần thuần `@bizcity/web-shell/sync-mailbox-model`. Nối `core.sync.mailbox.*` (S002-4e). Không có nút sửa nội dung gói. App gắn: `mountActions(app, SYNC_MAILBOX_ACTIONS)` rồi đặt màn ở mục Kết nối, giữ `folder` / `peer` / gói đang mở trên URL.
+
+### Tài liệu (S004-DG-2 — bảng kiểm đánh giá đổi nguồn + bài học; lane R)
+- 2026-12-01 — <!-- [2026-12-01 10:26 PM Johnny Chu - Chu Hoàng Anh] S004-DG-2 --> `docs/phases/PHASE-004-CORE-DOC-LAP/70-BANG-KIEM-DANH-GIA-DOI-NGUON.md`: đổi nguồn open-ketoan lên 0.7.7 trên dữ liệu sinh bằng test (53 → 444 đơn vị) — diễn tập B1–B4 ĐẠT, 78 / 80 mục giống hệt trước / sau (chỉ lược đồ đổi), L-2 / L-4 / L-6 = 0, test và bộ kiểm chuẩn không kém nền riêng; đếm lỗi / xung đột / khoảng trống của lõi và nghiệp vụ. `docs/LOI-DA-GAP.md` nhóm E (L-103…L-114) + phép kiểm 10.
+
+### Thêm (S004-DM-4b — bảng bản sao sinh từ khai báo)
+- 2026-12-01 — <!-- [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b --> PHASE-005 · 20 §3: thực thể `class: 'replica'` + `replica: { axis }` + `fields` ⇒ lõi sinh bảng bản sao và đổ feed vào, thay migration bản sao viết tay. Lõi không tạo bảng lúc chạy (ADR-0001 D2): bảng là migration CỦA APP.
+  - `entity/replica.ts`: `replicaDdl(entity)` (cột lõi cần + cột đồng bộ cùng nghĩa `sync_inbox` + trường có kiểu, enum ⇒ CHECK, UNIQUE (đơn vị, bên phát, remote_id), RLS FORCE; chạy lại vô hại) · `replicaProjector(entity)` = móc `onApply` của `syncReceiver`: kiểm kiểu theo trường đã khai, upsert, bia mộ giữ dòng; dòng sai kiểu ⇒ cả trang huỷ, con trỏ đứng yên; gắn nhầm trục ⇒ lỗi.
+  - `defineEntity`: `replica: { axis }` bắt buộc với lớp replica, cấm ở lớp khác; trường không trùng cột đồng bộ (`REPLICA_SYSTEM_COLUMNS`).
+  - `syncReceiver`: `onApply` nhận thêm tham số thứ năm `{ peer, axis, ownerEpoch, ownerUnverified }` (gọi cũ vẫn chạy).
+  - `tools/sinh-ban-sao.mjs --module <app> --out <thư mục migration> --so NNNN` ghi `NNNN_<module>_ban_sao_<trục>.sql`; không sinh đè; `--check` bắt tệp sửa tay / thiếu.
+  - Kiểm: `ban-sao.test.mjs` 6/6 trên CSDL thật (công cụ, RLS, thêm / sửa / bia mộ, huỷ cả trang khi sai kiểu, API danh sách sinh sẵn đọc được bản sao). Cần cho open-ketoan đổi nguồn: không.
+
+### Sửa (S006-C1-4 — huỷ đệm sau commit, lane I)
+- 2026-12-01 — <!-- [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — huỷ đệm sau commit --> `bumpSession(trx, userId, ctx?)`, `forgetSession(userId, ctx?)`, `forgetRoles(userId, ctx?)`, `forgetAllRoles(ctx?)`: truyền `ctx` của action ⇒ xoá đệm ngay **và** xoá lại sau khi giao dịch commit (`ctx.afterCommit`). Trước đây một yêu cầu khác đọc chen giữa lúc xoá và lúc commit nạp lại giá trị cũ ⇒ **phiên đã thu hồi vẫn dùng được tới 15 giây**. Không truyền ⇒ như cũ (không phá vỡ). **App nên truyền `ctx`** khi gọi các hàm này trong action.
+
+### Thêm (S007-I-5 k2b — đối chiếu khoá kết nối bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 10:01 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k2b — --> `@bizcity/web-shell/peer-pair`: `PairCodeCard` (bên đọc: mã 4 số + vân tay của mỗi khoá gửi đi / nhận về, `core.sync.pair-code`) và `PairCheckCard` (bên gõ: 4 ô ⇒ `core.sync.pair-check` ⇒ khớp / không khớp, không nhận lại mã) + `PeerPairStyles`. Theo quyết định "mã 4 số chỉ cho phần nhập tay": khoá vẫn dán tay, mã để so — không lời mời, không hạn. Mockup k2 / k2b vẽ lại (bước 3 — đối chiếu khoá).
+
+### Đổi (S007-I-6 — màn Chủ dữ liệu nối #189 defineAxis + records)
+- 2026-12-01 — <!-- [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — nối #189 --> `DataAuthorityScreen`: trục lấy từ `core.authority.list` → `axes` (tên, `entityType`, tiền tố sự kiện, số bản ghi); `axes` của app thành tuỳ chọn (chỉ để đè tên). Bước 3 đọc `core.authority.records` thật; kích hoạt gửi `{ axis, pairs }`. Trục không khai cách đọc bản ghi ⇒ nút duyệt ánh xạ khoá, nói vì sao. **Sửa:** tệp tải cho bên giao giữ `entityType`.
+
+### Sửa (LOI-DA-GAP L-99 — thẻ <style> của web-shell render máy chủ hỏng dấu nháy)
+- 2026-12-01 — <!-- [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — chủ duyệt một chỗ chèn HTML thô --> `@bizcity/web-shell`: `ScreenStyles`, `InspectorStyles`, `DashboardStyles`, `UiKitStyles`, `AuthorityStyles` cùng đi qua `styleEl` (`style-el.ts`) — trước đây `ScreenStyles` / `InspectorStyles` / `AuthorityStyles` chèn CSS làm con chữ nên render máy chủ thoát `"` thành `&quot;` (font-family hỏng, chữ có chân). Chèn HTML thô chỉ còn một chỗ, chỉ nhận hằng CSS của gói (chủ duyệt 2026-12-01); sổ nợ bảo mật 49 → 48.
+
+### Sửa (S006-I5 Q-I5-3 — ngưỡng "câu trùng" của Bàn soi, lane I)
+- 2026-12-01 — <!-- [2026-12-01 08:50 PM Johnny Chu - Chu Hoàng Anh] S006-I5 Q-I5-3 — --> Bàn soi tô "trùng" khi cùng một câu SQL lặp từ **3** lần trong một lượt (trước: 2), chỉnh bằng biến môi trường mới `INSPECTOR_DUP_MIN` (2…50) — đúng đề xuất chủ đã chốt cho mockup i1…i5. Ngưỡng nghi N+1 không đổi (5).
+
+### Thêm (S004-DM-4a — `defineAxis`: sổ khai trục dữ liệu chủ + bản ghi để đề xuất ánh xạ)
+- 2026-12-01 — <!-- [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a --> Chủ: "code tiếp defineAxis". Chỉ thêm, không migration (bảng bản sao = 4b, sau).
+  - `core/axes.ts`: `defineAxis({ axis, label, module, entityType, eventPrefix, records?, count? })` (xuất ở `@bizcity/module-sdk`), `getAxis`, `listAxes`; khai sai ⇒ dừng lúc nạp; một trục một module khai.
+  - **`core.authority.records`** `GET /api/v1/authority/:axis/records` (`documents:read`, `cursor?`, `limit?` ≤ 10 000) ⇒ `{ axis, instance, at, entityType, items: [{ id, code, kind | null, name }], nextCursor }` — dòng sai khuôn của app ⇒ lỗi rõ; trục chưa khai ⇒ `NOT_FOUND`; không có records ⇒ `CONFLICT AXIS_NO_RECORDS`.
+  - `core.authority.list` thêm `axes` (mọi trục đã khai kể cả chưa có dòng chủ dữ liệu, kèm `count`); `get` thêm `axisDef` và tự lấy tiền tố sự kiện của trục cho `pendingOutbox`; `activate`: `eventPrefix` / `entityType` lấy từ khai báo (gửi lệch ⇒ lỗi).
+  - `@bizcity/catalog` khai năm trục (`item`, `partner`, `org_unit`, `warehouse`, `category`) qua `defineCatalogAxis` — đọc qua cổng `catalogGate`, phân trang đúng kiểu id (ULID / bigint), không SQL thô.
+  - **L-102** sửa: `entityType` một quy tắc (`AXIS_KEY_RE`).
+  - Kiểm: `define-axis.test.mjs` 4/4, `catalog/test/truc-du-lieu.test.mjs` 4/4 (bản ghi thật; bigint qua mốc 9 ⇒ 10). Cần cho open-ketoan đổi nguồn: không.
+
+### Thêm (S007-I-6 — màn Chủ dữ liệu, bước 3 duyệt ánh xạ + bước 4 kích hoạt)
+- 2026-12-01 — <!-- [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — bước 3 duyệt ánh xạ + bước 4 kích hoạt --> `@bizcity/web-shell/authority-mapping`: `MappingStep` (bên giao: danh sách ở đây + tệp bên kia, kiểm tệp đúng trục / bản cài / không cũ hơn lời mời, bốn thẻ khớp · trùng · chỉ ở đây · chỉ ở bên kia, người chọn chỗ trùng, kích hoạt khoá tới khi chọn hết, xác nhận gõ mã trục ⇒ `core.authority.activate`); `RecordsDownload` (bên nhận tải tệp danh sách). `DataAuthorityScreen` nhận `proposeMapping` từ app; `AxisDef.entityType`. Dựng theo hợp đồng `core.authority.records` đã thống nhất với lane T — action đó chưa có trên main.
+
+### Thêm (S007-I-6 — màn Chủ dữ liệu, bước 2: bên kia đồng ý bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — bước 2 bắt tay (#174) --> `@bizcity/web-shell/authority-handover`: `GiverHandover` (mã ghép to + hạn + Cấp mã mới, trạng thái lời mời, Huỷ chuyển) và `ReceiverHandover` (gõ 4 số ⇒ `core.authority.accept`, Từ chối có lý do ⇒ `decline`); màn tự đọc lại khi đang chờ bên kia. Danh sách trục: băng + nhãn "được mời nhận chủ", nút Tiếp tục / Xem lời mời; sau khi đóng băng mở thẳng bước 2 với mã vừa cấp. `authority-model`: `giverView`, `receiverView`, câu + cách sửa cho 14 lý do mới, câu cho 9 bước lịch sử mới. **Sửa:** lịch sử từng hiện nguyên mã bước (`reissue`…) — có test canh trôi đọc mọi `op` lõi ghi; CSS của màn bỏ dấu nháy (render máy chủ thoát ký tự làm mất số bước / nhãn ô trên điện thoại).
+
+### Thêm (S007-I-6 lát 2b — đối chiếu khoá kết nối bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 07:27 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2b --> Chủ chọn "Mã 4 số chỉ cho phần nhập tay": khoá kết nối vẫn nhập tay; mã 4 số tính từ bí mật khoá (HMAC-SHA256, "so số" kiểu Bluetooth) để hai người xác nhận đã dán đúng. `core/pair-check.ts` (`pairCheckCode`, `keyFingerprint`, `pairKeys`, `pairCheck`) + action `core.sync.pair-code` / `core.sync.pair-check` (`settings:write`, không mở cho trợ lý; nhóm `PAIR_CHECK_ACTIONS`); đối chiếu cả chiều gửi và chiều nhận (khoá cũ còn nhận khi xoay). Vector chung `pair-check.vectors.json` 5 ca, kết quả tính bằng openssl (cài đặt độc lập) — ca bí mật có dấu + emoji bắt được bẫy Windows đổi bảng mã tham số dòng lệnh. `pair-check.test.mjs` 4/4. Cần cho open-ketoan đổi nguồn: không.
+
+### Sửa (K-12b — cài mới open-ketoan dừng ở 0012; lane R)
+- 2026-12-01 — <!-- [2026-12-01 08:08 PM Johnny Chu - Chu Hoàng Anh] K-12b --> `MigrationHooks.runLast`: tệp lõi sửa bảng do app tạo ở số lớn hơn áp sau dãy chính; `ketoanLegacyHooks.runLast` = loại "chạy" (0012). Trước đó (#182) CSDL open-ketoan MỚI lỗi "relation event_deliveries does not exist". Cùng nội dung 0.7.7 (#184).
+
+### Kiểm (S007-I-6 lát 2.3 — bắt tay chuyển chủ qua hai tiến trình, hai CSDL thật)
+- 2026-12-01 — <!-- [2026-12-01 07:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.3 --> Chỉ test (fixture). A = tiến trình test, K = tiến trình con `test/bat-tay/nut-nhan.mjs` (CSDL riêng, mã bản cài riêng); nối nhau chỉ bằng HTTP + `bizcity_sync@1` có chữ ký, khai đúng `HANDOVER_EVENTS` vào peer / peer source như app thật. `bat-tay-hai-tien-trinh.test.mjs` 2/2 (chạy hai lần liền): mời ⇒ sai mã ⇒ đúng mã ⇒ K nhận chủ (epoch 2) ⇒ A kích hoạt; A⇒K đúng ba thông điệp `offered` · `wrong` · `confirmed`, đều giao xong có biên nhận; sổ nhận mỗi bên ghi đúng bản cài đã ký; mã không có ở `event_outbox` / `event_inbox` / `event_deliveries` / `history` của **cả hai** CSDL. Từ chối kèm lý do về tới A, A vẫn đang chuyển và không kích hoạt được. Cần cho open-ketoan đổi nguồn: không.
+
+### Sửa (K-12 — migration 0012 chạy trên CSDL open-ketoan; lane R)
+- 2026-12-01 — <!-- [2026-12-01 07:39 PM Johnny Chu - Chu Hoàng Anh] K-12 --> `migrate-ketoan-legacy.ts`: loại quyết định thứ ba "chạy …"; `0012_platform_giao_ban_cai_khac.sql` từ "hoãn" sang "chạy" — `core/peer-delivery.ts` đọc `locked_until` cho mọi kênh (webhook module open-ketoan) ⇒ trước đây việc nền lỗi mỗi giây sau đổi nguồn. Cùng nội dung bản 0.7.6 (#181).
+
+> **Lưu ý khi nâng — chuyển chủ dữ liệu ĐỔI HÀNH VI** <!-- [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 --> (chủ 2026-12-01: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn")
+> - `core.authority.accept` nhận `{ axis, pairingToken }` (mã ghép 4 số của lời mời đang chờ) thay cho `{ axis, from, fromEpoch }`; trục ở bản cài nhận chỉ đổi khi bên giao xác nhận mã đúng. Chưa app nào dùng action này ở 0.7.4.
+> - `core.authority.activate`: `to` / `ownerEpoch` thành tuỳ chọn (lấy từ lời mời đã được bên kia đồng ý; gửi kèm thì phải khớp); chưa đồng ý ⇒ `CONFLICT NOT_CONFIRMED`.
+> - `core.authority.freeze` = mời: trả thêm `offer` + `pairingToken` (mã chỉ trả một lần; phản hồi lưu cho gửi lặp đã che).
+> - **Migration 0016** (`data_authority.offer`, chỉ thêm cột).
+> - Kết nối hai bản cài: thêm `HANDOVER_EVENTS.toReceiver` vào `on` của `registerPeer` (bên giao) / `registerPeerSource` (bên nhận), `HANDOVER_EVENTS.toGiver` theo chiều ngược lại.
+
+### Thêm (S007-I-6 lát 2.2 — bắt tay chuyển chủ + mã ghép 4 số nối vào lõi)
+- 2026-12-01 — <!-- [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 --> `core/handover.ts`: mời (đóng băng + mã 4 số `crypto.randomInt`) · cấp mã mới · huỷ (báo rút) · kích hoạt (chỉ khi đã xác nhận + biết epoch bên nhận) · đồng ý (gõ mã ⇒ proof) · từ chối. Chín sự kiện `bizcity.authority.*` đi qua peer-delivery + sổ nhận; handler kiểm bản cài đã ký (`SOURCE_MISMATCH`). Mã chỉ ở `offer.pin` của bên giao; qua kết nối chỉ có `proof = sha256(offerId|salt|mã)`, so bằng `timingSafeEqual`.
+  - **Action mới:** `core.authority.decline` `{ axis, reason }` · `core.authority.reissue` `{ axis }` ⇒ `{ offer, pairingToken }` · `core.authority.pairing` (đọc, `settings:write`, không mở cho trợ lý) ⇒ `{ offer, pairingToken | null }`. `get` / `list` trả `offer` (vai giver / receiver, trạng thái, `attemptsLeft`, `peerEpoch`, lý do từ chối — không bao giờ có mã).
+  - **Kiểm:** `bat-tay-chuyen-chu.test.mjs` 6/6 trên CSDL thật (đường event_outbox ⇒ event_inbox ⇒ processInboxOnce): trọn chuỗi có một lần sai · từ chối rồi huỷ · năm lần sai ⇒ khoá ⇒ cấp mã mới · gói giả nguồn · L-100 · mã không lọt vào sự kiện / sổ nhận / lịch sử. Kiểm ngược: bên giao coi mọi mã là đúng ⇒ 2 ca hỏng.
+
+### Tài liệu (S004-DG — đánh giá tiến độ tách open-ketoan; lane R)
+- 2026-12-01 — <!-- [2026-12-01 06:42 PM Johnny Chu - Chu Hoàng Anh] S004-DG --> `docs/phases/PHASE-004-CORE-DOC-LAP/60-DANH-GIA-TIEN-DO-TACH.md`: phiên bản nào open-ketoan dùng được, cổng ①–④ đo lại, 11 khoảng trống, lộ trình 7 bước tới "chính thức dùng open-silk độc lập".
+
+### Sửa (S004-DG K-4, K-5 — công cụ đổi nguồn; lane R)
+- 2026-12-01 — <!-- [2026-12-01 06:45 PM Johnny Chu - Chu Hoàng Anh] S004-DG K-4 K-5 --> `tools/doi-nguon/bat-troi.mjs --do` gọi `git log` không qua shell — trước hỏng trên Windows (`bad revision '%s'`). `tools/ma-tran-app.mjs` chạy `pnpm install --frozen-lockfile` trước khi dựng lõi — `node_modules` cũ sau khi lock đổi (zod 3 → 4) cho lỗi kiểu giả ở chính lõi.
+
+### Tài liệu (S004-W1-7 — chủ chốt thứ tự đổi nguồn open-ketoan)
+- 2026-12-01 — <!-- [2026-12-01 07:02 PM Johnny Chu - Chu Hoàng Anh] S004-W1-7 — chủ chốt: "đổi rồi rồi nâng zod sau" --> open-ketoan đổi nguồn trên lõi **0.7.x** (`zod` 3), nâng `zod` 4 / `kysely` 0.28 sau như một bước riêng cùng 0.8.0-beta; nhánh bảo trì `release/0.7.x` cho bản vá trong lúc chuyển. Số đo: trên 0.7.4 lỗi kiểu mới 0, trên `main` (`zod` 4) 52. Cổng ④ (claim tệp nền) đạt. PHASE-004 · 50 §4a, 10 §7; PHASE-001 S001-6 hết chặn.
+
+### Sửa (bắt trôi open-ketoan tới dev ba9b560; lane R)
+- 2026-12-01 — <!-- [2026-12-01 06:56 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 --> `ketoan-legacy/db-types.ts`: `SupplierProductsTable.tax_code` (open-ketoan 0195, NT-MH-032). `troi-ketoan.json` → ba9b560. Cùng nội dung bản bảo trì 0.7.5 (#176) — giữ `main` không thiếu cột này khi lên 0.8.
+
+### Thêm (S007-I-6 — mã ghép 4 số trong ui-kit)
+- 2026-12-01 — <!-- [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số trong ui-kit --> `@bizcity/web-shell/ui-kit`: `PinDisplay` (bên mời: mã 4 chữ số to, đếm ngược hạn, "Cấp mã mới") và `PinInput` (bên kia: 4 ô số, bàn phím số, mã điện thoại tự điền, dán "47 29" điền cả 4, gõ vào ô đã có số thì thay) + hàm thuần `normalizePin`, `pinEdit`, `pinCountdown`. Dùng chung cho chuyển chủ (c3) và ghép cặp hai ứng dụng (k2b). Thành phần không giữ, không gửi mã.
+
+### Thêm (S007-I-6 — màn Chủ dữ liệu, lát 1)
+- 2026-12-01 — <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) --> `@bizcity/web-shell/authority-screen`: `DataAuthorityScreen` + `AuthorityStyles` — danh sách trục danh mục (chủ · đang chuyển · bản chiếu, epoch, từ lúc), lịch sử trục, **Đóng băng** (sheet + xác nhận gõ mã trục) và **Huỷ chuyển** qua `core.authority.get / freeze / cancel`; bốn trạng thái; nút khoá nói vì sao; lỗi CONFLICT ra câu + cách sửa (`authority-model.ts`). **Theo chủ mới** (băng cảnh báo khi bản chiếu bị cách ly vì chủ đã đổi, đề xuất từ `core.sync.quarantine`, xác nhận gõ mã trục ⇒ `core.authority.follow`), danh sách trục từ `core.authority.list`, số gói chờ gửi (`eventPrefix`). Bước bên kia đồng ý (mã 4 số), duyệt ánh xạ, kích hoạt: chờ lát 2 của lane T. `examples/app.mjs`: `buildViDuApp({ extraActions })` cho test gắn thêm action lõi.
+
+### Thêm (S007-I-6 lát 2 bước 1 — luật bắt tay chuyển chủ + mã ghép 4 số, chưa nối vào lõi)
+- 2026-12-01 — <!-- [2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 --> Chủ: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn"; "mã ghép 4 số digi cho nhanh. Áp dụng cho cả bước ghép cặp 2 ứng dụng". Hàm thuần ở `@bizcity/contracts` (`handover-offer.ts`): `decidePairingAttempt` (4 chữ số, hạn 10 phút, sai 5 lần ⇒ khoá; dùng chung cho ghép cặp hai ứng dụng), `decideGiverOffer`, `decideReceiverOffer`, `PAIRING`. 34 vector chung viết tay. Mô hình trạng thái mới `bat-tay-chuyen-chu` (kênh giao lặp + sai thứ tự) tìm ra L-100 trước khi viết mã lõi. Migration 0016 (cột `data_authority.offer`), sự kiện qua kết nối và action `decline` / cấp mã mới: bước sau.
+
+### Thêm (S002-4b — ngắt mạch theo đích; lane T)
+- 2026-12-01 — <!-- [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch --> ADR-0003 §5 "đích lỗi liên tiếp thì tạm ngắt, đích khác không bị ảnh hưởng" (`core/peer-delivery.ts`, áp cho mọi kênh gửi ra ngoài: bản cài khác và webhook app ngoài). Không bảng mới, không migration: trạng thái theo (site, kênh) trong bộ nhớ tiến trình.
+  - **Đóng ⇒ mở:** `breakerAfter` (mặc định 5) lỗi tạm liên tiếp (mạng, 5xx, 429, biên nhận không khớp) ⇒ kênh ngừng NHẬN việc trong `breakerBaseMs` (30 s), nhân đôi mỗi lần dò hỏng, trần `breakerMaxMs` (10 phút); `Retry-After` của đích kéo dài lần mở. Việc chưa nhận **giữ nguyên số lần thử** ⇒ đích tắt lâu không đẩy hàng nghìn việc tới `dead`.
+  - **Nửa mở:** hết hạn ⇒ dò bằng đúng một việc; xong ⇒ đóng, chạy lại đủ song song. Lỗi vĩnh viễn (4xx) là lỗi của gói ⇒ không mở mạch.
+  - Mới: `peerCircuits()` (trạng thái từng kênh cho màn kết nối), `breakerOpenMs()`, `PeerDispatchResult.paused`; log `bizcity.sync.peer_paused` / `peer_resumed`. Nhiều tiến trình ⇒ mỗi tiến trình tự ngắt (mỗi kỳ tối đa một lần dò mỗi tiến trình).
+  - `peer-circuit.test.mjs` 5 / 5; ba đột biến (bỏ chặn khi mở · nửa mở nhận đủ 4 · coi 4xx là đích hỏng) đều bị bắt. Khung ba bản cài đặt thời gian ngắt ngắn cho ca C tắt.
+
+### Sửa (HOTFIX-CLOCK — hạn thử lại theo đồng hồ CSDL; lane T)
+- 2026-12-01 — <!-- [2026-12-01 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-CLOCK --> Bộ giao trộn hai đồng hồ: hạn `next_at` / `next_check_at` ghi bằng giờ **máy app** (`new Date(Date.now() + …)`), còn bước chọn việc đến hạn so với `now()` của **CSDL** ⇒ máy app nhanh hơn máy CSDL bao nhiêu thì việc "thử lại ngay" trễ bấy nhiêu. Gặp thật: T06 (`event-engine-spec`) đỏ chập chờn khi đồng hồ VM Docker trôi (`r2.done` = 0 dù khoảng chờ 0). Năm chỗ ghi hạn (`events.ts` ×2, `peer-delivery.ts`, `sync-inbox.ts` ×2) nay dùng `dbAfterMs(ms)` = `clock_timestamp() + make_interval(…)`.
+  - `dong-ho-csdl.test.mjs` 2 / 2: giả máy app nhanh 60 s ⇒ việc thử lại ngay vẫn đến hạn ngay. Trên mã cũ cả hai ca hỏng.
+
+> **Lưu ý khi nâng — ĐỔI PHỤ THUỘC, phá vỡ với app** <!-- [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] SEC-1 — chủ duyệt 2026-12-01: "nâng kysely lên ≥ 0.28.17 và nâng zod lên 4" -->
+> - **zod 3.25.76 ⇒ 4.6.7** ở mọi gói (vá lỗ hổng ngốn bộ nhớ, `pnpm audit` mức high). `@bizcity/contracts` xuất lược đồ zod ⇒ **app phải lên zod 4 cùng lúc** (ghép lược đồ zod 3 của app với lược đồ zod 4 của lõi là hỏng). Việc phải sửa trong app: `z.record(X)` ⇒ `z.record(z.string(), X)`; `z.AnyZodObject` ⇒ `z.ZodObject`; `ZodError.errors` ⇒ `.issues`; issue đổi khuôn (`type` ⇒ `origin`, `invalid_enum_value` ⇒ `invalid_value` + `values`, không còn `received`). Hướng dẫn chính thức: zod.dev/v4/changelog.
+> - **kysely 0.27.4 ⇒ 0.28.20** (vá 3 lỗ hổng: JSON path, `sql.lit` MySQL, `JSONPathBuilder`). Lõi không gọi các API đó; không đổi mã.
+> - **fastify-type-provider-zod 4.0.2 ⇒ 7.0.0** (bản 4 chỉ chạy với zod 3).
+
+### Bảo mật (SEC-1 — nâng phụ thuộc có lỗ hổng)
+- 2026-12-01 — `node tools/kiem-bao-mat.mjs --check --phu-thuoc`: **4 lỗ hổng high ⇒ 0 (ĐẠT)**. Build 0 lỗi; `pnpm test` đạt hết.
+- **Câu lỗi tiếng Việt giữ nguyên dưới zod 4** (`core/http.ts` `issueText`): zod 4 đổi khuôn issue nên câu dịch sai im lặng ("không được để trống" thành "không được nhỏ hơn 1", danh sách giá trị hợp lệ thành "không hợp lệ") — build và bộ test cũ không bắt được (L-99). Test mới `zod-issue-texts.test.mjs`; kiểm ngược: lắp `issueText` cũ ⇒ hỏng.
+
+### Thêm (S007-I-6 lát 1 — nguồn đọc cho màn Chủ dữ liệu, lane T theo yêu cầu lane I)
+- 2026-12-01 — <!-- [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — docs/ui/CHU-DU-LIEU.md §4 --> Chỉ thêm, không migration, không đổi hành vi cũ.
+  - **`core.authority.list`** (`GET /api/v1/authority`, `documents:read`): `{ self, items: Authority[] }`, mọi trục của đơn vị, sắp theo mã.
+  - **`core.authority.get`** nhận thêm `eventPrefix` tuỳ chọn ⇒ trả `pendingOutbox` (số lần giao sự kiện của trục còn chờ — cùng phép đếm với cổng `OUTBOX_NOT_DRAINED` của `activate`); không gửi ⇒ `null`.
+  - **`core.sync.quarantine`** (`GET /api/v1/sync/quarantine/:axis`, `documents:read`): dòng đang cách ly của một trục, `peer` tuỳ chọn, `limit` ≤ 1000; mỗi dòng `{ id, peer, remoteId, version, reason, pageOwner: { instance, epoch } | null, at }`. `syncReceiver.quarantine` nay nhận `peer` tuỳ chọn và trả kèm `peer`.
+  - **`AUTHORITY_ACTIONS`** (bảy action chuyển chủ) và **`SYNC_RECEIVER_ACTIONS`** để app gắn một lần bằng `mountActions` — trước đây các action chuyển chủ có nhưng không có nhóm để gắn.
 
 ### Tài liệu (S007-I-6 — mockup màn Chủ dữ liệu, chủ duyệt 2026-12-01)
 - 2026-12-01 — <!-- [2026-12-01 02:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu --> `docs/ui/CHU-DU-LIEU.md` + `docs/ui/mockup-src/chu-du-lieu.html` (c1…c8) + 8 ảnh: danh sách trục, bốn bước chuyển chủ (đóng băng · bên kia nhận · duyệt ánh xạ · kích hoạt), theo chủ mới (L-98), bốn trạng thái, điện thoại. Chỉ tài liệu, không đổi mã.

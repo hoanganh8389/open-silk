@@ -10,6 +10,11 @@
  *   core.sync.mailbox.retry   (sync:manage, ghi)  gói đến `failed` ⇒ xử lý lại; gói đi `dead` lỗi tạm / crash ⇒ gửi lại. Lỗi vĩnh viễn: sửa ở nguồn, không thử lại.
  *   core.sync.mailbox.reopen  (sync:quarantine, ghi) gói đến `quarantined` ⇒ xử lý lại với NỘI DUNG GỐC; bắt buộc lý do; bản cách ly vì khác nội dung
  *                                                  (SYNC_CONTENT_MISMATCH) không mở lại được (bên gửi phải gửi mã mới).
+ *   core.sync.peers.pause / resume (sync:manage, ghi, bằng chứng, không cho trợ lý) {peer, reason}: gói xếp hàng, không mất; ghi bizcity.sync.peers_paused
+ *                                                  (setting_values, có phiên bản: ai / lúc nào / lý do là chính dòng phiên bản). ([2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng)
+ *   core.sync.peers.test      (sync:manage, gửi ra ngoài, không cho trợ lý) {peer}: gửi thẳng một gói thử, trả biên nhận / lý do hỏng + thời gian. ([2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối)
+ *   core.sync.peers.list      (sync:manage, đọc, không cho trợ lý)  mọi bản cài đã nối: địa chỉ (chỉ tên máy), loại gói gửi / nhận, khoá (mã khoá + vân tay, KHÔNG bí mật),
+ *                                                  ngắt mạch, số gói chờ / thử lại / bỏ, biên nhận cuối, gói cuối, thông số kênh. ([2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1)
  * Chỉ gói đi tới bản cài OpenSilk (consumer `peer.*`); webhook app ngoài xem ở màn sự kiện của hệ thống. Ghi có bằng chứng (audit_logs) qua runtime action.
  */
 import { z } from 'zod';
@@ -17,6 +22,10 @@ import { sql } from 'kysely';
 import { defineAction, type AnyActionDef } from './actions.js';
 import { registerModulePermissions } from './auth.js';
 import { Errors } from './errors.js';
+import { pairKeys } from './pair-check.js';
+import { listPeers, peerCircuits, peerConsumer, peerLaneOf, pingPeer, PEERS_PAUSED_KEY } from './peer-delivery.js';
+import { getSetting, registerCoreSetting, setSetting, settingHistory } from './settings.js';
+import { listPeerSources } from './sync-inbound.js';
 
 // Hai quyền của module `sync` (mockup k4 / k5 chủ duyệt 2026-11-30). Khai là quyền MODULE, không thêm vào quyền nền: app nào gắn hộp thư mới có;
 //   bảng vai của app đang chạy (open-ketoan) không đổi. Chủ đơn vị (vai quản trị cao) có sẵn; vai khác được cấp ở màn quyền.
@@ -48,8 +57,9 @@ const iso = (d: unknown) => new Date(d as string).toISOString();
 export const syncMailboxListAction = defineAction({
   id: 'core.sync.mailbox.list', title: 'Hộp thư kết nối: danh sách gói', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({ folder: z.enum(FOLDERS).default('inbox'), peer: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }),
-  output: z.object({ folder: z.enum(FOLDERS), counts: z.record(z.number()), rows: z.array(row) }),
-  expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox' }, mcp: true, ai: 'read' },
+  output: z.object({ folder: z.enum(FOLDERS), counts: z.record(z.string(), z.number()), rows: z.array(row) }),
+// [2026-12-02 01:57 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k4 — chủ chọn "sửa khai báo cho đúng": sync:manage rủi ro cao ⇒ runAction chặn trợ lý; khai mcp false / ai deny cho khớp
+  expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox' }, mcp: false, ai: 'deny' },
   async handler(ctx, { folder, peer, limit }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
     const inState: Record<string, string[] | null> = { inbox: null, buffered: ['buffered'], quarantined: ['quarantined'], failed: ['failed'], sent: [], outbox: [] };
@@ -89,8 +99,9 @@ const REF = z.string().regex(/^(\d{1,18}|[a-z0-9][a-z0-9-]{1,62}\/[0-9a-f-]{36})
 export const syncMailboxOpenAction = defineAction({
   id: 'core.sync.mailbox.open', title: 'Hộp thư kết nối: mở một gói', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({ dir: z.enum(['in', 'out']), ref: REF }),
-  output: z.record(z.unknown()),
-  expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox/:dir/:ref' }, mcp: true, ai: 'read' },
+  output: z.record(z.string(), z.unknown()),
+// [2026-12-02 01:57 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k4 — chủ chọn "sửa khai báo cho đúng": sync:manage rủi ro cao ⇒ runAction chặn trợ lý; khai mcp false / ai deny cho khớp
+  expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox/:dir/:ref' }, mcp: false, ai: 'deny' },
   async handler(ctx, { dir, ref }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
     if (dir === 'in') {
@@ -132,7 +143,8 @@ export const syncMailboxRetryAction = defineAction({
   id: 'core.sync.mailbox.retry', title: 'Hộp thư kết nối: thử lại gói lỗi', permission: 'sync:manage', effect: 'write', idempotency: 'required', sideEffects: ['external'],
   input: z.object({ dir: z.enum(['in', 'out']), ref: REF, reason: z.string().trim().min(5).max(500) }),
   output: z.object({ ok: z.literal(true), state: z.string() }),
-  expose: { http: { method: 'POST', path: '/api/v1/sync/mailbox/retry' }, mcp: true, ai: 'propose' },
+// [2026-12-02 01:57 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k4 — chủ chọn "sửa khai báo cho đúng": sync:manage rủi ro cao ⇒ runAction chặn trợ lý; khai mcp false / ai deny cho khớp
+  expose: { http: { method: 'POST', path: '/api/v1/sync/mailbox/retry' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'sync-package', objectId: (i) => `${i.dir}:${i.ref}` },
   async handler(ctx, { dir, ref }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
@@ -154,7 +166,8 @@ export const syncMailboxReopenAction = defineAction({
   id: 'core.sync.mailbox.reopen', title: 'Hộp thư kết nối: mở lại gói từ cách ly', permission: 'sync:quarantine', effect: 'write', idempotency: 'required', sideEffects: ['external'],
   input: z.object({ ref: z.string().regex(/^\d{1,18}$/), reason: z.string().trim().min(5).max(500) }),
   output: z.object({ ok: z.literal(true), state: z.literal('received') }),
-  expose: { http: { method: 'POST', path: '/api/v1/sync/mailbox/reopen' }, mcp: true, ai: 'deny' },
+  // [2026-12-02 01:57 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k4 — mcp false cho khớp ai deny (chủ chọn sửa khai báo cho đúng)
+  expose: { http: { method: 'POST', path: '/api/v1/sync/mailbox/reopen' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'sync-package', objectId: (i) => `in:${i.ref}` },
   async handler(ctx, { ref }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
@@ -167,4 +180,140 @@ export const syncMailboxReopenAction = defineAction({
   },
 });
 
-export const SYNC_MAILBOX_ACTIONS: AnyActionDef[] = [syncMailboxListAction, syncMailboxOpenAction, syncMailboxRetryAction, syncMailboxReopenAction] as AnyActionDef[];
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — màn Kết nối: một dòng mỗi bản cài đã nối (khai registerPeer để gửi và / hoặc registerPeerSource để nhận). Khuôn đã chốt với lane I 2026-12-02.
+//   Đọc bộ nhớ tiến trình (khai báo, ngắt mạch) + sổ giao (event_deliveries); không bảng mới. paused luôn null tới khi chủ duyệt việc lưu tạm dừng.
+//   Khoá: chỉ mã khoá + vân tay (SHA-256 16 hex) — không bao giờ bí mật, không mã đối chiếu (đó là core.sync.pair-code, settings:write, không cho trợ lý).
+//   Đọc khoá ở kho bí mật lỗi ⇒ keys rỗng + keysError (một dòng, không lộ chi tiết kho) — không làm hỏng cả danh sách.
+const LaneOut = z.object({ baseDelayMs: z.number(), maxDelayMs: z.number(), timeoutMs: z.number(), maxAttempts: z.number(), breakerAfter: z.number(), breakerBaseMs: z.number(), breakerMaxMs: z.number() });
+const PeerOut = z.object({
+  instance: z.string(), url: z.string().nullable(), sends: z.array(z.string()), receives: z.array(z.string()),
+  keys: z.array(z.object({ keyId: z.string(), direction: z.enum(['gui', 'nhan']), fingerprint: z.string() })), keysError: z.string().nullable(),
+  circuit: z.object({ state: z.enum(['closed', 'open', 'half_open']), fails: z.number(), openUntil: z.string().nullable() }).nullable(),
+  deliveries: z.object({ pending: z.number(), retry: z.number(), dead: z.number(), oldestPendingAt: z.string().nullable() }),
+  lastReceiptAt: z.string().nullable(), lastSentAt: z.string().nullable(),
+  paused: z.object({ by: z.string(), at: z.string(), reason: z.string() }).nullable(),
+  lane: LaneOut.nullable(),
+});
+// [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — khoá lõi: chủ chọn lưu ở setting_values (2026-12-02). Loại B (vận hành), chỉ người có sync:manage ghi.
+registerCoreSetting({ key: PEERS_PAUSED_KEY, owner: 'core', scopes: ['tenant'], storage: 'setting_values', default: '[]', class: 'B', permission: 'sync:manage', valueType: 'string[]' });
+type Paused = { by: string; at: string; reason: string };
+/** Bản cài đang tạm dừng của đơn vị ⇒ ai / lúc nào / lý do: phiên bản CŨ NHẤT trong chuỗi phiên bản liên tiếp gần nhất còn chứa bản cài đó. */
+async function pausedMap(tx: Parameters<typeof getSetting>[0], tenantId: string): Promise<Map<string, Paused>> {
+  const cur = (await getSetting(tx, tenantId, PEERS_PAUSED_KEY)).value;
+  const names = Array.isArray(cur) ? (cur as string[]) : [];
+  const out = new Map<string, Paused>();
+  if (!names.length) return out;
+  const hist = (await settingHistory(tx, tenantId, PEERS_PAUSED_KEY)).filter((h) => h.scope === 'tenant');
+  for (const p of names) {
+    let from: (typeof hist)[number] | undefined;
+    for (const h of hist) { if (Array.isArray(h.value) && (h.value as string[]).includes(p)) from = h; else break; }
+    out.set(p, { by: from?.by ?? 'không rõ', at: from?.at ?? new Date(0).toISOString(), reason: from?.reason ?? '' });
+  }
+  return out;
+}
+const hostOf = (u: string): string | null => { try { return new URL(u).host; } catch { return null; } };
+export const syncPeersListAction = defineAction({
+  id: 'core.sync.peers.list', title: 'Kết nối: các bản cài đã nối', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
+  input: z.object({}),
+  output: z.object({ peers: z.array(PeerOut) }),
+  // sync:manage là quyền rủi ro cao ⇒ runAction không cho trợ lý gọi (BIZCITY-MODULE §3); khai đúng thực tế: không mở MCP
+  expose: { http: { method: 'GET', path: '/api/v1/sync/peers' }, mcp: false, ai: 'deny' },
+  async handler(ctx) {
+    const tx = ctx.data.tx; const t = ctx.tenant.id;
+    const sends = new Map(listPeers().map((d) => [d.instance, d]));
+    const recvs = new Map(listPeerSources().map((d) => [d.instance, d]));
+    const names = [...new Set([...sends.keys(), ...recvs.keys()])].sort();
+    const circuits = new Map(peerCircuits().map((c) => [c.consumer, c]));
+    const paused = await pausedMap(tx, t);
+    const st = new Map((await sql<{ consumer: string; pending: number; retry: number; dead: number; oldest: Date | null; receipt: Date | null; sent: Date | null }>`
+      SELECT d.consumer,
+             count(*) FILTER (WHERE d.status = 'pending' AND d.attempts = 0)::int AS pending,
+             count(*) FILTER (WHERE d.status = 'pending' AND d.attempts > 0)::int AS retry,
+             count(*) FILTER (WHERE d.status = 'dead')::int AS dead,
+             min(o.occurred_at) FILTER (WHERE d.status = 'pending') AS oldest,
+             max(d.receipt_at) AS receipt, max(o.occurred_at) AS sent
+        FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id
+       WHERE d.tenant_id = ${t} AND d.consumer LIKE 'peer.%' GROUP BY d.consumer`.execute(tx)).rows.map((r) => [r.consumer, r]));
+    const peers = [];
+    for (const instance of names) {
+      const s = sends.get(instance); const r = recvs.get(instance);
+      const c = s ? circuits.get(peerConsumer(instance)) : undefined;
+      const d = st.get(peerConsumer(instance));
+      let keys: { keyId: string; direction: 'gui' | 'nhan'; fingerprint: string }[] = []; let keysError: string | null = null;
+      try { keys = (await pairKeys(t, instance)).map(({ keyId, direction, fingerprint }) => ({ keyId, direction, fingerprint })); }
+      catch { keysError = 'Không đọc được khoá kết nối ở kho bí mật'; }
+      const lane = peerLaneOf(instance);
+      peers.push({
+        instance, url: s ? hostOf(s.url) : null, sends: s ? [...s.on] : [], receives: r ? [...r.on] : [], keys, keysError,
+        circuit: c ? { state: c.state === 'half-open' ? 'half_open' as const : c.state, fails: c.failures, openUntil: c.openUntil } : null,
+        deliveries: { pending: d?.pending ?? 0, retry: d?.retry ?? 0, dead: d?.dead ?? 0, oldestPendingAt: d?.oldest ? iso(d.oldest) : null },
+        lastReceiptAt: d?.receipt ? iso(d.receipt) : null, lastSentAt: d?.sent ? iso(d.sent) : null, paused: paused.get(instance) ?? null,
+        lane: lane ? { baseDelayMs: lane.baseDelayMs, maxDelayMs: lane.maxDelayMs, timeoutMs: lane.timeoutMs, maxAttempts: lane.maxAttempts, breakerAfter: lane.breakerAfter, breakerBaseMs: lane.breakerBaseMs, breakerMaxMs: lane.breakerMaxMs } : null,
+      });
+    }
+    return { peers };
+  },
+});
+
+// [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — tạm dừng / chạy lại gửi tới một bản cài (chủ duyệt 2026-12-02). Chỉ bản cài đã khai registerPeer (có kênh gửi). Gói mới vẫn vào hàng đợi;
+//   vòng gửi bỏ qua (không tốn lần thử, không mở ngắt mạch). Gọi lại khi đã ở trạng thái đó ⇒ không ghi phiên bản mới (changed: false).
+const PeerArg = z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, 'mã bản cài dạng chữ thường, số, -');
+const PauseOut = z.object({ peer: z.string(), paused: z.object({ by: z.string(), at: z.string(), reason: z.string() }).nullable(), changed: z.boolean() });
+async function setPaused(ctx: { data: { tx: unknown }; tenant: { id: string }; actor: { id: string }; can(p: string): boolean }, peer: string, on: boolean, reason: string | undefined) {
+  // [2026-12-02 08:31 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-NOT-FOUND — notFound tự thêm "Không tìm thấy": chỉ truyền tên thứ cần tìm
+  if (!listPeers().some((d) => d.instance === peer)) throw Errors.notFound(`kết nối gửi tới bản cài ${peer}`);
+  const tx = ctx.data.tx as Parameters<typeof getSetting>[0];
+  await sql`SELECT pg_advisory_xact_lock(hashtext(${'sync.peers_paused:' + ctx.tenant.id}))`.execute(tx); // hai người bấm cùng lúc không làm mất tên nhau
+  const cur = (await getSetting(tx, ctx.tenant.id, PEERS_PAUSED_KEY)).value;
+  const names = Array.isArray(cur) ? (cur as string[]) : [];
+  const has = names.includes(peer);
+  if (has !== on) {
+    const next = on ? [...names, peer].sort() : names.filter((x) => x !== peer);
+    await setSetting(tx, { tenantId: ctx.tenant.id, actor: ctx.actor.id, can: (p) => ctx.can(p) }, PEERS_PAUSED_KEY,
+      { value: next, reason: reason?.trim() || (on ? undefined : 'chạy lại') });
+  }
+  return { peer, paused: (await pausedMap(tx, ctx.tenant.id)).get(peer) ?? null, changed: has !== on };
+}
+export const syncPeersPauseAction = defineAction({
+  id: 'core.sync.peers.pause', title: 'Kết nối: tạm dừng gửi tới một bản cài', permission: 'sync:manage', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
+  input: z.object({ peer: PeerArg, reason: z.string().trim().min(3, 'lý do tạm dừng ít nhất 3 ký tự').max(500) }),
+  output: PauseOut,
+  expose: { http: { method: 'POST', path: '/api/v1/sync/peers/:peer/pause' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'sync-peer', objectId: (i) => i.peer },
+  async handler(ctx, { peer, reason }) { return setPaused(ctx as never, peer, true, reason); },
+});
+export const syncPeersResumeAction = defineAction({
+  id: 'core.sync.peers.resume', title: 'Kết nối: chạy lại gửi tới một bản cài', permission: 'sync:manage', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
+  input: z.object({ peer: PeerArg, reason: z.string().trim().max(500).optional() }),
+  output: PauseOut,
+  expose: { http: { method: 'POST', path: '/api/v1/sync/peers/:peer/resume' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'sync-peer', objectId: (i) => i.peer },
+  async handler(ctx, { peer, reason }) { return setPaused(ctx as never, peer, false, reason); },
+});
+
+// [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối — "Thử kết nối" (chủ duyệt 2026-12-02: gói thử riêng, gửi thẳng, bên nhận trả biên nhận không xử lý). Lỗi kết nối KHÔNG phải lỗi action:
+//   trả 200 với ok=false + stage + reason + message để màn hình hiện đúng chỗ hỏng. Bản cài chưa khai gửi ⇒ NOT_FOUND.
+const PingOut = z.object({
+  peer: z.string(), ok: z.boolean(), stage: z.enum(['ok', 'key', 'network', 'http', 'receipt']), eventId: z.string(),
+  httpStatus: z.number().nullable(), reason: z.string().nullable(), message: z.string(), latencyMs: z.number(), receivedAt: z.string().nullable(),
+});
+const SYNC_ACTOR_KINDS = ['user', 'apikey', 'ai', 'system'] as const;
+export const syncPeersTestAction = defineAction({
+  id: 'core.sync.peers.test', title: 'Kết nối: thử kết nối tới một bản cài', permission: 'sync:manage', effect: 'write', idempotency: 'natural', sideEffects: ['external'],
+  input: z.object({ peer: PeerArg }),
+  output: PingOut,
+  expose: { http: { method: 'POST', path: '/api/v1/sync/peers/:peer/test' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'sync-peer', objectId: (i) => i.peer },
+  async handler(ctx, { peer }) {
+    const t = await ctx.data.tx.selectFrom('tenants').select('code').where('id', '=', ctx.tenant.id as never).executeTakeFirst();
+    // [2026-12-02 08:31 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-NOT-FOUND — câu lỗi: "Không tìm thấy đơn vị" / "Không tìm thấy kết nối gửi tới bản cài …" (trước lặp chữ)
+    if (!t) throw Errors.notFound('đơn vị');
+    const kind = (SYNC_ACTOR_KINDS as readonly string[]).includes(ctx.actor.kind) ? (ctx.actor.kind as (typeof SYNC_ACTOR_KINDS)[number]) : 'user';
+    const r = await pingPeer({ instance: peer, tenantId: ctx.tenant.id, tenantCode: String(t.code), actor: { kind, id: ctx.actor.id.slice(0, 120) } });
+    if (!r) throw Errors.notFound(`kết nối gửi tới bản cài ${peer}`);
+    ctx.evidence.note('ping', { ok: r.ok, stage: r.stage, reason: r.reason, httpStatus: r.httpStatus, latencyMs: r.latencyMs });
+    return r;
+  },
+});
+
+export const SYNC_MAILBOX_ACTIONS: AnyActionDef[] = [syncMailboxListAction, syncMailboxOpenAction, syncMailboxRetryAction, syncMailboxReopenAction, syncPeersListAction, syncPeersPauseAction, syncPeersResumeAction, syncPeersTestAction] as AnyActionDef[];

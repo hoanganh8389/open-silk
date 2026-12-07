@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>09 ERP chuỗi bán lẻ đa chi nhánh — hồ sơ Enterprise</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1b2430}
+a{color:#1d5fd1}a:hover{color:#123f8f}
+.mk{background:#1b2430;color:#fff;font-size:13px;padding:8px 24px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:500;white-space:nowrap}
+.sel{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid #c9d1db;border-radius:8px;background:#fff;font:500 14px Inter,sans-serif;color:#1b2430;cursor:pointer}
+.mod{display:flex;align-items:center;padding:0 14px;height:40px;font-size:14px;color:#3a4553;text-decoration:none;border-bottom:2px solid transparent}
+.mod.on{color:#123f8f;border-bottom-color:#1d5fd1;font-weight:600}
+.tab{display:flex;align-items:center;gap:8px;padding:0 14px;height:38px;font-size:13px;border:1px solid #e3e7ec;border-bottom:0;border-radius:8px 8px 0 0;background:#eef1f5;color:#3a4553}
+.tab.on{background:#fff;color:#1b2430;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:#5b6675;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:9px 12px;border-bottom:1px solid #e3e7ec}
+td{padding:11px 12px;border-bottom:1px solid #eef1f5}
+.nv{background:#eef1f5;color:#3a4553}
+.un{background:#fff4e0;color:#7a4500}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#f6f7f9;display:flex;flex-direction:column">
+  <div class="mk">MOCKUP — thiết kế đề xuất · dữ liệu minh hoạ, tên chi nhánh là chỗ trống · không phải ảnh chụp runtime</div>
+  <header style="height:60px;background:#fff;border-bottom:1px solid #e3e7ec;display:flex;align-items:center;gap:12px;padding:0 20px">
+    <div style="font-weight:700;font-size:17px">Chuỗi [TÊN CHUỖI]</div>
+    <span class="chip nv">Production</span>
+    <button class="sel" aria-label="Chọn chi nhánh">Chi nhánh: Tất cả (theo quyền)</button>
+    <button class="sel" aria-label="Chọn sổ">Sổ: [PHÁP NHÂN]</button>
+    <div style="flex:1"></div>
+    <button class="sel" aria-label="Tìm chức năng và thao tác, phím tắt Ctrl K" style="min-width:280px;color:#5b6675">Tìm chức năng, thao tác…  Ctrl K</button>
+    <a href="TrustCenter.dc.html" class="chip un" style="text-decoration:none;border:1px solid #f1d29a">Tin cậy: 2 việc cần xem</a>
+  </header>
+  <nav style="background:#fff;border-bottom:1px solid #e3e7ec;display:flex;padding:0 12px" aria-label="Phân hệ">
+    <a href="Chain.dc.html" class="mod on">Bán hàng</a><a href="Chain.dc.html" class="mod">Kho</a><a href="Chain.dc.html" class="mod">Mua hàng</a><a href="Chain.dc.html" class="mod">Kế toán</a><a href="Chain.dc.html" class="mod">Nhân sự</a><a href="TrustCenter.dc.html" class="mod">Tin cậy</a>
+  </nav>
+  <div style="display:flex;gap:4px;padding:10px 20px 0">
+    <div class="tab on">Tổng quan chuỗi</div><div class="tab">Đơn bán</div><div class="tab">Chuyển kho [MÃ PHIẾU]</div><div class="tab">Đối chiếu doanh thu</div>
+  </div>
+  <main style="flex:1;margin:0 20px 20px;background:#fff;border:1px solid #e3e7ec;border-radius:0 12px 12px 12px;padding:24px;display:flex;flex-direction:column;gap:18px;min-height:0">
+    <div style="display:flex;align-items:center;gap:12px">
+      <h1 style="margin:0;font-size:24px;flex:1">Tổng quan chuỗi</h1>
+      <span class="chip" style="background:#e8effc;color:#123f8f">Hồ sơ: Enterprise · có tab, Ctrl K, chọn chi nhánh</span>
+    </div>
+    <table>
+      <thead><tr><th>Chi nhánh</th><th>Doanh thu đã ghi sổ</th><th>Đối chiếu POS ↔ sổ</th><th>Đồng bộ</th><th>Bằng chứng</th></tr></thead>
+      <tbody>
+        <tr><td>[CHI NHÁNH 1]</td><td>[SỐ TỪ SỔ]</td><td><span class="chip nv">Chưa kiểm chứng</span></td><td>[LẦN CUỐI]</td><td><a href="Evidence.dc.html">Xem</a></td></tr>
+        <tr><td>[CHI NHÁNH 2]</td><td>[SỐ TỪ SỔ]</td><td><span class="chip un">Lệch — chờ giải trình</span></td><td>[LẦN CUỐI]</td><td><a href="Evidence.dc.html">Xem</a></td></tr>
+        <tr><td>[CHI NHÁNH 3]</td><td>[SỐ TỪ SỔ]</td><td><span class="chip un">Quá hạn</span></td><td>mất kết nối</td><td><a href="Evidence.dc.html">Xem</a></td></tr>
+        <tr><td>[CHI NHÁNH 4]</td><td>[SỐ TỪ SỔ]</td><td><span class="chip nv">Chưa kiểm chứng</span></td><td>[LẦN CUỐI]</td><td><a href="Evidence.dc.html">Xem</a></td></tr>
+      </tbody>
+    </table>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+      <div style="border:1px solid #e3e7ec;border-radius:10px;padding:14px 16px;font-size:14px"><strong>Chỉ thấy chi nhánh có quyền.</strong> Chọn "Tất cả" là tất cả trong phạm vi quyền, không phải toàn chuỗi.</div>
+      <div style="border:1px solid #e3e7ec;border-radius:10px;padding:14px 16px;font-size:14px"><strong>Một chi nhánh lệch không bị số tổng che đi.</strong> Không có phần trăm tin cậy toàn chuỗi.</div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

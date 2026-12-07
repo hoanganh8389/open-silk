@@ -16,7 +16,7 @@ export const changeRowSchema = z.object({
   version: z.number().int().nonnegative(),
   updated_at: isoDateTime,
   deleted: z.boolean(),
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
   ref: z.object({ code: z.string().min(1).max(64), as_of: z.string().date() }).strict().optional(),
 }).strict();
 export type ChangeRow = z.infer<typeof changeRowSchema>;

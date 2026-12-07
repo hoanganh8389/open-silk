@@ -1,0 +1,11 @@
+/* [2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — personal-assets page */
+/* [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — khung trang (menu, thanh trên, chân trang) lấy từ /shell.css = examples/web/app.css (một nguồn cho mọi app mẫu; trước đây
+   chép riêng ⇒ menu nằm ngang, hover khó nhìn, chân trang lọt vào cột menu). Tệp này chỉ còn băng MOCKUP / DEMO của app. */
+.vd-app { grid-template-rows: auto 52px 1fr auto; }
+.pa-banner { grid-column: 1 / -1; padding: 8px 20px; font-size: 13px; line-height: 1.5; }
+.pa-banner code { font-size: 12px; background: var(--muted); padding: 1px 4px; border-radius: 4px; }
+.pa-preview { background: var(--warning-soft, #fff4d6); color: var(--warning-foreground, #5a4300); border-bottom: 1px solid var(--border); }
+/* [2026-12-05 07:06 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — dải môi trường không dùng màu xanh: xanh chỉ dành cho "Đã kiểm chứng" (DTUI §3); nút Tin cậy nằm cuối thanh trên. */
+.pa-app { background: var(--muted); color: var(--foreground); border-bottom: 1px solid var(--border); }
+.vd-trust { margin-left: auto; }
+@media (max-width: 640px) { .vd-app { grid-template-rows: auto 52px auto 1fr auto; } }

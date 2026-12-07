@@ -130,13 +130,21 @@ test('DetailScreen + EntityActivities: tạo, sửa (nhãn trường, trước �
   const ro = screenMeta(g.NhomKhachScreen, (p) => p === 'documents:read');
   const row = { id: '1', code: 'VIP', name: 'Khách VIP', discount: 12, note: '', archived: false };
   const acts = [
-    { kind: 'create', body: '', data: {}, actor: 'user:1', at: '2026-11-29T02:00:00Z' },
-    { kind: 'update', body: '', data: { changed: { discount: [10, 12] } }, actor: 'user:1', at: '2026-11-29T03:00:00Z' },
+    { kind: 'create', body: '', data: {}, actor: 'user:1', actorName: 'Nguyễn Thị Thử', at: '2026-11-29T02:00:00Z' },
+    { kind: 'update', body: '', data: { changed: { discount: [10, 12] } }, actor: 'user:1', actorName: 'Nguyễn Thị Thử', at: '2026-11-29T03:00:00Z' },
     { kind: 'note', body: 'Áp cho khách mua dưới 5 triệu', data: {}, actor: 'user:2', at: '2026-11-29T04:00:00Z' },
   ];
   const txt = (el) => html(el).replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '');
   const t = txt(h(W.DetailScreen, { meta: full, call, id: '1', initial: row, initialActivities: acts }));
-  for (const s of ['Hoạt động', 'Sửa: Chiết khấu % 10 ⇒ 12', 'Ghi chú: Áp cho khách mua dưới 5 triệu', 'Tạo', 'user:2 · 2026-11-29 04:00']) assert.ok(t.includes(s), s);
+  // [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — tên người (actorName) thay mã thô; không tên ⇒ "Người dùng #2"; giờ địa phương dd/mm/yyyy HH:mm
+  const at4 = W.activityTime('2026-11-29T04:00:00Z');
+  assert.match(at4, /^\d{2}\/\d{2}\/2026 \d{2}:00$/);
+  for (const s of ['Hoạt động', 'Sửa: Chiết khấu % 10 ⇒ 12', 'Ghi chú: Áp cho khách mua dưới 5 triệu', 'Tạo', 'Nguyễn Thị Thử · ', `Người dùng #2 · ${at4}`]) assert.ok(t.includes(s), s);
+  assert.equal(t.includes('user:'), false, 'không hiện mã thô user:<số>');
+  assert.equal(html(h(W.DetailScreen, { meta: full, call, id: '1', initial: row, initialActivities: acts })).includes('<ol'), false, 'dòng thời gian không đánh số');
+  assert.equal(W.actorLabel('system', null), 'Hệ thống');
+  assert.equal(W.actorLabel('key:abc', null), 'key:abc');
+  assert.equal(W.activityTime('không phải ngày'), 'không phải ngày');
   assert.match(html(h(W.DetailScreen, { meta: full, call, id: '1', initial: row, initialActivities: acts })), /Viết ghi chú/);
   assert.equal(html(h(W.DetailScreen, { meta: ro, call, id: '1', initial: row, initialActivities: acts })).includes('Viết ghi chú'), false);
   assert.match(txt(h(W.DetailScreen, { meta: full, call, id: '1', initial: row, initialActivities: [] })), /Chưa có hoạt động/);

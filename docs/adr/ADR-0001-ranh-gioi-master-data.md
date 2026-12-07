@@ -72,7 +72,14 @@ Mọi chủ dữ liệu phải giữ, và diễn tập nâng cấp đo được 
 | Mã | Bất biến |
 |---|---|
 | MD-1 | `item_id` là ULID, **bất biến, không tái dùng, không xoá**: chỉ ngừng (`retired_at`). Mỗi biến thể có một `item_id` (Q-NC6-3) |
-| MD-2 | Mã có phiên bản theo `valid_from` / `valid_to`: không hai khoảng hiệu lực chồng nhau cho cùng (tenant, loại mã, mã); mã đã cấp không cấp lại cho mặt hàng khác (R-CAT-2) |
+| MD-2 | Mã có phiên bản theo `valid_from` / `valid_to`: không hai khoảng hiệu lực chồng nhau cho cùng (tenant, loại mã, mã); mã đã cấp không cấp lại cho mặt hàng khác (R-CAT-2) — **trừ khi qua gộp có dấu vết** (sửa đổi 1, dưới bảng) |
+
+> **Sửa đổi 1 — MD-2: mã đi theo gộp** <!-- [2026-12-02 09:17 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 SD-1 — chủ chốt 2026-12-02 ("ok your recommend", open-ketoan #833) sau bảng kiểm PHASE-004 · 70 §4.2 -->
+>
+> - **Được:** mã chuyển sang mặt hàng khác khi mặt hàng cũ **gộp vào** mặt hàng đó — trực tiếp hoặc theo chuỗi (A → B → C) — và gộp có dấu vết bất biến (open-ketoan: `items.merged_into_item_id`, `merged_at`, đặt một lần). Báo cáo xuyên kỳ đi theo chuỗi gộp nên không ghép nhầm hai mặt hàng.
+> - **Không được:** cấp lại mã cho mặt hàng **không** có quan hệ gộp — kể cả sau khi khoảng hiệu lực cũ đã đóng, kể cả sau khi mặt hàng cũ bị xoá (ngừng). Tạo lại mặt hàng đã xoá với cùng mã ⇒ **gắn lại định danh cũ** (`item_id` cũ, MD-1 — mặt hàng chỉ xoá được khi chưa có nhập xuất nên dùng lại an toàn), không cấp định danh mới.
+> - **Đo:** bất biến M-2.tai (`tools/dien-tap/do-bat-bien.mjs`) đếm (đơn vị, loại mã, mã) có hơn một `item_id` mà các `item_id` **không** cùng một chuỗi gộp. App đặt luật ở CSDL (trigger) để mọi đường ghi cùng một luật.
+> - **Vì sao không bỏ hẳn vế "không cấp lại":** mã dùng lại cho mặt hàng khác làm số liệu theo mã của hai mặt hàng chập vào nhau ở báo cáo nhiều kỳ, đồng bộ hệ ngoài (WooCommerce, POS) trỏ nhầm — đúng lý do của R-CAT-2. Gộp là ngoại lệ vì hai mặt hàng *là một* từ ngày gộp.
 | MD-3 | Số lượng quy về **đơn vị nhỏ nhất**: mỗi mặt hàng đúng **một** ĐVT tỷ lệ 1; tỷ lệ > 0 (`numeric(18,6)`); đổi tỷ lệ là sự kiện có phiên bản, không sửa lùi chứng từ đã lập |
 | MD-4 | Kho thuộc một chi nhánh có thật; cây đơn vị không có vòng; phân kho (`type_code`) thuộc danh mục loại kho của tenant |
 | MD-5 | Không xoá cứng danh mục đã có chứng từ tham chiếu (`masterdata.referenceCheck`); ngừng dùng thay xoá |

@@ -1,0 +1,40 @@
+{
+  "$comment": "[2026-12-01 07:27 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2b — mã đối chiếu 4 số + vân tay của khoá kết nối (hợp đồng chung mọi app). Kết quả mong đợi tính bằng openssl (cài đặt độc lập, khoá dạng hexkey), không chép từ hàm lõi.",
+  "algorithm": {
+    "note": "khoá HMAC là BYTE UTF-8 của bí mật — đừng truyền bí mật qua tham số dòng lệnh (Windows đổi bảng mã ký tự ngoài ASCII; ca có dấu + emoji bắt lỗi này)",
+    "checkCode": "HMAC-SHA256(key=secret UTF-8, msg=\"bizcity_sync@1|pair-check|\"+keyId) ⇒ uint32 big-endian 4 byte đầu mod 10000, đủ 4 chữ số",
+    "fingerprint": "SHA-256(secret UTF-8) ⇒ 16 hex HOA đầu, nhóm 4"
+  },
+  "cases": [
+    {
+      "secret": "khoa-ba-ban-cai-0001",
+      "keyId": "k",
+      "checkCode": "0257",
+      "fingerprint": "B261 FC23 7392 BEB1"
+    },
+    {
+      "secret": "khoa-ba-ban-cai-0001",
+      "keyId": "k-2026-11-30-a",
+      "checkCode": "9300",
+      "fingerprint": "B261 FC23 7392 BEB1"
+    },
+    {
+      "secret": "khoa-ba-ban-cai-0002",
+      "keyId": "k-2026-11-30-a",
+      "checkCode": "2677",
+      "fingerprint": "7A17 D504 62B5 0E99"
+    },
+    {
+      "secret": "bí-mật-có-dấu-🍰",
+      "keyId": "k-2026-12-01-b",
+      "checkCode": "2716",
+      "fingerprint": "DE57 495B 6BED C148"
+    },
+    {
+      "secret": "x",
+      "keyId": "k",
+      "checkCode": "9092",
+      "fingerprint": "2D71 1642 B726 B044"
+    }
+  ]
+}

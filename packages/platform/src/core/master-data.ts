@@ -153,6 +153,21 @@ export const dataAuthority = {
     return row ? toAuthority(row as AuthorityRow) : undefined;
   },
 
+  // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — màn Chủ dữ liệu (c1): mọi trục của đơn vị, sắp theo mã trục
+  async list(tx: Db, tenantId: string): Promise<DataAuthority[]> {
+    const rows = await tx.selectFrom('data_authority').select(AUTH_COLS).where('tenant_id', '=', tenantId).orderBy('axis', 'asc').execute();
+    return (rows as AuthorityRow[]).map(toAuthority);
+  },
+
+  // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — số lần giao sự kiện của trục còn chờ (c2, c5: báo trước OUTBOX_NOT_DRAINED); cùng phép đếm với activate
+  /** `eventPrefix` = tiền tố loại sự kiện của trục (vd `catalog.item.`) — lõi không tự biết trục phát sự kiện nào. */
+  async pendingOutbox(tx: Db, tenantId: string, eventPrefix: string): Promise<number> {
+    if (!/^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*\.$/.test(eventPrefix)) throw Errors.validation('eventPrefix dạng <module>.<thực-thể>. (kết thúc bằng dấu chấm) hoặc null', { field: 'eventPrefix' });
+    const r = await sql<{ n: string }>`SELECT count(*) AS n FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id
+      WHERE d.tenant_id = ${tenantId} AND d.status = 'pending' AND o.type LIKE ${eventPrefix + '%'}`.execute(tx);
+    return Number(r.rows[0]!.n);
+  },
+
   /** Ghi nhận chủ local nếu trục chưa có chủ. Đã có (kể cả chủ khác) ⇒ trả dòng hiện có, không giành chủ. */
   async ensureLocal(tx: Db, tenantId: string, axis: string, instance: string): Promise<DataAuthority> {
     assertKey(axis, 'axis');
@@ -197,10 +212,8 @@ export const dataAuthority = {
     mapping: { entityType: string; pairs: readonly { localId: string; remoteId?: string; remoteCode?: string }[] };
   }): Promise<DataAuthority> {
     if (x.eventPrefix !== null) {
-      if (!/^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*\.$/.test(x.eventPrefix)) throw Errors.validation('eventPrefix dạng <module>.<thực-thể>. (kết thúc bằng dấu chấm) hoặc null', { field: 'eventPrefix' });
-      const r = await sql<{ n: string }>`SELECT count(*) AS n FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id
-        WHERE d.tenant_id = ${tenantId} AND d.status = 'pending' AND o.type LIKE ${x.eventPrefix + '%'}`.execute(tx);
-      const n = Number(r.rows[0]!.n);
+      // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — dùng chung phép đếm pendingOutbox (một nguồn cho màn và cho cổng kích hoạt)
+      const n = await dataAuthority.pendingOutbox(tx, tenantId, x.eventPrefix);
       if (n > 0) throw Errors.conflict(`Trục ${axis} còn ${n} lần giao sự kiện chưa xong — chờ giao hết (hoặc xử lý dòng dead) rồi kích hoạt`, { reason: 'OUTBOX_NOT_DRAINED', axis, pending: n });
     }
     for (const p of x.mapping.pairs) {

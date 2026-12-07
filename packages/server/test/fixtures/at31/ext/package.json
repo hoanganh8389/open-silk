@@ -1,0 +1,12 @@
+{
+  "name": "opensilk-demo-shop-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "UAR-AT-31 fixture: a customer extension on the opensilk-demo Distribution, on the released core.",
+  "dependencies": {
+    "@bizcity/server": "__CORE__",
+    "@bizcity/module-sdk": "__CORE__",
+    "opensilk-demo-distribution": "__DIST__"
+  }
+}

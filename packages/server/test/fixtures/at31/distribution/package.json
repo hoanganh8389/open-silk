@@ -1,0 +1,9 @@
+{
+  "name": "opensilk-demo-distribution",
+  "version": "__VER__",
+  "private": true,
+  "type": "module",
+  "description": "UAR-AT-31 fixture: a Distribution package (modules + migrations) versioned on its own.",
+  "exports": { ".": "./index.mjs", "./package.json": "./package.json" },
+  "peerDependencies": { "@bizcity/module-sdk": "*" }
+}

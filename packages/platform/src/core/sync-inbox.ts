@@ -20,7 +20,7 @@
 import { sql } from 'kysely';
 import { decideIncomingChange } from '@bizcity/contracts';
 import { db, type Db } from '../db/client.js';
-import { emitEvent, registerEventLoop, eachSite } from './events.js';
+import { dbAfterMs, emitEvent, registerEventLoop, eachSite } from './events.js';
 import { selfInstance } from './instance.js';
 import { dataAuthority } from './master-data.js';
 import { logError } from './logger.js';
@@ -123,7 +123,8 @@ async function processOne(id: string, tenantId: string, out: InboxResult): Promi
         }
       }
       const state = o.outcome === 'buffered' ? 'buffered' : o.outcome === 'quarantined' ? 'quarantined' : 'processed';
-      const next = o.outcome === 'buffered' ? new Date(Date.now() + (o.retryInMs ?? BUFFER_RETRY_MS)) : null;
+      // [2026-12-01 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-CLOCK — hạn kiểm lại theo đồng hồ CSDL (dbAfterMs)
+      const next = o.outcome === 'buffered' ? dbAfterMs(o.retryInMs ?? BUFFER_RETRY_MS) : null;
       const reason = 'reason' in o ? o.reason : null;
       // Biên nhận nghiệp vụ chỉ phát khi kết quả đổi (đệm kiểm lại nhiều lần không gửi lặp).
       const prev = row.business_receipt;
@@ -148,7 +149,7 @@ async function processOne(id: string, tenantId: string, out: InboxResult): Promi
     const failed = n >= max;
     await withRequestContext({ requestId: `inbox-${id}`, correlationId: `inbox-${id}`, tenantId }, () => sql`
       UPDATE event_inbox SET attempts = ${n}, last_error = ${String((err as Error)?.message ?? err).slice(0, 500)},
-             state = ${failed ? 'failed' : sql`state`}, next_check_at = ${failed ? null : new Date(Date.now() + retryMs(n))}
+             state = ${failed ? 'failed' : sql`state`}, next_check_at = ${failed ? null : dbAfterMs(retryMs(n))}
        WHERE id = ${id}::bigint AND state IN ('received', 'buffered')`.execute(db));
     if (failed) out.failed += 1; else out.retry += 1;
     if (inboxLog) logError(inboxLog, err, { level: failed ? 'error' : 'warn', evt: 'bizcity.sync.inbox_failed', job: 'sync-inbox', fn: def?.type ?? 'unknown', attempt: n, maxAttempts: max }, `Xử lý gói ${id} lỗi (${n}/${max})`);

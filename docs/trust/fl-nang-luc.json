@@ -1,0 +1,9 @@
+{
+  "$comment": "FL-03b — bản đồ THAO TÁC của UAR → truy vấn tra bài học (Canon FL §8: phân loại năng lực nhạy rủi ro). Đọc bởi `node tools/kiem-loi-da-gap.mjs --thao-tac <tên>` và check `ledger` của doctor. `risk: risky` ⇒ thiếu / cũ bằng chứng CHẶN (thoát 2, không miễn được). Chỉ đọc sổ cục bộ; KHÔNG dùng ở `server.start()` / `/ready` (ADR-0012: không lấy sổ mỗi lần khởi động). Thêm thao tác = thêm một mục + một dòng test.",
+  "operations": {
+    "start": { "label": "khởi động instance", "risk": "normal", "queries": ["khoi dong", "ready"] },
+    "migrate.apply": { "label": "áp migration", "risk": "risky", "queries": ["migration", "migrate"] },
+    "module.upgrade": { "label": "cài / nâng cấp module", "risk": "risky", "queries": ["module", "nang cap"] },
+    "action.write": { "label": "action ghi dữ liệu (khoá idempotency)", "risk": "risky", "queries": ["idempotency"] }
+  }
+}

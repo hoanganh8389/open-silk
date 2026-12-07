@@ -14,7 +14,8 @@ const { db } = await import('../../dist/db/client.js');
 
 const KEY = process.env.SYNC_KEY;
 S.registerPeerSource({ instance: 'oc-a', on: ['thu.don.da-gui'], keys: async () => ({ active: { k: KEY } }) });
-P.registerPeer({ instance: 'oc-a', url: process.env.PEER_A_URL, on: [W.RECEIPT_EVENT_TYPE], key: async () => ({ keyId: 'k', secret: KEY }), lane: { baseDelayMs: 200, maxDelayMs: 1000 } });
+// [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] L-101 — khung viết trước ngắt mạch (S002-4b, mặc định 5 lỗi ⇒ ngắt 30 s): nhịp thử 200 ms đủ 5 lỗi trước khi bên gửi kịp phát hết gói ⇒ gói sau không được thử trong 30 s ⇒ hết giờ trên máy chậm. Ngắt mạch ngắn cho khung (vẫn dùng thật).
+P.registerPeer({ instance: 'oc-a', url: process.env.PEER_A_URL, on: [W.RECEIPT_EVENT_TYPE], key: async () => ({ keyId: 'k', secret: KEY }), lane: { breakerBaseMs: 500, breakerMaxMs: 2_000, baseDelayMs: 200, maxDelayMs: 1000 } });
 // Nghiệp vụ của B: ghi phiếu vào bảng của B (b_don do test tạo), trả "đã ghi sổ" kèm chứng từ tạo ra.
 X.registerInboxHandler({ type: 'thu.don.da-gui', module: 'thu', async handle(ctx, e) {
   const r = await sql`INSERT INTO b_don (goi, doc_ref, tong) VALUES (${e.id}::uuid, ${String(e.data.docRef ?? '')}, ${String(e.data.tong)}) RETURNING id::text`.execute(ctx.tx);

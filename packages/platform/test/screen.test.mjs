@@ -37,7 +37,7 @@ test('mẫu của chủ: views / searchable / filters / actions / import / expor
   assert.equal(m.list.action, 'golden.nhom-khach.list');
   assert.deepEqual(m.form.fields.map((f) => [f.name, f.required]), [['code', true], ['name', true], ['discount', false], ['note', false]]);
   assert.deepEqual(m.actions.map((a) => a.id), ['golden.nhom-khach.create', 'golden.nhom-khach.update', 'golden.nhom-khach.archive', 'golden.nhom-khach.duyet-ck']);
-  assert.deepEqual([m.import.id, m.export.action, m.export.formats], ['golden.nhom-khach.import', 'golden.nhom-khach.export', ['csv', 'json', 'ndjson']]);
+  assert.deepEqual([m.import.id, m.export.action, m.export.formats], ['golden.nhom-khach.import', 'golden.nhom-khach.export', ['csv', 'json', 'ndjson', 'xlsx']]); // [2026-12-03 08:32 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — mặc định có xlsx
   assert.deepEqual([m.detail.action, m.detail.activities], ['golden.nhom-khach.get', true]);
   assert.equal(JSON.stringify(m).includes('golden_nhom_khach'), false, 'không lộ bảng');
 });
@@ -48,7 +48,7 @@ test('SC-ENT-4 chặn lúc nạp', () => {
   assert.match(loi({ key: 'thu.mh-2', entity: 'thu.mat-hang', views: ['list'], actions: ['xoa-het'] }), /không phải động từ/);
   assert.match(loi({ key: 'thu.mh-3', entity: 'thu.mat-hang', views: ['list'], filters: ['gia'] }), /bộ lọc không có/);
   assert.match(loi({ key: 'thu.mh-4', entity: 'thu.mat-hang', views: ['list'], searchable: ['nhom'] }), /trường tìm "nhom" chưa khai search/);
-  assert.match(loi({ key: 'thu.mh-5', entity: 'thu.mat-hang', views: ['list'], export: ['xlsx'] }), /xlsx/);
+  assert.match(loi({ key: 'thu.mh-5', entity: 'thu.mat-hang', views: ['list'], export: ['pdf'] }), /pdf/); // [2026-12-03 08:31 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — xlsx đã có ở lõi; dạng chưa có (pdf) vẫn bị chặn lúc nạp
   assert.match(loi({ key: 'thu.mh-6', entity: 'thu.mat-hang', views: ['list'], import: true }), /không có action "import"/);
   assert.match(loi({ key: 'thu.mh-7', entity: 'thu.mat-hang', views: [] }), /views/);
   assert.match(loi({ key: 'golden.nhom-khach', entity: 'golden.nhom-khach', views: ['list'] }), /đã khai/);

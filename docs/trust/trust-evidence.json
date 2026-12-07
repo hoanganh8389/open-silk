@@ -1,0 +1,852 @@
+{
+  "rubric": "0.6-draft",
+  "commit": "c84584000297b313ae2b1043b645bda48ef20468",
+  "dirty": false,
+  "codeHash": "176f798757636a386c178f090061e5a0fb948cbb63e97a95bb6fbf84749da741",
+  "node": "v24.15.0",
+  "db": true,
+  "at": "2026-12-07T09:46:57.728Z",
+  "files": {
+    "packages/web-shell/test/slots.test.mjs": {
+      "sha": "04d88b86aa05f8f3a2e5ecfbea7e56a398149a1511a797837152e7bc5f3fb1f1",
+      "exit": 0,
+      "ms": 457,
+      "tests": [
+        {
+          "name": "nâng bản vẫn còn khe: mọi khe đã công bố (slots.lock.json) vẫn công khai; khe lạ không công khai",
+          "status": "pass"
+        },
+        {
+          "name": "thứ tự xác định: priority tăng dần, bằng nhau theo mã — không phụ thuộc thứ tự đăng ký",
+          "status": "pass"
+        },
+        {
+          "name": "xung đột báo lỗi: mã sai khuôn, khe lạ, trùng mã, hai khối cùng thay một khối, thay khối không cho thay",
+          "status": "pass"
+        },
+        {
+          "name": "lớp phủ có giới hạn (V-4): thay được khối cho thay; KHÔNG thay / tắt được khối cổng kiểm",
+          "status": "pass"
+        },
+        {
+          "name": "không chèn HTML thô; khối lỗi chỉ hỏng khối đó; khe rỗng không thêm thẻ",
+          "status": "pass"
+        },
+        {
+          "name": "màn có khe ở đúng chỗ; khối nhận call + màn + bản ghi; không gỡ được nút có sẵn",
+          "status": "pass"
+        },
+        {
+          "name": "thanh Bàn soi cắm vào khe shell:footer:before",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/module-sdk.test.mjs": {
+      "sha": "9c0142ea2d74dd78c84b4ee5f5b64f3fa5ec8dce5d0aafd97a8dde12455840dc",
+      "exit": 0,
+      "ms": 2345,
+      "tests": [
+        {
+          "name": "semver tối giản: ^ ~ >= < = * và ||; khuôn sai ⇒ không hợp lệ",
+          "status": "pass"
+        },
+        {
+          "name": "semver prerelease (L-188): thứ tự §11; prerelease chỉ thoả khi khoảng có mốc prerelease cùng [chính, phụ, vá]",
+          "status": "pass"
+        },
+        {
+          "name": "defineModule mở rộng: khai đúng ⇒ trả đủ trường; sai tiền tố / requires / lifecycle ⇒ dừng nạp, nêu từng lỗi",
+          "status": "pass"
+        },
+        {
+          "name": "kiểm của bản gốc open-ketoan vẫn chạy: action sai tiền tố / chưa khai trong manifest ⇒ dừng nạp",
+          "status": "pass"
+        },
+        {
+          "name": "planModules: phụ thuộc trước; thiếu module, sai phiên bản, vòng phụ thuộc ⇒ lỗi và loại khỏi thứ tự",
+          "status": "pass"
+        },
+        {
+          "name": "dependentsOf: tắt module đang được module bật khác cần ⇒ nêu tên",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/migrate.test.mjs": {
+      "sha": "dda5e028fd0ba6e1fc381f35b776ac8050b697f595d6617c0fcc1eff3004c3f9",
+      "exit": 0,
+      "ms": 14757,
+      "tests": [
+        {
+          "name": "gộp nhiều nguồn theo tên, bỏ tệp không phải NNNN_*.sql",
+          "status": "pass"
+        },
+        {
+          "name": "trùng số trong một nguồn ⇒ dừng; cùng số ở hai nguồn khác nhau ⇒ được",
+          "status": "pass"
+        },
+        {
+          "name": "trùng tên giữa hai nguồn ⇒ dừng trước khi chạm DB (D-PLAT-5)",
+          "status": "pass"
+        },
+        {
+          "name": "áp một lần, chạy lại không áp nữa; hook được gọi; pending đúng",
+          "status": "pass"
+        },
+        {
+          "name": "migration lỗi ⇒ quay lui, không ghi nhận, giữ lỗi gốc",
+          "status": "pass"
+        },
+        {
+          "name": "coveredBy: CSDL mới, lõi và app cùng tạo một bảng ⇒ chỉ chạy bản của app, lõi được ghi nhận; pending rỗng",
+          "status": "pass"
+        },
+        {
+          "name": "schema_migrations: thêm source + module vào bảng cũ; dòng cũ = app, dòng mới = tên nguồn, ghi nhận coveredBy cũng mang nguồn",
+          "status": "pass"
+        },
+        {
+          "name": "mặc định của app: không đăng ký ⇒ như cũ; đăng ký ⇒ lời gọi không tham số dùng nguồn + hook; tham số tường minh thắng",
+          "status": "pass"
+        },
+        {
+          "name": "CSDL cũ + runMigrations() không tham số sau registerMigrationDefaults: isApplied / coveredBy / deferred / runLast cùng lúc",
+          "status": "pass"
+        },
+        {
+          "name": "runLast: tệp được đánh dấu áp sau mọi tệp còn lại, vẫn ghi sổ",
+          "status": "pass"
+        },
+        {
+          "name": "dấu vân: cùng nội dung khác kiểu xuống dòng ⇒ bằng nhau; khác nội dung ⇒ khác",
+          "status": "pass"
+        },
+        {
+          "name": "TE-AT-23: tệp đã áp bị sửa ⇒ dừng TRƯỚC khi áp tệp mới, nêu tên tệp; chấp nhận có lý do; dòng cũ ghi lần đầu; MIGRATION_CHECKSUM thấy đúng tệp",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/schema-snapshot.test.mjs": {
+      "sha": "95e21155c96b75b36f836be91470d3677e0b84d3233b7247489b010264149322",
+      "exit": 0,
+      "ms": 2843,
+      "tests": [
+        {
+          "name": "TE-AT-08: hai lược đồ giống ⇒ không khác + cùng dấu vân; đổi mặc định / độ chính xác / chỉ mục / trigger / chính sách / FORCE / view ⇒ báo đúng từng mục",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/kiem-luoc-do.test.mjs": {
+      "sha": "192afe7b4da3c7f4a8b2f377d22d18fdd94e17d494b7fae4d00c48123f27a119",
+      "exit": 0,
+      "ms": 14180,
+      "tests": [
+        {
+          "name": "app sạch ⇒ ĐẠT (bảng riêng của app không so); app đổi mặc định cột lõi + thêm chỉ mục lên bảng lõi ⇒ KHÔNG ĐẠT, nêu đúng mục",
+          "status": "pass"
+        },
+        {
+          "name": "thiếu tham số ⇒ thoát 2, không chạm CSDL",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/money-invariants.test.mjs": {
+      "sha": "456e2b5ec16e701bcb164523ff22534150550219880f5a7104bea59ac8082370",
+      "exit": 0,
+      "ms": 4266,
+      "tests": [
+        {
+          "name": "Σ dòng = tổng: đúng thì qua; lệch ⇒ lỗi nêu chứng từ, link, hai số tiền, độ lệch, từng dòng, cách sửa",
+          "status": "pass"
+        },
+        {
+          "name": "số tiền sai ở dòng ⇒ báo TỪNG dòng (khoá, thứ tự, trường, giá trị, lý do), không gộp",
+          "status": "pass"
+        },
+        {
+          "name": "Nợ = Có: lệch ⇒ UNBALANCED_ENTRY có hai tổng + độ lệch; dòng hai bên / âm ⇒ báo theo dòng",
+          "status": "pass"
+        },
+        {
+          "name": "Σ phân bổ = tổng gốc; số lẻ đúng tới xu (tiền 2 chữ số lẻ)",
+          "status": "pass"
+        },
+        {
+          "name": "số lớn tính chính xác (vượt độ chính xác của số thực vẫn đúng tới xu)",
+          "status": "pass"
+        },
+        {
+          "name": "trục chứng từ: tạo / sửa có dòng lệch ⇒ chặn, lỗi nêu số chứng từ vừa cấp + link; số không bị tiêu",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/action-negative.test.mjs": {
+      "sha": "e7d0615685f8f71b855489350a5e76d4a1475312dc88fe1f8a8258cbe7747a66",
+      "exit": 0,
+      "ms": 5536,
+      "tests": [
+        {
+          "name": "chuyển trạng thái đồng thời: hai lệnh \"gửi\" cùng lúc ⇒ đúng một thắng, một dòng hoạt động",
+          "status": "pass"
+        },
+        {
+          "name": "khoá idempotency theo đơn vị: cùng khoá ở đơn vị khác chạy riêng, không nhận kết quả của đơn vị kia",
+          "status": "pass"
+        },
+        {
+          "name": "khoá idempotency theo người gọi: người khác cùng đơn vị dùng trùng khoá ⇒ không nhận phản hồi của người kia",
+          "status": "pass"
+        },
+        {
+          "name": "thu quyền rồi gửi lại khoá cũ ⇒ FORBIDDEN, không trả lại kết quả đã lưu",
+          "status": "pass"
+        },
+        {
+          "name": "chèn SQL qua danh sách: cột sắp / lọc lạ bị chặn bằng khuôn; giá trị lạ chỉ là dữ liệu; bảng còn nguyên",
+          "status": "pass"
+        },
+        {
+          "name": "vượt đơn vị qua input: tenantId trong thân bị bỏ; thao tác trên chứng từ của đơn vị khác ⇒ NOT_FOUND",
+          "status": "pass"
+        },
+        {
+          "name": "gọi qua MCP để lách: cùng quyền, cùng khuôn; quyền rủi ro cao trợ lý không làm thay; bằng chứng ghi là AI thay người",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/roles.test.mjs": {
+      "sha": "2ac4069c14c3af0ef1705108a443252be8f4257e822fd9cd2acf70b6197c5e46",
+      "exit": 0,
+      "ms": 3954,
+      "tests": [
+        {
+          "name": "nền: chỉ owner, 12 quyền nền, phạm vi khoá nền",
+          "status": "pass"
+        },
+        {
+          "name": "app khai vai: được; trùng app khác / sai dạng / quyền module cộng theo roles",
+          "status": "pass"
+        },
+        {
+          "name": "migration 0002: vai của app vào được, owner không làm vai nền",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/sync-vectors.test.mjs": {
+      "sha": "cbca973814b1562b6836a7b4a6cae01f83e627cfded6f5262899709a5ddae5f0",
+      "exit": 0,
+      "ms": 964,
+      "tests": [
+        {
+          "name": "vector: đúng tên khuôn và đủ bốn phần",
+          "status": "pass"
+        },
+        {
+          "name": "vector page: khuôn một trang feed",
+          "status": "pass"
+        },
+        {
+          "name": "vector apply: lặp không áp hai lần, dòng cũ không hồi sinh bia mộ, sai chủ / epoch ⇒ cách ly",
+          "status": "pass"
+        },
+        {
+          "name": "vector cursor + digest",
+          "status": "pass"
+        },
+        {
+          "name": "vector buckets: bucketOf + bucketHashes ra đúng đáp án chuẩn; bits ngoài 4 / 8 / 12 bị từ chối",
+          "status": "pass"
+        },
+        {
+          "name": "vector buckets: ca UTF-16 ≠ UTF-8 thật sự phân biệt — sắp mặc định của JS ra mã băm khác chuẩn",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/identity-vectors.test.mjs": {
+      "sha": "a2dd14b9efd2dec8ac216ca94610aa09285b98ff6fbbbc28a68b761c664ffc53",
+      "exit": 0,
+      "ms": 541,
+      "tests": [
+        {
+          "name": "vector: đúng tên khuôn và đủ các phần",
+          "status": "pass"
+        },
+        {
+          "name": "vector wireRef: tham chiếu trên dây theo spine (ID nào được đi, ID nào bị cấm)",
+          "status": "pass"
+        },
+        {
+          "name": "vector codeAt: tra (mã, ngày) ra đúng một khoảng hiệu lực",
+          "status": "pass"
+        },
+        {
+          "name": "vector localWrite + incoming: ai được ghi, thay đổi nào bản chiếu nhận",
+          "status": "pass"
+        },
+        {
+          "name": "vector transition + mapping: chuyển chủ đi một chiều, ánh xạ chỉ theo (kind, code) khớp chính xác",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/dien-tap-khoi-phuc.test.mjs": {
+      "sha": "851bc37d02fac20045a90b51137404e0d5faf6d260b0b11f77efd70d2935d5bb",
+      "exit": 0,
+      "ms": 16284,
+      "tests": [
+        {
+          "name": "TE0-5: sao lưu → đổi dữ liệu và lược đồ → khôi phục ⇒ dữ liệu + lược đồ trùng bản trước, database cũ giữ để lùi; tệp hỏng ⇒ từ chối, site nguyên vẹn",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/dien-tap.test.mjs": {
+      "sha": "213695ac9c950029344c7657ea9df9b1e80dc1fabfb098466fddbb981ccc4a1b",
+      "exit": 0,
+      "ms": 15192,
+      "tests": [
+        {
+          "name": "đủ nhóm L / D / M / R / H / S / W, mã không trùng; mỗi mục khai bắt buộc theo hồ sơ",
+          "status": "pass"
+        },
+        {
+          "name": "đo: sổ cân, số dư khớp, danh mục giữ MD-1…MD-4, chuỗi bằng chứng nguyên vẹn; đủ mục bắt buộc; chỉ đọc",
+          "status": "pass"
+        },
+        {
+          "name": "nâng cấp không chạm dữ liệu ⇒ ĐẠT; sổ migration đổi chỉ là ghi chú — nhưng --chat (chạy lại / khôi phục) đòi giống hệt",
+          "status": "pass"
+        },
+        {
+          "name": "bắt lệch: Nợ ≠ Có ⇒ sổ (L-2, L-3, L-4), nội dung dòng (L-8.2) và báo cáo dựng lại (R-1, R-2)",
+          "status": "pass"
+        },
+        {
+          "name": "nội dung TỪNG DÒNG: đổi cột không vào tổng (diễn giải) ⇒ chỉ L-8.2 lệch, chỉ ra ô; --dong chỉ ra đúng khoá dòng",
+          "status": "pass"
+        },
+        {
+          "name": "Master Data: item_id không ULID, mã chồng hiệu lực / cấp lại, tỷ lệ ≤ 0, kho mồ côi, cây có vòng, loại kho lạ ⇒ bắt đúng mục",
+          "status": "pass"
+        },
+        {
+          "name": "M-2.tai: mã đi theo chuỗi gộp có dấu vết là hợp lệ; mất dấu vết gộp (hai gốc khác nhau dùng chung mã) ⇒ bắt, chỉ ra mã",
+          "status": "pass"
+        },
+        {
+          "name": "bắt lệch chứng từ + kho: trạng thái đầu phiếu (D-3), payload lịch sử (D-2), bút toán ngoài luồng (L-1, L-5, L-8.1), số lượng kho (D-6, R-3)",
+          "status": "pass"
+        },
+        {
+          "name": "danh sách trắng chỉ cho phép đúng mặc định: cột 0005 khác mặc định (W-1), hoạt động bịa ra (W-2) ⇒ lệch",
+          "status": "pass"
+        },
+        {
+          "name": "mốc sai sẵn của dữ liệu thật: giữ nguyên ⇒ không lệch (ghi chú); nâng cấp tự \"sửa\" hay làm nặng thêm ⇒ lệch",
+          "status": "pass"
+        },
+        {
+          "name": "mục BẮT BUỘC thiếu bảng / cột ⇒ không bỏ qua: hồ sơ open-ketoan báo thiếu + so lệch; hồ sơ core không đòi bảng kế toán",
+          "status": "pass"
+        },
+        {
+          "name": "CLI: --out / --so mã thoát 0 khi đạt; bảng sổ mất ⇒ đo exit 1 (THIẾU) và so exit 1; --chi-tiet theo ô",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/sync-reconcile.test.mjs": {
+      "sha": "ed6c717dd56f459706e72c838c24aeb63071519e944a095113f28433073bbed0",
+      "exit": 0,
+      "ms": 4684,
+      "tests": [
+        {
+          "name": "khai action: chạy = sync:manage, gọi ra ngoài, có bằng chứng; danh sách = đọc; cả hai không cho trợ lý / MCP",
+          "status": "pass"
+        },
+        {
+          "name": "khớp: cùng id + phiên bản ⇒ match, không ghi sổ nhận; mã đối chiếu RC-SPINE-<trục>; đơn vị khác không lẫn",
+          "status": "pass"
+        },
+        {
+          "name": "lệch: thiếu · cũ hơn · thừa · mới hơn · lệch bia mộ, mẫu sắp theo id; bia mộ chủ mà bản chiếu chưa có thì không tính thiếu; đếm cách ly + chưa kiểm chủ",
+          "status": "pass"
+        },
+        {
+          "name": "lấy digest hỏng là kết quả error (không phải lỗi action), có lý do + câu; không lộ chi tiết nguồn",
+          "status": "pass"
+        },
+        {
+          "name": "danh sách: mọi cặp đã khai + lần cuối từ bằng chứng (ai, lúc nào, kết quả); đơn vị khác chưa chạy ⇒ last null",
+          "status": "pass"
+        },
+        {
+          "name": "lỗi rõ: chưa khai nguồn ⇒ NOT_FOUND; thiếu quyền ⇒ FORBIDDEN; trợ lý ⇒ FORBIDDEN; mã trục sai ⇒ ZOD",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/sync-inbox.test.mjs": {
+      "sha": "ae01130361c50c745697e4f052ea4f19d76e7ddb7a1ae8300b7ed6eea3d0a5ad",
+      "exit": 0,
+      "ms": 5291,
+      "tests": [
+        {
+          "name": "xử lý: handler chạy trong một giao dịch với trạng thái; phát tiếp có causation; biên nhận nghiệp vụ processed + chứng từ tạo ra",
+          "status": "pass"
+        },
+        {
+          "name": "T06: handler lỗi giữa chừng ⇒ không hiệu ứng nửa vời, ghi lần thử + lỗi; đến hạn thì xử lý đúng một lần",
+          "status": "pass"
+        },
+        {
+          "name": "T11 + thứ tự: thiếu danh mục ⇒ đệm (lý do rõ), gói sau CÙNG subject chờ; kiểm lại khi chưa có không phát biên nhận lặp; có danh mục ⇒ xử lý cả hai theo thứ tự",
+          "status": "pass"
+        },
+        {
+          "name": "T12: trục có chủ — gửi từ chủ đúng epoch ⇒ xử lý; epoch cũ / không phải chủ / thiếu epoch ⇒ cách ly, handler KHÔNG chạy",
+          "status": "pass"
+        },
+        {
+          "name": "T14 kế toán giả: ghi sổ một lần (gửi lại cùng mã = trùng ở điểm nhận; cùng chứng từ mã mới = từ chối trùng); kỳ khoá ⇒ từ chối; chờ duyệt ≠ đã ghi sổ",
+          "status": "pass"
+        },
+        {
+          "name": "loại được phép nhưng bản cài này chưa có handler ⇒ cách ly SYNC_SCHEMA_UNSUPPORTED",
+          "status": "pass"
+        },
+        {
+          "name": "biên nhận nghiệp vụ chỉ về ĐÚNG bản cài nguồn: oc-gui nhận, oc-khac không (dù cùng khai nhận loại biên nhận)",
+          "status": "pass"
+        },
+        {
+          "name": "bên GỬI: biên nhận nghiệp vụ trả về ⇒ ghi vào việc giao gốc (business_receipt), khác biên nhận giao nhận",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/sync-buckets.test.mjs": {
+      "sha": "7fb9d23557110828eb8d628cf269c5927465eacbb2fd78f3ae4b00c1d4e2035e",
+      "exit": 0,
+      "ms": 9305,
+      "tests": [
+        {
+          "name": "mã băm vùng của chủ (SQL) ≡ hàm thuần JS trên digest của chủ, ở cả 4 / 8 / 12 bit; chỉ vùng có dòng, xếp tăng; meta đủ",
+          "status": "pass"
+        },
+        {
+          "name": "digest một vùng: chỉ dòng của vùng đó (1 / 2 / 3 ký tự hex), đúng bằng lọc digest cả trục",
+          "status": "pass"
+        },
+        {
+          "name": "bits / bucket sai ⇒ 400 VALIDATION_ERROR (field); trục không có buckets ⇒ 404; chữ ký phủ cả bits / bucket",
+          "status": "pass"
+        },
+        {
+          "name": "vùng quá 50 000 dòng ⇒ 400 SYNC_TOO_LARGE (dùng bits lớn hơn)",
+          "status": "pass"
+        },
+        {
+          "name": "đối chiếu theo vùng: khớp ⇒ không kéo vùng nào; sửa một dòng ⇒ đúng vùng đó được kéo; vùng chỉ bên chủ / chỉ bên bản chiếu; lệch bia mộ",
+          "status": "pass"
+        },
+        {
+          "name": "đối chiếu: vùng 8 bit quá trần ⇒ hỏi lại 12 bit; vẫn quá ⇒ too_large; chủ chưa mở /digest/buckets (404) ⇒ lùi về cả trục",
+          "status": "pass"
+        },
+        {
+          "name": "action đối chiếu trả kèm buckets (khuôn đầu ra nhận được)",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/inspect-repair.test.mjs": {
+      "sha": "2660a049e5dd20275760a1436f2609c5625b2e7763c37f582568d846338827f0",
+      "exit": 0,
+      "ms": 3854,
+      "tests": [
+        {
+          "name": "vòng F1 trọn: đổi CSDL ngoài đường chính ⇒ phát hiện đúng ⇒ kế hoạch ⇒ áp ⇒ kiểm lại độc lập VERIFIED; đệm đọc lại đúng CSDL",
+          "status": "pass"
+        },
+        {
+          "name": "chặn trước khi áp: kế hoạch bị sửa · hết hạn · thiếu quyền · lỗi đã đổi · áp chồng cùng lúc (TE-AT-16, TE-AT-17)",
+          "status": "pass"
+        },
+        {
+          "name": "mức rủi ro: F4 / F0 không khai được; F1 đổi dữ liệu không phải sinh ra ⇒ từ chối; F2 chỉ lập kế hoạch, áp bị chặn; kiểm chưa chạy được ⇒ không lập kế hoạch",
+          "status": "pass"
+        },
+        {
+          "name": "L-139: phép kiểm không chạy được ⇒ ran false + UNKNOWN / BLOCKED, notRun đếm riêng (vẫn error để cổng chặn); TE0-1: ghi đè không lý do ⇒ DIAGNOSTIC_OVERRIDES",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/inspect.test.mjs": {
+      "sha": "d11c72ef7fc340d1fe5dceff38f9d3815532a2502674a6cb395d75b076a616d9",
+      "exit": 0,
+      "ms": 8290,
+      "tests": [
+        {
+          "name": "một action lặp 5 câu: cây span + nhóm SQL theo nơi gọi, nhãn trùng và nghi N+1; không giá trị trong câu",
+          "status": "pass"
+        },
+        {
+          "name": "lỗi kiểm dữ liệu: trace có mã lỗi trên span action, tính là từ chối đúng luật",
+          "status": "pass"
+        },
+        {
+          "name": "lọc theo đơn vị: đơn vị khác không thấy, không đọc được theo mã",
+          "status": "pass"
+        },
+        {
+          "name": "trần bộ đệm: số trace, số câu / trace, đếm phần bỏ",
+          "status": "pass"
+        },
+        {
+          "name": "trace của chính core.inspect.* không hiện",
+          "status": "pass"
+        },
+        {
+          "name": "tắt Bàn soi: kết quả action y hệt, không thu gì",
+          "status": "pass"
+        },
+        {
+          "name": "Q-I5-3: ngưỡng câu trùng mặc định 3; INSPECTOR_DUP_MIN nhận 2…50, ngoài khoảng bị từ chối",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/kiem-loi-da-gap.test.mjs": {
+      "sha": "981af0a86fc9f210cc98173d9d8035d638a3f36b2f9516649c9a77349b635ab9",
+      "exit": 0,
+      "ms": 4043,
+      "tests": [
+        {
+          "name": "sổ thật (docs/LOI-DA-GAP.md) đạt --check",
+          "status": "pass"
+        },
+        {
+          "name": "mức phòng theo bằng chứng: tên test ⇒ P2, máy kiểm --check ⇒ P3, \"thiết kế loại bỏ\" ⇒ P4; \"mở — …\" có dấu đọc đúng (L-132)",
+          "status": "pass"
+        },
+        {
+          "name": "sổ giả: bắt mã trùng, trạng thái lạ, Loại sai, P vượt bằng chứng, mở mà P > 0, đã sửa mới chưa test",
+          "status": "pass"
+        },
+        {
+          "name": "mức trưởng thành + chuỗi lặp",
+          "status": "pass"
+        },
+        {
+          "name": "TE-AT-29: sổ thật ⇒ bản ghi tri thức round-trip: đủ số dòng, mã duy nhất, mỗi trường lấy đúng ô của sổ",
+          "status": "pass"
+        },
+        {
+          "name": "TE-AT-29: cùng mã cũ ở hai nhóm ⇒ hai mã có tiền tố khác nhau (check vẫn báo trùng để sửa sổ)",
+          "status": "pass"
+        },
+        {
+          "name": "TE-AT-30: vòng đời từ bằng chứng (đã sửa + test ⇒ VERIFIED; đã sửa chưa test ⇒ REVIEWED; mở ⇒ TRIAGED; gốc chưa rõ ⇒ CANDIDATE); tìm tất định, VERIFIED xếp trước",
+          "status": "pass"
+        },
+        {
+          "name": "A09 appCoverage: test bị xoá / không nêu test / P < 2 ⇒ hỏng; mở ⇒ đã ghi nhận; dòng không nhắc app ⇒ không tính; sổ thật personal-assets ĐẠT",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT01: failureId `open-silk:L-xx` + alias, mã cũ giữ nguyên; dựng lại cho cùng kết quả",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT02: \"đã sửa\" + tên test nhưng KHÔNG có biên nhận ⇒ candidate, không verified",
+          "status": "pass"
+        },
+        {
+          "name": "biên nhận hợp lệ ⇒ verified; FAIL / UNKNOWN / thiếu runId / thiếu commit / sai đường dẫn / sai failureId ⇒ không",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT03: hai tệp trùng tên test ⇒ ambiguous, không nhận biên nhận; test không còn ⇒ missing",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT04: test chỉ nhắc ở Triệu chứng (tệp bị sập) không phải bằng chứng phòng; nguyên nhân gốc không tự confirmed",
+          "status": "pass"
+        },
+        {
+          "name": "G11: `--json` giữ stdout là JSON thuần dù sổ có lỗi (lỗi ra stderr)",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: bằng chứng Trust hợp lệ ⇒ verified, ghi rõ chưa có đối chứng; id biên nhận gắn commit",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: fail / không có ca / ca skip / cây bẩn / tệp test đổi (stale) ⇒ KHÔNG verified",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: dòng nêu hai test ⇒ phải có biên nhận cho CẢ hai",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: đối chứng hợp lệ ⇒ red-green; tệp test đổi ⇒ stale; không đỏ / bản sửa không xanh / sai test ⇒ none",
+          "status": "pass"
+        },
+        {
+          "name": "FL-02: đối chứng trên sổ thật — L-82 red-green, tệp dữ liệu khớp sha hiện tại",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT17: không có \"confirmed eligible\" ⇒ FW01 / FW02 / FW03 / FW04 / LDT-K22 đều not_measured, kèm lý do; không ghi 0% hay 100%",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT17: có cohort confirmed ⇒ FW01 đo thật = verified / confirmed (chỉ bản ghi confirmed tính); thiếu biên nhận không được tính",
+          "status": "pass"
+        },
+        {
+          "name": "FL-05: báo cáo D0 sinh tất định; sổ thật không có nguyên nhân confirmed nên FW01 not_measured",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT09: có bài học verified + còn tươi ⇒ matched, kèm kiểm phòng ngừa; việc rủi ro không bị chặn",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT09: không có kết quả ⇒ no_match, nói rõ KHÔNG chứng minh an toàn, không chặn; sổ không đọc được ⇒ unavailable và việc rủi ro bị chặn (không miễn được)",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT08: biên nhận cũ (tệp test đã đổi) ⇒ stale, KHÔNG usable; việc rủi ro bị chặn, việc thường chỉ được báo",
+          "status": "pass"
+        },
+        {
+          "name": "phạm vi: khác phạm vi ⇒ not_applicable (có quyết định + lý do), không trả như khớp",
+          "status": "pass"
+        },
+        {
+          "name": "FL-AT11: chữ trong sổ là dữ liệu không tin cậy — lệnh nhúng chỉ thành tóm tắt cắt ngắn, sạch ký tự điều khiển; mã chính xác xếp trước tương tự chữ; đã kiểm chứng xếp trước chưa",
+          "status": "pass"
+        },
+        {
+          "name": "L-181: tóm tắt giữ NGUYÊN chữ (không biến \"s\" thành dấu cách), chỉ bỏ ký tự điều khiển và khoảng trắng thừa; tệp công cụ không chứa byte NUL",
+          "status": "pass"
+        },
+        {
+          "name": "FL-03b: sổ ghi ĐƯỜNG DẪN đầy đủ thì phân giải đúng một tệp dù tên trùng; chỉ ghi tên trần mà trùng ⇒ ambiguous",
+          "status": "pass"
+        },
+        {
+          "name": "FL-03b: tra theo thao tác — gộp ca không trùng, thao tác lạ bị từ chối, thao tác rủi ro có bằng chứng cũ ⇒ chặn kèm ca đi cùng; thao tác thường không chặn",
+          "status": "pass"
+        },
+        {
+          "name": "FL-03b: CLI --thao-tac trên sổ thật in JSON thuần; thao tác lạ thoát 2; bản đồ thao tác khớp các thao tác doctor hỏi",
+          "status": "pass"
+        },
+        {
+          "name": "FL7-01: mục hợp lệ (đối chứng đỏ/xanh) ⇒ rootCauseStatus confirmed + confirmedAt; D0 FW01 có mẫu số nhưng ghi \"mẫu nhỏ\"",
+          "status": "pass"
+        },
+        {
+          "name": "FL7-02: bằng chứng thay thế (alternative) có ref ⇒ chấp nhận; người SỬA là agent vẫn được (chỉ người XÁC NHẬN bị cấm là agent)",
+          "status": "pass"
+        },
+        {
+          "name": "FL7-03 (ca âm): mỗi mục sai hình thức ⇒ GIỮ hypothesis + confirmationInvalid nêu lý do, không im lặng",
+          "status": "pass"
+        },
+        {
+          "name": "FL7-04 (ca âm): evidence red-green nhưng đối chứng không còn (none / stale) ⇒ không confirmed",
+          "status": "pass"
+        },
+        {
+          "name": "FL7-05: không có tệp / mảng rỗng / văn xuôi \"đã xác nhận nguyên nhân\" ⇒ KHÔNG BAO GIỜ confirmed (không suy từ chữ, không nạp hồi tố)",
+          "status": "pass"
+        },
+        {
+          "name": "FL7-06: thu hồi (revoked) đưa về hypothesis; xác nhận hợp lệ MỚI hơn thì confirmed lại; mục của ca khác không ảnh hưởng",
+          "status": "pass"
+        },
+        {
+          "name": "FL7-07: confirmationReport nêu mục mồ côi (failureId không có trong sổ), mục không hợp lệ, và đếm mục hợp lệ",
+          "status": "pass"
+        },
+        {
+          "name": "FL7-08: loadConfirmations — vắng tệp ⇒ rỗng không lỗi; JSON hỏng / thiếu entries ⇒ rỗng + error (không bao giờ nới thành có xác nhận)",
+          "status": "pass"
+        },
+        {
+          "name": "FL7-09: tệp thật docs/trust/xac-nhan-nguyen-nhan.json luôn hợp lệ: đọc được, không mục mồ côi, không mục sai hình thức; `--d0` phản ánh đúng số mục đã nạp",
+          "status": "pass"
+        }
+      ]
+    },
+    "examples/personal-assets/test/modules.test.mjs": {
+      "sha": "e73678c104d807f79d784b38d95ae39ca90dd7c8f77b1dbd0ec4b23948abd4d2",
+      "exit": 0,
+      "ms": 30174,
+      "tests": [
+        {
+          "name": "DX-AT-11 discovery reads files only and refuses bad folders with a reason",
+          "status": "pass"
+        },
+        {
+          "name": "DX-AT-10a discover / dry-run / install write nothing until a person installs",
+          "status": "pass"
+        },
+        {
+          "name": "DX-AT-10b after restart the module runs on its own schema: screens, menu, CRUD, exact totals, workspace isolation",
+          "status": "pass"
+        },
+        {
+          "name": "DX-AT-12 disable blocks REST, in-process / MCP calls and the menu; data stays; enable restores",
+          "status": "pass"
+        },
+        {
+          "name": "DX-AT-13 a second start installs nothing twice; tampered code is not loaded and the app still runs",
+          "status": "pass"
+        }
+      ]
+    },
+    "examples/personal-assets/test/personal-assets.test.mjs": {
+      "sha": "47ef68e21bff87f610d73e9938f8863825d774736bc4c531c47849821828f003",
+      "exit": 1,
+      "ms": 26022,
+      "tests": [
+        {
+          "name": "DX-AT-01 mockup: built from the declarations with NO database; writes stay in memory; validation is the entity's own",
+          "status": "pass"
+        },
+        {
+          "name": "DX-AT-02 approval: the tool never approves on its own; dev refuses a changed mockup and a non-dev database",
+          "status": "pass"
+        },
+        {
+          "name": "DX-AT-03 running app: readiness tells the truth (DB, schema, RLS) and the screens come from the approved declarations",
+          "status": "pass"
+        },
+        {
+          "name": "DT-UI-2 running app: core.trust.summary returns the core checks with the receipt of one stored run; the run can be read back; another workspace cannot read it; no key is refused",
+          "status": "fail"
+        },
+        {
+          "name": "DX-AT-04 data is real: create / update / archive persist in PostgreSQL; total is exact and leaves archived out; no duplicate seed or retry",
+          "status": "pass"
+        },
+        {
+          "name": "DX-AT-05 isolation and permissions are enforced by the server, not by hiding buttons",
+          "status": "pass"
+        },
+        {
+          "name": "DT-UI-4 reconcileTotals: khớp ⇒ pass; lệch số lượng hoặc tổng ⇒ fail nêu ĐÚNG mục lệch, không lộ số tiền; giá lạ / quá nhiều ⇒ unknown, không đoán",
+          "status": "pass"
+        },
+        {
+          "name": "DT-UI-4 running app: core.trust.summary có phép kiểm nghiệp vụ personal.totals-reconcile ĐẠT trên dữ liệu thật, lớp business, có mã bằng chứng; vẫn tách theo workspace",
+          "status": "pass"
+        },
+        {
+          "name": "DT-UI-5 running app: core.setup.receipt reports the recorded approval and locked modules, never the approved spec; no key is refused",
+          "status": "pass"
+        }
+      ]
+    },
+    "examples/personal-assets/test/upgrade.test.mjs": {
+      "sha": "bbf49292648c1c9b8b282a40f53d131ec550a57d93b32274345c99188f627d75",
+      "exit": 0,
+      "ms": 4874,
+      "tests": [
+        {
+          "name": "DX-AT-07 additive change keeps existing data; new filter works; old rules unchanged",
+          "status": "pass"
+        }
+      ]
+    },
+    "examples/personal-assets/test/module-upgrade.test.mjs": {
+      "sha": "f48aadc70ee6aaa7406e379bf4fb258d69cc258125608126035d27d0038bf90a",
+      "exit": 0,
+      "ms": 17508,
+      "tests": [
+        {
+          "name": "module upgrade 1.0.1 → 1.1.0 keeps data; additive migration applied once; history records it",
+          "status": "pass"
+        }
+      ]
+    },
+    "examples/personal-assets/test/doctor.test.mjs": {
+      "sha": "40532e7bc4937278a24d3640e2854672fb4ef7b07b1a63be1e798184beddb168",
+      "exit": 0,
+      "ms": 22931,
+      "tests": [
+        {
+          "name": "DX-AT-08 no DATABASE_URL / production-looking name / nothing listening: failure with the fix, exit 1",
+          "status": "pass"
+        },
+        {
+          "name": "DX-AT-08 wrong password / missing database / working database (real PostgreSQL)",
+          "status": "pass"
+        }
+      ]
+    }
+  },
+  "tools": {
+    "node tools/kiem-ranh-gioi.mjs --check --strict": {
+      "sha": "be3afe6b2e7dd98376e84e0e50023d247176c030d0d580b5f9994b895bc76046",
+      "exit": 0
+    },
+    "node tools/be-mat.mjs --check": {
+      "sha": "2c8db625c3ad59799195600ef863a0038234bda5b05fec9e72eb93ed4468c1f3",
+      "exit": 1,
+      "says": "KHÔNG ĐẠT",
+      "tail": "✗ ĐỔI platform/db/client#Db / ✗ ĐỔI platform/db/types#Database / ✗ ĐỔI platform/system/diagnostics#DiagCheck"
+    },
+    "node tools/kiem-lean.mjs --strict": {
+      "sha": "2532e0cf6a3a0b5f6b7686e04efce6e91c969fc6b8e40256451924f68cb37ef1",
+      "exit": 0
+    },
+    "node tools/kiem-bao-mat.mjs --check": {
+      "sha": "b51c653084f3f6c230b3e3e9ef7e963c5f0f8ec676426410a1a8f1edfcee91ac",
+      "exit": 0
+    },
+    "node tools/ma-tran-app.mjs --strict --only cake --cake ${OPENSILK_CAKE_DIR} --cake-ref origin/main": {
+      "sha": "0e4e7d6664809e8ce7b315d8b078bfd277ead497fdaf93b504cf1640330e2b4d",
+      "exit": 0,
+      "refs": {
+        "open-cake": "4bf6c8582bd964c4b7d59ac3c13ae0541707896b"
+      }
+    },
+    "node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main": {
+      "sha": "0e4e7d6664809e8ce7b315d8b078bfd277ead497fdaf93b504cf1640330e2b4d",
+      "exit": 0,
+      "refs": {
+        "open-ketoan": "1069e9851574edb17c0a68a7a6452697cfb88c9e"
+      }
+    },
+    "node tools/kiem-loi-da-gap.mjs --check": {
+      "sha": "1d7320fafb935787d35d16c9741b91b53e7a36a8d9c074652180faa9ffe0c7fc",
+      "exit": 0
+    },
+    "node tools/app-tren-ban-phat-hanh.mjs --app examples/personal-assets": {
+      "sha": "bcdddd9b42580acf5fc54cb6acf044110f2462bc3bb4fc2d04fa22f6fc40919e",
+      "exit": 1,
+      "says": "KHÔNG ĐẠT",
+      "tail": "app-tren-ban-phat-hanh: 8 tệp · 24 qua · 2 trượt · 0 bỏ qua trên v0.8.0-beta.9 / KẾT LUẬN: KHÔNG ĐẠT"
+    },
+    "node tools/kiem-loi-da-gap.mjs --app personal-assets": {
+      "sha": "1d7320fafb935787d35d16c9741b91b53e7a36a8d9c074652180faa9ffe0c7fc",
+      "exit": 0
+    }
+  }
+}

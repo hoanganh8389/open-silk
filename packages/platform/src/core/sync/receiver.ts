@@ -19,7 +19,9 @@ const AXIS_RE = /^[a-z][a-z0-9_-]{0,39}$/;
 
 export interface SyncSource { peer: string; axis: string }
 export type AppliedAction = 'insert' | 'update' | 'tombstone';
-export type OnApply = (tx: Db, tenantId: string, row: ChangeRow, action: AppliedAction) => Promise<void>;
+// [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b — tham số thứ năm: bên phát, trục, epoch chủ trên trang (bảng bản sao cần peer_instance + owner_epoch); gọi cũ vẫn chạy
+export interface ApplyContext { peer: string; axis: string; ownerEpoch: number | null; ownerUnverified: boolean }
+export type OnApply = (tx: Db, tenantId: string, row: ChangeRow, action: AppliedAction, ctx: ApplyContext) => Promise<void>;
 export interface ApplyPageResult {
   rows: number;
   applied: Record<AppliedAction, number>;
@@ -92,7 +94,7 @@ export const syncReceiver = {
         .where('remote_id', '=', row.id).where('version', '=', row.version).where('resolved_at', 'is', null).execute();
       const act = d.action as AppliedAction;
       out.applied[act]++;
-      if (opts.onApply) await opts.onApply(tx, tenantId, row, act);
+      if (opts.onApply) await opts.onApply(tx, tenantId, row, act, { peer: src.peer, axis: src.axis, ownerEpoch: page.meta.owner?.epoch ?? null, ownerUnverified: !!d.ownerUnverified });
     }
     const prev = await syncReceiver.cursor(tx, tenantId, src);
     const nxt = out.blockedAt !== null ? { cursor: prev, done: false } : nextCursor(prev, page);
@@ -105,12 +107,15 @@ export const syncReceiver = {
     return out;
   },
 
-  /** Dòng đang cách ly (chưa xử lý) của một nguồn — cho màn đối soát / Bàn soi. */
-  async quarantine(tx: Db, tenantId: string, src: SyncSource) {
-    checkSource(src);
-    const rows = await any(tx).selectFrom('sync_quarantine').select(['id', 'remote_id', 'version', 'reason', 'page_owner', 'created_at'])
-      .where('tenant_id', '=', tenantId).where('peer_instance', '=', src.peer).where('axis', '=', src.axis).where('resolved_at', 'is', null).orderBy('id').execute();
-    return (rows as { id: string | number; remote_id: string; version: string | number; reason: string; page_owner: unknown; created_at: unknown }[])
-      .map((r) => ({ id: String(r.id), remoteId: r.remote_id, version: Number(r.version), reason: r.reason, pageOwner: r.page_owner ?? null, at: new Date(r.created_at as string).toISOString() }));
+  // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — peer tuỳ chọn (màn Chủ dữ liệu c1/c6 xem theo trục, không biết trước bên phát); có giới hạn dòng; trả kèm peer
+  /** Dòng đang cách ly (chưa xử lý) của một trục (một bên phát nếu có `peer`) — cho màn đối soát / Chủ dữ liệu / Bàn soi. */
+  async quarantine(tx: Db, tenantId: string, src: { axis: string; peer?: string }, opts: { limit?: number } = {}) {
+    checkSource({ peer: src.peer ?? 'x', axis: src.axis });
+    let q = any(tx).selectFrom('sync_quarantine').select(['id', 'peer_instance', 'remote_id', 'version', 'reason', 'page_owner', 'created_at'])
+      .where('tenant_id', '=', tenantId).where('axis', '=', src.axis).where('resolved_at', 'is', null);
+    if (src.peer !== undefined) q = q.where('peer_instance', '=', src.peer);
+    const rows = await q.orderBy('id').limit(Math.min(Math.max(opts.limit ?? 200, 1), 1000)).execute();
+    return (rows as { id: string | number; peer_instance: string; remote_id: string; version: string | number; reason: string; page_owner: unknown; created_at: unknown }[])
+      .map((r) => ({ id: String(r.id), peer: r.peer_instance, remoteId: r.remote_id, version: Number(r.version), reason: r.reason, pageOwner: (r.page_owner ?? null) as { instance: string; epoch: number } | null, at: new Date(r.created_at as string).toISOString() }));
   },
 };

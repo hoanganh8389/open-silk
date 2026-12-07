@@ -5,17 +5,19 @@
  *
  *   defineCache<T>({ name, scope, ttlMs, max })   một vùng tên; trùng tên ⇒ ném (như trùng mã action)
  *   cache.get(key, { version }, load)             trúng ⇒ trả; trượt / hết hạn / khác phiên bản ⇒ nạp; nhiều lời gọi cùng khoá ⇒ nạp một lần
+ *   cache.wrapSync(key, opts, loadSync)           [2026-12-02 08:24 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 — như get có hàm nạp, nhưng hàm nạp đồng bộ (tệp manifest / workflow)
  *   cache.peek(key, { version })                  chỉ đọc đệm, không nạp, không đếm
  *   cache.set(key, value, { version })            ghi thẳng (vd vừa đọc xong ở chỗ khác)
  *   cache.forget(key) / forgetScope() / forgetAll()   xoá một khoá / mọi khoá của site (+ đơn vị) đang chạy / cả vùng tên
  *   listCaches()                                  số đếm từng vùng tên (Bàn soi, số đo) — không khoá, không giá trị
+ *   listCaches({ tenantId })                      [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — chỉ số đếm của MỘT đơn vị (Bàn soi của người dev đơn vị đó); không truyền ⇒ cả tiến trình (cổng Vận hành)
  *
  * [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — khớp chuẩn bizcity_cache@1 (bizcity-platform docs/standard/BIZCITY-CACHE-v1.md, chủ duyệt 2026-11-25):
  *   R-CACHE-3        hạn mặc định 5 phút; khai hạn dài hơn ⇒ ném lúc khai. Không có mục "không hết hạn".
  *   R-STD-CACHE-1    tên theo chuẩn: get / set / del / wrap. wrap = get có hàm nạp; get không hàm nạp = chỉ đọc đệm; del = forget.
  *   R-STD-CACHE-4    mỗi vùng tên khai `invalidatedBy`: cái gì làm đệm cũ (bắt buộc, hiện ở listCaches).
  *   SC-CACHE-P2      CACHE=off ⇒ mọi lần đọc gọi thẳng hàm nạp, không đọc / ghi đệm; kết quả số đo ghi 'bypass'.
- *   Chưa có: lớp adapter redis (chuẩn cho phép bỏ qua khi chỉ một bản API), xoá sau commit (R-CACHE-5 — S006-C1-4, cần lane R).
+ *   Chưa có: lớp adapter redis (chủ chốt Q-C-5: không cho 1.0 — chỉ trong bộ nhớ). Xoá sau commit đã có (S006-C1-4).
  *
  * Phạm vi khoá do LÕI ghép từ ngữ cảnh yêu cầu, người gọi không tự ghép:
  *   'site'   (mặc định) site ⨯ khoá — SITE_MODE=multi mà thiếu site ⇒ currentSiteId() ném (đóng an toàn)
@@ -62,7 +64,10 @@ export interface CacheReadOptions {
 export interface CacheStats {
   name: string;
   scope: CacheScope;
-  size: number;
+  // [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — xem theo đơn vị: vùng 'tenant' = số mục của đơn vị đó; vùng 'site' / 'global' dùng chung mọi đơn vị ⇒ null (không lộ cỡ của bên khác)
+  size: number | null;
+  /** Số đếm này chỉ của một đơn vị (listCaches({ tenantId })). */
+  tenantView?: boolean;
   max: number;
   ttlMs: number;
   invalidatedBy: readonly string[];
@@ -91,13 +96,17 @@ export interface Cache<T> {
   get(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T>;
   get(key: string, opts?: CacheReadOptions): T | undefined;
   wrap(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T>;
+  // [2026-12-02 08:24 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 — wrap cho hàm nạp ĐỒNG BỘ (đọc tệp manifest / workflow): cùng phạm vi, hạn, số đếm, CACHE=off; không chống dồn (không có chờ)
+  /** Như wrap nhưng hàm nạp đồng bộ. Lỗi nạp: không vào đệm, ném lại nguyên lỗi. */
+  wrapSync(key: string, opts: CacheReadOptions, load: () => T): T;
   del(key: string, opts?: Pick<CacheReadOptions, 'tenantId'>): void;
   peek(key: string, opts?: CacheReadOptions): T | undefined;
   set(key: string, value: T, opts?: CacheReadOptions): void;
   forget(key: string, opts?: Pick<CacheReadOptions, 'tenantId'>): void;
   forgetScope(opts?: Pick<CacheReadOptions, 'tenantId'>): void;
   forgetAll(): void;
-  stats(): CacheStats;
+  /** Không truyền ⇒ cả tiến trình; truyền đơn vị ⇒ chỉ số của đơn vị đó (Q-I-6). */
+  stats(tenantId?: string): CacheStats;
 }
 
 const NAME = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*$/;
@@ -110,7 +119,10 @@ export const CACHE_TTL_MAX_MS = 300_000;
 /** CACHE=off (đọc lúc gọi, không lúc nạp tệp — test bật / tắt được). */
 export const cacheOff = (): boolean => env.CACHE === 'off';
 
-interface Entry<T> { value: T; at: number; version?: CacheVersion }
+// [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — `t`: đơn vị sở hữu mục (vùng 'tenant'); vùng dùng chung ⇒ không có
+interface Entry<T> { value: T; at: number; version?: CacheVersion; t?: string }
+type Counts = { bypass: number; hits: number; misses: number; stale: number; loads: number; loadErrors: number; loadMs: number; lru: number; forget: number };
+const zero = (): Counts => ({ bypass: 0, hits: 0, misses: 0, stale: 0, loads: 0, loadErrors: 0, loadMs: 0, lru: 0, forget: 0 });
 
 class CacheImpl<T> implements Cache<T> {
   readonly name: string;
@@ -121,7 +133,16 @@ class CacheImpl<T> implements Cache<T> {
   private readonly now: () => number;
   private readonly entries = new Map<string, Entry<T>>();
   private readonly inflight = new Map<string, Promise<T>>();
-  private readonly c = { bypass: 0, hits: 0, misses: 0, stale: 0, loads: 0, loadErrors: 0, loadMs: 0, lru: 0, forget: 0 };
+  private readonly c: Counts = zero();
+  // [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — số đếm theo đơn vị: lần đọc tính cho đơn vị của lời gọi (vùng 'tenant': đơn vị của khoá; vùng dùng chung: đơn vị đang chạy, không có ⇒ '' hệ thống)
+  private readonly byTenant = new Map<string, Counts>();
+  private tc(t: string | undefined): Counts { const k = t ?? ''; let x = this.byTenant.get(k); if (!x) { x = zero(); this.byTenant.set(k, x); } return x; }
+  /** Cộng một số đếm vào cả tiến trình và đơn vị `t`. */
+  private bump(t: string | undefined, k: keyof Counts, by = 1): void { this.c[k] += by; this.tc(t)[k] += by; }
+  /** Đơn vị của lời gọi để tính số đếm (không ném: vùng dùng chung không bắt buộc có đơn vị). */
+  private who(explicitTenant?: string): string | undefined {
+    return explicitTenant ?? currentRequest()?.tenantId;
+  }
 
   constructor(o: CacheOptions) {
     this.name = o.name;
@@ -150,12 +171,14 @@ class CacheImpl<T> implements Cache<T> {
     return this.now() - e.at < this.ttlMs;
   }
 
-  private store(full: string, value: T, version?: CacheVersion): void {
+  private store(full: string, value: T, version?: CacheVersion, t?: string): void {
     this.entries.delete(full);
-    this.entries.set(full, { value, at: this.now(), ...(version !== undefined ? { version } : {}) });
+    this.entries.set(full, { value, at: this.now(), ...(version !== undefined ? { version } : {}), ...(this.scope === 'tenant' && t ? { t } : {}) });
     while (this.entries.size > this.max) {
-      this.entries.delete(this.entries.keys().next().value!);
-      this.c.lru++;
+      const oldest = this.entries.keys().next().value!;
+      const owner = this.entries.get(oldest)?.t;
+      this.entries.delete(oldest);
+      this.bump(owner, 'lru');
       evictions.inc({ cache: this.name, reason: 'lru' });
     }
   }
@@ -169,14 +192,15 @@ class CacheImpl<T> implements Cache<T> {
   async wrap(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T> {
     // [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — SC-CACHE-P2: CACHE=off ⇒ đi thẳng nguồn (vẫn kiểm phạm vi để lỗi thiếu đơn vị lộ ra cả khi tắt đệm)
     const full = this.prefix(opts.tenantId) + key;
+    const t = this.who(opts.tenantId);
     if (cacheOff()) {
-      this.c.bypass++;
+      this.bump(t, 'bypass');
       requests.inc({ cache: this.name, result: 'bypass' });
       return load();
     }
     const e = this.entries.get(full);
     if (e && this.fresh(e, opts)) {
-      this.c.hits++;
+      this.bump(t, 'hits');
       requests.inc({ cache: this.name, result: 'hit' });
       this.entries.delete(full);
       this.entries.set(full, e); // LRU: vừa dùng ⇒ cuối hàng
@@ -184,7 +208,7 @@ class CacheImpl<T> implements Cache<T> {
       return e.value;
     }
     const result = e ? 'stale' : 'miss';
-    this.c[result === 'stale' ? 'stale' : 'misses']++;
+    this.bump(t, result === 'stale' ? 'stale' : 'misses');
     requests.inc({ cache: this.name, result });
     const pending = this.inflight.get(full);
     if (pending) return pending;
@@ -192,21 +216,58 @@ class CacheImpl<T> implements Cache<T> {
     const p = (async () => {
       try {
         const v = await load();
-        this.store(full, v, opts.version);
+        this.store(full, v, opts.version, t);
         inspectCacheRead(this.name, result, this.now() - started, full);
         return v;
       } catch (err) {
-        this.c.loadErrors++;
+        this.bump(t, 'loadErrors');
         inspectCacheRead(this.name, 'error', this.now() - started, full);
         throw err;
       } finally {
-        this.c.loads++;
-        this.c.loadMs += this.now() - started;
+        this.bump(t, 'loads');
+        this.bump(t, 'loadMs', this.now() - started);
         this.inflight.delete(full);
       }
     })();
     this.inflight.set(full, p);
     return p;
+  }
+
+  // [2026-12-02 08:24 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 — wrapSync: như wrap, hàm nạp đồng bộ (tệp manifest / workflow đọc bằng readFileSync)
+  wrapSync(key: string, opts: CacheReadOptions, load: () => T): T {
+    const full = this.prefix(opts.tenantId) + key;
+    const t = this.who(opts.tenantId);
+    if (cacheOff()) {
+      this.bump(t, 'bypass');
+      requests.inc({ cache: this.name, result: 'bypass' });
+      return load();
+    }
+    const e = this.entries.get(full);
+    if (e && this.fresh(e, opts)) {
+      this.bump(t, 'hits');
+      requests.inc({ cache: this.name, result: 'hit' });
+      this.entries.delete(full);
+      this.entries.set(full, e);
+      inspectCacheRead(this.name, 'hit', 0, full);
+      return e.value;
+    }
+    const result = e ? 'stale' : 'miss';
+    this.bump(t, result === 'stale' ? 'stale' : 'misses');
+    requests.inc({ cache: this.name, result });
+    const started = this.now();
+    try {
+      const v = load();
+      this.store(full, v, opts.version, t);
+      inspectCacheRead(this.name, result, this.now() - started, full);
+      return v;
+    } catch (err) {
+      this.bump(t, 'loadErrors');
+      inspectCacheRead(this.name, 'error', this.now() - started, full);
+      throw err;
+    } finally {
+      this.bump(t, 'loads');
+      this.bump(t, 'loadMs', this.now() - started);
+    }
   }
 
   peek(key: string, opts?: CacheReadOptions): T | undefined {
@@ -219,14 +280,15 @@ class CacheImpl<T> implements Cache<T> {
   set(key: string, value: T, opts: CacheReadOptions = {}): void {
     const full = this.prefix(opts.tenantId) + key;
     if (cacheOff()) return;
-    this.store(full, value, opts.version);
+    this.store(full, value, opts.version, this.who(opts.tenantId));
   }
 
   private drop(pred: (k: string) => boolean): void {
     for (const k of [...this.entries.keys()]) {
       if (!pred(k)) continue;
+      const owner = this.entries.get(k)?.t;
       this.entries.delete(k);
-      this.c.forget++;
+      this.bump(owner, 'forget');
       evictions.inc({ cache: this.name, reason: 'forget' });
     }
   }
@@ -249,11 +311,16 @@ class CacheImpl<T> implements Cache<T> {
     this.drop(() => true);
   }
 
-  stats(): CacheStats {
+  // [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — không truyền đơn vị ⇒ cả tiến trình (như cũ); truyền ⇒ chỉ số của đơn vị đó, cỡ chỉ đếm mục của đơn vị ở vùng 'tenant'
+  stats(tenantId?: string): CacheStats {
+    const view = tenantId !== undefined;
+    const c = view ? (this.byTenant.get(tenantId) ?? zero()) : this.c;
+    let size: number | null = this.entries.size;
+    if (view) { if (this.scope === 'tenant') { size = 0; for (const e of this.entries.values()) if (e.t === tenantId) size++; } else size = null; }
     return {
-      name: this.name, scope: this.scope, size: this.entries.size, max: this.max, ttlMs: this.ttlMs, invalidatedBy: this.invalidatedBy,
-      bypass: this.c.bypass, hits: this.c.hits, misses: this.c.misses, stale: this.c.stale, loads: this.c.loads, loadErrors: this.c.loadErrors,
-      loadMs: Math.round(this.c.loadMs * 1000) / 1000, evictions: { lru: this.c.lru, forget: this.c.forget },
+      name: this.name, scope: this.scope, size, max: this.max, ttlMs: this.ttlMs, invalidatedBy: this.invalidatedBy,
+      bypass: c.bypass, hits: c.hits, misses: c.misses, stale: c.stale, loads: c.loads, loadErrors: c.loadErrors,
+      loadMs: Math.round(c.loadMs * 1000) / 1000, evictions: { lru: c.lru, forget: c.forget }, ...(view ? { tenantView: true } : {}),
     };
   }
 }
@@ -271,7 +338,8 @@ export function defineCache<T>(opts: CacheOptions): Cache<T> {
   return c;
 }
 
-/** Số đếm mọi vùng tên (Bàn soi I-7, màn vận hành). Không khoá, không giá trị. */
-export function listCaches(): CacheStats[] {
-  return [...registry.values()].map((c) => c.stats()).sort((a, b) => a.name.localeCompare(b.name));
+/** Số đếm mọi vùng tên (Bàn soi I-7, màn vận hành). Không khoá, không giá trị. `tenantId` ⇒ chỉ số của đơn vị đó (Q-I-6). */
+// [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — Bàn soi của người dev một đơn vị không thấy mức hoạt động của đơn vị khác
+export function listCaches(opts: { tenantId?: string } = {}): CacheStats[] {
+  return [...registry.values()].map((c) => c.stats(opts.tenantId)).sort((a, b) => a.name.localeCompare(b.name));
 }

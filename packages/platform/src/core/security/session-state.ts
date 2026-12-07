@@ -23,6 +23,11 @@ const CACHE_MS = 15_000;
 const sessions = defineCache<{ version: number; active: boolean } | null>({ name: 'core.auth.session-state', scope: 'site', ttlMs: CACHE_MS, max: 10_000,
   invalidatedBy: ['hết hạn 15 giây', 'bumpSession (đổi / đặt lại mật khẩu, đăng xuất máy khác)', 'forgetSession (khoá / mở khoá tài khoản)'] });
 
+// [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — huỷ đệm SAU commit: xoá ngay (như cũ) VÀ xoá lại khi giao dịch commit — yêu cầu khác đọc giữa lúc xoá và lúc commit
+//   (thấy dòng cũ, nạp lại vào đệm) không còn giữ giá trị cũ tới hết hạn. Truyền ctx của action (ctx.afterCommit); không truyền ⇒ như cũ.
+/** Nơi đăng ký việc chạy sau commit — ActionContext có sẵn (`ctx`). */
+export interface AfterCommit { afterCommit(fn: () => void | Promise<void>): void }
+
 /** Vé còn dùng được: tài khoản còn hoạt động và số phiên bản phiên trong vé đúng bằng số hiện tại. */
 export async function sessionStillValid(userId: string, sv: number): Promise<boolean> {
   // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 — đệm trạng thái phiên dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; hạn 15 s; người dùng không tồn tại vẫn không lưu đệm
@@ -38,10 +43,23 @@ export async function sessionStillValid(userId: string, sv: number): Promise<boo
 }
 
 // [2026-11-09 02:30 PM kiennt] PHASE-028 — S028-16 (80 §4, draft W0 20 §5): kiểm phiên không đệm, kèm authz_version của đơn vị cho đệm quyền
-export interface SessionCheck { valid: boolean; authzVersion: number }
+// [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (R-USER-19, R-USER-22): vé có ssn ⇒ cùng MỘT truy vấn khoá chính kiểm thêm phiên user_sessions chưa thu hồi
+//   và trả cờ phải đổi mật khẩu. Vé không ssn (phát trước 1.2.0 / đường cũ của app) đi đúng câu cũ — không chạm cột của 0021, nên app chưa áp 0021
+//   (open-ketoan: 'chờ' trong CORE_COVERED_BY_KETOAN) không đổi gì. Không đệm, như session_version: thu hồi phiên có hiệu lực từ yêu cầu kế ở mọi bản API.
+export interface SessionCheck { valid: boolean; authzVersion: number; mustChangePassword?: boolean }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Vé còn dùng được không, và phiên bản phân quyền hiện tại của đơn vị — một truy vấn, không đệm. */
-export async function checkSession(userId: string, sv: number, conn: Db = db): Promise<SessionCheck> {
+/** Vé còn dùng được không, và phiên bản phân quyền hiện tại của đơn vị — một truy vấn, không đệm. `ssn` (vé 1.2.0): phiên phải còn, chưa thu hồi. */
+export async function checkSession(userId: string, sv: number, conn: Db = db, ssn?: string): Promise<SessionCheck> {
+  if (ssn !== undefined) {
+    if (!UUID.test(ssn)) return { valid: false, authzVersion: 0 };
+    const r = await conn.selectFrom('users').innerJoin('tenants', 'tenants.id', 'users.tenant_id')
+      .leftJoin('user_sessions as s', (j) => j.onRef('s.user_id', '=', 'users.id').on('s.id', '=', ssn))
+      .select(['users.session_version', 'users.is_active', 'users.must_change_password', sql<string>`tenants.authz_version`.as('authz_version'), 's.id as ssn', 's.revoked_at'])
+      .where('users.id', '=', userId).executeTakeFirst();
+    if (!r) return { valid: false, authzVersion: 0 };
+    return { valid: r.is_active && Number(r.session_version) === sv && !!r.ssn && r.revoked_at === null, authzVersion: Number(r.authz_version), mustChangePassword: r.must_change_password };
+  }
   const row = await conn.selectFrom('users').innerJoin('tenants', 'tenants.id', 'users.tenant_id')
     .select(['users.session_version', 'users.is_active', sql<string>`tenants.authz_version`.as('authz_version')])
     .where('users.id', '=', userId).executeTakeFirst();
@@ -50,13 +68,17 @@ export async function checkSession(userId: string, sv: number, conn: Db = db): P
 }
 
 /** Thu hồi mọi vé đang có của người dùng (tăng số phiên bản phiên); trả số mới để cấp vé mới cho máy đang thao tác (nếu cần). */
-export async function bumpSession(trx: Db, userId: string): Promise<number> {
+export async function bumpSession(trx: Db, userId: string, after?: AfterCommit): Promise<number> {
+  // [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — after ⇒ xoá lại sau commit
+  after?.afterCommit(() => sessions.forget(userId));
   const row = await trx.updateTable('users').set({ session_version: sql`session_version + 1` }).where('id', '=', userId).returning('session_version').executeTakeFirstOrThrow();
   sessions.forget(userId);
   return Number(row.session_version);
 }
 
 /** Bỏ nhớ đệm của người dùng (vd vừa khoá / mở khoá tài khoản). */
-export function forgetSession(userId: string): void {
+export function forgetSession(userId: string, after?: AfterCommit): void {
   sessions.forget(userId);
+  // [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — after ⇒ xoá lại sau commit
+  after?.afterCommit(() => sessions.forget(userId));
 }

@@ -1,0 +1,17 @@
+{
+  "$comment": "LOI-DA-GAP — sổ nợ: dòng \"đã sửa\" chưa có test (tools/kiem-loi-da-gap.mjs). CHỈ ĐƯỢC GIẢM. Sinh bằng --ghi.",
+  "fixedNoTest": [
+    "L-40",
+    "L-41",
+    "L-42",
+    "L-43",
+    "L-44",
+    "L-123",
+    "L-105",
+    "L-106",
+    "L-108",
+    "L-109",
+    "L-110",
+    "L-114"
+  ]
+}

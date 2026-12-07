@@ -16,6 +16,8 @@
  *   - Bảng tuyến do app đưa (máy chủ của app biết mình gắn action nào). Mã lạ ⇒ lỗi ngay, không đoán đường dẫn.
  */
 import type { Call } from './components.js';
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — câu lỗi phía trình khách qua khoá `shell` (HttpCallOptions.t / tham số `t`, mặc định tiếng Việt)
+import { shellT, type ShellT } from './i18n-core.js';
 
 export interface ActionRoute { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; write?: boolean }
 export type ActionRoutes = Record<string, ActionRoute>;
@@ -27,17 +29,19 @@ export interface HttpCallOptions {
   fetch?: typeof fetch;
   /** Sinh khoá chống gửi lặp; mặc định crypto.randomUUID. */
   idempotencyKey?: () => string;
+  /** Hàm dịch câu lỗi phía trình khách (mặc định tiếng Việt). Lỗi do máy chủ trả giữ nguyên câu của máy chủ. */
+  t?: ShellT;
 }
 export interface CallError { code: string; message: string; details?: Record<string, unknown>; requestId?: string; status: number }
 
 const PARAM = /:([A-Za-z_][A-Za-z0-9_]*)/g;
 
 /** Dựng yêu cầu HTTP cho một lời gọi action (hàm thuần — test được không cần mạng). */
-export function buildRequest(route: ActionRoute, input: Record<string, unknown>, base = ''): { url: string; method: string; body?: string } {
+export function buildRequest(route: ActionRoute, input: Record<string, unknown>, base = '', t: ShellT = shellT): { url: string; method: string; body?: string } {
   const used = new Set<string>();
   const path = route.path.replace(PARAM, (_m, name: string) => {
     const v = input[name];
-    if (v === undefined || v === null || v === '') throw Object.assign(new Error(`Thiếu tham số đường dẫn "${name}"`), { code: 'VALIDATION_ERROR', status: 0, details: { field: name } });
+    if (v === undefined || v === null || v === '') throw Object.assign(new Error(t('client.missing_path_param', { name })),{ code: 'VALIDATION_ERROR', status: 0, details: { field: name } });
     used.add(name);
     return encodeURIComponent(String(v));
   });
@@ -54,21 +58,22 @@ export function buildRequest(route: ActionRoute, input: Record<string, unknown>,
 export function createHttpCall(routes: ActionRoutes, opts: HttpCallOptions = {}): Call {
   const f = opts.fetch ?? globalThis.fetch.bind(globalThis);
   const key = opts.idempotencyKey ?? (() => globalThis.crypto.randomUUID());
+  const t = opts.t ?? shellT;
   return async (actionId, input) => {
     const route = routes[actionId];
-    if (!route) throw Object.assign(new Error(`Action "${actionId}" chưa có trong bảng tuyến của app`), { code: 'NOT_FOUND', status: 0 });
-    const req = buildRequest(route, input ?? {}, opts.base);
+    if (!route) throw Object.assign(new Error(t('client.unknown_action', { id: actionId })), { code: 'NOT_FOUND', status: 0 });
+    const req = buildRequest(route, input ?? {}, opts.base, t);
     const write = route.write ?? route.method !== 'GET';
     const headers: Record<string, string> = { accept: 'application/json', ...(req.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(write ? { 'idempotency-key': key() } : {}), ...opts.headers?.() };
     const res = await f(req.url, { method: req.method, headers, ...(req.body !== undefined ? { body: req.body } : {}) });
     let env: { ok?: boolean; data?: unknown; error?: Partial<CallError> } | null = null;
     try { env = await res.json(); } catch { env = null; }
     if (!env || typeof env !== 'object') {
-      throw Object.assign(new Error(`Máy chủ trả ${res.status}, không phải JSON — Cách sửa: thử lại; còn lỗi thì báo quản trị`), { code: 'NETWORK_ERROR', status: res.status } satisfies Partial<CallError>);
+      throw Object.assign(new Error(t('client.not_json', { status: res.status })), { code: 'NETWORK_ERROR', status: res.status } satisfies Partial<CallError>);
     }
     if (env.ok === false || !res.ok) {
       const e = env.error ?? {};
-      throw Object.assign(new Error(e.message ?? `Lỗi ${res.status}`), { code: e.code ?? 'INTERNAL_ERROR', details: e.details, requestId: e.requestId, status: res.status });
+      throw Object.assign(new Error(e.message ?? t('client.http_error', { status: res.status })), { code: e.code ?? 'INTERNAL_ERROR', details: e.details, requestId: e.requestId, status: res.status });
     }
     return env.data;
   };

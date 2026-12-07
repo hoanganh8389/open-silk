@@ -21,7 +21,7 @@ export async function demo(): Promise<string[]> {
   return rows.map((r) => r.sku);
 }
 
-// [2026-11-28 11:54 PM Johnny Chu - Chu Hoàng Anh] S004-W2-2 — Database của lõi chỉ còn bảng lõi (CoreDatabase): không import khu cách ly ketoan-legacy ⇒ bảng kế toán KHÔNG có kiểu.
+// [2026-11-28 11:54 PM Johnny Chu - Chu Hoàng Anh] S004-W2-2 — Database của lõi chỉ còn bảng lõi (CoreDatabase): không còn khu cách ly ketoan-legacy (đã xoá ở 0.8.0-beta.3) ⇒ bảng kế toán KHÔNG có kiểu.
 export async function coreOnly(): Promise<void> {
   // @ts-expect-error bảng sổ của open-ketoan không thuộc lõi
   await db.selectFrom('ledger_entries').selectAll().execute();

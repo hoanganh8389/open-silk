@@ -1,0 +1,193 @@
+<!doctype html>
+<!-- [2026-12-03 12:07 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 — mockup "Sửa cài đặt" + "Lịch sử" cho màn Cài đặt chung (f9 đã duyệt 2026-11-28) — CHỜ CHỦ DUYỆT.
+     Khung 1400 × 900; mở #s1…#s4 để chụp từng khung. Hợp đồng lõi: core.settings.set { key, value, scope, scopeId, validFrom, reason, basis } (PUT /api/v1/settings/values/:key,
+     settings:write + quyền riêng của khoá; kỳ đã khoá ⇒ từ chối), core.settings.history { key } ⇒ phiên bản (người, lúc, lý do, hiệu lực, phạm vi, căn cứ),
+     core.settings.values ⇒ canWrite + usedBy ("Ảnh hưởng"). Mọi tên, mã, số liệu là MINH HOẠ. Cùng token / khuôn sheet của web-shell.html và truong-mo-rong.html. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Sửa cài đặt + Lịch sử — mockup s1…s4</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
+  .fr { width: 1400px; height: 900px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 52px 1fr 24px; }
+  body.one .fr { margin: 0; } body.one .fr:not(:target) { display: none; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .top b { font-size: 16px; } .top span { color: var(--muted-foreground); font-size: 13px; }
+  .body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; }
+  .nav { background: var(--sidebar); padding: 14px 10px; display: grid; align-content: start; gap: 4px; }
+  .nav a { padding: 8px 12px; border-radius: 8px; font-size: 15px; } .nav a.on { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+  .main { padding: 46px 28px 18px; display: grid; gap: 14px; align-content: start; min-height: 0; overflow: hidden; }
+  .foot { display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12px; color: var(--muted-foreground); }
+  .cap { position: absolute; left: 240px; top: 60px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 5; }
+  .demo { position: absolute; right: 16px; top: 60px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 5; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .sheet { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); display: grid; max-width: 620px; }
+  .sheet > header { display: flex; align-items: baseline; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); } .sheet > header h2 { margin: 0; font-size: 18px; flex: 1; }
+  .sheet > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+  .flds { padding: 14px 20px; display: grid; gap: 12px; }
+  .f { display: grid; gap: 4px; } .f label { font-size: 13px; font-weight: 600; } .f label small { font-weight: 400; color: var(--muted-foreground); }
+  .in { height: 36px; border: 1px solid var(--input); border-radius: 8px; padding: 0 10px; display: flex; align-items: center; font-size: 14px; background: var(--card); }
+  .in.ro { background: var(--muted); color: var(--muted-foreground); }
+  .grp { border-top: 1px solid var(--border); margin: 0 20px; padding: 12px 0 4px; display: grid; gap: 12px; }
+  .grp h3 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; } .grp h3 small { font-weight: 500; color: var(--muted-foreground); }
+  .app { display: inline-flex; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 700; align-items: center; }
+  .btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+  .btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; } .btn.sm { height: 30px; font-size: 13px; padding: 0 10px; }
+  .hint { font-size: 13px; color: var(--muted-foreground); } .err { font-size: 13px; color: var(--destructive); }
+  .ok { border: 1px solid var(--success); background: var(--success-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .bad { border: 1px solid var(--destructive); background: var(--destructive-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .info { display: grid; grid-template-columns: 200px 1fr; gap: 8px 16px; font-size: 14px; padding: 14px 18px; } .info dt { color: var(--muted-foreground); } .info dd { margin: 0; }
+  .src { display: inline-flex; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); margin-left: 8px; align-items: center; }
+  .src.br { background: var(--warning-soft); color: var(--warning); }
+  .h { display: flex; align-items: center; gap: 12px; } .h h1 { margin: 0; font-size: 24px; flex: 1; }
+  .sec { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--border); } .sec h3 { margin: 0; font-size: 15px; flex: 1; }
+  .scope { display: grid; gap: 6px; } .scope label { display: flex; gap: 8px; align-items: center; font-size: 14px; } .scope i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--input); display: inline-block; } .scope i.on { border: 5px solid var(--primary); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .st { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 18px; } .card.st { grid-auto-flow: row; } .st b { font-size: 13px; }
+  .q { border: 1px dashed var(--border-strong); border-radius: 8px; padding: 10px 14px; font-size: 13px; background: var(--card); }
+  .phone { width: 390px; height: 820px; border-radius: 36px; border: 10px solid #1c2433; background: var(--background); overflow: hidden; display: grid; grid-template-rows: 52px 1fr; }
+  .ptop { display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--card); border-bottom: 1px solid var(--border); font-size: 15px; }
+  .pbody { padding: 12px; display: grid; gap: 10px; align-content: start; }
+  .psheet { position: relative; margin-top: auto; background: var(--card); border-radius: 16px 16px 0 0; border-top: 1px solid var(--border); padding: 14px; display: grid; gap: 10px; }
+  .psheet .btn { height: 44px; justify-content: center; }
+
+  .tab { display:inline-flex; height:28px; padding:0 12px; border:1px solid var(--border); border-radius:8px; align-items:center; font-size:13px; background:var(--card); }
+  .tab.on { background:var(--primary); border-color:var(--primary); color:#fff; } .tab.off, .btn.off, .scope .off { opacity:.5; }
+  .row { display:grid; grid-template-columns:1.3fr 1fr auto; gap:12px; padding:10px 18px; border-top:1px solid var(--border); align-items:center; }
+  .row > div { display:grid; gap:2px; } .row small { font-size:12px; color:var(--muted-foreground); }
+  .acts { display:flex; gap:6px; } .btn.sel { outline:2px solid var(--primary); }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size:12px; }
+  .kv { display:grid; grid-template-columns:90px 1fr; gap:4px 12px; font-size:13px; } .kv span { color:var(--muted-foreground); }
+  .in.ta { height:auto; min-height:56px; align-items:flex-start; padding-top:8px; } .in.bad-in { border-color:var(--destructive); }
+  .imp { font-size:13px; padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:var(--muted); }
+  .grid3 { display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; }
+  .dlg { background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); padding:18px 20px; display:grid; gap:10px; align-self:center; max-width:520px; }
+  .dlg h3 { margin:0; } .dlg p { margin:0; font-size:14px; }
+  .btn.dng { background:var(--destructive); border-color:var(--destructive); color:#fff; }
+  .sheet.wide { max-width:none; } .tb { width:100%; border-collapse:collapse; font-size:13px; } .tb th, .tb td { text-align:left; padding:8px 12px; border-top:1px solid var(--border); vertical-align:top; }
+  .tb th { color:var(--muted-foreground); font-weight:600; } .tb tr.cur { background:var(--success-soft); }
+  .src.ok-src { background:var(--success-soft); color:var(--success); }
+  .fr.ph { display:flex; gap:40px; justify-content:center; align-items:center; grid-template-rows:none; }
+  #s3 .main { grid-template-columns: minmax(0, 1fr); } #s3 .tb { table-layout: fixed; } #s3 .tb td { overflow-wrap: anywhere; } #s3 .sheet { min-width: 0; width: 100%; box-sizing: border-box; overflow: hidden; } #s3 .sheet > header { flex-wrap: wrap; }
+  .st4 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+</style>
+</head>
+<body>
+
+<!-- s1 — f9 + nút theo dòng + sheet "Sửa cài đặt" (lớp C: không cần xác nhận thêm) -->
+<section class="fr" id="s1">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a>Sổ tài sản</a><a>Kết nối</a><a class="on">Cài đặt</a></div>
+    <main class="main">
+      <div class="grid2">
+        <div class="card" style="display:grid">
+          <div class="sec"><h3>Cài đặt chung</h3><span class="hint">Đang xem ở bậc</span><span class="tab on">Đơn vị</span><span class="tab off" title="Chưa có danh sách chi nhánh">Chi nhánh</span><span class="tab">Cá nhân</span></div>
+          <div class="row"><div><b>Ngôn ngữ mặc định của đơn vị</b><small class="mono">bizcity.ui.locale · lớp C · chỉ bậc đơn vị</small></div>
+            <div><b>Tiếng Việt</b><small>mặc định</small></div><div class="acts"><span class="btn sm sel">Sửa…</span><span class="btn sm">Lịch sử</span></div></div>
+          <div class="row"><div><b>Năm tài chính bắt đầu</b><small class="mono">bizcity.ketoan.fiscal_year_start · lớp A · có căn cứ pháp lý</small></div>
+            <div><b>01/01</b><small>đặt ở đơn vị · phiên bản 2 từ 01/01/2026</small></div><div class="acts"><span class="btn sm">Sửa…</span><span class="btn sm">Lịch sử</span></div></div>
+          <div class="row"><div><b>Bản cài đang tạm dừng gửi</b><small class="mono">bizcity.sync.peers_paused · lớp B · chỉ bậc đơn vị</small></div>
+            <div><b>(trống)</b><small>đặt ở đơn vị · phiên bản 2 từ 02/12/2026</small></div><div class="acts"><span class="btn sm off" title="Cần quyền sync:manage">Sửa…</span><span class="btn sm">Lịch sử</span></div></div>
+          <p class="hint" style="padding:10px 18px;margin:0">"Sửa…" chỉ hiện khi bạn ghi được khoá đó (<span class="mono">canWrite</span> của lõi); thiếu quyền ⇒ nút khoá, rê chuột thấy quyền cần.</p>
+        </div>
+        <div class="sheet">
+          <header><h2>Sửa cài đặt · Ngôn ngữ mặc định của đơn vị</h2><span class="hint">Esc để đóng</span></header>
+          <div class="flds">
+            <div class="kv"><span>Khoá</span><b class="mono">bizcity.ui.locale</b><span>Lớp</span><b>C — hiển thị</b><span>Hiện hành</span><b>Tiếng Việt <span class="src">mặc định</span></b></div>
+            <div class="f"><label>Giá trị mới *</label><div class="in">English ▾</div><small class="hint">Ô theo kiểu của khoá: enum ⇒ ô chọn · bật / tắt ⇒ công tắc · số ⇒ ô số có khoảng · danh sách ⇒ ô nhiều giá trị.</small></div>
+            <div class="f"><label>Áp cho</label><div class="scope"><label><i class="on"></i> Cả đơn vị</label><label class="off"><i></i> Một chi nhánh <small>— khoá này chỉ đặt ở bậc đơn vị</small></label></div></div>
+            <div class="f"><label>Hiệu lực từ *</label><div class="in">03/12/2026 📅</div><small class="hint">Hôm nay mặc định. Chọn ngày sau ⇒ phiên bản "sắp hiệu lực", giá trị cũ vẫn áp tới ngày đó.</small></div>
+            <div class="f"><label>Lý do <small>(không bắt buộc với lớp C)</small></label><div class="in ta">Khách nước ngoài dùng hệ thống</div></div>
+            <div class="imp"><b>Ảnh hưởng</b> — khoá này được đọc ở: <span class="mono">core.i18n</span> (ngôn ngữ giao diện khi người dùng chưa tự chọn).</div>
+          </div>
+          <footer><span class="hint" style="flex:1">Không sửa phiên bản cũ — lưu là ghi một dòng mới, giữ lịch sử.</span><span class="btn">Huỷ</span><span class="btn pri">Lưu phiên bản mới</span></footer>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">s1 · f9 có nút theo dòng · sheet "Sửa cài đặt" (khoá lớp C)</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- s2 — khoá lớp A: căn cứ pháp lý + lý do bắt buộc + hộp xác nhận nói hậu quả; lỗi kỳ đã khoá trong sheet -->
+<section class="fr" id="s2">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a>Sổ tài sản</a><a>Kết nối</a><a class="on">Cài đặt</a></div>
+    <main class="main">
+      <div class="grid2">
+        <div class="sheet">
+          <header><h2>Sửa cài đặt · Năm tài chính bắt đầu</h2><span class="hint">Esc để đóng</span></header>
+          <div class="flds">
+            <div class="kv"><span>Khoá</span><b class="mono">bizcity.ketoan.fiscal_year_start</b><span>Lớp</span><b>A — ảnh hưởng sổ</b><span>Hiện hành</span><b>01/01 <span class="src">đặt ở đơn vị · phiên bản 2</span></b></div>
+            <div class="f"><label>Giá trị mới *</label><div class="in">01/04 ▾</div></div>
+            <div class="f"><label>Hiệu lực từ *</label><div class="in bad-in">01/11/2026 📅</div></div>
+            <div class="bad"><b>Ngày 01/11/2026 thuộc kỳ đã khoá sổ (tháng 11/2026).</b> Cách sửa: chọn ngày sau kỳ khoá, hoặc nhờ kế toán mở kỳ trước. <span class="mono">PERIOD_LOCKED · req-7f3a</span></div>
+            <div class="f"><label>Lý do * <small>(bắt buộc với lớp A, B)</small></label><div class="in ta">Đổi năm tài chính theo quyết định HĐQT số 12/2026</div></div>
+            <div class="f"><label>Căn cứ pháp lý * <small>(lớp A)</small></label>
+              <div class="grid3"><div class="in">Thông tư 99/2025/TT-BTC</div><div class="in">Điều 4</div><div class="in">Khoản 1</div></div><div class="in">https://… (liên kết văn bản, không bắt buộc)</div></div>
+            <div class="imp"><b>Ảnh hưởng</b> — đọc ở: <span class="mono">ketoan.ky-ke-toan</span> · <span class="mono">ketoan.bao-cao-nam</span> · khoá kỳ sổ. Đổi khoá lớp A ⇒ báo cáo năm tính lại theo kỳ mới từ ngày hiệu lực.</div>
+          </div>
+          <footer><span class="btn">Huỷ</span><span class="btn pri">Lưu phiên bản mới…</span></footer>
+        </div>
+        <div class="dlg">
+          <h3>Đổi khoá lớp A: Năm tài chính bắt đầu</h3>
+          <p><b>01/01 → 01/04</b>, hiệu lực từ <b>01/12/2026</b> cho <b>cả đơn vị</b>.</p>
+          <p>Báo cáo năm và các kỳ sổ từ ngày này tính theo năm tài chính mới. Phiên bản cũ giữ nguyên trong lịch sử; muốn quay lại phải ghi một phiên bản mới.</p>
+          <div class="f"><label>Gõ lại mã khoá để xác nhận: <span class="mono">bizcity.ketoan.fiscal_year_start</span></label><div class="in">bizcity.ketoan.fiscal_year_start</div></div>
+          <div class="acts" style="justify-content:flex-end"><span class="btn">Huỷ</span><span class="btn dng">Ghi phiên bản mới</span></div>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">s2 · Khoá lớp A: lý do + căn cứ bắt buộc · lỗi kỳ đã khoá ngay trong sheet · hộp xác nhận nói hậu quả + gõ lại mã khoá</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- s3 — sheet "Lịch sử" + bốn trạng thái -->
+<section class="fr" id="s3">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a>Sổ tài sản</a><a>Kết nối</a><a class="on">Cài đặt</a></div>
+    <main class="main">
+      <div class="sheet wide">
+        <header><h2>Lịch sử · Năm tài chính bắt đầu</h2><span class="hint mono">bizcity.ketoan.fiscal_year_start · lớp A</span></header>
+        <table class="tb">
+          <thead><tr><th>Phiên bản</th><th>Giá trị</th><th>Hiệu lực từ</th><th>Áp cho</th><th>Người · lúc</th><th>Lý do</th><th>Căn cứ</th></tr></thead>
+          <tbody>
+            <tr><td>3 <span class="src br">sắp hiệu lực</span></td><td><b>01/04</b></td><td>01/12/2026</td><td>Cả đơn vị</td><td>Lan · 02/12 18:40</td><td>Đổi năm tài chính theo QĐ HĐQT 12/2026</td><td>TT 99/2025 · Đ4 K1</td></tr>
+            <tr class="cur"><td>2 <span class="src ok-src">đang áp</span></td><td><b>01/01</b></td><td>01/01/2026</td><td>Cả đơn vị</td><td>Minh · 28/12/2025 09:12</td><td>Năm tài chính 2026</td><td>TT 200/2014 · Đ3</td></tr>
+            <tr><td>1</td><td>01/01</td><td>01/01/2025</td><td>Cả đơn vị</td><td>hệ thống · 01/01/2025</td><td>Khởi tạo</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <footer><span class="hint" style="flex:1">Không xoá, không sửa phiên bản — chỉ thêm. Giá trị khoá bí mật không bao giờ hiện ở đây.</span><span class="btn">Đóng</span></footer>
+      </div>
+      <div class="st4">
+        <div class="card st"><b>Đang đọc</b><span class="hint">▒▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒</span></div>
+        <div class="card st"><b>Chưa có phiên bản nào</b><span class="hint">Đang dùng giá trị mặc định của sổ: 01/01.</span></div>
+        <div class="card st"><b class="err">Không đọc được lịch sử</b><span class="hint">Cách sửa: thử lại; vẫn lỗi thì gửi mã req-91c2 cho quản trị.</span><span class="btn sm" style="justify-self:start">Thử lại</span></div>
+        <div class="card st"><b>Bạn không có quyền xem lịch sử</b><span class="hint">Nhờ chủ đơn vị cấp quyền documents:read.</span></div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">s3 · Lịch sử phiên bản (đang áp / sắp hiệu lực) + bốn trạng thái</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- s4 — điện thoại -->
+<section class="fr ph" id="s4">
+  <div class="phone"><div class="ptop">☰ <b>Cài đặt chung</b></div>
+    <div class="pbody">
+      <div class="hint">Đang xem ở bậc <span class="tab on">Đơn vị</span> <span class="tab">Cá nhân</span></div>
+      <div class="card" style="padding:12px;display:grid;gap:4px"><b>Ngôn ngữ mặc định của đơn vị</b><small class="hint mono">bizcity.ui.locale · lớp C</small><b>Tiếng Việt</b><small class="hint">mặc định</small>
+        <div class="acts"><span class="btn sm">Sửa…</span><span class="btn sm">Lịch sử</span></div></div>
+      <div class="card" style="padding:12px;display:grid;gap:4px"><b>Năm tài chính bắt đầu</b><small class="hint mono">lớp A · có căn cứ pháp lý</small><b>01/01</b><small class="hint">đặt ở đơn vị · phiên bản 2</small></div>
+    </div></div>
+  <div class="phone"><div class="ptop">☰ <b>Cài đặt chung</b></div>
+    <div class="pbody" style="background:rgba(20,28,40,.35);height:100%;align-content:end;padding:0">
+      <div class="psheet"><b>Sửa cài đặt · Ngôn ngữ</b>
+        <div class="f"><label>Giá trị mới *</label><div class="in">English ▾</div></div>
+        <div class="f"><label>Hiệu lực từ *</label><div class="in">03/12/2026 📅</div></div>
+        <div class="f"><label>Lý do</label><div class="in">…</div></div>
+        <span class="btn pri">Lưu phiên bản mới</span><span class="btn">Huỷ</span></div></div></div>
+  <span class="cap" style="left:24px;top:12px">s4 · Điện thoại 390 px: mỗi khoá một thẻ; sheet đáy, nút chính trên, cao 44 px</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+</body>
+</html>

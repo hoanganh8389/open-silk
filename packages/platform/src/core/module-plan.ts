@@ -5,43 +5,74 @@
 //   Không thêm phụ thuộc (R-PLAT-5): bộ so semver tối giản (^ ~ >= > <= < =, khoảng trắng = và, || = hoặc, * / x).
 
 // ── semver tối giản ──────────────────────────────────────────────────────────────
+// [2026-12-08 05:00 PM Johnny Chu - Chu Hoàng Anh] L-188 (chủ chọn a, 2026-12-08) — so PRERELEASE đúng semver (§11) và theo luật node-semver:
+//   1.0.0-beta.2 < 1.0.0-beta.10 < 1.0.0; bản prerelease chỉ thoả một khoảng khi trong cùng nhóm điều kiện có một mốc prerelease CÙNG [chính, phụ, vá]
+//   (vd 0.8.0-beta.7 thoả ">=0.8.0-beta.0 <0.9.0" nhưng KHÔNG thoả "^0.8.0"; 0.9.0-beta.1 không thoả "<0.9.0"). Trước đây phần "-beta.N" bị bỏ hẳn:
+//   0.8.0-beta.6 thoả ">=0.8.0-beta.7". `includePrerelease` (so thứ tự thuần, bỏ luật cùng nhóm) cho phép so "bản mới hơn" của chính module.
 type V = [number, number, number];
-const parseV = (s: string): V | null => {
-  const m = /^v?(\d+)(?:\.(\d+|x|\*))?(?:\.(\d+|x|\*))?(?:[-+].*)?$/.exec(s.trim());
+interface Ver { v: V; pre: readonly (string | number)[] }
+const parseVer = (s: string): Ver | null => {
+  const m = /^v?(\d+)(?:\.(\d+|x|\*))?(?:\.(\d+|x|\*))?(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z.-]+)?$/.exec(s.trim());
   if (!m) return null;
   const n = (x: string | undefined) => (x === undefined || x === 'x' || x === '*' ? 0 : Number(x));
-  return [n(m[1]), n(m[2]), n(m[3])];
+  return { v: [n(m[1]), n(m[2]), n(m[3])], pre: m[4] ? m[4].split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p)) : [] };
 };
-const cmp = (a: V, b: V) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const cmpV = (a: V, b: V) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+/** semver §11: không prerelease > có prerelease; số < chữ; số so số, chữ so theo ASCII; tiền tố ngắn hơn đứng trước. */
+const cmpPre = (a: Ver['pre'], b: Ver['pre']): number => {
+  if (!a.length || !b.length) return (a.length ? -1 : 0) + (b.length ? 1 : 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const x = a[i], y = b[i];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    if (x === y) continue;
+    if (typeof x === 'number' && typeof y === 'number') return x - y;
+    if (typeof x === 'number') return -1;
+    if (typeof y === 'number') return 1;
+    return x < y ? -1 : 1;
+  }
+  return 0;
+};
+const cmp = (a: Ver, b: Ver) => cmpV(a.v, b.v) || cmpPre(a.pre, b.pre);
 const parts = (s: string) => (/^v?\d+(\.\d+|\.[x*])?(\.\d+|\.[x*])?/.exec(s.trim())?.[0].split('.').length ?? 0);
+const at = (v: V): Ver => ({ v, pre: [] });
 
-/** Một điều kiện → khoảng [min, max) (max null = vô hạn) hoặc null nếu sai khuôn. */
-function bound(c: string): { min: V; max: V | null; incMax?: boolean; exact?: V } | null {
+/** Một điều kiện → khoảng (min / max null = không chặn) + mốc đã viết (`ref`, cho luật prerelease) hoặc null nếu sai khuôn. */
+interface Bound { min: Ver | null; incMin: boolean; max: Ver | null; incMax: boolean; ref: Ver | null }
+function bound(c: string): Bound | null {
   const t = c.trim();
-  if (t === '*' || t === 'x' || t === '') return { min: [0, 0, 0], max: null };
+  if (t === '*' || t === 'x' || t === '') return { min: null, incMin: true, max: null, incMax: false, ref: null };
   const op = /^(\^|~|>=|<=|>|<|=)?\s*(.+)$/.exec(t);
   if (!op) return null;
-  const v = parseV(op[2]!); if (!v) return null;
+  const r = parseVer(op[2]!); if (!r) return null;
+  const v = r.v;
   const n = parts(op[2]!);
+  const range = (max: V): Bound => ({ min: r, incMin: true, max: at(max), incMax: false, ref: r });
   switch (op[1]) {
-    case '^': return { min: v, max: v[0] > 0 ? [v[0] + 1, 0, 0] : v[1] > 0 || n < 3 ? [0, v[1] + 1, 0] : [0, 0, v[2] + 1] };
-    case '~': return { min: v, max: n >= 2 ? [v[0], v[1] + 1, 0] : [v[0] + 1, 0, 0] };
-    case '>=': return { min: v, max: null };
-    case '>': return { min: [v[0], v[1], v[2] + 1], max: null };
-    case '<': return { min: [0, 0, 0], max: v };
-    case '<=': return { min: [0, 0, 0], max: v, incMax: true };
-    default: return n >= 3 ? { min: v, max: v, incMax: true, exact: v } : { min: v, max: n === 2 ? [v[0], v[1] + 1, 0] : [v[0] + 1, 0, 0] };
+    case '^': return range(v[0] > 0 ? [v[0] + 1, 0, 0] : v[1] > 0 || n < 3 ? [0, v[1] + 1, 0] : [0, 0, v[2] + 1]);
+    case '~': return range(n >= 2 ? [v[0], v[1] + 1, 0] : [v[0] + 1, 0, 0]);
+    case '>=': return { min: r, incMin: true, max: null, incMax: false, ref: r };
+    case '>': return n >= 3 ? { min: r, incMin: false, max: null, incMax: false, ref: r } : { min: at(n === 2 ? [v[0], v[1] + 1, 0] : [v[0] + 1, 0, 0]), incMin: true, max: null, incMax: false, ref: r };
+    case '<': return { min: null, incMin: true, max: r, incMax: false, ref: r };
+    case '<=': return n >= 3 ? { min: null, incMin: true, max: r, incMax: true, ref: r } : { min: null, incMin: true, max: at(n === 2 ? [v[0], v[1] + 1, 0] : [v[0] + 1, 0, 0]), incMax: false, ref: r };
+    default: return n >= 3 ? { min: r, incMin: true, max: r, incMax: true, ref: r } : range(n === 2 ? [v[0], v[1] + 1, 0] : [v[0] + 1, 0, 0]);
   }
 }
+const inBound = (x: Ver, b: Bound) => (b.min === null || (b.incMin ? cmp(x, b.min) >= 0 : cmp(x, b.min) > 0)) && (b.max === null || (b.incMax ? cmp(x, b.max) <= 0 : cmp(x, b.max) < 0));
 /** Khoảng semver hợp lệ (mọi điều kiện đọc được). */
 export const validRange = (range: string): boolean => range.split('||').every((alt) => alt.trim().split(/\s+/).every((c) => bound(c) !== null));
-/** `version` thoả `range`? Sai khuôn ⇒ false. */
-export function satisfies(version: string, range: string): boolean {
-  const v = parseV(version); if (!v) return false;
-  return range.split('||').some((alt) => alt.trim().split(/\s+/).every((c) => {
-    const b = bound(c); if (!b) return false;
-    return cmp(v, b.min) >= 0 && (b.max === null || (b.incMax ? cmp(v, b.max) <= 0 : cmp(v, b.max) < 0));
-  }));
+/**
+ * `version` thoả `range`? Sai khuôn ⇒ false. Bản prerelease chỉ thoả khi nhóm điều kiện có mốc prerelease cùng [chính, phụ, vá]
+ * (luật node-semver), trừ khi `includePrerelease`.
+ */
+export function satisfies(version: string, range: string, opts: { includePrerelease?: boolean } = {}): boolean {
+  const x = parseVer(version); if (!x) return false;
+  return range.split('||').some((alt) => {
+    const bs = alt.trim().split(/\s+/).map(bound);
+    if (bs.some((b) => b === null) || !bs.every((b) => inBound(x, b!))) return false;
+    if (!x.pre.length || opts.includePrerelease) return true;
+    return bs.some((b) => b!.ref !== null && b!.ref.pre.length > 0 && cmpV(b!.ref.v, x.v) === 0);
+  });
 }
 
 // ── khai báo ─────────────────────────────────────────────────────────────────────
@@ -59,6 +90,9 @@ export interface ModuleLifecycle {
   onEnable?: (ctx: LifecycleCtx, tenantId: string) => Promise<void> | void;
   /** Tắt cho tenant — KHÔNG xoá dữ liệu. */
   onDisable?: (ctx: LifecycleCtx, tenantId: string) => Promise<void> | void;
+  // [2026-12-07 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 — gỡ mềm cả bản cài: chạy TRƯỚC khi ghi sổ; ném ⇒ sổ giữ nguyên, lần gỡ sau chạy lại (phải idempotent). KHÔNG xoá schema / dữ liệu.
+  /** Gỡ module khỏi bản cài (gỡ mềm, giữ dữ liệu). Phải idempotent. */
+  onUninstall?: (ctx: LifecycleCtx) => Promise<void> | void;
   /** Sức khoẻ — vào /ready và màn Tình trạng nền tảng. */
   health?: (ctx: LifecycleCtx) => Promise<{ ok: boolean; detail?: string }> | { ok: boolean; detail?: string };
 }

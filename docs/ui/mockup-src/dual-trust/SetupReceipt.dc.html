@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>05 Biên nhận thiết lập ứng dụng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1b2430}
+a{color:#1d5fd1}a:hover{color:#123f8f}
+.mk{background:#1b2430;color:#fff;font-size:13px;padding:8px 24px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:500;white-space:nowrap}
+.card{background:#fff;border:1px solid #e3e7ec;border-radius:12px;padding:22px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #c9d1db;background:#fff;color:#1b2430;font:500 14px Inter,sans-serif;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:#5b6675;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid #e3e7ec}
+td{padding:10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+h2{margin:0 0 12px;font-size:17px}
+.nv{background:#eef1f5;color:#3a4553}
+.un{background:#fff4e0;color:#7a4500}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#f6f7f9;display:flex;flex-direction:column">
+  <div class="mk">MOCKUP — thiết kế đề xuất · dữ liệu demo · không phải ảnh chụp runtime, không phải bằng chứng</div>
+  <header style="height:64px;background:#fff;border-bottom:1px solid #e3e7ec;display:flex;align-items:center;gap:16px;padding:0 24px;font-weight:700;font-size:17px">Tài sản cá nhân <span class="chip nv">Dữ liệu demo</span></header>
+  <main style="flex:1;padding:28px 40px;display:flex;flex-direction:column;gap:20px;min-height:0">
+    <div style="display:flex;align-items:flex-end;gap:16px">
+      <div style="flex:1">
+        <h1 style="margin:0;font-size:28px">Biên nhận thiết lập</h1>
+        <p style="margin:6px 0 0;color:#5b6675;font-size:15px">Ứng dụng này gồm những gì, phiên bản nào, ai đã duyệt, còn thiếu gì trước khi dùng thật. Đọc từ tệp duyệt và tệp khoá của app.</p>
+      </div>
+      <span class="chip un" style="font-size:14px;padding:7px 14px">Demo — chưa sẵn sàng vận hành</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+      <section class="card">
+        <h2>Thành phần đã bật</h2>
+        <table>
+          <thead><tr><th>Thành phần</th><th>Nguồn</th></tr></thead>
+          <tbody>
+            <tr><td>Lõi OpenSilk 0.8.0-beta.1</td><td>phụ thuộc, không chép lõi</td></tr>
+            <tr><td>Tài sản</td><td>module của app</td></tr>
+            <tr><td>Bảo hiểm</td><td>module cắm thêm</td></tr>
+          </tbody>
+        </table>
+        <p style="margin:12px 0 0;font-size:13px;color:#5b6675">Từ <code>modules.lock.json</code> và <code>bizcity.template.lock.json</code>.</p>
+      </section>
+      <section class="card">
+        <h2>Duyệt đặc tả</h2>
+        <dl style="margin:0;font-size:14px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px 12px">
+          <dt style="color:#5b6675">Mockup</dt><dd style="margin:0">đã duyệt</dd>
+          <dt style="color:#5b6675">Người duyệt</dt><dd style="margin:0">[TÊN NGƯỜI DUYỆT]</dd>
+          <dt style="color:#5b6675">Thời điểm</dt><dd style="margin:0">[THỜI ĐIỂM DUYỆT]</dd>
+          <dt style="color:#5b6675">Mã đặc tả</dt><dd style="margin:0">[specHash trong approval.json]</dd>
+        </dl>
+      </section>
+      <section class="card">
+        <h2>Phạm vi kế toán</h2>
+        <p style="margin:0 0 10px;font-size:14px"><span class="chip un">Chưa xác định</span></p>
+        <p style="margin:0;font-size:14px;color:#3a4553">Chọn "Không áp dụng" nếu chỉ theo dõi tài sản cá nhân. Nếu cần ghi sổ, app phải nối Open-Kế toán trước khi dùng thật.</p>
+      </section>
+    </div>
+    <section class="card" style="flex:1">
+      <h2>Điều kiện trước khi dùng thật</h2>
+      <table>
+        <thead><tr><th>Điều kiện</th><th>Trạng thái</th><th>Việc cần làm</th></tr></thead>
+        <tbody>
+          <tr><td>App khởi động và trả "sẵn sàng"</td><td><span class="chip nv">Chưa kiểm chứng</span></td><td>chạy phép kiểm chỉ đọc</td></tr>
+          <tr><td>Test nghiệm thu của app</td><td><span class="chip nv">Chưa kiểm chứng</span></td><td>gắn kết quả test vào biên nhận</td></tr>
+          <tr><td>Sao lưu và khôi phục đã diễn tập</td><td><span class="chip un">Không có nguồn</span></td><td>diễn tập khôi phục trên máy khác</td></tr>
+          <tr><td>Môi trường vận hành</td><td><span class="chip un">Đang là demo</span></td><td>cần người có thẩm quyền duyệt</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

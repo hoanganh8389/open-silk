@@ -16,7 +16,7 @@ export * from './documents.js';
 export * from './money.js';
 export * from './decimal.js'; // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra
 // [2026-10-31 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-012 — ledger.query (PHASES 3.7, S012-2): xuất kiểu câu hỏi đọc sổ.
-export * from './ledger-query.js';
+// [2026-12-06 01:28 AM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — 0.8.0-beta.5: kiểu LedgerQuery / LedgerQueryRow / ledgerQuerySchema đã xoá khỏi gói chung — app kế toán giữ riêng (open-ketoan: @ketoan/ledger-port).
 // [2026-11-01 12:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — documents.* (PHASES 2.7): docRef, liên kết, phiên bản, đính kèm.
 export * from './doc-refs.js';
 export * from './spine.js'; // [2026-11-28 05:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 S002-2 — định danh chung trên dây (spine 1.2)
@@ -42,3 +42,9 @@ export * from './master-data-core.js'; // [2026-11-28 11:47 PM Johnny Chu - Chu 
 // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — vouchers, invoices, costing-formula, intake-findings, print-profile, print-templates, quy-tac/*, nội dung luật nhắc + căn cứ VN ⇒ @bizcity/accounting-contracts (gói đó xuất lại toàn bộ gói này).
 export * from './identity-authority.js'; // [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — định danh + chủ dữ liệu (hàm thuần + vector)
 export * from './sync.js'; // [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1
+export * from './handover-offer.js'; // [2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — mã ghép 4 số + bắt tay chuyển chủ
+// [2026-12-05 07:30 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2 — Universal Item Framework: loại vật phẩm, sổ năng lực, sáu hồ sơ vòng đời vàng (bizcity_item_lifecycle@1)
+export * from './item-lifecycle.js';
+export * from './item-lifecycle-golden.js';
+// [2026-12-05 10:50 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4a — một bước vòng đời vật phẩm: kiểu, số thập phân chính xác, lô sự kiện (PHASE-005 · 32)
+export * from './item-step.js';

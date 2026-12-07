@@ -1,0 +1,123 @@
+// @bizcity-layer P view
+// [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-1 — nền đa ngôn ngữ ở lõi (đánh giá độ trưởng thành 2026-12-02: i18n mức 0; chủ duyệt làm).
+/**
+ * ĐA NGÔN NGỮ — nền cho app / web-shell; tiếng Việt là ngôn ngữ NGUỒN (bắt buộc), ngôn ngữ khác là bản dịch tuỳ chọn.
+ *
+ *   defineMessages(ns, { vi, en? })     khai bộ chuỗi của một vùng tên (`core`, `<module>`). Kiểm lúc khai: khoá đúng khuôn; bản dịch chỉ có khoá
+ *                                        của bản tiếng Việt và dùng ĐÚNG bộ tham số `{tên}` như bản tiếng Việt (dịch sai tham số ⇒ lỗi ngay).
+ *   t(locale, 'ns:khoá', params?)        chuỗi theo ngôn ngữ; thiếu bản dịch ⇒ tiếng Việt; thiếu cả hai ⇒ chính khoá (không vỡ màn). Tham số thiếu giữ `{tên}`.
+ *   resolveLocale({ requested, user, tenant, acceptLanguage })   chọn ngôn ngữ: tham số ⇒ tuỳ chọn người (bizcity.ui.locale) ⇒ cài đặt đơn vị
+ *                                        (bizcity.ui.locale) ⇒ Accept-Language ⇒ 'vi'. Chỉ nhận ngôn ngữ trong LOCALES.
+ *   formatDecimal(locale, "1234567.5")   số / tiền bằng thao tác CHUỖI (không Number — R-MONEY): vi "1.234.567,5", en "1,234,567.5".
+ *   formatDate(locale, "2026-12-02")     vi "02/12/2026", en "2026-12-02" (ISO, tránh nhầm tháng / ngày kiểu Mỹ).
+ *   core.i18n.catalog  GET /api/v1/i18n?locale=&ns=   bộ chuỗi đã chọn ngôn ngữ (đã lùi về tiếng Việt cho khoá chưa dịch) để web-shell nạp.
+ * Chưa làm ở bản này: chuyển chuỗi đang viết thẳng trong mã / thông báo lỗi sang khoá — làm dần theo màn.
+ */
+import { z } from 'zod';
+import { defineAction, type AnyActionDef } from './actions.js';
+import type { Db } from '../db/client.js';
+import { getSetting, registerCoreSetting } from './settings.js';
+import { registerUserMetaKeys } from './user-meta.js';
+
+export const LOCALES = ['vi', 'en'] as const;
+export type Locale = (typeof LOCALES)[number];
+export const LOCALE_KEY = 'bizcity.ui.locale';
+const isLocale = (x: unknown): x is Locale => typeof x === 'string' && (LOCALES as readonly string[]).includes(x);
+
+registerCoreSetting({ key: LOCALE_KEY, owner: 'core', scopes: ['tenant'], storage: 'setting_values', default: '"vi"', class: 'C', permission: 'settings:write', valueType: `enum(${LOCALES.join('|')})`, label: 'Ngôn ngữ mặc định của đơn vị' });
+registerUserMetaKeys('bizcity', [{ key: LOCALE_KEY, label: 'Ngôn ngữ', type: 'enum', values: [...LOCALES] }]);
+
+type Catalog = Record<string, string>;
+const NS_RE = /^[a-z][a-z0-9-]{0,39}$/;
+const KEY_RE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/;
+const PARAM_RE = /\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g;
+const catalogs = new Map<string, Partial<Record<Locale, Catalog>>>();
+const params = (s: string): string[] => [...new Set([...s.matchAll(PARAM_RE)].map((m) => m[1]!))].sort();
+
+export function defineMessages(ns: string, cat: { vi: Catalog } & Partial<Record<Locale, Catalog>>): void {
+  const bad: string[] = [];
+  if (!NS_RE.test(ns)) bad.push(`vùng tên "${ns}" sai khuôn`);
+  if (!cat.vi || typeof cat.vi !== 'object') bad.push('thiếu bản tiếng Việt (ngôn ngữ nguồn)');
+  for (const [loc, msgs] of Object.entries(cat)) {
+    if (!isLocale(loc)) { bad.push(`ngôn ngữ "${loc}" chưa hỗ trợ (${LOCALES.join(', ')})`); continue; }
+    for (const [k, v] of Object.entries(msgs ?? {})) {
+      if (!KEY_RE.test(k)) bad.push(`${loc}:${k} khoá sai khuôn`);
+      if (typeof v !== 'string' || !v.trim()) bad.push(`${loc}:${k} rỗng`);
+      if (loc !== 'vi') {
+        const src = cat.vi?.[k];
+        if (src === undefined) bad.push(`${loc}:${k} không có trong bản tiếng Việt`);
+        else if (params(src).join(',') !== params(v).join(',')) bad.push(`${loc}:${k} tham số {${params(v).join(', ')}} khác bản tiếng Việt {${params(src).join(', ')}}`);
+      }
+    }
+  }
+  if (bad.length) throw new Error(`defineMessages ${ns}: ${bad.join('; ')}`);
+  const cur = catalogs.get(ns) ?? {};
+  for (const loc of LOCALES) if (cat[loc]) cur[loc] = { ...(cur[loc] ?? {}), ...cat[loc] };
+  catalogs.set(ns, cur);
+}
+
+export function t(locale: Locale, id: string, p: Record<string, string | number> = {}): string {
+  const i = id.indexOf(':');
+  const ns = i > 0 ? id.slice(0, i) : ''; const key = i > 0 ? id.slice(i + 1) : id;
+  const c = catalogs.get(ns);
+  const raw = c?.[locale]?.[key] ?? c?.vi?.[key] ?? id;
+  return raw.replace(PARAM_RE, (m, name: string) => (p[name] === undefined ? m : String(p[name])));
+}
+
+/** Chọn ngôn ngữ (hàm thuần). `acceptLanguage` dạng chuẩn HTTP ("en-US,en;q=0.9,vi;q=0.8"). */
+export function resolveLocale(a: { requested?: unknown; user?: unknown; tenant?: unknown; acceptLanguage?: string }): Locale {
+  for (const x of [a.requested, a.user, a.tenant]) if (isLocale(x)) return x;
+  const prefs = (a.acceptLanguage ?? '').split(',').map((s) => { const [tag, q] = s.trim().split(';q='); return { l: (tag ?? '').toLowerCase().split('-')[0]!, q: q ? Number(q) : 1 }; })
+    .filter((x) => x.l && Number.isFinite(x.q)).sort((x, y) => y.q - x.q);
+  for (const p of prefs) if (isLocale(p.l)) return p.l;
+  return 'vi';
+}
+
+const DEC_RE = /^(-?)(\d+)(?:\.(\d+))?$/;
+/** Số thập phân (chuỗi hoặc số nguyên) ⇒ chữ theo ngôn ngữ. Không qua Number. Sai khuôn ⇒ trả nguyên chuỗi. */
+export function formatDecimal(locale: Locale, v: string | number | bigint): string {
+  if (typeof v === 'number' && !Number.isSafeInteger(v)) throw new Error('formatDecimal: số có phần lẻ phải là chuỗi (R-MONEY)');
+  const s = String(v).trim();
+  const m = DEC_RE.exec(s);
+  if (!m) return s;
+  const [group, dec] = locale === 'vi' ? ['.', ','] : [',', '.'];
+  const int = m[2]!.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, group);
+  return `${m[1]}${int}${m[3] !== undefined ? dec + m[3] : ''}`;
+}
+/** Ngày YYYY-MM-DD ⇒ vi DD/MM/YYYY; en giữ ISO. Sai khuôn ⇒ trả nguyên. */
+export function formatDate(locale: Locale, d: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  if (!m) return d;
+  return locale === 'vi' ? `${m[3]}/${m[2]}/${m[1]}` : d;
+}
+
+// Chuỗi dùng chung của khung giao diện (bốn trạng thái, nút cơ bản) — web-shell nạp qua core.i18n.catalog
+defineMessages('core', {
+  vi: { 'action.save': 'Lưu', 'action.cancel': 'Huỷ', 'action.delete': 'Xoá', 'action.retry': 'Thử lại', 'state.loading': 'Đang tải…', 'state.empty': 'Chưa có dữ liệu',
+    'state.error': 'Có lỗi: {message}', 'state.forbidden': 'Bạn không có quyền xem mục này', 'list.more': 'Còn {count} dòng nữa' },
+  en: { 'action.save': 'Save', 'action.cancel': 'Cancel', 'action.delete': 'Delete', 'action.retry': 'Retry', 'state.loading': 'Loading…', 'state.empty': 'No data yet',
+    'state.error': 'Error: {message}', 'state.forbidden': 'You do not have permission to view this', 'list.more': '{count} more rows' },
+});
+
+export const i18nCatalogAction = defineAction({
+  id: 'core.i18n.catalog', title: 'Bộ chuỗi giao diện theo ngôn ngữ', permission: 'documents:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ locale: z.enum(LOCALES).optional(), ns: z.union([z.string(), z.array(z.string())]).optional() }),
+  output: z.object({ locale: z.enum(LOCALES), source: z.enum(['requested', 'user', 'tenant', 'default']), messages: z.record(z.string(), z.record(z.string(), z.string())) }),
+  expose: { http: { method: 'GET', path: '/api/v1/i18n' }, mcp: false, ai: 'read' },
+  async handler(ctx, { locale, ns }) {
+    let user: unknown;
+    try { user = await ctx.userMeta.get(LOCALE_KEY); } catch { user = undefined; } // nuot-loi: khoá API / phiên không phải người ⇒ không có tuỳ chọn cá nhân
+    const tr = await getSetting(ctx.data.tx as Db, ctx.tenant.id, LOCALE_KEY);
+    const tenant = tr.source === 'default' ? undefined : tr.value; // chưa đặt ở đơn vị ⇒ để Accept-Language / mặc định quyết
+    const chosen = resolveLocale({ requested: locale, user, tenant });
+    const source: 'requested' | 'user' | 'tenant' | 'default' = isLocale(locale) ? 'requested' : isLocale(user) ? 'user' : isLocale(tenant) ? 'tenant' : 'default';
+    const want = ns === undefined ? null : new Set(Array.isArray(ns) ? ns : ns.split(','));
+    const messages: Record<string, Catalog> = {};
+    for (const [name, c] of catalogs) {
+      if (want && !want.has(name)) continue;
+      messages[name] = { ...(c.vi ?? {}), ...(c[chosen] ?? {}) }; // khoá chưa dịch ⇒ tiếng Việt
+    }
+    return { locale: chosen, source, messages };
+  },
+});
+export const I18N_ACTIONS: readonly AnyActionDef[] = [i18nCatalogAction] as AnyActionDef[];

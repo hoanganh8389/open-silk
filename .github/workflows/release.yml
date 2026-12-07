@@ -27,6 +27,9 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # [2026-12-05 05:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 10 — cổng Trust (chủ chỉ đạo): chặn thoái lui so với docs/trust/trust-baseline.json, bằng chứng cũ / mã đổi sau lần đo, nợ nâng cấp quá hạn.
+      #   Không đòi hết blocker. Thất bại ⇒ đo lại: node tools/trust-scoreboard.mjs --run (xem docs/trust/TE-0-KIEM-KE.md §12).
+      - run: node tools/trust-scoreboard.mjs --gate
       - run: node tools/dong-goi.mjs "${GITHUB_REF_NAME#v}" dist-release
       - name: Tạo Release
         env: { GH_TOKEN: '${{ github.token }}' }

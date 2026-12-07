@@ -1,0 +1,398 @@
+<!doctype html>
+<!-- [2026-12-04 08:52 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — mockup "Người dùng · đăng nhập · vai theo đơn vị" (u1…u9) cho thiết kế PHASE-003 · 50 — CHỜ CHỦ DUYỆT.
+     Khung 1400 × 900; mở #u1…#u9 để chụp từng khung. Hợp đồng đề xuất (chưa có mã): core.auth.* (login / logout / refresh / me / change-password /
+     password.forgot / password.reset / invite.accept), core.users.* (list / get / invite / create / update / lock / unlock / reset-password / sessions),
+     core.roles.* (list / create / update / archive / assign / revoke / history / permissions). Mọi tên, mã, số liệu là MINH HOẠ.
+     Cùng token / khuôn sheet của cai-dat-sua.html và nhap-tu-tep.html. Thay chữ của f7 (web-shell.html) "app không tạo mật khẩu riêng": chủ 2026-12-04 bỏ SSO, đăng nhập mật khẩu ở lõi. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Người dùng · đăng nhập · vai — mockup u1…u9</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
+  .fr { width: 1400px; height: 900px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 52px 1fr 24px; }
+  body.one .fr { margin: 0; } body.one .fr:not(:target) { display: none; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .top b { font-size: 16px; } .top span { color: var(--muted-foreground); font-size: 13px; } .top .me { margin-left: auto; font-size: 13px; color: var(--foreground); }
+  .body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; }
+  .nav { background: var(--sidebar); padding: 14px 10px; display: grid; align-content: start; gap: 4px; }
+  .nav a { padding: 8px 12px; border-radius: 8px; font-size: 15px; } .nav a.on { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+  .nav .grp { font-size: 11px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px 2px; }
+  .main { padding: 46px 28px 18px; display: grid; gap: 14px; align-content: start; min-height: 0; overflow: hidden; }
+  .foot { display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12px; color: var(--muted-foreground); }
+  .cap { position: absolute; left: 240px; top: 60px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 5; }
+  .demo { position: absolute; right: 16px; top: 60px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 5; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .sheet { width: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); display: grid; align-content: start; }
+  .sheet > header { display: flex; align-items: baseline; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); } .sheet > header h2 { margin: 0; font-size: 18px; flex: 1; }
+  .sheet > footer { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+  .flds { padding: 14px 20px; display: grid; gap: 12px; align-content: start; }
+  .f { display: grid; gap: 4px; } .f label { font-size: 13px; font-weight: 600; } .f label small { font-weight: 400; color: var(--muted-foreground); }
+  .in { height: 36px; border: 1px solid var(--input); border-radius: 8px; padding: 0 10px; display: flex; align-items: center; font-size: 14px; background: var(--card); }
+  .in.ro { background: var(--muted); color: var(--muted-foreground); } .in.ta { height: auto; min-height: 52px; align-items: flex-start; padding-top: 8px; } .in.bad-in { border-color: var(--destructive); }
+  .btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; } .btn.sm { height: 30px; font-size: 13px; padding: 0 10px; }
+  .btn.dng { background: var(--destructive); border-color: var(--destructive); color: #fff; } .btn.off { opacity: .5; } .btn.wide { justify-content: center; width: 100%; box-sizing: border-box; }
+  .hint { font-size: 13px; color: var(--muted-foreground); } .err { font-size: 13px; color: var(--destructive); }
+  .ok { border: 1px solid var(--success); background: var(--success-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .bad { border: 1px solid var(--destructive); background: var(--destructive-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .warn { border: 1px solid #ecd9a3; background: var(--warning-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .h { display: flex; align-items: center; gap: 10px; } .h h1 { margin: 0; font-size: 24px; flex: 1; }
+  .src { display: inline-flex; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); align-items: center; white-space: nowrap; }
+  .src.g { background: var(--success-soft); color: var(--success); } .src.y { background: var(--warning-soft); color: var(--warning); } .src.r { background: var(--destructive-soft); color: var(--destructive); } .src.b { background: var(--primary-soft); color: var(--primary); }
+  .chip { display: inline-flex; height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 14px; align-items: center; font-size: 13px; background: var(--card); gap: 6px; }
+  .chip.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+  .fbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tb { width: 100%; border-collapse: collapse; font-size: 13px; } .tb th, .tb td { text-align: left; padding: 9px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+  .tb th { color: var(--muted-foreground); font-weight: 600; background: var(--muted); } .tb td small { display: block; color: var(--muted-foreground); font-size: 12px; }
+  .tb tr.sel { background: var(--primary-soft); } .tb tr.dim td { color: var(--muted-foreground); }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 16px; align-items: start; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .st4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .st { display: grid; gap: 8px; padding: 14px 16px; align-content: start; } .st b { font-size: 14px; }
+  .sk { height: 12px; border-radius: 6px; background: var(--muted); } .sk.w6 { width: 60%; } .sk.w8 { width: 80%; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; font-size: 13px; } .kv span { color: var(--muted-foreground); }
+  .sec { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--border); } .sec h3 { margin: 0; font-size: 15px; flex: 1; }
+  .radio { display: grid; gap: 6px; } .radio label { display: flex; gap: 8px; align-items: center; font-size: 14px; } .radio i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--input); display: inline-block; flex: none; } .radio i.on { border: 5px solid var(--primary); }
+  .ck { width: 14px; height: 14px; border: 2px solid var(--input); border-radius: 3px; display: inline-block; flex: none; } .ck.on { background: var(--primary); border-color: var(--primary); }
+  .dlg { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 18px 20px; display: grid; gap: 10px; }
+  .dlg h3 { margin: 0; } .dlg p { margin: 0; font-size: 14px; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tb td.cc, .tb th.cc { text-align: center; width: 76px; } .tb .mg td { background: var(--muted); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted-foreground); }
+  .yk { color: var(--success); font-weight: 700; } .nk { color: var(--destructive); font-weight: 700; } .zk { color: var(--subtle-foreground); }
+  /* trang đăng nhập (không có khung app) */
+  .auth { grid-template-rows: 52px 1fr 24px; }
+  .authbody { display: grid; grid-template-columns: repeat(3, 380px); gap: 28px; justify-content: center; align-content: center; }
+  .acard { background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 26px 26px 22px; display: grid; gap: 14px; align-content: start; }
+  .acard h2 { margin: 0; font-size: 20px; } .acard .lbl { font-size: 12px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .05em; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; } .logo i { width: 22px; height: 22px; border-radius: 6px; background: var(--brand); display: inline-block; }
+  .lnk { color: var(--primary); font-size: 13px; font-weight: 600; }
+  .meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .meter i { height: 5px; border-radius: 3px; background: var(--muted); } .meter i.on { background: var(--success); }
+  .phone { width: 390px; height: 820px; border-radius: 36px; border: 10px solid #1c2433; background: var(--background); overflow: hidden; display: grid; grid-template-rows: 52px 1fr; }
+  .ptop { display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--card); border-bottom: 1px solid var(--border); font-size: 15px; }
+  .pbody { padding: 12px; display: grid; gap: 10px; align-content: start; }
+  .psheet { margin-top: auto; background: var(--card); border-radius: 16px 16px 0 0; border-top: 1px solid var(--border); padding: 14px; display: grid; gap: 10px; }
+  .psheet .btn, .phone .btn.big { height: 44px; justify-content: center; }
+  .main { grid-template-columns: minmax(0, 1fr); } .st, .sheet, .dlg, .flds, .acard { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .grid2 > *, .grid3 > *, .st4 > *, .main > * { min-width: 0; }
+  .fr.ph { display: flex; gap: 40px; justify-content: center; align-items: center; grid-template-rows: none; }
+</style>
+</head>
+<body>
+<script>if (location.hash) document.body.classList.add('one');</script>
+
+<!-- u1 — đăng nhập · quên mật khẩu · tạm khoá do sai nhiều lần -->
+<section class="fr auth" id="u1">
+  <div class="top"><span class="logo"><i></i>Hoa Mai</span><span>open-cake · cửa hàng</span></div>
+  <div class="authbody">
+    <div class="acard">
+      <span class="lbl">① Đăng nhập</span><h2>Đăng nhập Hoa Mai</h2>
+      <div class="f"><label>Mã đơn vị</label><div class="in ro">hoamai <small class="hint" style="margin-left:auto">theo tên miền</small></div><small class="hint">Một tên miền một đơn vị ⇒ tự điền, ẩn ô này (Q-U-2).</small></div>
+      <div class="f"><label>Email</label><div class="in">lan@hoamai.vn</div></div>
+      <div class="f"><label>Mật khẩu <a class="lnk" style="float:right">Quên mật khẩu?</a></label><div class="in">•••••••••••• <span style="margin-left:auto" class="hint">👁</span></div></div>
+      <div class="bad"><b>Email hoặc mật khẩu không đúng.</b> Kiểm lại chữ hoa / thường. Còn 2 lần thử trước khi tạm khoá 15 phút. <span class="mono">AUTH_INVALID_CREDENTIALS · req-41aa</span></div>
+      <span class="btn pri wide">Đăng nhập</span>
+      <span class="hint">Câu báo giống nhau dù email có hay không trong đơn vị — không lộ ai có tài khoản.</span>
+    </div>
+    <div class="acard">
+      <span class="lbl">② Quên mật khẩu</span><h2>Đặt lại mật khẩu</h2>
+      <div class="f"><label>Email</label><div class="in">lan@hoamai.vn</div></div>
+      <span class="btn pri wide">Gửi liên kết đặt lại</span>
+      <div class="ok"><b>Nếu email này có tài khoản ở Hoa Mai, liên kết đặt lại đã được gửi.</b> Liên kết dùng một lần, hết hạn sau 30 phút. Không thấy thư: xem mục Thư rác, hoặc nhờ quản trị đặt lại.</div>
+      <span class="hint">Mỗi email tối đa 3 lần / giờ; lần gửi mới làm liên kết cũ hết hiệu lực.</span>
+      <a class="lnk">← Quay lại đăng nhập</a>
+    </div>
+    <div class="acard">
+      <span class="lbl">③ Tạm khoá do sai nhiều lần</span><h2>Tạm khoá đăng nhập</h2>
+      <div class="warn"><b>Đã nhập sai 5 lần. Thử lại sau 14 phút (lúc 21:07).</b> Không phải bạn? Đổi mật khẩu ngay sau khi vào được, và báo quản trị. <span class="mono">AUTH_TEMPORARILY_LOCKED · Retry-After 840 · req-41b0</span></div>
+      <div class="f"><label>Email</label><div class="in ro">lan@hoamai.vn</div></div>
+      <div class="f"><label>Mật khẩu</label><div class="in ro">—</div></div>
+      <span class="btn pri wide off">Đăng nhập (sau 14:00)</span>
+      <a class="lnk">Quên mật khẩu? Đặt lại qua email</a>
+      <span class="hint">Tạm khoá theo (đơn vị, email) và theo IP; khác "Đã khoá" do quản trị (u4) — cái này tự mở.</span>
+    </div>
+  </div>
+  <div class="foot">Open Silk phiên bản 0.8 · đăng nhập mật khẩu của lõi (core.auth.login)</div>
+  <span class="cap" style="left:24px">u1 · Đăng nhập · quên mật khẩu · tạm khoá do sai nhiều lần (không lộ email có hay không)</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- u2 — danh sách người dùng -->
+<section class="fr" id="u2">
+  <div class="top"><b>Hoa Mai</b><span>open-cake · cửa hàng</span><span class="me">Lan Nguyễn · Chủ sở hữu ▾</span></div>
+  <div class="body"><div class="nav"><a>Hội thoại</a><a>Khách hàng</a><a>Đơn yêu cầu</a><span class="grp">Cài đặt hệ thống</span><a class="on">Người dùng</a><a>Vai &amp; quyền</a><a>Khoá API</a><a>Cài đặt chung</a></div>
+    <main class="main">
+      <div class="h"><h1>Người dùng</h1><span class="btn">⬇ Xuất</span><span class="btn">＋ Tạo người dùng</span><span class="btn pri">✉ Mời người dùng</span></div>
+      <div class="fbar"><span class="chip on">Trạng thái: Đang hoạt động, Đã mời ✕</span><span class="chip">Vai ▾</span><span class="chip">Chi nhánh ▾</span><span class="chip">＋ Thêm lọc</span><span class="chip">★ Bộ lọc đã lưu ▾</span><span class="in" style="margin-left:auto;width:260px">🔍 Tìm tên, email</span></div>
+      <div class="card" style="overflow:hidden">
+        <table class="tb">
+          <thead><tr><th>Người dùng</th><th>Vai chính</th><th>Vai theo đơn vị (phạm vi)</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th style="width:220px">Thao tác</th></tr></thead>
+          <tbody>
+            <tr><td><b>Lan Nguyễn</b><small>lan@hoamai.vn · bạn</small></td><td>Chủ sở hữu</td><td>—</td><td>04/12 20:41<small>2 phiên đang mở</small></td><td><span class="src g">Hoạt động</span></td><td class="hint">Không tự sửa chính mình</td></tr>
+            <tr class="sel"><td><b>Hùng Trần</b><small>hung@hoamai.vn</small></td><td>Nhân viên chăm sóc</td><td>Quản lý cửa hàng <small>Chi nhánh Quận 3 · đến 31/12/2026</small></td><td>04/12 17:02</td><td><span class="src g">Hoạt động</span></td><td><div class="acts"><span class="btn sm">Mở</span><span class="btn sm">Khoá…</span><span class="btn sm">⋯</span></div></td></tr>
+            <tr><td><b>Mai Phạm</b><small>mai.ketoan@hoamai.vn</small></td><td>Kiểm toán</td><td>Xem báo cáo <small>Cả đơn vị · mục đích Báo cáo</small></td><td>03/12 21:15</td><td><span class="src g">Hoạt động</span><span class="src y" style="margin-left:4px">phải đổi mật khẩu</span></td><td><div class="acts"><span class="btn sm">Mở</span><span class="btn sm">Khoá…</span><span class="btn sm">⋯</span></div></td></tr>
+            <tr><td><b>Tuấn Lê</b><small>tuan@hoamai.vn</small></td><td>Nhân viên chăm sóc</td><td>—</td><td>—</td><td><span class="src b">Đã mời — chờ nhận</span><small>hết hạn 07/12</small></td><td><div class="acts"><span class="btn sm">Gửi lại lời mời</span><span class="btn sm">Thu hồi lời mời</span></div></td></tr>
+            <tr><td><b>Bình Đỗ</b><small>binh@hoamai.vn</small></td><td>Nhân viên chăm sóc</td><td>Quản lý cửa hàng <small>Chi nhánh Quận 1</small></td><td>04/12 08:30</td><td><span class="src y">Tạm khoá đến 21:07</span><small>sai mật khẩu 5 lần</small></td><td><div class="acts"><span class="btn sm">Mở</span><span class="btn sm">Gỡ tạm khoá</span></div></td></tr>
+            <tr class="dim"><td><b>Hoa Võ</b><small>hoa@hoamai.vn</small></td><td>Marketer</td><td>—</td><td>12/10 09:11</td><td><span class="src r">Đã khoá</span><small>bởi Lan · 15/10 · nghỉ việc</small></td><td><div class="acts"><span class="btn sm">Mở</span><span class="btn sm">Mở khoá…</span></div></td></tr>
+          </tbody>
+        </table>
+        <div class="sec" style="border-top:1px solid var(--border);border-bottom:0"><span class="hint" style="flex:1">6 người · không xoá người dùng — khoá giữ nguyên nhật ký và chứng từ họ đã lập. Bộ lọc / cột đã chọn lưu ở tuỳ chọn cá nhân (<span class="mono">bizcity.list.saved_views</span>).</span><span class="hint">1–6 / 6</span></div>
+      </div>
+      <p class="hint" style="margin:0">Danh sách chạy bằng <span class="mono">defineListAction</span> (<span class="mono">core.users.list</span>): lọc, sắp xếp, con trỏ, xuất CSV có bằng chứng. Cột "Vai theo đơn vị" chỉ hiện vai còn hiệu lực hôm nay. Nút thiếu quyền <span class="mono">users:write</span> ⇒ khoá + lý do.</p>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.8</div>
+  <span class="cap">u2 · Danh sách người dùng: trạng thái (hoạt động · đã mời · tạm khoá · đã khoá) · vai chính + vai theo đơn vị · đăng nhập gần nhất · thao tác</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- u3 — sheet mời / tạo người dùng -->
+<section class="fr" id="u3">
+  <div class="top"><b>Hoa Mai</b><span>open-cake · cửa hàng</span><span class="me">Lan Nguyễn · Chủ sở hữu ▾</span></div>
+  <div class="body"><div class="nav"><a>Hội thoại</a><a>Khách hàng</a><a>Đơn yêu cầu</a><span class="grp">Cài đặt hệ thống</span><a class="on">Người dùng</a><a>Vai &amp; quyền</a><a>Khoá API</a><a>Cài đặt chung</a></div>
+    <main class="main">
+      <div class="grid2">
+        <div class="sheet">
+          <header><h2>Mời người dùng</h2><span class="hint">Esc để đóng</span></header>
+          <div class="flds">
+            <div class="f"><label>Cách thêm</label><div class="radio"><label><i class="on"></i> Gửi lời mời qua email — người được mời tự đặt mật khẩu <small class="hint">(đề xuất)</small></label><label><i></i> Tạo ngay với mật khẩu tạm — bạn đưa mật khẩu cho họ, lần đầu vào phải đổi</label></div></div>
+            <div class="grid3" style="grid-template-columns:1fr 1fr;gap:12px">
+              <div class="f"><label>Email *</label><div class="in">tuan@hoamai.vn</div></div>
+              <div class="f"><label>Họ tên *</label><div class="in">Tuấn Lê</div></div>
+            </div>
+            <div class="f"><label>Vai chính *</label><div class="in">Nhân viên chăm sóc ▾</div><small class="hint">Chỉ liệt kê vai có quyền bạn đang có (không cấp quyền mình không có). Không chọn được "Chủ sở hữu" ở đây.</small></div>
+            <div class="f"><label>Vai theo đơn vị <small>(không bắt buộc — gán thêm sau ở chi tiết)</small></label>
+              <div class="grid3" style="grid-template-columns:1.2fr 1fr 0.8fr;gap:8px"><div class="in">Quản lý cửa hàng ▾</div><div class="in">Chi nhánh Quận 1 ▾</div><div class="in">đến: (không hạn)</div></div></div>
+            <div class="f"><label>Lý do *</label><div class="in">Nhân viên mới ca tối Quận 1</div></div>
+            <div class="kv"><span>Lời mời</span><b>hết hạn sau 72 giờ · dùng một lần</b><span>Gửi bằng</span><b>Email của đơn vị <small class="hint">(kênh email đã cấu hình)</small></b></div>
+            <div class="bad"><b>Email này đã có tài khoản ở Hoa Mai (Tuấn Lê, đã khoá).</b> Cách sửa: mở khoá tài khoản cũ thay vì tạo mới — một người một dòng trong đơn vị. <span class="mono">CONFLICT · USER_EMAIL_TAKEN · req-52c1</span></div>
+          </div>
+          <footer><span class="hint" style="flex:1">Ghi một bản ghi bằng chứng (người mời, vai, lý do).</span><span class="btn">Huỷ</span><span class="btn pri">Gửi lời mời</span></footer>
+        </div>
+        <div style="display:grid;gap:16px">
+          <div class="sheet">
+            <header><h2>Đã tạo · Mật khẩu tạm</h2></header>
+            <div class="flds">
+              <div class="ok">Đã tạo <b>Tuấn Lê</b> (tuan@hoamai.vn), vai Nhân viên chăm sóc.</div>
+              <div class="f"><label>Mật khẩu tạm — chỉ hiện một lần</label><div class="in mono" style="font-size:15px">Hm-7kq2-Xv9p-r4 <span class="btn sm" style="margin-left:auto">Chép</span></div></div>
+              <span class="hint">Lần đầu đăng nhập, người dùng phải đổi mật khẩu. Đóng sheet này là không xem lại được — quên thì "Đặt lại mật khẩu" ở chi tiết.</span>
+            </div>
+            <footer><span class="btn pri">Xong</span></footer>
+          </div>
+          <div class="card st"><b>Kênh email chưa cấu hình</b><span class="hint">Không gửi được lời mời. Cách sửa: cấu hình email ở Cài đặt › Kết nối, hoặc chọn "Tạo ngay với mật khẩu tạm".</span><span class="mono hint">VALIDATION_ERROR · EMAIL_CHANNEL_MISSING</span></div>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.8</div>
+  <span class="cap">u3 · Mời / tạo người dùng: lời mời 72 giờ hoặc mật khẩu tạm hiện một lần · email trùng ⇒ lỗi trong sheet · không có kênh email</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- u4 — chi tiết người dùng -->
+<section class="fr" id="u4">
+  <div class="top"><b>Hoa Mai</b><span>open-cake · cửa hàng</span><span class="me">Lan Nguyễn · Chủ sở hữu ▾</span></div>
+  <div class="body"><div class="nav"><a>Hội thoại</a><a>Khách hàng</a><a>Đơn yêu cầu</a><span class="grp">Cài đặt hệ thống</span><a class="on">Người dùng</a><a>Vai &amp; quyền</a><a>Khoá API</a><a>Cài đặt chung</a></div>
+    <main class="main" style="grid-template-columns:minmax(0,1fr) 400px;align-items:start">
+      <div style="display:grid;gap:14px">
+        <div class="h"><h1>Hùng Trần</h1><span class="src g">Hoạt động</span><span class="btn">Đặt lại mật khẩu…</span><span class="btn">Đăng xuất mọi máy</span><span class="btn dng">Khoá…</span></div>
+        <div class="card"><div class="flds"><div class="kv"><span>Email</span><b>hung@hoamai.vn</b><span>Vai chính</span><b>Nhân viên chăm sóc <a class="lnk">Đổi…</a></b><span>Tạo</span><b>Lan · 02/09/2026 · lời mời</b><span>Đăng nhập gần nhất</span><b>04/12 17:02 · Chrome / Windows</b><span>Tài khoản BizCity</span><b class="hint">chưa nối (SSO để sau)</b></div></div></div>
+        <div class="card" style="overflow:hidden">
+          <div class="sec"><h3>Vai theo đơn vị</h3><span class="btn sm pri">＋ Gán vai…</span></div>
+          <table class="tb"><thead><tr><th>Vai</th><th>Phạm vi</th><th>Mục đích</th><th>Hiệu lực</th><th>Người gán · lý do</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><b>Quản lý cửa hàng</b><small>vai riêng · dựa trên Nhân viên chăm sóc</small></td><td>Chi nhánh Quận 3</td><td>Vận hành</td><td>01/10 → 31/12/2026</td><td>Lan · 30/09<small>Lên quản lý ca Quận 3</small></td><td><span class="btn sm">Thu hồi…</span></td></tr>
+              <tr><td><b>Xem báo cáo</b><small>vai riêng</small></td><td>Cả đơn vị</td><td>Báo cáo</td><td>từ 15/11</td><td>Lan · 15/11<small>Họp tuần cần số liệu</small></td><td><span class="btn sm">Thu hồi…</span></td></tr>
+            </tbody></table>
+          <div class="sec" style="border-top:1px solid var(--border);border-bottom:0"><a class="lnk" style="flex:1">Xem lịch sử vai của Hùng (4 lần gán · 1 lần thu hồi) →</a><a class="lnk">Quyền hiệu lực ("xem như Hùng")</a></div>
+        </div>
+        <div class="card" style="overflow:hidden">
+          <div class="sec"><h3>Phiên đang mở</h3><span class="hint">thu hồi ⇒ máy đó bị đăng xuất ở lần gọi kế</span></div>
+          <table class="tb"><tbody>
+            <tr><td><b>Chrome · Windows</b><small>IP 113.161.•••.12 · mở 04/12 17:02</small></td><td>dùng 2 phút trước</td><td><span class="btn sm">Thu hồi</span></td></tr>
+            <tr><td><b>Safari · iPhone</b><small>IP 42.118.•••.7 · mở 01/12 08:15</small></td><td>dùng 3 ngày trước</td><td><span class="btn sm">Thu hồi</span></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div style="display:grid;gap:14px">
+        <div class="sheet">
+          <header><h2>Thu hồi vai · Quản lý cửa hàng</h2></header>
+          <div class="flds">
+            <div class="kv"><span>Người</span><b>Hùng Trần</b><span>Phạm vi</span><b>Chi nhánh Quận 3</b></div>
+            <div class="f"><label>Lý do thu hồi *</label><div class="in ta">Chuyển sang Quận 1 từ 05/12</div><small class="hint">≥ 3 ký tự; lưu cùng lần gán, không sửa được về sau.</small></div>
+            <div class="hint">Hùng mất quyền của vai này từ lần gọi kế (phiên bản phân quyền tăng); phiên đăng nhập không bị ngắt.</div>
+          </div>
+          <footer><span class="btn">Huỷ</span><span class="btn dng">Thu hồi vai</span></footer>
+        </div>
+        <div class="dlg">
+          <h3>Khoá tài khoản Hùng Trần?</h3>
+          <p>Hùng bị đăng xuất khỏi <b>2 máy</b> ngay. Không xoá gì; mở khoá lại được. Hội thoại đang giao cho Hùng trả về hàng chờ (open-cake, qua hook).</p>
+          <div class="f"><label>Lý do *</label><div class="in">Nghỉ phép dài hạn</div></div>
+          <div class="acts" style="justify-content:flex-end"><span class="btn">Huỷ</span><span class="btn dng">Khoá tài khoản</span></div>
+        </div>
+        <div class="card st"><b class="err">Không khoá được</b><span class="hint">Phải còn ít nhất một chủ sở hữu đang hoạt động. Cách sửa: giao vai Chủ sở hữu cho người khác trước.</span><span class="mono hint">CONFLICT · AUTHZ_LAST_OWNER · req-60de</span></div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.8</div>
+  <span class="cap">u4 · Chi tiết người dùng: vai theo đơn vị (gán / thu hồi có lý do) · khoá / mở khoá · đặt lại mật khẩu · phiên đang mở</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- u5 — vai theo đơn vị -->
+<section class="fr" id="u5">
+  <div class="top"><b>Hoa Mai</b><span>open-cake · cửa hàng</span><span class="me">Lan Nguyễn · Chủ sở hữu ▾</span></div>
+  <div class="body"><div class="nav"><a>Hội thoại</a><a>Khách hàng</a><a>Đơn yêu cầu</a><span class="grp">Cài đặt hệ thống</span><a>Người dùng</a><a class="on">Vai &amp; quyền</a><a>Khoá API</a><a>Cài đặt chung</a></div>
+    <main class="main" style="grid-template-columns:300px minmax(0,1fr);align-items:start">
+      <div class="card" style="overflow:hidden">
+        <div class="sec"><h3>Vai</h3><span class="btn sm pri">＋ Tạo vai…</span></div>
+        <table class="tb"><tbody>
+          <tr><td><b>Chủ sở hữu</b><small>nền · mọi quyền · không sửa</small></td><td>1</td></tr>
+          <tr><td><b>Quản lý</b><small>vai hệ thống (open-cake)</small></td><td>2</td></tr>
+          <tr><td><b>Nhân viên chăm sóc</b><small>vai hệ thống</small></td><td>4</td></tr>
+          <tr><td><b>Kiểm toán</b><small>vai hệ thống</small></td><td>1</td></tr>
+          <tr class="sel"><td><b>Quản lý cửa hàng</b><small>vai riêng · gốc Nhân viên chăm sóc</small></td><td>2</td></tr>
+          <tr><td><b>Xem báo cáo</b><small>vai riêng · gốc Kiểm toán</small></td><td>1</td></tr>
+          <tr class="dim"><td><b>Thực tập 2025</b><small>vai riêng · ngừng dùng 01/09</small></td><td>0</td></tr>
+        </tbody></table>
+        <div class="sec" style="border-top:1px solid var(--border);border-bottom:0"><span class="hint">Vai hệ thống đổi bằng PR (registerRoles); vai riêng sửa ở đây.</span></div>
+      </div>
+      <div class="sheet">
+        <header><h2>Quản lý cửa hàng</h2><span class="src">vai riêng · mã r-quan-ly-cua-hang · phiên bản 3</span><span class="btn sm">Lịch sử</span><span class="btn sm">Ngừng dùng…</span></header>
+        <div class="flds" style="grid-template-columns:1fr 1fr 1fr;gap:12px">
+          <div class="f"><label>Tên vai *</label><div class="in">Quản lý cửa hàng</div></div>
+          <div class="f"><label>Vai gốc <small>(không đổi sau khi tạo)</small></label><div class="in ro">Nhân viên chăm sóc</div></div>
+          <div class="f"><label>Loại <small>(không đổi)</small></label><div class="in ro">Công việc</div></div>
+        </div>
+        <div class="fbar" style="padding:0 20px 10px"><span class="chip on">Tất cả nhóm</span><span class="chip">Chỉ khác vai gốc (5)</span><span class="chip">Rủi ro cao</span><span class="in" style="margin-left:auto;width:220px">🔍 Tìm quyền</span></div>
+        <table class="tb">
+          <thead><tr><th>Quyền (nhóm theo module)</th><th>Rủi ro</th><th class="cc">Từ vai gốc</th><th class="cc">Cho</th><th class="cc">Cấm</th></tr></thead>
+          <tbody>
+            <tr class="mg"><td colspan="5">Chăm sóc khách</td></tr>
+            <tr><td>Xem hội thoại <small class="mono">cake:inbox-xem</small></td><td>thấp</td><td class="cc yk">✔</td><td class="cc zk">—</td><td class="cc zk">—</td></tr>
+            <tr><td>Xem mọi hộp thư của cửa hàng <small class="mono">cake:all-inbox-xem</small></td><td><span class="src r">cao</span></td><td class="cc zk">—</td><td class="cc yk">✔</td><td class="cc zk">—</td></tr>
+            <tr><td>Gộp khách <small class="mono">cake:contacts-gop</small></td><td><span class="src r">cao</span></td><td class="cc zk">—</td><td class="cc zk">—</td><td class="cc nk">✕</td></tr>
+            <tr class="mg"><td colspan="5">Hệ thống</td></tr>
+            <tr><td>Quản lý người dùng <small class="mono">users:write</small></td><td>nền</td><td class="cc zk">—</td><td class="cc zk">—</td><td class="cc zk">—</td></tr>
+            <tr><td>Xem báo cáo <small class="mono">reports:read</small></td><td>nền</td><td class="cc zk">—</td><td class="cc yk">✔</td><td class="cc zk">—</td></tr>
+          </tbody>
+        </table>
+        <footer><span class="hint" style="flex:1">Cấm luôn thắng · "*" không phủ quyền rủi ro cao · chỉ cho được quyền bạn đang có. Lưu ⇒ phiên bản 4, quyền của 2 người giữ vai tính lại ở lần gọi kế.</span><span class="btn">Huỷ</span><span class="btn pri">Lưu (2 thay đổi)…</span></footer>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.8</div>
+  <span class="cap">u5 · Vai theo đơn vị: danh sách vai (hệ thống · riêng · ngừng dùng) · quyền nhóm theo module, Cho / Cấm trên vai gốc · tạo / sửa vai</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- u6 — lịch sử vai -->
+<section class="fr" id="u6">
+  <div class="top"><b>Hoa Mai</b><span>open-cake · cửa hàng</span><span class="me">Lan Nguyễn · Chủ sở hữu ▾</span></div>
+  <div class="body"><div class="nav"><a>Hội thoại</a><a>Khách hàng</a><a>Đơn yêu cầu</a><span class="grp">Cài đặt hệ thống</span><a>Người dùng</a><a class="on">Vai &amp; quyền</a><a>Khoá API</a><a>Cài đặt chung</a></div>
+    <main class="main">
+      <div class="h"><h1>Lịch sử vai</h1><span class="btn">⬇ Xuất CSV</span></div>
+      <div class="fbar"><span class="chip on">Từ 01/09/2026 ✕</span><span class="chip">Người: tất cả ▾</span><span class="chip">Vai: tất cả ▾</span><span class="chip">Loại việc: gán · thu hồi · đổi luật · tạo / ngừng vai ▾</span></div>
+      <div class="card" style="overflow:hidden">
+        <table class="tb">
+          <thead><tr><th>Lúc</th><th>Việc</th><th>Người được gán / vai</th><th>Phạm vi · hiệu lực</th><th>Ai làm</th><th>Lý do</th><th>Bằng chứng</th></tr></thead>
+          <tbody>
+            <tr><td>04/12 20:30</td><td><span class="src r">Thu hồi</span></td><td><b>Hùng Trần</b><small>Quản lý cửa hàng</small></td><td>Chi nhánh Quận 3</td><td>Lan Nguyễn</td><td>Chuyển sang Quận 1 từ 05/12</td><td><a class="lnk mono">rcpt-8f21…</a></td></tr>
+            <tr><td>04/12 20:31</td><td><span class="src g">Gán</span></td><td><b>Hùng Trần</b><small>Quản lý cửa hàng</small></td><td>Chi nhánh Quận 1 · 05/12 → 31/12</td><td>Lan Nguyễn</td><td>Chuyển sang Quận 1 từ 05/12</td><td><a class="lnk mono">rcpt-8f22…</a></td></tr>
+            <tr><td>02/12 10:05</td><td><span class="src b">Đổi luật</span></td><td><b>Quản lý cửa hàng</b><small>v2 → v3: + Cho cake:all-inbox-xem</small></td><td>—</td><td>Lan Nguyễn</td><td>Quản lý cần xem hộp thư cả cửa hàng</td><td><a class="lnk mono">rcpt-7a90…</a></td></tr>
+            <tr><td>15/11 09:12</td><td><span class="src g">Gán</span></td><td><b>Mai Phạm</b><small>Xem báo cáo</small></td><td>Cả đơn vị · mục đích Báo cáo</td><td>Lan Nguyễn</td><td>Họp tuần cần số liệu</td><td><a class="lnk mono">rcpt-6611…</a></td></tr>
+            <tr><td>01/09 08:00</td><td><span class="src">Ngừng vai</span></td><td><b>Thực tập 2025</b><small>3 lần gán còn đó, không cấp gì</small></td><td>—</td><td>Lan Nguyễn</td><td>Hết đợt thực tập</td><td><a class="lnk mono">rcpt-5b02…</a></td></tr>
+            <tr><td>01/09 07:58</td><td><span class="src y">Đổi vai chính</span></td><td><b>Hoa Võ</b><small>Nhân viên chăm sóc → Marketer</small></td><td>—</td><td>Lan Nguyễn</td><td>Chuyển bộ phận</td><td><a class="lnk mono">rcpt-5af9…</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid2" style="grid-template-columns:minmax(0,1fr) 460px">
+        <p class="hint" style="margin:0">Nguồn: <span class="mono">user_role_assignments</span> (chỉ thêm, thu hồi bằng <span class="mono">revoked_*</span>), <span class="mono">tenant_role_rules</span> (gỡ luật ghi người gỡ + lý do), <span class="mono">tenant_roles.version</span>, và biên nhận của action ở <span class="mono">audit_logs</span> (chuỗi băm). Không có nút sửa / xoá dòng — lịch sử chỉ thêm.</p>
+        <div class="sheet">
+          <header><h2>Bằng chứng · rcpt-8f21…</h2></header>
+          <div class="flds"><div class="kv"><span>Action</span><b class="mono">core.roles.revoke</b><span>Người làm</span><b>Lan Nguyễn (user 1) · phiên Chrome</b><span>Đầu vào (băm)</span><b class="mono">sha256:4be1…09c</b><span>Kết quả</span><b>ok · authz_version 41 → 42</b><span>Mã yêu cầu</span><b class="mono">req-77c0</b></div></div>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.8</div>
+  <span class="cap">u6 · Lịch sử vai: ai gán / thu hồi / đổi luật / ngừng vai, lúc, lý do, biên nhận bằng chứng — chỉ đọc, xuất CSV</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- u7 — bốn trạng thái -->
+<section class="fr" id="u7">
+  <div class="top"><b>Hoa Mai</b><span>open-cake · cửa hàng</span><span class="me">Bình Đỗ · Nhân viên chăm sóc ▾</span></div>
+  <div class="body"><div class="nav"><a>Hội thoại</a><a>Khách hàng</a><a>Đơn yêu cầu</a><span class="grp">Cài đặt hệ thống</span><a class="on">Người dùng</a><a>Vai &amp; quyền</a></div>
+    <main class="main">
+      <div class="h"><h1>Bốn trạng thái của màn Người dùng / Vai</h1></div>
+      <div class="st4">
+        <div class="card st"><b>Đang tải</b><div class="sk w8"></div><div class="sk"></div><div class="sk w6"></div><div class="sk w8"></div><span class="hint">Khung bảng giữ chỗ; nút thao tác khoá tới khi có dữ liệu.</span></div>
+        <div class="card st"><b>Chưa có ai ngoài bạn</b><span class="hint">Đơn vị mới chỉ có chủ sở hữu. Mời đồng nghiệp để chia việc — mỗi người một tài khoản, không dùng chung mật khẩu.</span><span class="btn pri sm" style="justify-self:start">✉ Mời người dùng</span></div>
+        <div class="card st"><b class="err">Không tải được danh sách người dùng</b><span class="hint">Máy chủ không trả lời trong 10 giây. Cách sửa: thử lại; vẫn lỗi thì gửi mã cho quản trị.</span><span class="mono hint">INTERNAL_ERROR · req-a1f4</span><span class="btn sm" style="justify-self:start">Thử lại</span></div>
+        <div class="card st"><b>Bạn không có quyền xem người dùng</b><span class="hint">Cần quyền <span class="mono">users:write</span> (Quản lý người dùng). Nhờ chủ đơn vị gán vai có quyền này.</span><span class="mono hint">FORBIDDEN · AUTHZ_NO_ALLOW</span></div>
+      </div>
+      <div class="grid3">
+        <div class="card st"><b>Nút khoá kèm lý do (thiếu quyền)</b><div class="acts"><span class="btn sm off">Khoá…</span><span class="btn sm off">Gán vai…</span></div><span class="hint">Rê chuột: "Cần quyền users:write". Máy chủ vẫn kiểm lại.</span></div>
+        <div class="card st"><b class="err">Không gán được vai</b><span class="hint">Vai "Quản lý" có quyền bạn chưa có (cake:channels-lap). Cách sửa: nhờ chủ sở hữu gán, hoặc chọn vai hẹp hơn.</span><span class="mono hint">FORBIDDEN · AUTHZ_ROLE_EXCEEDS_GRANTOR</span></div>
+        <div class="card st"><b class="err">Phiên đã hết hạn</b><span class="hint">Bạn đã bị đăng xuất (tài khoản đổi vai chính hoặc bị khoá, hoặc phiên hết hạn). Cách sửa: đăng nhập lại.</span><span class="mono hint">UNAUTHORIZED · AUTH_SESSION_REVOKED</span><span class="btn sm pri" style="justify-self:start">Đăng nhập lại</span></div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.8</div>
+  <span class="cap">u7 · Bốn trạng thái (đang tải · rỗng · lỗi có cách sửa + mã · không có quyền) + nút khoá có lý do + phiên bị thu hồi</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- u8 — điện thoại -->
+<section class="fr ph" id="u8">
+  <div class="phone"><div class="ptop"><b>Hoa Mai</b></div>
+    <div class="pbody" style="align-content:center;padding:20px">
+      <b style="font-size:20px">Đăng nhập</b>
+      <div class="f"><label>Email</label><div class="in" style="height:44px">lan@hoamai.vn</div></div>
+      <div class="f"><label>Mật khẩu</label><div class="in" style="height:44px">••••••••••</div></div>
+      <span class="btn pri big">Đăng nhập</span><a class="lnk" style="text-align:center">Quên mật khẩu?</a>
+    </div></div>
+  <div class="phone"><div class="ptop">☰ <b>Người dùng</b><span class="btn sm pri" style="margin-left:auto">✉ Mời</span></div>
+    <div class="pbody">
+      <div class="fbar"><span class="chip on">Hoạt động ✕</span><span class="chip">Vai ▾</span></div>
+      <div class="card" style="padding:12px;display:grid;gap:4px"><b>Hùng Trần</b><small class="hint">hung@hoamai.vn</small><span>Nhân viên chăm sóc · <span class="hint">Quản lý cửa hàng (Q3)</span></span><span><span class="src g">Hoạt động</span> <small class="hint">04/12 17:02</small></span></div>
+      <div class="card" style="padding:12px;display:grid;gap:4px"><b>Tuấn Lê</b><small class="hint">tuan@hoamai.vn</small><span><span class="src b">Đã mời — chờ nhận</span></span></div>
+      <div class="card" style="padding:12px;display:grid;gap:4px"><b>Hoa Võ</b><small class="hint">hoa@hoamai.vn</small><span><span class="src r">Đã khoá</span> <small class="hint">nghỉ việc</small></span></div>
+    </div></div>
+  <div class="phone"><div class="ptop">← <b>Hùng Trần</b></div>
+    <div class="pbody" style="background:rgba(20,28,40,.35);height:100%;align-content:end;padding:0">
+      <div class="psheet"><b>Gán vai · Hùng Trần</b>
+        <div class="f"><label>Vai *</label><div class="in" style="height:44px">Quản lý cửa hàng ▾</div></div>
+        <div class="f"><label>Phạm vi *</label><div class="in" style="height:44px">Chi nhánh Quận 1 ▾</div></div>
+        <div class="f"><label>Hiệu lực</label><div class="in" style="height:44px">05/12 → 31/12/2026</div></div>
+        <div class="f"><label>Lý do *</label><div class="in" style="height:44px">Chuyển sang Quận 1</div></div>
+        <span class="btn pri">Gán vai</span><span class="btn">Huỷ</span></div></div></div>
+  <span class="cap" style="left:24px;top:12px">u8 · Điện thoại 390 px: đăng nhập · danh sách thành thẻ · gán vai trong sheet đáy, nút 44 px</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- u9 — nhận lời mời · đặt lại mật khẩu · liên kết hết hạn · bắt đổi mật khẩu lần đầu -->
+<section class="fr auth" id="u9">
+  <div class="top"><span class="logo"><i></i>Hoa Mai</span><span>open-cake · cửa hàng</span></div>
+  <div class="authbody" style="grid-template-columns:repeat(3,380px)">
+    <div class="acard">
+      <span class="lbl">① Nhận lời mời</span><h2>Chào Tuấn, đặt mật khẩu để vào Hoa Mai</h2>
+      <div class="kv"><span>Đơn vị</span><b>Hoa Mai</b><span>Email</span><b>tuan@hoamai.vn</b><span>Người mời</span><b>Lan Nguyễn</b><span>Vai</span><b>Nhân viên chăm sóc</b></div>
+      <div class="f"><label>Họ tên</label><div class="in">Tuấn Lê</div></div>
+      <div class="f"><label>Mật khẩu mới *</label><div class="in">••••••••••••</div><div class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><small class="hint">Ít nhất 10 ký tự; không trùng email / tên đơn vị; không nằm trong danh sách mật khẩu hay bị lộ.</small></div>
+      <div class="f"><label>Nhập lại *</label><div class="in">••••••••••••</div></div>
+      <span class="btn pri wide">Đặt mật khẩu và vào</span>
+    </div>
+    <div class="acard">
+      <span class="lbl">② Đặt lại mật khẩu (từ email)</span><h2>Mật khẩu mới cho lan@hoamai.vn</h2>
+      <div class="f"><label>Mật khẩu mới *</label><div class="in bad-in">••••••</div></div>
+      <div class="bad"><b>Mật khẩu quá ngắn (6 ký tự).</b> Cách sửa: dùng ít nhất 10 ký tự, ví dụ một câu ngắn dễ nhớ. <span class="mono">VALIDATION_ERROR · AUTH_PASSWORD_WEAK</span></div>
+      <div class="f"><label>Nhập lại *</label><div class="in">••••••</div></div>
+      <div class="kv"><span>Sau khi đổi</span><b>mọi máy đang đăng nhập bị đăng xuất</b></div>
+      <span class="btn pri wide">Đổi mật khẩu</span>
+      <div class="warn"><b>Lần đầu đăng nhập bằng mật khẩu tạm</b> ⇒ cùng màn này với tiêu đề "Đổi mật khẩu trước khi tiếp tục"; chưa đổi thì không gọi được action nào khác (<span class="mono">AUTH_PASSWORD_CHANGE_REQUIRED</span>).</div>
+    </div>
+    <div class="acard">
+      <span class="lbl">③ Liên kết không dùng được</span><h2>Liên kết đã hết hạn hoặc đã dùng</h2>
+      <div class="bad">Liên kết mời / đặt lại chỉ dùng một lần và có hạn (mời 72 giờ, đặt lại 30 phút). <span class="mono">UNAUTHORIZED · AUTH_TOKEN_INVALID · req-90ab</span></div>
+      <span class="hint">Cách sửa: lời mời ⇒ nhờ người mời "Gửi lại lời mời"; đặt lại mật khẩu ⇒ gửi yêu cầu mới.</span>
+      <span class="btn pri wide">Gửi yêu cầu đặt lại mới</span>
+      <a class="lnk">← Về trang đăng nhập</a>
+      <span class="hint">Một câu cho cả "hết hạn", "đã dùng", "sai" — không cho người lạ dò mã.</span>
+    </div>
+  </div>
+  <div class="foot">Open Silk phiên bản 0.8 · core.auth.invite.accept · core.auth.password.reset</div>
+  <span class="cap" style="left:24px">u9 · Nhận lời mời · đặt lại mật khẩu (+ bắt đổi mật khẩu tạm) · liên kết hết hạn / đã dùng</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+</body>
+</html>

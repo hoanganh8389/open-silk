@@ -9,7 +9,8 @@
  * Thanh nằm trong luồng trang (app đặt ngay trên chân trang); bảng mở ĐÈ lên màn, neo vào đáy thanh.
  * Điện thoại (≤ 640 px, Q-I5-4): thanh cao 44 px, bảng thành sheet đáy bo góc, bảng biểu thành thẻ (mỗi ô một dòng có nhãn `data-l`).
  */
-import { createElement, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
+import { styleEl } from './style-el.js';
 
 const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
 const card = v('card'), border = v('border'), muted = v('muted'), fg = v('foreground'), mfg = v('muted-foreground');
@@ -109,5 +110,6 @@ button.bz-ins-it:hover,.bz-ins-it.bz-on{background:color-mix(in srgb,${card} 14%
 
 /** Chèn INSPECTOR_CSS một lần. */
 export function InspectorStyles(): ReactElement {
-  return createElement('style', { 'data-bz': 'inspector' }, INSPECTOR_CSS);
+  // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
+  return styleEl('inspector', INSPECTOR_CSS);
 }

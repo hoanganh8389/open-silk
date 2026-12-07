@@ -20,7 +20,20 @@ process.env.BIZCITY_APP_ROOT = root;
 const url = await csdlMoi('oc_t_b15');
 const S = await import('../dist/core/settings.js');
 const { clearPorts } = await import('../dist/core/ports.js');
-const { ketoanSettingImpact } = await import('../dist/ketoan-legacy/index.js');
+// [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 (0.8.0-beta.3) — khu ketoan-legacy của lõi đã xoá: nguồn kỳ khoá / bể chờ kiểu open-ketoan chép vào test (ĐÚNG câu SQL của bản cũ).
+const ketoanSettingImpact = {
+  async lockedPeriodAt(trx, tenantId, date, branchId) {
+    const r = await sql`
+      SELECT p.year::int AS year, p.month::int AS month FROM fiscal_periods p
+      JOIN period_locks l ON l.period_id = p.id AND l.tenant_id = p.tenant_id AND l.doc_type = '*'
+      WHERE p.tenant_id = ${tenantId} AND ${date}::date BETWEEN p.start_date AND p.end_date
+        AND (l.branch_id IS NULL OR l.branch_id = ${branchId}::bigint) LIMIT 1`.execute(trx);
+    return r.rows[0] ?? null;
+  },
+  async pendingIntake(trx, tenantId) {
+    return (await sql`SELECT count(*)::int AS n FROM intake_inbox WHERE tenant_id = ${tenantId} AND status IN ('open', 'trial')`.execute(trx)).rows[0]?.n ?? 0;
+  },
+};
 const { registerBackupRequiredTables } = await import('../dist/db/site-backup.js');
 const { db } = await import('../dist/db/client.js');
 

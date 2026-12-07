@@ -1,0 +1,766 @@
+{
+  "approvals": [
+    {
+      "revision": 1,
+      "specHash": "f20df8a7d1e2177ebf7c7289a9ad39a0babb28edb37b5e2f433cb49f4a315b72",
+      "approvedBy": "Johnny Chu - Chu Hoàng Anh",
+      "approvedAt": "2026-12-03T12:56:26.197Z",
+      "note": "Approved in chat 2026-12-03 after viewing the mockup at http://127.0.0.1:8140/. Open question 1 answered: sold assets count toward the total purchase price (as mocked).",
+      "changes": [
+        "no earlier approval"
+      ],
+      "spec": {
+        "scope": {
+          "app": "personal-assets",
+          "revision": 1,
+          "request": "request.md",
+          "goal": "Record personal assets, search them, and see the total purchase price.",
+          "screens": [
+            {
+              "key": "tong-quan",
+              "kind": "dashboard",
+              "shows": [
+                "asset count (not archived)",
+                "total purchase price (not archived)"
+              ],
+              "actions": [
+                "personal.asset.list"
+              ]
+            },
+            {
+              "key": "personal.asset",
+              "kind": "list · form · detail",
+              "entity": "personal.asset",
+              "actions": [
+                "personal.asset.list",
+                "personal.asset.get",
+                "personal.asset.create",
+                "personal.asset.update",
+                "personal.asset.archive",
+                "personal.asset.export"
+              ]
+            }
+          ],
+          "fields": [
+            "name",
+            "category",
+            "purchased_on",
+            "purchase_price",
+            "status",
+            "note"
+          ],
+          "assumptions": [
+            "Currency is VND only, whole đồng (no decimals). Amounts are stored as numeric(18,0) and summed in PostgreSQL, never in the browser.",
+            "The total purchase price counts every asset that is not archived, whatever its status (sold assets included).",
+            "Archive hides an asset and keeps it; nothing is ever deleted. Archived assets can be restored.",
+            "One workspace per person or family. Each workspace sees only its own assets.",
+            "Asset groups are a fixed list: electronics, vehicle, furniture, jewelry, other.",
+            "Statuses are a fixed list: in use, stored, broken, sold."
+          ],
+          "openQuestions": [
+            "Should sold assets be left out of the total purchase price?",
+            "Do you need your own asset groups instead of the fixed list?",
+            "Do you need more than one currency?"
+          ],
+          "outOfScope": [
+            "depreciation",
+            "market value",
+            "tax",
+            "accounting entries",
+            "sharing between workspaces",
+            "photos and attachments"
+          ],
+          "sensitiveActions": "none — the app records and reads the user's own list; it posts nothing to a ledger and sends nothing outside"
+        },
+        "screens": [
+          {
+            "key": "personal.asset",
+            "entity": "personal.asset",
+            "class": "record",
+            "label": "Tài sản",
+            "views": [
+              "list",
+              "form",
+              "detail"
+            ],
+            "list": {
+              "action": "personal.asset.list",
+              "columns": [
+                {
+                  "name": "name",
+                  "label": "Tên tài sản",
+                  "type": "text",
+                  "sort": true
+                },
+                {
+                  "name": "category",
+                  "label": "Nhóm tài sản",
+                  "type": "enum",
+                  "sort": true,
+                  "valueLabels": {
+                    "electronics": "Điện tử",
+                    "vehicle": "Xe cộ",
+                    "furniture": "Nội thất",
+                    "jewelry": "Trang sức",
+                    "other": "Khác"
+                  }
+                },
+                {
+                  "name": "purchased_on",
+                  "label": "Ngày mua",
+                  "type": "date",
+                  "sort": true
+                },
+                {
+                  "name": "purchase_price",
+                  "label": "Giá mua (VND)",
+                  "type": "money",
+                  "sort": true
+                },
+                {
+                  "name": "status",
+                  "label": "Trạng thái",
+                  "type": "enum",
+                  "sort": true,
+                  "valueLabels": {
+                    "in-use": "Đang dùng",
+                    "stored": "Cất kho",
+                    "broken": "Hỏng",
+                    "sold": "Đã bán"
+                  }
+                }
+              ],
+              "search": [
+                "name"
+              ],
+              "filters": [
+                {
+                  "name": "category",
+                  "label": "Nhóm tài sản",
+                  "type": "enum",
+                  "ops": [
+                    "eq",
+                    "ne",
+                    "in",
+                    "nin"
+                  ],
+                  "values": [
+                    "electronics",
+                    "vehicle",
+                    "furniture",
+                    "jewelry",
+                    "other"
+                  ],
+                  "valueLabels": {
+                    "electronics": "Điện tử",
+                    "vehicle": "Xe cộ",
+                    "furniture": "Nội thất",
+                    "jewelry": "Trang sức",
+                    "other": "Khác"
+                  }
+                },
+                {
+                  "name": "status",
+                  "label": "Trạng thái",
+                  "type": "enum",
+                  "ops": [
+                    "eq",
+                    "ne",
+                    "in",
+                    "nin"
+                  ],
+                  "values": [
+                    "in-use",
+                    "stored",
+                    "broken",
+                    "sold"
+                  ],
+                  "valueLabels": {
+                    "in-use": "Đang dùng",
+                    "stored": "Cất kho",
+                    "broken": "Hỏng",
+                    "sold": "Đã bán"
+                  }
+                },
+                {
+                  "name": "purchased_on",
+                  "label": "Ngày mua",
+                  "type": "date",
+                  "ops": [
+                    "eq",
+                    "ne",
+                    "gt",
+                    "gte",
+                    "lt",
+                    "lte",
+                    "between",
+                    "null"
+                  ]
+                },
+                {
+                  "name": "archived_at",
+                  "label": "Lưu trữ lúc",
+                  "type": "datetime",
+                  "ops": [
+                    "null"
+                  ]
+                }
+              ],
+              "defaultSort": [
+                {
+                  "field": "purchased_on",
+                  "dir": "asc"
+                }
+              ],
+              "archived": true
+            },
+            "form": {
+              "fields": [
+                {
+                  "name": "name",
+                  "kind": "text",
+                  "label": "Tên tài sản",
+                  "required": true,
+                  "max": 200,
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "category",
+                  "kind": "enum",
+                  "label": "Nhóm tài sản",
+                  "required": true,
+                  "values": [
+                    "electronics",
+                    "vehicle",
+                    "furniture",
+                    "jewelry",
+                    "other"
+                  ],
+                  "valueLabels": {
+                    "electronics": "Điện tử",
+                    "vehicle": "Xe cộ",
+                    "furniture": "Nội thất",
+                    "jewelry": "Trang sức",
+                    "other": "Khác"
+                  },
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "purchased_on",
+                  "kind": "date",
+                  "label": "Ngày mua",
+                  "required": true,
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "purchase_price",
+                  "kind": "money",
+                  "label": "Giá mua (VND)",
+                  "required": true,
+                  "min": 0,
+                  "scale": 0,
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "status",
+                  "kind": "enum",
+                  "label": "Trạng thái",
+                  "required": false,
+                  "values": [
+                    "in-use",
+                    "stored",
+                    "broken",
+                    "sold"
+                  ],
+                  "valueLabels": {
+                    "in-use": "Đang dùng",
+                    "stored": "Cất kho",
+                    "broken": "Hỏng",
+                    "sold": "Đã bán"
+                  },
+                  "default": "in-use",
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "note",
+                  "kind": "text",
+                  "label": "Ghi chú",
+                  "required": false,
+                  "max": 1000,
+                  "default": "",
+                  "masked": false,
+                  "readOnly": false
+                }
+              ]
+            },
+            "detail": {
+              "action": "personal.asset.get",
+              "activities": true,
+              "activityList": "personal.asset.activities",
+              "note": "personal.asset.note"
+            },
+            "actions": [
+              {
+                "verb": "create",
+                "id": "personal.asset.create",
+                "label": "Thêm tài sản",
+                "effect": "write",
+                "permission": "documents:write"
+              },
+              {
+                "verb": "update",
+                "id": "personal.asset.update",
+                "label": "Sửa tài sản",
+                "effect": "write",
+                "permission": "documents:write"
+              },
+              {
+                "verb": "archive",
+                "id": "personal.asset.archive",
+                "label": "Lưu trữ / khôi phục tài sản",
+                "effect": "write",
+                "permission": "documents:write"
+              }
+            ],
+            "bulk": [],
+            "import": null,
+            "export": {
+              "action": "personal.asset.export",
+              "formats": [
+                "csv",
+                "json",
+                "ndjson"
+              ]
+            },
+            "menu": {
+              "group": "personal",
+              "label": "Tài sản",
+              "order": 10
+            }
+          }
+        ],
+        "menu": [
+          {
+            "group": "personal",
+            "items": [
+              {
+                "screen": "personal.asset",
+                "label": "Tài sản",
+                "order": 10
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "revision": 2,
+      "specHash": "e702419b7065843478d96e9c603920081517cabfba495eaca52e3c54ce0269cd",
+      "approvedBy": "Johnny Chu - Chu Hoàng Anh",
+      "approvedAt": "2026-12-03T13:03:35.542Z",
+      "note": "Approved in chat 2026-12-03 after viewing the updated mockup: warranty end date + expiring-soon (30 days).",
+      "changes": [
+        "scope revision 1 → 2",
+        "+ personal.asset.warranty_until",
+        "+ personal.asset.filter:warranty_until"
+      ],
+      "spec": {
+        "scope": {
+          "app": "personal-assets",
+          "revision": 2,
+          "request": "request.md",
+          "goal": "Record personal assets, search them, and see the total purchase price.",
+          "screens": [
+            {
+              "key": "tong-quan",
+              "kind": "dashboard",
+              "shows": [
+                "asset count (not archived)",
+                "total purchase price (not archived)",
+                "assets whose warranty ends within 30 days (not archived)"
+              ],
+              "actions": [
+                "personal.asset.list"
+              ]
+            },
+            {
+              "key": "personal.asset",
+              "kind": "list · form · detail",
+              "entity": "personal.asset",
+              "actions": [
+                "personal.asset.list",
+                "personal.asset.get",
+                "personal.asset.create",
+                "personal.asset.update",
+                "personal.asset.archive",
+                "personal.asset.export"
+              ]
+            }
+          ],
+          "fields": [
+            "name",
+            "category",
+            "purchased_on",
+            "purchase_price",
+            "status",
+            "warranty_until",
+            "note"
+          ],
+          "assumptions": [
+            "Currency is VND only, whole đồng (no decimals). Amounts are stored as numeric(18,0) and summed in PostgreSQL, never in the browser.",
+            "The total purchase price counts every asset that is not archived, whatever its status (sold assets included).",
+            "Archive hides an asset and keeps it; nothing is ever deleted. Archived assets can be restored.",
+            "One workspace per person or family. Each workspace sees only its own assets.",
+            "Asset groups are a fixed list: electronics, vehicle, furniture, jewelry, other.",
+            "Statuses are a fixed list: in use, stored, broken, sold.",
+            "\"Expiring soon\" means the warranty ends between today and 30 days from today (both included). Assets without a warranty date never show as expiring."
+          ],
+          "openQuestions": [
+            "Do you need your own asset groups instead of the fixed list?",
+            "Do you need more than one currency?",
+            "Is 30 days the right window for \"expiring soon\"?"
+          ],
+          "outOfScope": [
+            "depreciation",
+            "market value",
+            "tax",
+            "accounting entries",
+            "sharing between workspaces",
+            "photos and attachments"
+          ],
+          "sensitiveActions": "none — the app records and reads the user's own list; it posts nothing to a ledger and sends nothing outside",
+          "requests": [
+            "request.md",
+            "Thêm ngày hết hạn bảo hành và bộ lọc tài sản sắp hết bảo hành."
+          ],
+          "decisions": [
+            {
+              "question": "Should sold assets be left out of the total purchase price?",
+              "answer": "No: sold assets count toward the total (as mocked).",
+              "by": "Johnny Chu - Chu Hoàng Anh",
+              "at": "2026-12-03"
+            }
+          ]
+        },
+        "screens": [
+          {
+            "key": "personal.asset",
+            "entity": "personal.asset",
+            "class": "record",
+            "label": "Tài sản",
+            "views": [
+              "list",
+              "form",
+              "detail"
+            ],
+            "list": {
+              "action": "personal.asset.list",
+              "columns": [
+                {
+                  "name": "name",
+                  "label": "Tên tài sản",
+                  "type": "text",
+                  "sort": true
+                },
+                {
+                  "name": "category",
+                  "label": "Nhóm tài sản",
+                  "type": "enum",
+                  "sort": true,
+                  "valueLabels": {
+                    "electronics": "Điện tử",
+                    "vehicle": "Xe cộ",
+                    "furniture": "Nội thất",
+                    "jewelry": "Trang sức",
+                    "other": "Khác"
+                  }
+                },
+                {
+                  "name": "purchased_on",
+                  "label": "Ngày mua",
+                  "type": "date",
+                  "sort": true
+                },
+                {
+                  "name": "purchase_price",
+                  "label": "Giá mua (VND)",
+                  "type": "money",
+                  "sort": true
+                },
+                {
+                  "name": "status",
+                  "label": "Trạng thái",
+                  "type": "enum",
+                  "sort": true,
+                  "valueLabels": {
+                    "in-use": "Đang dùng",
+                    "stored": "Cất kho",
+                    "broken": "Hỏng",
+                    "sold": "Đã bán"
+                  }
+                },
+                {
+                  "name": "warranty_until",
+                  "label": "Hết hạn bảo hành",
+                  "type": "date",
+                  "sort": true
+                }
+              ],
+              "search": [
+                "name"
+              ],
+              "filters": [
+                {
+                  "name": "category",
+                  "label": "Nhóm tài sản",
+                  "type": "enum",
+                  "ops": [
+                    "eq",
+                    "ne",
+                    "in",
+                    "nin"
+                  ],
+                  "values": [
+                    "electronics",
+                    "vehicle",
+                    "furniture",
+                    "jewelry",
+                    "other"
+                  ],
+                  "valueLabels": {
+                    "electronics": "Điện tử",
+                    "vehicle": "Xe cộ",
+                    "furniture": "Nội thất",
+                    "jewelry": "Trang sức",
+                    "other": "Khác"
+                  }
+                },
+                {
+                  "name": "status",
+                  "label": "Trạng thái",
+                  "type": "enum",
+                  "ops": [
+                    "eq",
+                    "ne",
+                    "in",
+                    "nin"
+                  ],
+                  "values": [
+                    "in-use",
+                    "stored",
+                    "broken",
+                    "sold"
+                  ],
+                  "valueLabels": {
+                    "in-use": "Đang dùng",
+                    "stored": "Cất kho",
+                    "broken": "Hỏng",
+                    "sold": "Đã bán"
+                  }
+                },
+                {
+                  "name": "purchased_on",
+                  "label": "Ngày mua",
+                  "type": "date",
+                  "ops": [
+                    "eq",
+                    "ne",
+                    "gt",
+                    "gte",
+                    "lt",
+                    "lte",
+                    "between",
+                    "null"
+                  ]
+                },
+                {
+                  "name": "warranty_until",
+                  "label": "Hết hạn bảo hành",
+                  "type": "date",
+                  "ops": [
+                    "eq",
+                    "ne",
+                    "gt",
+                    "gte",
+                    "lt",
+                    "lte",
+                    "between",
+                    "null"
+                  ]
+                },
+                {
+                  "name": "archived_at",
+                  "label": "Lưu trữ lúc",
+                  "type": "datetime",
+                  "ops": [
+                    "null"
+                  ]
+                }
+              ],
+              "defaultSort": [
+                {
+                  "field": "purchased_on",
+                  "dir": "asc"
+                }
+              ],
+              "archived": true
+            },
+            "form": {
+              "fields": [
+                {
+                  "name": "name",
+                  "kind": "text",
+                  "label": "Tên tài sản",
+                  "required": true,
+                  "max": 200,
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "category",
+                  "kind": "enum",
+                  "label": "Nhóm tài sản",
+                  "required": true,
+                  "values": [
+                    "electronics",
+                    "vehicle",
+                    "furniture",
+                    "jewelry",
+                    "other"
+                  ],
+                  "valueLabels": {
+                    "electronics": "Điện tử",
+                    "vehicle": "Xe cộ",
+                    "furniture": "Nội thất",
+                    "jewelry": "Trang sức",
+                    "other": "Khác"
+                  },
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "purchased_on",
+                  "kind": "date",
+                  "label": "Ngày mua",
+                  "required": true,
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "purchase_price",
+                  "kind": "money",
+                  "label": "Giá mua (VND)",
+                  "required": true,
+                  "min": 0,
+                  "scale": 0,
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "status",
+                  "kind": "enum",
+                  "label": "Trạng thái",
+                  "required": false,
+                  "values": [
+                    "in-use",
+                    "stored",
+                    "broken",
+                    "sold"
+                  ],
+                  "valueLabels": {
+                    "in-use": "Đang dùng",
+                    "stored": "Cất kho",
+                    "broken": "Hỏng",
+                    "sold": "Đã bán"
+                  },
+                  "default": "in-use",
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "warranty_until",
+                  "kind": "date",
+                  "label": "Hết hạn bảo hành",
+                  "required": false,
+                  "masked": false,
+                  "readOnly": false
+                },
+                {
+                  "name": "note",
+                  "kind": "text",
+                  "label": "Ghi chú",
+                  "required": false,
+                  "max": 1000,
+                  "default": "",
+                  "masked": false,
+                  "readOnly": false
+                }
+              ]
+            },
+            "detail": {
+              "action": "personal.asset.get",
+              "activities": true,
+              "activityList": "personal.asset.activities",
+              "note": "personal.asset.note"
+            },
+            "actions": [
+              {
+                "verb": "create",
+                "id": "personal.asset.create",
+                "label": "Thêm tài sản",
+                "effect": "write",
+                "permission": "documents:write"
+              },
+              {
+                "verb": "update",
+                "id": "personal.asset.update",
+                "label": "Sửa tài sản",
+                "effect": "write",
+                "permission": "documents:write"
+              },
+              {
+                "verb": "archive",
+                "id": "personal.asset.archive",
+                "label": "Lưu trữ / khôi phục tài sản",
+                "effect": "write",
+                "permission": "documents:write"
+              }
+            ],
+            "bulk": [],
+            "import": null,
+            "export": {
+              "action": "personal.asset.export",
+              "formats": [
+                "csv",
+                "json",
+                "ndjson"
+              ]
+            },
+            "menu": {
+              "group": "personal",
+              "label": "Tài sản",
+              "order": 10
+            }
+          }
+        ],
+        "menu": [
+          {
+            "group": "personal",
+            "items": [
+              {
+                "screen": "personal.asset",
+                "label": "Tài sản",
+                "order": 10
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

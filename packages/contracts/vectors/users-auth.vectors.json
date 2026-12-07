@@ -1,0 +1,137 @@
+{
+  "$comment": "[2026-12-04 09:07 PM Johnny Chu - Chu Hoàng Anh] USERS-1.2 — vector schema của schema/users/auth.schema.json (BIZCITY-USERS-ROLES-v1.md §10–§16). Kiểm bằng tools/users-check.mjs (SC-USER-9).",
+  "cases": [
+    {
+      "name": "UserStatus",
+      "def": "UserStatus",
+      "valid": ["active", "invited", "must_change_password", "temporarily_locked", "locked", "pending_approval"],
+      "invalid": ["disabled", "deleted", "Active", ""]
+    },
+    {
+      "name": "AccessTokenClaims — vé 1.2 có ssn",
+      "def": "AccessTokenClaims",
+      "valid": [
+        { "sub": "u-1", "tid": "t-0001", "role": "owner", "name": "An", "sv": 3, "ssn": "s-9f2", "iat": 1796400000, "exp": 1796401800 },
+        { "sub": "u-1", "tid": "t-0001", "sid": "cua-hang-a", "role": "manager", "name": "An", "sv": 0, "perms": ["cake:contacts-xem"], "ssn": "s-9f2", "iat": 1796400000, "exp": 1796401800 }
+      ],
+      "invalid": [
+        { "sub": "u-1", "tid": "t-0001", "role": "owner", "name": "An", "sv": 3, "iat": 1796400000, "exp": 1796401800 },
+        { "sub": "u-1", "tid": "t-0001", "role": "owner", "name": "An", "sv": 3, "ssn": "s-9f2", "iat": 1796400000, "exp": 1796401800, "password": "x" },
+        { "sub": "u-1", "tid": "t-0001", "role": "Owner", "name": "An", "sv": 3, "ssn": "s-9f2", "iat": 1796400000, "exp": 1796401800 }
+      ]
+    },
+    {
+      "name": "LoginResult",
+      "def": "LoginResult",
+      "valid": [
+        { "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1LTEifQ.c2ln", "expiresAt": "2026-12-04T14:30:00Z", "refreshToken": "q3l9xZ0-Yb_7mN2pK4rT8vW1cE6hJ5sU0aD3fG9iL2o", "refreshExpiresAt": "2026-12-18T14:00:00Z", "user": { "id": "u-1", "email": "an@example.vn", "fullName": "Nguyễn An", "role": "owner" }, "mustChangePassword": false },
+        { "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1LTEifQ.c2ln", "expiresAt": "2026-12-04T14:30:00Z", "user": { "id": "u-1", "email": "an@example.vn", "fullName": "Nguyễn An", "role": "r-thu-ngan" }, "mustChangePassword": true }
+      ],
+      "invalid": [
+        { "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1LTEifQ.c2ln", "expiresAt": "2026-12-04T14:30:00Z", "refreshToken": "ngắn", "user": { "id": "u-1", "email": "an@example.vn", "fullName": "An", "role": "owner" }, "mustChangePassword": false },
+        { "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1LTEifQ.c2ln", "expiresAt": "2026-12-04T14:30:00Z", "user": { "id": "u-1", "email": "an@example.vn", "fullName": "An", "role": "owner", "password_hash": "scrypt$00$00" }, "mustChangePassword": false },
+        { "accessToken": "khong-phai-jwt", "expiresAt": "2026-12-04T14:30:00Z", "user": { "id": "u-1", "email": "an@example.vn", "fullName": "An", "role": "owner" }, "mustChangePassword": false },
+        { "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1LTEifQ.c2ln", "expiresAt": "2026-12-04T14:30:00Z", "user": { "id": "u-1", "email": "an@example.vn", "fullName": "An", "role": "owner" } }
+      ]
+    },
+    {
+      "name": "MeResult",
+      "def": "MeResult",
+      "valid": [
+        { "user": { "id": "u-1", "email": "an@example.vn", "fullName": "An", "role": "manager" }, "role": "manager", "tenant": { "id": "t-0001", "code": "banh-ngot", "name": "Cửa hàng Bánh Ngọt" }, "permissions": ["users:read", "cake:contacts-xem"], "mustChangePassword": false, "sessions": 2 }
+      ],
+      "invalid": [
+        { "user": { "id": "u-1", "email": "an@example.vn", "fullName": "An", "role": "manager" }, "role": "manager", "tenant": { "id": "t-0001", "name": "X" }, "permissions": ["users:read"], "mustChangePassword": false },
+        { "user": { "id": "u-1", "email": "an@example.vn", "fullName": "An", "role": "manager" }, "role": "manager", "tenant": { "id": "t-0001", "name": "X" }, "permissions": ["users:read", "users:read"], "mustChangePassword": false, "sessions": 1 }
+      ]
+    },
+    {
+      "name": "SessionInfo — không có băm vé, IP che một khúc",
+      "def": "SessionInfo",
+      "valid": [
+        { "id": "s-9f2", "createdAt": "2026-12-04T14:00:00Z", "lastUsedAt": "2026-12-04T14:20:00Z", "expiresAt": "2026-12-18T14:20:00Z", "current": true, "userAgent": "Edge 131 / Windows", "ipPrefix": "203.0.113.*" },
+        { "id": "s-9f3", "createdAt": "2026-12-04T14:00:00Z", "lastUsedAt": "2026-12-04T14:00:00Z", "expiresAt": "2026-12-18T14:00:00Z", "ipPrefix": "2001:0db8:85a3:0000::/64" }
+      ],
+      "invalid": [
+        { "id": "s-9f2", "createdAt": "2026-12-04T14:00:00Z", "lastUsedAt": "2026-12-04T14:20:00Z", "expiresAt": "2026-12-18T14:20:00Z", "ipPrefix": "203.0.113.7" },
+        { "id": "s-9f2", "createdAt": "2026-12-04T14:00:00Z", "lastUsedAt": "2026-12-04T14:20:00Z", "expiresAt": "2026-12-18T14:20:00Z", "refreshHash": "0f007385b6f9d4b7eeb2748605afe1a984a0a3bfa3f014d09e2a784ce9e5cd1a" }
+      ]
+    },
+    {
+      "name": "AcceptedResult — một câu cho email có / không có",
+      "def": "AcceptedResult",
+      "valid": [{ "accepted": true }],
+      "invalid": [{ "accepted": false }, { "accepted": true, "exists": false }, {}]
+    },
+    {
+      "name": "InviteInspect",
+      "def": "InviteInspect",
+      "valid": [{ "tenantName": "Cửa hàng Bánh Ngọt", "email": "binh@example.vn", "invitedBy": "Nguyễn An", "role": "Thu ngân" }],
+      "invalid": [
+        { "tenantName": "Cửa hàng Bánh Ngọt", "email": "binh@example.vn", "invitedBy": "Nguyễn An" },
+        { "tenantName": "Cửa hàng Bánh Ngọt", "email": "binh@example.vn", "invitedBy": "Nguyễn An", "role": "Thu ngân", "token": "q3l9xZ0-Yb_7mN2pK4rT8vW1cE6hJ5sU0aD3fG9iL2o" }
+      ]
+    },
+    {
+      "name": "PasswordPolicy",
+      "def": "PasswordPolicy",
+      "valid": [
+        { "minLength": 10, "maxLength": 128, "blockCommon": true, "blockSameAsEmail": true, "blockSameAsTenant": true, "compositionRules": false },
+        { "minLength": 14, "maxLength": 128, "blockCommon": true, "blockSameAsEmail": true, "blockSameAsTenant": true, "compositionRules": false }
+      ],
+      "invalid": [
+        { "minLength": 8, "maxLength": 128, "blockCommon": true, "blockSameAsEmail": true, "blockSameAsTenant": true, "compositionRules": false },
+        { "minLength": 10, "maxLength": 128, "blockCommon": true, "blockSameAsEmail": true, "blockSameAsTenant": true, "compositionRules": true },
+        { "minLength": 10, "maxLength": 64, "blockCommon": true, "blockSameAsEmail": true, "blockSameAsTenant": true, "compositionRules": false },
+        { "minLength": 10, "maxLength": 128, "blockCommon": false, "blockSameAsEmail": true, "blockSameAsTenant": true, "compositionRules": false }
+      ]
+    },
+    {
+      "name": "PasswordWeakDetails",
+      "def": "PasswordWeakDetails",
+      "valid": [{ "reason": "AUTH_PASSWORD_WEAK", "rule": "length_min", "minLength": 10 }, { "reason": "AUTH_PASSWORD_WEAK", "rule": "common" }],
+      "invalid": [{ "reason": "AUTH_PASSWORD_WEAK", "rule": "needs_symbol" }, { "reason": "AUTH_PASSWORD_WEAK", "rule": "common", "password": "password1234" }]
+    },
+    {
+      "name": "AuthSettings — chỉ siết, không nới",
+      "def": "AuthSettings",
+      "valid": [
+        { "bizcity.auth.self_signup": "off" },
+        { "bizcity.auth.self_signup": "open", "bizcity.auth.self_signup_role": "viewer", "bizcity.auth.self_signup_domains": ["banhngot.vn"], "bizcity.auth.invite_ttl_hours": 24, "bizcity.auth.password_min_length": 12, "bizcity.auth.lockout_threshold": 3 }
+      ],
+      "invalid": [
+        { "bizcity.auth.self_signup": "yes" },
+        { "bizcity.auth.invite_ttl_hours": 168 },
+        { "bizcity.auth.password_min_length": 8 },
+        { "bizcity.auth.lockout_threshold": 10 },
+        { "bizcity.auth.self_signup_domains": ["@banhngot.vn"] },
+        { "bizcity.auth.reset_ttl_minutes": 60 }
+      ]
+    },
+    {
+      "name": "RoleHistoryItem",
+      "def": "RoleHistoryItem",
+      "valid": [
+        { "id": "h-1", "at": "2026-12-04T14:00:00Z", "kind": "assigned", "source": "user_role_assignments", "actor": { "kind": "user", "id": "u-1", "name": "An" }, "userId": "u-2", "role": "r-thu-ngan", "scope": { "type": "branch", "id": "cn-01" }, "purpose": "operate", "validFrom": "2026-12-05T00:00:00Z", "validTo": "2027-01-05T00:00:00Z", "reason": "Ca tối chi nhánh 1", "receipt": "rcpt-77" },
+        { "id": "h-2", "at": "2026-12-04T15:00:00Z", "kind": "revoked", "source": "user_role_assignments", "actor": { "kind": "user", "id": "u-1" }, "userId": "u-2", "role": "r-thu-ngan", "reason": "Nghỉ việc" },
+        { "id": "h-3", "at": "2026-12-04T15:10:00Z", "kind": "rule_removed", "source": "tenant_role_rules", "actor": { "kind": "user", "id": "u-1" }, "role": "r-thu-ngan", "permission": "*", "effect": "deny", "reason": "Gỡ cấm cũ" },
+        { "id": "h-4", "at": "2026-12-04T15:20:00Z", "kind": "primary_role_changed", "source": "audit_logs", "actor": { "kind": "user", "id": "u-1" }, "userId": "u-2", "role": "manager", "previousRole": "viewer", "receipt": "rcpt-78" },
+        { "id": "h-5", "at": "2026-12-04T15:30:00Z", "kind": "role_created", "source": "audit_logs", "actor": { "kind": "user", "id": "u-1" }, "role": "r-thu-ngan" }
+      ],
+      "invalid": [
+        { "id": "h-6", "at": "2026-12-04T15:00:00Z", "kind": "revoked", "source": "user_role_assignments", "actor": { "kind": "user", "id": "u-1" }, "userId": "u-2", "role": "r-thu-ngan" },
+        { "id": "h-7", "at": "2026-12-04T15:00:00Z", "kind": "revoked", "source": "user_role_assignments", "actor": { "kind": "user", "id": "u-1" }, "userId": "u-2", "role": "r-thu-ngan", "reason": "ok" },
+        { "id": "h-8", "at": "2026-12-04T14:00:00Z", "kind": "assigned", "source": "user_role_assignments", "actor": { "kind": "user", "id": "u-1" }, "userId": "u-2", "role": "r-thu-ngan", "reason": "Ca tối chi nhánh 1" },
+        { "id": "h-9", "at": "2026-12-04T14:00:00Z", "kind": "rule_added", "source": "tenant_role_rules", "actor": { "kind": "user", "id": "u-1" }, "role": "r-thu-ngan" },
+        { "id": "h-10", "at": "2026-12-04T14:00:00Z", "kind": "role_created", "source": "audit_logs", "actor": { "kind": "apikey", "id": "k-1" }, "role": "r-thu-ngan" },
+        { "id": "h-11", "at": "2026-12-04T14:00:00Z", "kind": "assigned", "source": "user_role_assignments", "actor": { "kind": "user", "id": "u-1" }, "userId": "u-2", "role": "r-thu-ngan", "scope": { "type": "city" }, "purpose": "operate", "validFrom": "2026-12-05T00:00:00Z", "reason": "Ca tối" }
+      ]
+    },
+    {
+      "name": "AuthErrorDetails",
+      "def": "AuthErrorDetails",
+      "valid": [{ "reason": "AUTH_TEMPORARILY_LOCKED", "retryAfter": 900 }, { "reason": "AUTH_INVALID_CREDENTIALS" }],
+      "invalid": [{ "reason": "AUTH_USER_NOT_FOUND" }, { "reason": "AUTH_TOKEN_EXPIRED" }, { "reason": "AUTH_TEMPORARILY_LOCKED", "retryAfter": 0 }]
+    }
+  ]
+}

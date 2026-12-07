@@ -44,7 +44,7 @@ export const inspectTracesAction = defineAction({
     // [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — Môi trường: lõi, app, module đã cài, migration cuối, đơn vị (che)
     env: z.object({ openSilk: z.string(), app: z.string().nullable(), modules: z.array(z.object({ key: z.string(), version: z.string() })), lastMigration: z.string().nullable(), tenant: z.string() }).optional(),
     sinkErrors: z.number(),
-    traces: z.array(z.record(z.unknown())),
+    traces: z.array(z.record(z.string(), z.unknown())),
   }),
   expose: { http: { method: 'GET', path: '/api/v1/system/inspect/traces' }, mcp: true, ai: 'read' },
   async handler(ctx, { limit }) {
@@ -72,7 +72,7 @@ async function readEnv(ctx: ActionContext): Promise<{ openSilk: string; app: str
 export const inspectTraceAction = defineAction({
   id: 'core.inspect.trace', title: 'Bàn soi: một yêu cầu', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
   input: z.object({ traceId: TRACE_ID }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/api/v1/system/inspect/traces/:traceId' }, mcp: true, ai: 'read' },
   async handler(ctx, { traceId }) {
     if (!inspectorEnabled()) throw Errors.notReady(NOT_ENABLED);
@@ -85,12 +85,15 @@ export const inspectTraceAction = defineAction({
 // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — số đếm từng vùng tên của lớp cache chung (cả tiến trình, chỉ số đếm — không khoá, không giá trị, không đơn vị). Bàn soi tắt ⇒ enabled=false, rỗng.
 export const inspectCachesAction = defineAction({
   id: 'core.inspect.caches', title: 'Bàn soi: lớp cache chung', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
-  input: z.object({}),
-  output: z.object({ enabled: z.boolean(), caches: z.array(z.record(z.unknown())) }),
+  // [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — mặc định CHỈ số đếm của đơn vị người gọi; `view: 'process'` (cả tiến trình, mọi đơn vị) qua cổng Vận hành như core.inspect.sample
+  input: z.object({ view: z.enum(['tenant', 'process']).default('tenant') }),
+  output: z.object({ enabled: z.boolean(), view: z.enum(['tenant', 'process']).optional(), caches: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/api/v1/system/inspect/caches' }, mcp: true, ai: 'read' },
-  async handler() {
+  async handler(ctx, { view }) {
     if (!inspectorEnabled()) return { enabled: false, caches: [] };
-    return { enabled: true, caches: listCaches() as unknown as Record<string, unknown>[] };
+    if (view === 'process') await opsGate(ctx);
+    const caches = view === 'process' ? listCaches() : listCaches({ tenantId: ctx.tenant.id });
+    return { enabled: true, view, caches: caches as unknown as Record<string, unknown>[] };
   },
 });
 
@@ -101,8 +104,8 @@ export const inspectLinksAction = defineAction({
   id: 'core.inspect.links', title: 'Bàn soi: sự kiện và bằng chứng của một yêu cầu', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
   input: z.object({ traceId: TRACE_ID }),
   output: z.object({
-    events: z.array(z.record(z.unknown())),
-    audit: z.array(z.record(z.unknown())),
+    events: z.array(z.record(z.string(), z.unknown())),
+    audit: z.array(z.record(z.string(), z.unknown())),
   }),
   expose: { http: { method: 'GET', path: '/api/v1/system/inspect/traces/:traceId/links' }, mcp: true, ai: 'read' },
   async handler(ctx, { traceId }) {
@@ -141,7 +144,7 @@ async function readLinks(tx: Transaction<Database>, tenantId: string, traceId: s
 export const inspectPackAction = defineAction({
   id: 'core.inspect.pack', title: 'Bàn soi: xuất gói truy vết', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
   input: z.object({ traceId: TRACE_ID }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/api/v1/system/inspect/traces/:traceId/pack' }, mcp: true, ai: 'read' },
   async handler(ctx, { traceId }) {
     if (!inspectorEnabled()) throw Errors.notReady(NOT_ENABLED); // TP-6

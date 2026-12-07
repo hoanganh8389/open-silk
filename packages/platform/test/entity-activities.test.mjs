@@ -74,6 +74,20 @@ test('chỉ thêm (trigger); đơn vị khác không thấy (RLS + NOT_FOUND)', 
   } finally { await app.end(); }
 });
 
+// [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — Hoạt động trả tên người làm (users.full_name CÙNG đơn vị); người đơn vị khác / tác nhân
+//   không phải người ⇒ actorName null (giao diện tự hiện nhãn), không lộ tên người của đơn vị khác.
+test('hoạt động có tên người làm: cùng đơn vị ⇒ full_name; mã của đơn vị khác hoặc không có ⇒ null', { skip }, async () => {
+  const them = async (t, ten) => (await c.query("INSERT INTO users (tenant_id, email, full_name, password_hash, role) VALUES ($1, $2, $3, 'x', 'staff') RETURNING id",
+    [t, `act-${Date.now()}-${Math.random().toString(36).slice(2)}@vd.test`, ten])).rows[0].id;
+  const u1 = await them(t1, 'Nguyễn Thị Thử');
+  const u2 = await them(t2, 'Người đơn vị khác');
+  const a = (await goi(A.create, { code: `TEN-${u1}`, name: 'Có tên' }, nguoi(t1, u1, 'documents:read', 'documents:write'))).data;
+  await goi(A.note, { id: a.id, body: 'ghi từ mã đơn vị khác' }, nguoi(t1, u2, 'documents:read', 'documents:write'));
+  await goi(A.note, { id: a.id, body: 'người không có trong bảng' }, nguoi(t1, 987654321, 'documents:read', 'documents:write'));
+  const list = (await goi(A.activities, { id: a.id }, xem())).data.activities;
+  assert.deepEqual(list.map((x) => [x.actor, x.actorName]), [[`user:${u1}`, 'Nguyễn Thị Thử'], [`user:${u2}`, null], ['user:987654321', null]]);
+});
+
 test('metadata màn chi tiết: action xem hoạt động + ghi chú; ghi chú biến mất khi thiếu quyền', () => {
   const full = screenMeta(g.NhomKhachScreen, () => true);
   assert.deepEqual([full.detail.activityList, full.detail.note], ['golden.nhom-khach.activities', 'golden.nhom-khach.note']);

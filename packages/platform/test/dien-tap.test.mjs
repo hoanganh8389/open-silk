@@ -18,7 +18,8 @@ const TOOL = path.join(here, '../../../tools/dien-tap/do-bat-bien.mjs');
 const url = await csdlMoi('oc_t_dientap');
 const { doBatBien, soSanh, MUC, thieuBatBuoc } = await import(new URL('../../../tools/dien-tap/do-bat-bien.mjs', import.meta.url).href);
 
-const U1 = '01JD0000000000000000000001', U2 = '01JD0000000000000000000002';
+// [2026-12-02 10:14 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-117 — U3: mặt hàng cũ đã gộp vào U1 (dữ liệu gộp có dấu vết cho M-2.tai, ADR-0001 SD-1)
+const U1 = '01JD0000000000000000000001', U2 = '01JD0000000000000000000002', U3 = '01JD0000000000000000000003';
 let c, t1;
 before(async () => {
   if (!url) return;
@@ -43,7 +44,7 @@ before(async () => {
     CREATE TABLE tax_invoices (id bigint PRIMARY KEY, tenant_id bigint, direction text, invoice_date date, status text, sign int);
     CREATE TABLE tax_invoice_lines (id bigint PRIMARY KEY, tax_invoice_id bigint, tax_code text, amount_before_tax numeric(18,2), tax_amount numeric(18,2));
     CREATE TABLE inventory_movements (id bigint PRIMARY KEY, tenant_id bigint, warehouse_code text, item_id text, sku text, kind text, qty numeric(18,4), amount numeric(18,2));
-    CREATE TABLE items (item_id text PRIMARY KEY, tenant_id bigint, name text);
+    CREATE TABLE items (item_id text PRIMARY KEY, tenant_id bigint, name text, merged_into_item_id text); -- [2026-12-02 10:14 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-117 — cột gộp của ADR-0001 SD-1 (M-2.tai đọc)
     CREATE TABLE products (id bigint PRIMARY KEY, tenant_id bigint, sku text, item_id text);
     CREATE TABLE item_codes (id bigint PRIMARY KEY, tenant_id bigint, item_id text, kind text, code text, valid_from date, valid_to date);
     CREATE TABLE entity_codes (id bigint PRIMARY KEY, tenant_id bigint, entity_type text, kind text, code text, valid_from date, valid_to date);
@@ -68,9 +69,10 @@ before(async () => {
     INSERT INTO tax_invoices VALUES (1, ${t1}, 'out', '2026-11-02', 'issued', 1);
     INSERT INTO tax_invoice_lines VALUES (1, 1, 'R10', 500000, 50000);
     INSERT INTO inventory_movements VALUES (1, ${t1}, 'K1', '${U1}', '110063101', 'in', 10, 1000000);
-    INSERT INTO items VALUES ('${U1}', ${t1}, 'Bánh mì'), ('${U2}', ${t1}, 'Bánh bông lan');
+    INSERT INTO items VALUES ('${U1}', ${t1}, 'Bánh mì', null), ('${U2}', ${t1}, 'Bánh bông lan', null), ('${U3}', ${t1}, 'Bánh mì (mã cũ, đã gộp vào U1)', '${U1}');
     INSERT INTO products VALUES (1, ${t1}, '110063101', '${U1}'), (2, ${t1}, '110063102', '${U2}');
-    INSERT INTO item_codes VALUES (1, ${t1}, '${U1}', 'sku', '110063101', '2026-01-01', null), (2, ${t1}, '${U2}', 'sku', '110063102', '2026-01-01', '2026-06-01'), (3, ${t1}, '${U2}', 'sku', '110063103', '2026-06-01', null);
+    INSERT INTO item_codes VALUES (1, ${t1}, '${U1}', 'sku', '110063101', '2026-01-01', null), (2, ${t1}, '${U2}', 'sku', '110063102', '2026-01-01', '2026-06-01'), (3, ${t1}, '${U2}', 'sku', '110063103', '2026-06-01', null),
+      (10, ${t1}, '${U3}', 'sku', '110063101', '2025-01-01', '2026-01-01'); -- [2026-12-02 10:14 PM Johnny Chu - Chu Hoàng Anh] L-117 — mã đi THEO GỘP (U3 → U1, hiệu lực nối tiếp): hợp lệ theo SD-1
     INSERT INTO entity_codes VALUES (1, ${t1}, 'warehouse', 'code', 'K1', '2026-01-01', null);
     INSERT INTO product_units VALUES (1, ${t1}, '110063101', 'cái', 1), (2, ${t1}, '110063101', 'thùng', 24);
     INSERT INTO branches VALUES (1, ${t1}, null), (2, ${t1}, 1);
@@ -97,7 +99,8 @@ test('đo: sổ cân, số dư khớp, danh mục giữ MD-1…MD-4, chuỗi b�
   for (const m of ['L-2', 'L-4', 'L-6', 'H-1.chuoi', 'W-1', 'W-2', 'W-4', 'W-5', 'W-6', 'W-7', 'W-8', 'M-1.ulid', 'M-2.chong', 'M-2.tai', 'M-3.goc', 'M-3.ty_le', 'M-4.mo_coi', 'M-4.vong', 'M-4.loai']) assert.equal(k[m].n, '0', m);
   assert.deepEqual(thieuBatBuoc(a).map(([x]) => x), [], 'đủ mục bắt buộc');
   assert.equal(k['L-8.2'].n, '6'); assert.ok(Object.keys(k['L-8.2'].o).length >= 1);
-  assert.equal(k['D-1'].n, '2'); assert.equal(k['D-2'].n, '3'); assert.equal(k['D-3'].n, '2'); assert.equal(k['M-1'].n, '2');
+  // [2026-12-02 10:14 PM Johnny Chu - Chu Hoàng Anh] L-117 — M-1 = 3 mặt hàng (thêm U3 đã gộp)
+  assert.equal(k['D-1'].n, '2'); assert.equal(k['D-2'].n, '3'); assert.equal(k['D-3'].n, '2'); assert.equal(k['M-1'].n, '3');
   assert.equal((await c.query(`SELECT count(*)::int n FROM pg_stat_activity WHERE state = 'idle in transaction' AND datname = current_database()`)).rows[0].n, 0);
 });
 
@@ -143,6 +146,18 @@ test('Master Data: item_id không ULID, mã chồng hiệu lực / cấp lại, 
   assert.deepEqual(maLech(r), ['M-1', 'M-1.ulid', 'M-2', 'M-2.chong', 'M-2.tai', 'M-3', 'M-3.ty_le', 'M-4', 'M-4.branches', 'M-4.loai', 'M-4.mo_coi', 'M-4.vong']);
   await c.query(`DELETE FROM items WHERE item_id = 'bánh-3'; DELETE FROM item_codes WHERE id = 4; UPDATE product_units SET ratio = 24 WHERE id = 2; DELETE FROM warehouses WHERE id = 2; UPDATE branches SET parent_id = null WHERE id = 1`);
   assert.equal(soSanh(a, await doLan()).dat, true);
+});
+
+// [2026-12-02 10:14 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-117 — M-2.tai (ADR-0001 SD-1): mã đi theo chuỗi gộp KHÔNG tính; cắt dấu vết gộp ⇒ hai gốc dùng chung mã ⇒ bắt
+test('M-2.tai: mã đi theo chuỗi gộp có dấu vết là hợp lệ; mất dấu vết gộp (hai gốc khác nhau dùng chung mã) ⇒ bắt, chỉ ra mã', { skip }, async () => {
+  const a = await doLan();
+  assert.equal(a.ket_qua['M-2.tai'].n, '0', 'U3 → U1: 110063101 đi theo gộp');
+  await c.query(`UPDATE items SET merged_into_item_id = NULL WHERE item_id = '${U3}'`);
+  const b = await doLan();
+  await c.query(`UPDATE items SET merged_into_item_id = '${U1}' WHERE item_id = '${U3}'`);
+  assert.equal(b.ket_qua['M-2.tai'].n, '1');
+  assert.ok(maLech(soSanh(a, b)).includes('M-2.tai'));
+  assert.equal(soSanh(a, await doLan()).dat, true, 'nối lại dấu vết ⇒ như cũ');
 });
 
 test('bắt lệch chứng từ + kho: trạng thái đầu phiếu (D-3), payload lịch sử (D-2), bút toán ngoài luồng (L-1, L-5, L-8.1), số lượng kho (D-6, R-3)', { skip }, async () => {

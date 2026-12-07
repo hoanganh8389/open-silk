@@ -21,10 +21,33 @@ test('semver tối giản: ^ ~ >= < = * và ||; khuôn sai ⇒ không hợp lệ
   assert.ok(!S.validRange('abc')); assert.ok(S.validRange('^1 || >=2.1 <3'));
 });
 
+// [2026-12-08 05:10 PM Johnny Chu - Chu Hoàng Anh] L-188 (chủ chọn a) — prerelease so đúng semver §11 + luật node-semver (prerelease chỉ khớp mốc prerelease cùng bộ ba số)
+test('semver prerelease (L-188): thứ tự §11; prerelease chỉ thoả khi khoảng có mốc prerelease cùng [chính, phụ, vá]', () => {
+  const t = (v, r, o) => S.satisfies(v, r, o);
+  // trước đây: 0.8.0-beta.6 thoả >=0.8.0-beta.7 (bỏ phần -beta.N)
+  assert.ok(!t('0.8.0-beta.6', '>=0.8.0-beta.7 <0.9.0'));
+  assert.ok(t('0.8.0-beta.7', '>=0.8.0-beta.7 <0.9.0')); assert.ok(t('0.8.0-beta.10', '>=0.8.0-beta.7 <0.9.0'), 'số so số: 10 > 7');
+  assert.ok(t('0.8.0', '>=0.8.0-beta.7 <0.9.0')); assert.ok(t('0.8.4', '>=0.8.0-beta.7 <0.9.0'));
+  assert.ok(!t('0.9.0-beta.1', '>=0.8.0-beta.7 <0.9.0'), 'prerelease của dòng 0.9 không lọt qua <0.9.0');
+  assert.ok(!t('0.8.0-beta.7', '^0.8.0'), '^0.8.0 không nhận bản beta của 0.8.0');
+  assert.ok(t('0.8.0-beta.7', '>=0.8.0-beta.0 <0.9.0')); assert.ok(t('0.8.0-beta.7', '^0.8.0-beta.0'));
+  assert.ok(!t('0.8.1-beta.1', '^0.8.0-beta.0'), 'prerelease khác bộ ba số ⇒ không (luật node-semver)');
+  assert.ok(t('0.8.1-beta.1', '^0.8.0-beta.0', { includePrerelease: true }));
+  assert.ok(!t('1.0.0-beta.2', '*')); assert.ok(t('1.0.0-beta.2', '*', { includePrerelease: true }));
+  // thứ tự §11: alpha < alpha.1 < alpha.beta < beta < beta.2 < beta.11 < rc.1 < bản chính
+  const order = ['1.0.0-alpha', '1.0.0-alpha.1', '1.0.0-alpha.beta', '1.0.0-beta', '1.0.0-beta.2', '1.0.0-beta.11', '1.0.0-rc.1', '1.0.0'];
+  for (let i = 1; i < order.length; i += 1) {
+    assert.ok(t(order[i], `>${order[i - 1]}`, { includePrerelease: true }), `${order[i]} > ${order[i - 1]}`);
+    assert.ok(!t(order[i - 1], `>${order[i]}`, { includePrerelease: true }), `${order[i - 1]} không > ${order[i]}`);
+  }
+  assert.ok(t('1.0.0-rc.1', '1.0.0-rc.1')); assert.ok(!t('1.0.0', '1.0.0-rc.1')); assert.ok(t('1.0.0+build.5', '1.0.0'));
+  assert.ok(S.validRange('>=0.8.0-beta.0 <0.9.0')); assert.ok(!S.validRange('>=0.8.0-'));
+});
+
 test('defineModule mở rộng: khai đúng ⇒ trả đủ trường; sai tiền tố / requires / lifecycle ⇒ dừng nạp, nêu từng lỗi', () => {
   const ok = S.defineModule({
     manifest: manifest('catalog-item'),
-    requires: { core: `^${S.CORE_VERSION.split('.').slice(0, 2).join('.')}`, modules: { 'catalog-uom': '^1' } },
+    requires: { core: `^${S.CORE_VERSION}`, modules: { 'catalog-uom': '^1' } }, // L-188: ^0.8 không nhận 0.8.0-beta.N — khai đúng bản (prerelease) đang chạy
     entities: [{ key: 'catalog-item.item' }], screens: [{ key: 'catalog-item.items' }],
     settings: ['bizcity.catalog_item.default_uom'], permissions: ['catalog-item:read', 'catalog-item:write'],
     migrations: 'file:///x/migrations', lifecycle: { onInstall: async () => {}, health: () => ({ ok: true }) },

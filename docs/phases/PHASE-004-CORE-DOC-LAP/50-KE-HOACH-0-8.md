@@ -25,9 +25,12 @@ Quy tắc chung mỗi đợt: (1) open-ketoan thêm mã tương đương + đổ
 
 | Đợt | open-ketoan làm (R-FLOW) | Lõi xoá | Nợ giảm | Bằng chứng xong |
 |---|---|---|---|---|
-| **A — nội dung + kiểu bảng** | (a) nhận gói `@bizcity/accounting-contracts` về repo mình (Q-P4-7), alias `@ketoan/contracts` trỏ gói trong repo; (b) Kernel kế toán nhận `ketoan-legacy/*`: kiểu bảng vào `AppDatabase` của app, `masterdata/*` (W2-5), ký phiếu (W2-4b), khoá `okti_`, cảnh báo danh mục; `installKetoanLegacy()` thành mã của app | gói `accounting-contracts` khỏi Release; khu `ketoan-legacy/*`; 5 tệp trỏ đường cũ | **26** (R-CACH-LY) | lõi build không có hai thư mục đó; open-ketoan test ≥ mốc |
+| **A — nội dung + kiểu bảng** | (a) nhận gói `@bizcity/accounting-contracts` về repo mình (Q-P4-7), alias `@ketoan/contracts` trỏ gói trong repo; (b) gói lớp P **`@ketoan/legacy`** (`packages/ketoan-legacy`, **không** vào Kernel — sửa đổi 2026-12-02, dưới bảng) nhận `ketoan-legacy/*`: kiểu bảng vào `AppDatabase` của app, `masterdata/*` (W2-5), ký phiếu (W2-4b), khoá `okti_`, cảnh báo danh mục; `installKetoanLegacy()` thành mã của app | gói `accounting-contracts` khỏi Release; khu `ketoan-legacy/*`; 5 tệp trỏ đường cũ | **26** (R-CACH-LY) | lõi build không có hai thư mục đó; open-ketoan test ≥ mốc |
 | **B — sổ** | gói `ledger-port` (W2-3b): kiểu `IngestResult` / `LedgerQuery` + khoá `LEDGER` + `providePort(LEDGER, …)` mang luật `ownDocument`; codemod 49 chỗ `ctx.ledger.*` → `ctx.port(LEDGER).*` | bí danh `ctx.ledger` ở `actions.ts`; `IngestResult` / `LedgerQuery` khỏi `contracts` (W2-8 phần 2b-2) | **19** (R-SO) | `grep ctx.ledger` ở open-ketoan = 0; open-cake không đổi |
 | **C — quyền + migration** | gọi `registerRoles` / `registerModulePermissions` của chính mình (bản sao `ketoanAuthzPreset`, giữ nguyên chuỗi); giữ `ketoanLegacyHooks` + `CORE_COVERED_BY_KETOAN` trong repo mình và truyền qua `registerMigrationDefaults` | `authz-ketoan-legacy.ts`, `migrate-ketoan-legacy.ts`; migration lõi **0012** nới CHECK của `document_signatures` (G-8, như 0002 / 0006); `kiem-ranh-gioi` thêm luật quét SQL migration | **24** (R-VAI 22 + R-TEP 2) | diễn tập trên bản sao CSDL thật lại đạt (bước C đụng migration) |
+
+
+> **Sửa đổi đợt A (2026-12-02)** <!-- [2026-12-02 03:28 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 đợt A — chỗ đặt khu cách ly ở open-ketoan --> — khu `ketoan-legacy/*` **không** đặt trong Kernel của open-ketoan: luật lớp của open-ketoan (TARGET-LAYOUT §2, `SC-LAYER-2`) cấm lớp P import lớp K, mà các mô-đun lớp P / M của `apps/api` (phân quyền, app ngoài, danh mục) dùng khu này; đặt trong Kernel ⇒ 11 chỗ ngược chiều lớp + 4 chỗ import đường con Kernel (`SC-KERNEL-6`). Nay là gói lớp P riêng `@ketoan/legacy` — Kernel và `apps/api` cùng import; nhãn lớp giữ như ở lõi (P / M). Đo: `selfcheck --strict` bằng dev. Bước (1) ở open-ketoan: claim #846.
 
 **Thứ tự:** A → B → C. A trước vì nhỏ rủi ro nhất (chỉ dời tệp, không đổi hành vi) và gỡ phụ thuộc của B (kiểu bảng sổ đang ở khu cách ly). C cuối vì đụng migration + quyền — cần diễn tập lại.
 
@@ -49,6 +52,26 @@ Quy tắc chung mỗi đợt: (1) open-ketoan thêm mã tương đương + đổ
 | Xoá ở lõi trước khi app có bản tương đương | quy tắc beta deprecated → xoá; ma trận `--strict` + làn chạy thật bắt buộc trên PR xoá |
 | Đợt C đổi quyền làm lệch vai (H-4) | so ma trận quyền `do-api.mjs` bản A ↔ B; diễn tập |
 | App khác (open-cake…) dùng tên sắp xoá | ma trận open-cake mỗi đợt; tên xoá đều đã nằm trong danh sách chuyển tiếp từ 0.7 |
+
+## 4a. Chủ chốt 2026-12-01: đổi nguồn trên 0.7.4, nâng `zod` sau
+<!-- [2026-12-01 07:02 PM Johnny Chu - Chu Hoàng Anh] S004-W1-7 — chủ chốt: "đổi rồi rồi nâng zod sau" -->
+
+**Quyết định:** open-ketoan **đổi nguồn sang lõi 0.7.4** (`zod` 3.25, `kysely` 0.27, `fastify` 5.12.8 — cùng bộ phụ thuộc open-ketoan đang dùng), **rồi** mới nâng `zod` 4 / `fastify-type-provider-zod` 7 / `kysely` 0.28 thành **một bước riêng**, đi cùng 0.8.0-beta. Không gộp hai việc: gộp thì không biết lỗi do đổi nguồn hay do nâng `zod`.
+
+**Số đo làm căn cứ** (`tools/ma-tran-app.mjs --only ketoan --strict`, open-ketoan `dev` ba9b560):
+
+| Lõi | Khớp tên | Lỗi kiểu MỚI | Ghi chú |
+|---|---|---|---|
+| 0.7.4 (`zod` 3) | 656 / thiếu 0 | **0** (đo sáng 2026-12-01 trên 6acfd6f) | cổng ① đạt |
+| `main` b290c58 (`zod` 4, #163) | 656 / thiếu 0 | **52** | ≈ 51 do `zod` 4 gặp `zod` 3 của app; 1 do trôi `tax_code` (NT-MH-032) |
+
+Đo thô mã app open-ketoan (ngoài ba gói nền): ≈ 190 `z.record(`, 143 `.errors`, 25 `ZodTypeAny`, 5 `AnyZodObject` — bước nâng `zod` của open-ketoan là việc thật, không chỉ đổi số như open-cake.
+
+**Hệ quả cho lõi:**
+1. **Nhánh bảo trì `release/0.7`** (lane R đã cắt từ `v0.7.4`; 0.7.5 phát hành — #176): mọi phần bắt trôi (`bat-troi.mjs`) và sửa lỗi open-ketoan cần **trong lúc đổi nguồn** ra bản 0.7.5, 0.7.6… trên nhánh này, đồng thời gộp xuôi vào `main`. `main` không quay lại `zod` 3.
+2. Trôi đã thấy: 2 tệp sau 6acfd6f (`SupplierProductsTable.tax_code`, `fastify` 5.12.8 trong `packages/platform/package.json`) ⇒ bắt vào cả `main` và `release/0.7` ngay trước commit đổi nguồn (10 §7.1 bước 0). **`main`: đã bắt tới ba9b560 (#177).** `release/0.7`: chưa — bắt khi tạo nhánh.
+3. Đợt A–C ở §2 và bước nâng `zod` của open-ketoan dùng 0.8.0-beta.N — bước nâng `zod` đi **trước** đợt A (beta.1 đã có `zod` 4).
+4. Thứ tự toàn bộ: open-ketoan phát hành 0.2.0 trên nền riêng (open-ketoan `docs/ops/PHAT-HANH-0.2.0.md`) → đổi nguồn sang 0.7.x (10 §7.1, cổng ①–④) → nâng `zod` 4 trên 0.8.0-beta.1 → đợt A → B → C → 0.8.0.
 
 ## 4b. Phụ thuộc dùng chung (thêm 2026-11-30 10:48 PM Johnny Chu - Chu Hoàng Anh BẢO MẬT)
 

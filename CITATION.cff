@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: "Open Silk (repo open-silk, lõi chạy @bizcity/*)"
+authors:
+  - name: "Johnny Chu - Chu Hoàng Anh"
+version: "0.8.0-beta.10"
+license: GPL-2.0-or-later

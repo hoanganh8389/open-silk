@@ -1,0 +1,1220 @@
+{
+  "$comment": "[2026-12-04 09:07 PM Johnny Chu - Chu Hoàng Anh] USERS-1.2 — vector thuật toán của BIZCITY-USERS-ROLES-v1.md §11–§15. Đáp án sinh từ tools/lib/users-auth.mjs; mọi hiện thực (TypeScript, PHP, SQL) phải ra đúng các giá trị này. Thời điểm là giây Unix.",
+  "policy": {
+    "passwordMinLength": 10,
+    "passwordMaxLength": 128,
+    "accessTokenSeconds": 1800,
+    "refreshIdleSeconds": 1209600,
+    "refreshAbsoluteSeconds": 2592000,
+    "lockoutThreshold": 5,
+    "lockoutBaseSeconds": 900,
+    "lockoutMaxSeconds": 86400,
+    "stepUpSeconds": 600,
+    "tokenTtlSeconds": {
+      "invite": 259200,
+      "password_reset": 1800,
+      "signup_verify": 86400
+    }
+  },
+  "commonSample": [
+    "123456789012",
+    "password1234",
+    "qwertyuiop12",
+    "1234567890",
+    "matkhau12345",
+    "iloveyou1234",
+    "abc123456789",
+    "admin1234567"
+  ],
+  "password": [
+    {
+      "name": "đủ 10 ký tự",
+      "password": "Ngua-xanh7",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 10,
+      "rule": null
+    },
+    {
+      "name": "9 ký tự",
+      "password": "Ngua-xan7",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 9,
+      "rule": "length_min"
+    },
+    {
+      "name": "128 ký tự",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaZ",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 128,
+      "rule": null
+    },
+    {
+      "name": "129 ký tự",
+      "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 129,
+      "rule": "length_max"
+    },
+    {
+      "name": "tổ hợp NFD: 10 ký tự sau NFC",
+      "password": "mậtkhả̂u12",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 10,
+      "rule": null
+    },
+    {
+      "name": "tiếng Việt NFC 10 ký tự",
+      "password": "mậtkhẩu123",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 10,
+      "rule": null
+    },
+    {
+      "name": "emoji: 9 điểm mã ⇒ thiếu",
+      "password": "😀😀😀😀😀😀😀😀😀",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 9,
+      "rule": "length_min"
+    },
+    {
+      "name": "emoji: 10 điểm mã",
+      "password": "😀😀😀😀😀😀😀😀😀😀",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 10,
+      "rule": null
+    },
+    {
+      "name": "khoảng trắng được, không cắt",
+      "password": "          ",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 10,
+      "rule": null
+    },
+    {
+      "name": "trùng email (hoa thường)",
+      "password": "An.Nguyen@Example.VN",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 20,
+      "rule": "same_as_email"
+    },
+    {
+      "name": "trùng phần trước @ của email",
+      "password": "an.nguyen1",
+      "context": {
+        "email": "an.nguyen1@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 10,
+      "rule": "same_as_email"
+    },
+    {
+      "name": "trùng tên đơn vị",
+      "password": "cửa hàng bánh ngọt",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 18,
+      "rule": "same_as_tenant"
+    },
+    {
+      "name": "mật khẩu phổ biến",
+      "password": "password1234",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 12,
+      "rule": "common"
+    },
+    {
+      "name": "phổ biến, khác hoa thường",
+      "password": "PassWord1234",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 12,
+      "rule": "common"
+    },
+    {
+      "name": "phổ biến, chữ toàn độ rộng (NFKC)",
+      "password": "１２３４５６７８９０",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 10,
+      "rule": "common"
+    },
+    {
+      "name": "không bắt ký tự đặc biệt",
+      "password": "mot hai ba bon",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt"
+      },
+      "length": 14,
+      "rule": null
+    },
+    {
+      "name": "đơn vị nâng tối thiểu lên 12",
+      "password": "Ngua-xanh7a",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt",
+        "minLength": 12
+      },
+      "length": 11,
+      "rule": "length_min"
+    },
+    {
+      "name": "đơn vị không hạ dưới 10",
+      "password": "Ngua-xan7",
+      "context": {
+        "email": "an.nguyen@example.vn",
+        "tenantName": "Cửa hàng Bánh Ngọt",
+        "minLength": 6
+      },
+      "length": 9,
+      "rule": "length_min"
+    }
+  ],
+  "lockout": [
+    {
+      "failures": 0,
+      "lockSeconds": 0
+    },
+    {
+      "failures": 1,
+      "lockSeconds": 0
+    },
+    {
+      "failures": 4,
+      "lockSeconds": 0
+    },
+    {
+      "failures": 5,
+      "lockSeconds": 900
+    },
+    {
+      "failures": 6,
+      "lockSeconds": 0
+    },
+    {
+      "failures": 9,
+      "lockSeconds": 0
+    },
+    {
+      "failures": 10,
+      "lockSeconds": 1800
+    },
+    {
+      "failures": 15,
+      "lockSeconds": 3600
+    },
+    {
+      "failures": 20,
+      "lockSeconds": 7200
+    },
+    {
+      "failures": 25,
+      "lockSeconds": 14400
+    },
+    {
+      "failures": 30,
+      "lockSeconds": 28800
+    },
+    {
+      "failures": 35,
+      "lockSeconds": 57600
+    },
+    {
+      "failures": 40,
+      "lockSeconds": 86400
+    },
+    {
+      "failures": 45,
+      "lockSeconds": 86400
+    },
+    {
+      "failures": 100,
+      "lockSeconds": 86400
+    }
+  ],
+  "tokenShape": [
+    {
+      "raw": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "valid": true
+    },
+    {
+      "raw": "q3l9xZ0-Yb_7mN2pK4rT8vW1cE6hJ5sU0aD3fG9iL2o",
+      "valid": true
+    },
+    {
+      "raw": "q3l9xZ0-Yb_7mN2pK4rT8vW1cE6hJ5sU0aD3fG9iL2o=",
+      "valid": false
+    },
+    {
+      "raw": "q3l9xZ0-Yb_7mN2pK4rT8vW1cE6hJ5sU0aD3fG9iL2",
+      "valid": false
+    },
+    {
+      "raw": "q3l9xZ0+Yb/7mN2pK4rT8vW1cE6hJ5sU0aD3fG9iL2o",
+      "valid": false
+    }
+  ],
+  "tokenHash": [
+    {
+      "raw": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "hash": "0f007385b6f9d4b7eeb2748605afe1a984a0a3bfa3f014d09e2a784ce9e5cd1a"
+    },
+    {
+      "raw": "q3l9xZ0-Yb_7mN2pK4rT8vW1cE6hJ5sU0aD3fG9iL2o",
+      "hash": "f6a4080ceaf89be8df51dcb01dd37b69180c479b071dc451772a24570749f518"
+    },
+    {
+      "raw": "0123456789abcdefghijklmnopqrstuvwxyzABCDEFG",
+      "hash": "834b6e67aab8d76ccef4846478052cf0737a3107973ec19c7b7ec9dd1b1cf304"
+    }
+  ],
+  "emails": [
+    {
+      "input": "  An.Nguyen@Example.VN ",
+      "normalized": "an.nguyen@example.vn"
+    },
+    {
+      "input": "an.nguyen@example.vn",
+      "normalized": "an.nguyen@example.vn"
+    },
+    {
+      "input": "ＡＮ@example.vn",
+      "normalized": "an@example.vn"
+    }
+  ],
+  "ips": [
+    {
+      "input": "203.0.113.7",
+      "normalized": "203.0.113.7"
+    },
+    {
+      "input": "::ffff:203.0.113.7",
+      "normalized": "203.0.113.7"
+    },
+    {
+      "input": "2001:DB8:85a3::8a2e:370:7334",
+      "normalized": "2001:0db8:85a3:0000::/64"
+    },
+    {
+      "input": "2001:db8:85a3:0:1:2:3:4",
+      "normalized": "2001:0db8:85a3:0000::/64"
+    },
+    {
+      "input": "::1",
+      "normalized": "0000:0000:0000:0000::/64"
+    },
+    {
+      "input": "fe80::1",
+      "normalized": "fe80:0000:0000:0000::/64"
+    }
+  ],
+  "buckets": [
+    {
+      "kind": "login.account",
+      "parts": [
+        "t-0001",
+        "an.nguyen@example.vn"
+      ],
+      "text": "login.account\nt-0001\nan.nguyen@example.vn",
+      "hash": "86a2fee68e034e2bbf5fb2b2a33dd30928a509a95b6add9dfd87f41776b31403"
+    },
+    {
+      "kind": "login.account",
+      "parts": [
+        "t-0002",
+        "an.nguyen@example.vn"
+      ],
+      "text": "login.account\nt-0002\nan.nguyen@example.vn",
+      "hash": "3bac77592e8b812a0b01b19c148e4eb8592ad0dd07fc45c514ec3b6317e571e6"
+    },
+    {
+      "kind": "login.ip",
+      "parts": [
+        "203.0.113.7"
+      ],
+      "text": "login.ip\n203.0.113.7",
+      "hash": "bfc20ebb2c05cb74f27e0025a892cd3868dfa2e50f031a03dea236c372513f88"
+    },
+    {
+      "kind": "login.ip",
+      "parts": [
+        "2001:0db8:85a3:0000::/64"
+      ],
+      "text": "login.ip\n2001:0db8:85a3:0000::/64",
+      "hash": "99974716041a3d168190c2bfb0c158b96610265b517d21a205cb76fd1126afa6"
+    },
+    {
+      "kind": "forgot.email",
+      "parts": [
+        "t-0001",
+        "an.nguyen@example.vn"
+      ],
+      "text": "forgot.email\nt-0001\nan.nguyen@example.vn",
+      "hash": "570f80abcf1ef22763e4a0ae88cb295f95646fe24c20802b3a2c7cf1d80f78ba"
+    }
+  ],
+  "throttles": {
+    "login.ip": {
+      "limit": 50,
+      "windowSec": 900
+    },
+    "forgot.email": {
+      "limit": 3,
+      "windowSec": 3600
+    },
+    "register.ip": {
+      "limit": 10,
+      "windowSec": 3600
+    },
+    "token.ip": {
+      "limit": 30,
+      "windowSec": 900
+    }
+  },
+  "throttle": [
+    {
+      "kind": "login.ip",
+      "count": 50,
+      "nowSec": 1796400000,
+      "windowStart": 1796400000,
+      "result": {
+        "allowed": true
+      }
+    },
+    {
+      "kind": "login.ip",
+      "count": 51,
+      "nowSec": 1796400000,
+      "windowStart": 1796400000,
+      "result": {
+        "allowed": false,
+        "retryAfterSec": 900
+      }
+    },
+    {
+      "kind": "login.ip",
+      "count": 51,
+      "nowSec": 1796400300,
+      "windowStart": 1796400000,
+      "result": {
+        "allowed": false,
+        "retryAfterSec": 600
+      }
+    },
+    {
+      "kind": "forgot.email",
+      "count": 3,
+      "nowSec": 1796400000,
+      "windowStart": 1796400000,
+      "result": {
+        "allowed": true
+      }
+    },
+    {
+      "kind": "forgot.email",
+      "count": 4,
+      "nowSec": 1796400010,
+      "windowStart": 1796400000,
+      "result": {
+        "allowed": false,
+        "retryAfterSec": 3590
+      }
+    },
+    {
+      "kind": "register.ip",
+      "count": 11,
+      "nowSec": 1796400000,
+      "windowStart": 1796400000,
+      "result": {
+        "allowed": false,
+        "retryAfterSec": 3600
+      }
+    },
+    {
+      "kind": "token.ip",
+      "count": 30,
+      "nowSec": 1796400000,
+      "windowStart": 1796400000,
+      "result": {
+        "allowed": true
+      }
+    },
+    {
+      "kind": "token.ip",
+      "count": 31,
+      "nowSec": 1796400899,
+      "windowStart": 1796400000,
+      "result": {
+        "allowed": false,
+        "retryAfterSec": 1
+      }
+    }
+  ],
+  "login": [
+    {
+      "name": "đúng mật khẩu",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": true,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 0
+      },
+      "expect": {
+        "http": 200,
+        "failuresAfter": 0,
+        "mustChangePassword": false
+      }
+    },
+    {
+      "name": "đúng, mật khẩu tạm",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": true,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": true,
+        "failuresBefore": 0
+      },
+      "expect": {
+        "http": 200,
+        "failuresAfter": 0,
+        "mustChangePassword": true
+      }
+    },
+    {
+      "name": "đúng, có lần sai trước ⇒ đếm về 0",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": true,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 3
+      },
+      "expect": {
+        "http": 200,
+        "failuresAfter": 0,
+        "mustChangePassword": false
+      }
+    },
+    {
+      "name": "sai mật khẩu",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": false,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 0
+      },
+      "expect": {
+        "http": 401,
+        "code": "UNAUTHORIZED",
+        "reason": "AUTH_INVALID_CREDENTIALS",
+        "failuresAfter": 1
+      }
+    },
+    {
+      "name": "email không có ⇒ cùng câu",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": false,
+        "passwordOk": false,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 0
+      },
+      "expect": {
+        "http": 401,
+        "code": "UNAUTHORIZED",
+        "reason": "AUTH_INVALID_CREDENTIALS",
+        "failuresAfter": 1
+      }
+    },
+    {
+      "name": "lần sai thứ 5 ⇒ khoá 15 phút",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": false,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 4
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 900,
+        "failuresAfter": 5,
+        "lockSeconds": 900
+      }
+    },
+    {
+      "name": "email không có, lần thứ 5 ⇒ cũng khoá",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": false,
+        "passwordOk": false,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 4
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 900,
+        "failuresAfter": 5,
+        "lockSeconds": 900
+      }
+    },
+    {
+      "name": "lần sai thứ 10 ⇒ khoá 30 phút",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": false,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 9
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 1800,
+        "failuresAfter": 10,
+        "lockSeconds": 1800
+      }
+    },
+    {
+      "name": "đang tạm khoá, đúng mật khẩu ⇒ vẫn khoá",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": 1796400120,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": true,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 5
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 120,
+        "failuresAfter": 5
+      }
+    },
+    {
+      "name": "đang tạm khoá, sai ⇒ không đếm thêm",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": 1796400120,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": false,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 5
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 120,
+        "failuresAfter": 5
+      }
+    },
+    {
+      "name": "hết tạm khoá đúng lúc ⇒ thử được",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": 1796400000,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": true,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 5
+      },
+      "expect": {
+        "http": 200,
+        "failuresAfter": 0,
+        "mustChangePassword": false
+      }
+    },
+    {
+      "name": "tài khoản đã khoá, đúng mật khẩu",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": true,
+        "isActive": false,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 2
+      },
+      "expect": {
+        "http": 401,
+        "code": "UNAUTHORIZED",
+        "reason": "AUTH_ACCOUNT_DISABLED",
+        "failuresAfter": 2
+      }
+    },
+    {
+      "name": "tài khoản đã khoá, sai mật khẩu ⇒ không lộ đã khoá",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": false,
+        "isActive": false,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 0
+      },
+      "expect": {
+        "http": 401,
+        "code": "UNAUTHORIZED",
+        "reason": "AUTH_INVALID_CREDENTIALS",
+        "failuresAfter": 1
+      }
+    },
+    {
+      "name": "chờ duyệt, đúng mật khẩu",
+      "input": {
+        "ipCount": 1,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": true,
+        "isActive": false,
+        "signupPending": true,
+        "mustChangePassword": false,
+        "failuresBefore": 0
+      },
+      "expect": {
+        "http": 401,
+        "code": "UNAUTHORIZED",
+        "reason": "AUTH_ACCOUNT_DISABLED",
+        "failuresAfter": 0
+      }
+    },
+    {
+      "name": "IP vượt 50 lần",
+      "input": {
+        "ipCount": 51,
+        "accountLockedUntil": null,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": true,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 0
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_THROTTLED",
+        "retryAfterSec": 900,
+        "failuresAfter": 0
+      }
+    },
+    {
+      "name": "IP vượt, kể cả đang khoá",
+      "input": {
+        "ipCount": 51,
+        "accountLockedUntil": 1796400060,
+        "nowSec": 1796400000,
+        "userExists": true,
+        "passwordOk": true,
+        "isActive": true,
+        "signupPending": false,
+        "mustChangePassword": false,
+        "failuresBefore": 0
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_THROTTLED",
+        "retryAfterSec": 900,
+        "failuresAfter": 0
+      }
+    }
+  ],
+  "refresh": [
+    {
+      "name": "vé đang sống ⇒ xoay",
+      "row": {
+        "revokedReason": null,
+        "expiresAt": 1796403600,
+        "familyStart": 1796396400,
+        "userActive": true,
+        "sessionVersionOk": true
+      },
+      "nowSec": 1796400000,
+      "expect": {
+        "outcome": "rotate",
+        "newExpiresAt": 1797609600
+      }
+    },
+    {
+      "name": "họ đã 20 ngày ⇒ hạn mới = đầu họ + 30 ngày",
+      "row": {
+        "revokedReason": null,
+        "expiresAt": 1796403600,
+        "familyStart": 1794672000,
+        "userActive": true,
+        "sessionVersionOk": true
+      },
+      "nowSec": 1796400000,
+      "expect": {
+        "outcome": "rotate",
+        "newExpiresAt": 1797264000
+      }
+    },
+    {
+      "name": "không có",
+      "row": null,
+      "nowSec": 1796400000,
+      "expect": {
+        "outcome": "reject",
+        "reason": "AUTH_SESSION_REVOKED"
+      }
+    },
+    {
+      "name": "vé đã xoay bị dùng lại ⇒ thu hồi cả họ",
+      "row": {
+        "revokedReason": "rotated",
+        "expiresAt": 1796403600,
+        "familyStart": 1796396400,
+        "userActive": true,
+        "sessionVersionOk": true
+      },
+      "nowSec": 1796400000,
+      "expect": {
+        "outcome": "revoke_family",
+        "reason": "AUTH_REFRESH_REUSED"
+      }
+    },
+    {
+      "name": "đã đăng xuất",
+      "row": {
+        "revokedReason": "logout",
+        "expiresAt": 1796403600,
+        "familyStart": 1796396400,
+        "userActive": true,
+        "sessionVersionOk": true
+      },
+      "nowSec": 1796400000,
+      "expect": {
+        "outcome": "reject",
+        "reason": "AUTH_SESSION_REVOKED"
+      }
+    },
+    {
+      "name": "họ đã bị thu hồi vì dùng lại",
+      "row": {
+        "revokedReason": "refresh_reused",
+        "expiresAt": 1796403600,
+        "familyStart": 1796396400,
+        "userActive": true,
+        "sessionVersionOk": true
+      },
+      "nowSec": 1796400000,
+      "expect": {
+        "outcome": "reject",
+        "reason": "AUTH_SESSION_REVOKED"
+      }
+    },
+    {
+      "name": "hết hạn đúng lúc",
+      "row": {
+        "revokedReason": null,
+        "expiresAt": 1796400000,
+        "familyStart": 1796313600,
+        "userActive": true,
+        "sessionVersionOk": true
+      },
+      "nowSec": 1796400000,
+      "expect": {
+        "outcome": "reject",
+        "reason": "AUTH_SESSION_REVOKED",
+        "revoke": "expired"
+      }
+    },
+    {
+      "name": "người dùng đã khoá",
+      "row": {
+        "revokedReason": null,
+        "expiresAt": 1796403600,
+        "familyStart": 1796396400,
+        "userActive": false,
+        "sessionVersionOk": true
+      },
+      "nowSec": 1796400000,
+      "expect": {
+        "outcome": "reject",
+        "reason": "AUTH_SESSION_REVOKED",
+        "revoke": "user_state"
+      }
+    },
+    {
+      "name": "session_version đã tăng",
+      "row": {
+        "revokedReason": null,
+        "expiresAt": 1796403600,
+        "familyStart": 1796396400,
+        "userActive": true,
+        "sessionVersionOk": false
+      },
+      "nowSec": 1796400000,
+      "expect": {
+        "outcome": "reject",
+        "reason": "AUTH_SESSION_REVOKED",
+        "revoke": "user_state"
+      }
+    }
+  ],
+  "oneTimeToken": [
+    {
+      "name": "lời mời còn hạn",
+      "row": {
+        "kind": "invite",
+        "expiresAt": 1796400010,
+        "usedAt": null,
+        "revokedAt": null
+      },
+      "expectKind": "invite",
+      "nowSec": 1796400000,
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "lời mời hết hạn đúng lúc",
+      "row": {
+        "kind": "invite",
+        "expiresAt": 1796400000,
+        "usedAt": null,
+        "revokedAt": null
+      },
+      "expectKind": "invite",
+      "nowSec": 1796400000,
+      "expect": {
+        "ok": false,
+        "reason": "AUTH_TOKEN_INVALID"
+      }
+    },
+    {
+      "name": "đã dùng",
+      "row": {
+        "kind": "password_reset",
+        "expiresAt": 1796400600,
+        "usedAt": 1796399995,
+        "revokedAt": null
+      },
+      "expectKind": "password_reset",
+      "nowSec": 1796400000,
+      "expect": {
+        "ok": false,
+        "reason": "AUTH_TOKEN_INVALID"
+      }
+    },
+    {
+      "name": "bị huỷ do mã mới",
+      "row": {
+        "kind": "password_reset",
+        "expiresAt": 1796400600,
+        "usedAt": null,
+        "revokedAt": 1796399995
+      },
+      "expectKind": "password_reset",
+      "nowSec": 1796400000,
+      "expect": {
+        "ok": false,
+        "reason": "AUTH_TOKEN_INVALID"
+      }
+    },
+    {
+      "name": "sai loại: mã mời dùng để đặt lại",
+      "row": {
+        "kind": "invite",
+        "expiresAt": 1796400600,
+        "usedAt": null,
+        "revokedAt": null
+      },
+      "expectKind": "password_reset",
+      "nowSec": 1796400000,
+      "expect": {
+        "ok": false,
+        "reason": "AUTH_TOKEN_INVALID"
+      }
+    },
+    {
+      "name": "không có",
+      "row": null,
+      "expectKind": "invite",
+      "nowSec": 1796400000,
+      "expect": {
+        "ok": false,
+        "reason": "AUTH_TOKEN_INVALID"
+      }
+    }
+  ],
+  "tokenTtl": [
+    {
+      "kind": "invite",
+      "nowSec": 1796400000,
+      "expiresAt": 1796659200,
+      "seconds": 259200
+    },
+    {
+      "kind": "password_reset",
+      "nowSec": 1796400000,
+      "expiresAt": 1796401800,
+      "seconds": 1800
+    },
+    {
+      "kind": "signup_verify",
+      "nowSec": 1796400000,
+      "expiresAt": 1796486400,
+      "seconds": 86400
+    }
+  ],
+  "status": [
+    {
+      "name": "hoạt động",
+      "user": {
+        "is_active": true,
+        "password_set_at": 1796313600,
+        "invited_at": null,
+        "must_change_password": false,
+        "locked_until": null,
+        "signup_pending": false
+      },
+      "nowSec": 1796400000,
+      "status": "active"
+    },
+    {
+      "name": "đã mời chờ nhận",
+      "user": {
+        "is_active": true,
+        "password_set_at": null,
+        "invited_at": 1796396400,
+        "must_change_password": false,
+        "locked_until": null,
+        "signup_pending": false
+      },
+      "nowSec": 1796400000,
+      "status": "invited"
+    },
+    {
+      "name": "phải đổi mật khẩu",
+      "user": {
+        "is_active": true,
+        "password_set_at": 1796313600,
+        "invited_at": null,
+        "must_change_password": true,
+        "locked_until": null,
+        "signup_pending": false
+      },
+      "nowSec": 1796400000,
+      "status": "must_change_password"
+    },
+    {
+      "name": "tạm khoá",
+      "user": {
+        "is_active": true,
+        "password_set_at": 1796313600,
+        "invited_at": null,
+        "must_change_password": false,
+        "locked_until": 1796400060,
+        "signup_pending": false
+      },
+      "nowSec": 1796400000,
+      "status": "temporarily_locked"
+    },
+    {
+      "name": "tạm khoá đã hết",
+      "user": {
+        "is_active": true,
+        "password_set_at": 1796313600,
+        "invited_at": null,
+        "must_change_password": false,
+        "locked_until": 1796400000,
+        "signup_pending": false
+      },
+      "nowSec": 1796400000,
+      "status": "active"
+    },
+    {
+      "name": "tạm khoá thắng phải đổi mật khẩu",
+      "user": {
+        "is_active": true,
+        "password_set_at": 1796313600,
+        "invited_at": null,
+        "must_change_password": true,
+        "locked_until": 1796400060,
+        "signup_pending": false
+      },
+      "nowSec": 1796400000,
+      "status": "temporarily_locked"
+    },
+    {
+      "name": "đã khoá",
+      "user": {
+        "is_active": false,
+        "password_set_at": 1796313600,
+        "invited_at": null,
+        "must_change_password": false,
+        "locked_until": null,
+        "signup_pending": false
+      },
+      "nowSec": 1796400000,
+      "status": "locked"
+    },
+    {
+      "name": "đã khoá thắng tạm khoá",
+      "user": {
+        "is_active": false,
+        "password_set_at": 1796313600,
+        "invited_at": null,
+        "must_change_password": false,
+        "locked_until": 1796400060,
+        "signup_pending": false
+      },
+      "nowSec": 1796400000,
+      "status": "locked"
+    },
+    {
+      "name": "lời mời bị thu hồi ⇒ đã khoá",
+      "user": {
+        "is_active": false,
+        "password_set_at": null,
+        "invited_at": 1796396400,
+        "must_change_password": false,
+        "locked_until": null,
+        "signup_pending": false
+      },
+      "nowSec": 1796400000,
+      "status": "locked"
+    },
+    {
+      "name": "chờ duyệt",
+      "user": {
+        "is_active": false,
+        "password_set_at": 1796313600,
+        "invited_at": null,
+        "must_change_password": false,
+        "locked_until": null,
+        "signup_pending": true
+      },
+      "nowSec": 1796400000,
+      "status": "pending_approval"
+    }
+  ],
+  "stepUp": [
+    {
+      "confirmedAtSec": 1796399400,
+      "nowSec": 1796400000,
+      "valid": true
+    },
+    {
+      "confirmedAtSec": 1796399399,
+      "nowSec": 1796400000,
+      "valid": false
+    },
+    {
+      "confirmedAtSec": 1796400000,
+      "nowSec": 1796400000,
+      "valid": true
+    },
+    {
+      "confirmedAtSec": 1796400005,
+      "nowSec": 1796400000,
+      "valid": false
+    },
+    {
+      "confirmedAtSec": null,
+      "nowSec": 1796400000,
+      "valid": false
+    }
+  ]
+}

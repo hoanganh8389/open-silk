@@ -16,12 +16,13 @@
  * Không có đường nạp mã từ ngoài mã nguồn: module là import tĩnh trong mã đã dựng (ADR-0011 D3, không drop-in).
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { db, type Db } from '../db/client.js';
-import { siteScopedKey } from '../db/site.js';
 import { Errors } from './errors.js';
+// [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — siteScopedKey không còn dùng: defineCache tự ghép site
+import { defineCache } from '../cache/cache.js';
 
 /** sha256 của thư mục: mỗi tệp `đường-dẫn-tương-đối \0 kích-thước \0 nội-dung`, sắp theo đường dẫn (dấu `/`). */
 // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W1: bỏ node_modules (module SDK là gói npm riêng)
@@ -42,6 +43,40 @@ export function hashModuleDir(dir: string): string {
     h.update(r).update('\0').update(String(buf.length)).update('\0').update(buf);
   }
   return `sha256:${h.digest('hex')}`;
+}
+
+// [2026-12-07 09:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 (L-181) — hashModuleDir chỉ băm TỆP THẬT (Dirent.isFile): symlink bị bỏ qua ⇒ `index.mjs` / `.sql` là symlink
+//   trỏ ra ngoài thư mục module không nằm trong băm, cũng không nằm trong bizcity.lock.json ⇒ đổi mã ngoài đó không ai thấy, Runner vẫn nạp. Băm giữ nguyên (không lệch sổ
+//   của bản cài đang chạy); thay vào đó cổng này liệt kê chỗ thoát, Runner / installModules / bộ nạp dev từ chối module có chỗ thoát.
+/**
+ * Chỗ mã của module THOÁT khỏi phạm vi được băm: symlink (kể cả junction Windows) trỏ ra ngoài thư mục module, symlink gãy,
+ * và — khi có `root` (gốc artifact) — thư mục module (sau khi giải symlink) nằm ngoài gốc. Bỏ node_modules như hashModuleDir.
+ * Symlink trỏ VÀO trong thư mục module thì được (đích đã nằm trong băm). Không đi theo symlink thư mục (không lặp vô hạn).
+ * Rỗng ⇒ mọi byte mã module dùng đều nằm trong băm.
+ */
+export function moduleDirEscapes(dir: string, root?: string): string[] {
+  const out: string[] = [];
+  let real: string;
+  try { real = realpathSync(dir); } catch { return [`${dir}: thư mục không có`]; }
+  const within = (p: string, base: string): boolean => { const r = path.relative(base, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
+  if (root !== undefined) {
+    let realRoot: string;
+    try { realRoot = realpathSync(root); } catch { return [`${root}: gốc artifact không có`]; }
+    if (!within(real, realRoot)) out.push(`${dir}: thư mục module trỏ tới ${real}, ngoài gốc artifact ${realRoot}`);
+  }
+  const walk = (d: string): void => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      const rel = path.relative(real, p).split(path.sep).join('/');
+      if (e.isSymbolicLink()) {
+        let target: string;
+        try { target = realpathSync(p); } catch { out.push(`${rel}: symlink gãy`); continue; }
+        if (!within(target, real)) out.push(`${rel}: symlink trỏ ra ngoài thư mục module (${target})`);
+      } else if (e.isDirectory() && e.name !== 'node_modules') walk(p);
+    }
+  };
+  walk(real);
+  return out;
 }
 
 export interface RegistryRow {
@@ -98,23 +133,69 @@ export async function recordLoad(decisions: LoadDecision[], missingInCode: strin
 }
 
 // ── Bật / tắt theo đơn vị ──────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — đệm phân hệ tắt dời sang defineCache (ADR-0007, R-STD-CACHE-1): lõi ghép site vào khoá
+//   (thay siteScopedKey tự ghép), giữ hạn 30 giây; hiện ở listCaches / Bàn soi; CACHE=off đọc thẳng tenant_modules.
 const TTL_MS = 30_000;
-const cache = new Map<string, { at: number; off: Set<string> }>();
+const cache = defineCache<Set<string>>({ name: 'core.modules.disabled', scope: 'site', ttlMs: TTL_MS, max: 10_000,
+  invalidatedBy: ['setModuleEnabled (bật / tắt phân hệ) — xoá ngay và xoá lại sau commit', 'hết hạn 30 giây'] });
 
 /** Module đang TẮT ở đơn vị (dòng enabled = false). Đọc trong `trx` khi có (giao sự kiện), không thì qua pool. */
 export async function disabledModules(tenantId: string, trx: Db = db): Promise<Set<string>> {
-  const key = siteScopedKey(tenantId);
-  const c = cache.get(key);
-  if (c && Date.now() - c.at < TTL_MS) return c.off;
-  const rows = await trx.selectFrom('tenant_modules').select('module_key').where('tenant_id', '=', tenantId).where('enabled', '=', false).execute();
-  const off = new Set(rows.map((r) => r.module_key));
-  cache.set(key, { at: Date.now(), off });
-  return off;
+  return cache.wrap(tenantId, {}, async () => {
+    const rows = await trx.selectFrom('tenant_modules').select('module_key').where('tenant_id', '=', tenantId).where('enabled', '=', false).execute();
+    return new Set(rows.map((r) => r.module_key));
+  });
 }
 
-export function forgetTenantModules(tenantId?: string): void {
-  if (tenantId) cache.delete(siteScopedKey(tenantId));
-  else cache.clear();
+// [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (Trust Engine F1) — CHỈ ĐỌC đệm (không nạp, không đếm) cho phép kiểm MODULES_CACHE_FRESH; undefined = chưa có mục
+/** Bản đang nằm trong đệm của đơn vị (không nạp CSDL). undefined ⇒ đệm chưa có mục (lần đọc sau sẽ nạp mới). */
+export function peekDisabledModules(tenantId: string): Set<string> | undefined {
+  return cache.peek(tenantId);
+}
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — tắt module chặn MỌI đường vào action, không chỉ route (đặc tả PHASE-005 · 50 dòng 39: route / menu / MCP / màn ẩn).
+//   Trước đây chỉ có moduleGate (preHandler route) và không nơi nào ở lõi gắn ⇒ MCP / gọi trong tiến trình lách được. Chỉ áp cho module ĐÃ ĐĂNG KÝ vòng đời
+//   (registerModules) — action của thực thể / app khác không đổi hành vi, không tốn truy vấn.
+const gated = new Set<string>();
+/** registerModules gọi: action `<key>.…` và màn `<key>.…` của module này theo trạng thái bật / tắt ở đơn vị. */
+export function gateModule(key: string): void { gated.add(key); }
+// [2026-12-07 12:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 — module có mã (import, khai thực thể / màn / nguồn tìm lúc import) nhưng Runner KHÔNG nạp
+//   (chưa cài / băm lệch ở dev): trước đây màn, menu, thực thể, nguồn tìm, snapshot registry vẫn nêu nó dù API của nó không gắn (404) và bảng có thể chưa có.
+//   Coi như TẮT ở MỌI đơn vị (kể cả khi không có đơn vị) ⇒ mọi đường đã theo luật bật / tắt (L-177) tự theo.
+const unloaded = new Set<string>();
+/** Runner gọi với khoá module có trong mã nhưng không nạp. Gọi lại ⇒ thay tập cũ. */
+export function markModulesUnloaded(keys: readonly string[]): void { unloaded.clear(); for (const k of keys) unloaded.add(k); }
+/** Module có mã nhưng không nạp ở tiến trình này. */
+export const unloadedModules = (): ReadonlySet<string> => unloaded;
+/** Chỉ cho test. */
+export function resetGatedModules(): void { gated.clear(); unloaded.clear(); }
+/** Module (đã đăng ký vòng đời) đang TẮT ở đơn vị — rỗng khi không có đơn vị hoặc không module nào được gác. */
+export async function disabledGatedModules(tenantId: string | undefined, trx: Db = db): Promise<Set<string>> {
+  if (!tenantId || !gated.size) return new Set(unloaded); // UAR-AT-09 L-179: module không nạp ⇒ tắt ở mọi nơi
+  const off = await disabledModules(tenantId, trx);
+  return new Set([...unloaded, ...[...off].filter((k) => gated.has(k))]);
+}
+/** Chặn action của module đã tắt ở đơn vị ⇒ MODULE_DISABLED. Mã action dạng `<khoá module>.…` (STD-ACT-6). */
+export async function assertModuleEnabled(actionId: string, tenantId: string | undefined): Promise<void> {
+  await assertModuleKeyEnabled(actionId.split('.')[0]!, tenantId);
+}
+// [2026-12-06 10:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 — chặn theo KHOÁ module (không qua mã action): đường của lõi mang dữ liệu của module
+//   (core.document.* theo docRef `<module>.<loại>:…`, cổng `<module>.…`) dùng chung luật với runAction.
+/** Module `key` (đã đăng ký vòng đời) đang tắt ở đơn vị ⇒ MODULE_DISABLED. Không có đơn vị / module chưa được gác ⇒ cho qua. */
+export async function assertModuleKeyEnabled(key: string, tenantId: string | undefined, trx: Db = db): Promise<void> {
+  if (unloaded.has(key)) throw Errors.moduleDisabled(key); // UAR-AT-09 L-179
+  if (!tenantId || !gated.has(key)) return;
+  if ((await disabledModules(tenantId, trx)).has(key)) throw Errors.moduleDisabled(key);
+}
+
+/** Nơi đăng ký việc chạy sau commit — ActionContext có sẵn (`ctx`). */
+interface AfterCommit { afterCommit(fn: () => void | Promise<void>): void }
+
+// [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — như S006-C1-4 (#202): xoá ngay VÀ xoá lại sau commit — yêu cầu khác đọc giữa lúc xoá và lúc commit
+//   (thấy dòng cũ, nạp lại vào đệm) không còn giữ trạng thái cũ tới hết hạn. Không truyền `after` ⇒ như cũ.
+export function forgetTenantModules(tenantId?: string, after?: AfterCommit): void {
+  const xoa = () => { if (tenantId) cache.forget(tenantId); else cache.forgetAll(); };
+  after?.afterCommit(xoa);
+  xoa();
 }
 
 /**

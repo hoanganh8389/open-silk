@@ -92,3 +92,12 @@ test('tắt Bàn soi: kết quả action y hệt, không thu gì', { skip }, asy
   assert.equal(ins.listInspectorTraces().length, 0);
   assert.equal(ins.inspectorStats().enabled, false);
 });
+
+// [2026-12-01 08:50 PM Johnny Chu - Chu Hoàng Anh] S006-I5 Q-I5-3 — ngưỡng "câu trùng": mặc định 3 (chủ chốt), chỉnh bằng INSPECTOR_DUP_MIN 2…50
+test('Q-I5-3: ngưỡng câu trùng mặc định 3; INSPECTOR_DUP_MIN nhận 2…50, ngoài khoảng bị từ chối', async () => {
+  assert.equal(ins.DEFAULT_INSPECTOR_LIMITS.duplicateMin, 3);
+  const { checkEnv } = await import('../dist/config/env.js');
+  const ok = (v) => { const r = checkEnv({ ...process.env, INSPECTOR_DUP_MIN: v }); return r.success ? r.data.INSPECTOR_DUP_MIN : 'LỖI'; };
+  assert.equal(checkEnv({ ...process.env, INSPECTOR_DUP_MIN: undefined }).data?.INSPECTOR_DUP_MIN, 3);
+  assert.deepEqual([ok('2'), ok('4'), ok('50'), ok('1'), ok('51'), ok('ba')], [2, 4, 50, 'LỖI', 'LỖI', 'LỖI']);
+});

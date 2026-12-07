@@ -4,6 +4,7 @@
 // MCP chỉ đọc, xuất csv / json / ndjson đều dùng một nguồn. Hàng trả về theo tên cột (bizcity_list@1), không đổi tên sang camelCase.
 import type { Db } from '../db/client.js';
 import { defineListAction, listEngine, type ListColumn, type ListPageResult } from './list.js';
+import { registerSearchSource } from './search.js';
 import type { ListQuery } from './list-query.js';
 
 const TEXT = ['eq', 'ne', 'in', 'nin', 'prefix', 'like'] as const;
@@ -38,6 +39,8 @@ export const documentList = defineListAction({
   scope: { orgUnits: 'org_unit_code', modules: 'module' },
   http: { path: '/api/v1/documents' },
 });
+// [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 — chứng từ là một nguồn tìm: dòng chính = mã chứng từ, dòng phụ = tiêu đề
+registerSearchSource({ list: documentList.def, title: 'doc_ref', subtitle: 'title', label: 'Chứng từ' });
 /** Action danh sách `core.document.list` (GET /api/v1/documents) — app đưa vào `mountActions`. */
 export const documentListAction = documentList.list;
 /** Action xuất `core.document.export` (GET /api/v1/documents/export?format=csv|json|ndjson). */

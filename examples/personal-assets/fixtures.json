@@ -1,0 +1,60 @@
+{
+  "$comment": "[2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — synthetic demo data (no real person, no real purchase). Used by the mockup (in memory) and seeded into the dev workspace only. Expected totals are checked by the tests.",
+  "assets": [
+    {
+      "name": "Laptop làm việc",
+      "category": "electronics",
+      "purchased_on": "2025-03-12",
+      "purchase_price": "28500000",
+      "status": "in-use",
+      "warranty_until": "2027-03-12"
+    },
+    {
+      "name": "Điện thoại",
+      "category": "electronics",
+      "purchased_on": "2025-09-01",
+      "purchase_price": "19990000",
+      "status": "in-use",
+      "warranty_until": "2026-12-20"
+    },
+    {
+      "name": "Xe máy",
+      "category": "vehicle",
+      "purchased_on": "2023-06-20",
+      "purchase_price": "42000000",
+      "status": "in-use"
+    },
+    {
+      "name": "Bàn làm việc gỗ",
+      "category": "furniture",
+      "purchased_on": "2024-01-08",
+      "purchase_price": "4800000",
+      "status": "in-use"
+    },
+    {
+      "name": "Nhẫn cưới",
+      "category": "jewelry",
+      "purchased_on": "2022-11-19",
+      "purchase_price": "15000000",
+      "status": "stored"
+    },
+    {
+      "name": "Máy ảnh cũ",
+      "category": "electronics",
+      "purchased_on": "2019-05-02",
+      "purchase_price": "12000000",
+      "status": "sold"
+    },
+    {
+      "name": "Quạt cây",
+      "category": "other",
+      "purchased_on": "2021-04-15",
+      "purchase_price": "850000",
+      "status": "broken"
+    }
+  ],
+  "expected": {
+    "count": 7,
+    "totalPurchasePrice": "123140000"
+  }
+}
