@@ -35,7 +35,8 @@ if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(ver ?? '')) { console.error('Cần
 /** Thứ tự đóng gói = thứ tự phụ thuộc (gói sau chỉ cần URL của gói trước). */
 // [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — thêm @bizcity/catalog (Common Catalog, lane T; phụ thuộc contracts + platform + module-sdk)
 // [2026-12-05 05:17 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 (0.8.0-beta.3) — gói @bizcity/accounting-contracts thôi phát hành (open-ketoan đã có @ketoan/contracts riêng)
-const PACKAGES = ['contracts', 'platform', 'module-sdk', 'server', 'testing', 'catalog', 'web-shell'];
+// [2026-12-07 10:53 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phát hành 0.8.0-beta.10 — thêm @bizcity/cli (ADR-0014, ca cll:0002; phụ thuộc server ⇒ đứng sau server). cli là .mjs chạy thẳng, không có bước build.
+const PACKAGES = ['contracts', 'platform', 'module-sdk', 'server', 'testing', 'catalog', 'web-shell', 'cli'];
 // [2026-12-05 10:15 PM Johnny Chu - Chu Hoàng Anh] UAR-03 — thêm @bizcity/testing (phụ thuộc server; app chỉ khai ở devDependencies)
 // [2026-12-05 05:40 PM Johnny Chu - Chu Hoàng Anh] UAR-01 — thêm @bizcity/server (phụ thuộc platform) vào gói phát hành, sau module-sdk theo thứ tự phụ thuộc
 
@@ -46,7 +47,8 @@ const read = (name) => JSON.parse(readFileSync(pkgPath(name), 'utf8'));
 for (const n of PACKAGES) {
   const v = read(n).version;
   if (v !== ver) { console.error(`packages/${n}/package.json đang ${v}, tag là ${ver} — nâng phiên bản trước.`); process.exit(2); }
-  if (!existsSync(path.join('packages', n, 'dist'))) { console.error(`Chưa build packages/${n} (thiếu dist) — chạy pnpm run build.`); process.exit(2); }
+  // [2026-12-07 10:53 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phát hành 0.8.0-beta.10 — chỉ gói có script build mới phải có dist (cli không build)
+  if (read(n).scripts?.build && !existsSync(path.join('packages', n, 'dist'))) { console.error(`Chưa build packages/${n} (thiếu dist) — chạy pnpm run build.`); process.exit(2); }
 }
 
 // [2026-12-05 06:07 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 (0.8.0-beta.3) — dist mồ côi: tsc không xoá tệp .js / .d.ts của nguồn đã xoá ⇒ gói tgz mang theo mã cũ (thử beta.3 thấy 39 tệp dist/ketoan-legacy…) dù src đã bỏ.
@@ -55,7 +57,7 @@ const orphans = [];
 const walkDist = (d, base, out = []) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walkDist(p, base, out); else if (/\.js$/.test(e.name)) out.push(path.relative(base, p)); } return out; };
 for (const n of PACKAGES) {
   const dist = path.join('packages', n, 'dist'), src = path.join('packages', n, 'src');
-  if (!existsSync(src)) continue; // gói chỉ phát hành dist, không có nguồn: không đối chiếu
+  if (!existsSync(src) || !existsSync(dist)) continue; // gói chỉ phát hành dist, không có nguồn (hoặc không build, như cli): không đối chiếu
   for (const rel of walkDist(dist, dist)) {
     const stem = rel.replace(/\.js$/, '');
     if (!['.ts', '.tsx', '.js', '.mjs', '.cjs'].some((x) => existsSync(path.join(src, stem + x)))) orphans.push(`packages/${n}/dist/${rel}`);
@@ -89,7 +91,7 @@ try {
     writeFileSync(pkgPath(n), JSON.stringify(p, null, 2) + '\n');
     files[n] = JSON.parse(pack(n))[0].filename;
   }
-  console.log(`Đã đóng gói vào ${out}:\n${PACKAGES.map((n) => `  ${files[n]}`).join('\n')}\nApp cài:\n${['contracts', 'platform', 'module-sdk', 'catalog', 'web-shell'].map((n) => `  "@bizcity/${n}": "${url(files[n])}",`).join('\n')}`);
+  console.log(`Đã đóng gói vào ${out}:\n${PACKAGES.map((n) => `  ${files[n]}`).join('\n')}\nApp cài:\n${['contracts', 'platform', 'module-sdk', 'catalog', 'web-shell', 'cli'].map((n) => `  "@bizcity/${n}": "${url(files[n])}",`).join('\n')}`);
 } finally {
   for (const [n, s] of Object.entries(originals)) writeFileSync(pkgPath(n), s); // trả lại nguyên tệp dù lỗi
 }

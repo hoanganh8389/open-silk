@@ -16,7 +16,8 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const VER = JSON.parse(readFileSync(path.join(REPO, 'packages', 'server', 'package.json'), 'utf8')).version;
 const B = await import(new URL('../../../tools/ban-phat-hanh.mjs', import.meta.url).href);
 const CLI = path.join(REPO, 'tools', 'kiem-ban-phat-hanh.mjs');
-const PKGS = ['contracts', 'platform', 'module-sdk', 'server', 'testing', 'catalog', 'web-shell'];
+// [2026-12-07 10:54 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phát hành 0.8.0-beta.10 — bộ phát hành có thêm @bizcity/cli (không build: tgz mang bin + src, có lệnh bizcity / opensilk)
+const PKGS = ['contracts', 'platform', 'module-sdk', 'server', 'testing', 'catalog', 'web-shell', 'cli'];
 const tmp = realpathSync(mkdtempSync(path.join(tmpdir(), 'oc-at33c-')));
 const pack = (name) => {
   const out = path.join(tmp, name);
@@ -45,7 +46,14 @@ test('AT-33 ① bộ phát hành tự kiểm ĐẠT; manifest đúng commit, đ�
   assert.equal(m.migrations[0].sha256, B.sha256(readFileSync(path.join(migDir, m.migrations[0].file), 'utf8').replace(/\r\n/g, '\n')));
   assert.equal(m.apiSurface.sha256, B.sha256(readFileSync(path.join(REPO, 'docs', 'scoreboard', 'api-surface.json'))));
   const sums = B.parseSums(readFileSync(path.join(A, 'SHA256SUMS'), 'utf8'));
-  assert.equal(sums.size, PKGS.length + 2, 'SHA256SUMS: 7 .tgz + SBOM + manifest');
+  assert.equal(sums.size, PKGS.length + 2, 'SHA256SUMS: 8 .tgz + SBOM + manifest');
+  const cliPj = JSON.parse(B.readFromTgz(path.join(A, `bizcity-cli-${VER}.tgz`), 'package/package.json').toString('utf8'));
+  assert.equal(cliPj.private, undefined, 'cli phát hành được');
+  assert.deepEqual(cliPj.bin, { bizcity: './bin/bizcity.mjs', opensilk: './bin/bizcity.mjs' });
+  assert.equal(cliPj.dependencies['@bizcity/server'], `file:${A.split(path.sep).join('/')}/bizcity-server-${VER}.tgz`, 'cli → server cùng bản');
+  const cliFiles = B.tgzEntries(path.join(A, `bizcity-cli-${VER}.tgz`)).map((e) => e.name);
+  for (const f of ['package/bin/bizcity.mjs', 'package/src/cli.mjs', 'package/src/template.mjs']) assert.ok(cliFiles.includes(f), f);
+  assert.ok(!cliFiles.some((f) => f.startsWith('package/test/')), 'không mang test');
 });
 
 test('AT-33 ② SBOM CycloneDX: gói @bizcity + phụ thuộc chạy thật đúng phiên bản đang cài; đồ thị phụ thuộc', { timeout: 60_000 }, () => {
