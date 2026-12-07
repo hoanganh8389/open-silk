@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 5b — the code picker from open-ketoan; lane I)
+
+- `@bizcity/web-shell/picker-kit`: `CodePicker` with the same props as open-ketoan's. Click shows "code — name" suggestions; typing filters with or without Vietnamese diacritics; ↑ ↓ Enter Esc; leaving the field keeps exactly what was typed unless `strict`; `onChange` fires only on commit. Esc with the list open closes only the list. `multiple` is tick-style with removable tags, "Clear all" and paste-many (`1561;111` Enter). `columns` turns the dropdown into a table (Code · Name · extra cells). `onAdd` adds a + button, F9 and an "Add new" row that receive the typed text. `nameFirst` shows the name for internal numeric ids.
+- `ListPicker`: filters a fixed list locally (every word, diacritic-insensitive, code / name / hint; exact and prefix code matches first) and is strict by default. Cross-checked against open-ketoan's ListPicker filter: 57 cases, 0 differences.
+- Pure helpers: `filterOptions`, `splitCodes`, `commitText`, `enterChoice`, `typedCodes`, `dropPlace`, `dropTableWidth`.
+- The dropdown is `position: fixed` (no react-dom portal). Data-bound pickers (partners, items with stock, accounts) stay in the app and wrap `CodePicker`. `PICKER_KIT_CSS` is included by `ScreenStyles`; text keys `pick.*` in Vietnamese and English.
+- Tests: `test/o-chon-ma.test.mjs`.
+
 ### Added (UI standardization slice 5a — date inputs, report period and the filter frame from open-ketoan; lane I)
 
 - `@bizcity/web-shell/date-model` (pure): parse typed dates / times / date-times in `dd/mm/yyyy` and 24-hour `HH:mm` (strict while typing, short forms such as `1/12/26`, `1/12`, `8h30` on blur), auto-insert separators, min / max limits, a Monday-first month grid, add days / months, the 12 quick periods with `presetOf`, a period sentence (month / quarter / year / range) and remember / recall of the last period with an injectable store and key. Errors are codes with parameters, translated through `date.err_*`. Cross-checked against open-ketoan `lib/ngayNhap.ts` and `PERIOD_PRESETS`: 766 cases, 0 differences.
