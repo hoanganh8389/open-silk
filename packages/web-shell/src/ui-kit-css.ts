@@ -32,6 +32,8 @@ const BASE_CSS = `
 .bz-state-error h4{color:var(--destructive)}
 .bz-state .bz-hint{color:var(--foreground)}
 .bz-state code{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--subtle-foreground)}
+.bz-empty-art .bz-ea-box{fill:var(--primary-soft);stroke:var(--primary);stroke-width:1.5}.bz-empty-art .bz-ea-line{stroke:var(--primary);stroke-width:1.5}.bz-empty-art .bz-ea-bar{fill:var(--border)}.bz-empty-art .bz-ea-dot{fill:var(--card);stroke:var(--primary);stroke-width:1.5}.bz-empty-art .bz-ea-plus{stroke:var(--primary-hover);stroke-width:1.8;stroke-linecap:round}
+.bz-empty-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);justify-content:center}
 .bz-skeleton{display:block;width:min(420px,80%);height:12px;border-radius:6px;background:var(--muted)}
 .bz-locked{display:inline-grid;gap:2px;justify-items:start;justify-self:start}
 .bz-locked small{color:var(--muted-foreground);font-size:var(--fs-xs)}

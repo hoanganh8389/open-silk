@@ -102,6 +102,49 @@ export function State({ kind, title, desc, error, action, text: text0 }: {
     {action}</div>;
 }
 
+// [2026-12-07 11:54 PM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 1 — chuyển Loading / ErrorBox / Empty của open-ketoan (221 · 219 · 63 chỗ dùng) về lõi:
+//   cùng tên, cùng props, vẽ bằng State; lỗi đọc qua MỘT hàm toUiError (chuỗi, phong bì lõi, ApiError của app) thay cho bộ chuẩn hoá riêng từng màn.
+type ErrLike = { message?: unknown; hint?: unknown; help_code?: unknown; helpCode?: unknown; code?: unknown; requestId?: unknown; details?: unknown };
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : undefined);
+/** Mọi thứ ném ra ⇒ UiError (message · hint · help_code · code · requestId). Rỗng ⇒ null (không vẽ gì). */
+export function toUiError(e: unknown): UiError | null {
+  if (e == null || e === false || e === '') return null;
+  if (typeof e === 'string') return { message: e };
+  if (typeof e !== 'object') return { message: String(e) };
+  const x = e as ErrLike;
+  const d = (x.details && typeof x.details === 'object' && !Array.isArray(x.details) ? x.details : {}) as ErrLike & { remedy?: { hint?: unknown } };
+  const issues = Array.isArray(x.details) ? x.details.map((i) => str(i) ?? str((i as ErrLike)?.message)).filter(Boolean) : [];
+  const base = str(x.message) ?? str(x.code);
+  if (!base) return null;
+  const message = issues.length ? `${base}: ${issues.join('; ')}` : base;
+  const hint = str(x.hint) ?? str(d.remedy?.hint) ?? str(d.hint);
+  const help_code = str(x.help_code) ?? str(x.helpCode) ?? str(d.help_code);
+  const code = str(x.code); const requestId = str(x.requestId);
+  return { message, ...(hint ? { hint } : {}), ...(help_code ? { help_code } : {}), ...(code ? { code } : {}), ...(requestId ? { requestId } : {}) };
+}
+
+/** Đang tải (tên và props như open-ketoan `Loading`). */
+export function Loading({ text }: { text?: string }) { return <State kind="loading" title={text} />; }
+
+/** Lỗi: rỗng ⇒ không vẽ; có ⇒ câu + gợi ý + mã. `fix` = nút sửa nhanh của app (vd SuaNhanhLoi của open-ketoan), nhận lỗi đã chuẩn hoá. */
+export function ErrorBox({ error, fix, action }: { error: unknown; fix?: (e: UiError) => ReactNode; action?: ReactNode }) {
+  const e = toUiError(error);
+  if (!e) return null;
+  return <State kind="error" error={e} action={(fix || action) && <>{fix?.(e)}{action}</>} />;
+}
+
+/** Trống có hình + một câu + nút làm tiếp (`actions`), như open-ketoan `Empty`; hình chỉ dùng token. */
+export function Empty({ text, desc, actions, labels }: { text?: string; desc?: ReactNode; actions?: ReactNode; labels?: Text }) {
+  const words = useText(labels);
+  const art = <svg className="bz-empty-art" width="72" height="60" viewBox="0 0 72 60" aria-hidden="true">
+    <rect className="bz-ea-box" x="10" y="14" width="52" height="40" rx="5" /><path className="bz-ea-line" d="M10 22h52" />
+    <rect className="bz-ea-bar" x="18" y="29" width="22" height="3" rx="1.5" /><rect className="bz-ea-bar" x="18" y="36" width="34" height="3" rx="1.5" />
+    <rect className="bz-ea-bar" x="18" y="43" width="16" height="3" rx="1.5" />
+    <circle className="bz-ea-dot" cx="56" cy="14" r="9" /><path className="bz-ea-plus" d="M56 10v8M52 14h8" /></svg>;
+  return <div className="bz-state bz-state-empty">{art}<h4>{text ?? words.empty}</h4>{desc && <p>{desc}</p>}
+    {actions && <div className="bz-empty-actions">{actions}</div>}</div>;
+}
+
 export function Toast({ tone = 'ok', children }: { tone?: 'ok' | 'err'; children?: ReactNode }) {
   return <div className={cx('bz-toast', tone === 'err' && 'bz-toast-err')} role={tone === 'err' ? 'alert' : 'status'}>{children}</div>;
 }

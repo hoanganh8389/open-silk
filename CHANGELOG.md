@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 1 — open-ketoan state components move into `@bizcity/web-shell/ui-kit`; lane I)
+- 2026-12-08 — <!-- [2026-12-08 12:02 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 1 --> `Loading`, `ErrorBox` and `Empty` now live in the core with the same names and props as open-ketoan (221 · 219 · 63 call sites there), so the app switches by changing the import.
+  - `toUiError(e)` turns a string, an `Error`, a core error envelope or an app ApiError with a `details` array into one `UiError` (message · hint · help_code · code · requestId); empty input gives `null`.
+  - `ErrorBox` draws nothing without an error; otherwise it shows the message, the hint and the codes. Its `fix` slot takes an app quick-fix button (open-ketoan `SuaNhanhLoi`), which receives the normalized error.
+  - `Empty` keeps the small illustration and the `actions` row. Its colours come from tokens in CSS only.
+  - Tests: `packages/web-shell/test/ui-trang-thai.test.mjs` (4, one over real HTTP with a core error). A mutation check turned 3 of them red.
+
 ### Added (Evidence Ledger EL-P2 — run writer, local ledger, `pnpm test` records its runs; lane R)
 - 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 — ADR-0016 D3/D5/D8, L-199 --> `@bizcity/testing/evidence` can now record runs. The new CLI is `bizcity-evidence` (`run`, `list`, `verify`, `rebuild`, `latest`, `gc`, `pin`, `import`). It wraps an existing command, keeps its exit code, and writes one immutable `bizcity_verification_run@1` record to `.bizcity/evidence/` (gitignored). It adds no runner, service or table.
   - **Write-once records:** temp file → fsync → hard link. The index is append-only under a lock file and can be rebuilt from the manifests.
