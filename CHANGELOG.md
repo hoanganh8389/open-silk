@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Changed (TPL-4 in the repo names the files; lane R)
+- 2026-12-07 — <!-- [2026-12-07 08:36 PM Johnny Chu - Chu Hoàng Anh] L-194 --> When a template in the repo fails TPL-4, `packages/platform/test/khuon-mau.test.mjs` now names the template files changed since the commit that last wrote its digest (new uncommitted files included) and prints the exact `digest <dir> --write` command. Before, it only said "digest không khớp". It happened twice on 2026-12-07 (#469, #472). Only the test message changes; `tools/opensilk-template.mjs` (used outside the repo, maybe without git) is unchanged.
+
 ### Fixed (template digest after #472; lane R)
 - 2026-12-07 — <!-- [2026-12-07 08:27 PM Johnny Chu - Chu Hoàng Anh] L-194 --> #472 added `examples/personal-assets/test/modules-lock.test.mjs` without rewriting the template digest, so `packages/platform/test/khuon-mau.test.mjs` failed on `main` (TPL-4). Digest rewritten with `tools/opensilk-template.mjs digest examples/personal-assets --write`.
 
