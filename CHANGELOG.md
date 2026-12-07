@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (`bizcity --version`; lane R)
+- 2026-12-07 — <!-- [2026-12-07 06:45 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) --> `bizcity --version` / `bizcity version` exit 0 and print the CLI version, the core (`@bizcity/server`) version the app has installed, and Node. Before, `--version` printed the usage and exited 2, so open-kiot #13 and open-cake #25 had to call `help` to check the CLI was installed. `--help` still wins when both are given. Test: `packages/cli/test/version.test.mjs`.
+
 ### Fixed (UAR-AT-31 — fixture Distribution có trong git; lane R)
 - 2026-12-07 — <!-- [2026-12-07 06:31 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 --> `packages/server/test/at31-version-matrix.test.mjs` hỏng trên mọi bản clone (ENOENT): fixture Distribution nằm ở `fixtures/at31/dist/`, khớp luật `dist/` của `.gitignore` nên chưa từng vào git. Fixture chuyển sang `fixtures/at31/distribution/` (năm tệp gốc, không đổi nội dung); test đổi đường dẫn. AT-31 chạy thật: 1/1.
 
