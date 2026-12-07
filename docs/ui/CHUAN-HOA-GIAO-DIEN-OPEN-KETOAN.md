@@ -5,7 +5,7 @@
 **Người đọc:** chủ dự án (chốt §5), lane I (làm phía lõi), đội open-ketoan (đổi import, xoá bản riêng).
 **Đo trên:** open-ketoan `origin/dev` `3376acc8`; open-silk `origin/main` sau #486. Số dòng bằng `wc -l`, nơi dùng bằng `git grep -l`.
 **Liên quan:** open-ketoan PHASE-046 (bảng phân loại web, [Q046-1](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md)), PHASE-045 tài liệu 60, [ADR-0005](../adr/ADR-0005-web-shell-react.md).
-**Trạng thái:** chờ chủ chốt §5. Chưa đổi mã.
+**Trạng thái:** Q-UI-4 đã chốt (§3b); Q-UI-1, 2, 3, 5 chờ chủ. Lát 1 không phụ thuộc bốn câu còn lại.
 
 ## 1. Trả lời ngắn: "giao diện open-ketoan có khá chuẩn không?"
 
@@ -47,6 +47,27 @@ Cột "luật lõi": số chỗ vi phạm luật của web-shell — `hex` = mã
 | màn đăng nhập, cài đặt, thông báo, tra mã, nhập Excel | **Lõi đã có**; app thay sau khi đổi API (đã có kế hoạch: bảng chuyển đăng nhập, PHASE-046 đợt 2) | — |
 | phiếu, chứng từ, sổ, báo cáo kế toán | **Giữ ở app** | nghiệp vụ |
 
+## 3b. Thứ tự chuyển: theo mức open-ketoan đang dùng
+
+<!-- [2026-12-07 11:54 PM Johnny Chu - Chu Hoàng Anh] S046-9 — chủ: "ưu tiên những gì open-ketoan đang dùng thì chuyển về chuẩn open-silk" -->
+
+Chủ chốt (2026-12-07): **thứ open-ketoan đang dùng nhiều thì chuyển trước**. Đếm số tệp import từng thứ được xuất ra (`git grep -l` trên `origin/dev` `3376acc8`), cộng hai đường: app import thẳng (`@/components/...`, `@/lib/...`) và module import qua lớp `@bizcity/ui-kit` của app (66 tệp).
+
+| Lát | Thứ open-ketoan dùng | Số tệp | Lõi có gì | Việc ở lõi |
+|---|---|---|---|---|
+| 1 | `Loading` · `ErrorBox` (+ `errorText`) · `Empty` | 221 · 219 · 63 | `State` (đang tải có khung xương, lỗi có cách sửa / mã / mã yêu cầu, không có quyền) | thêm `toUiError` (chuỗi, phong bì lỗi, `Error` ⇒ một dạng); thêm hình cho trạng thái trống và chỗ cắm nút "sửa nhanh"; xuất `Loading` / `ErrorBox` / `Empty` **cùng tên, cùng tham số** với open-ketoan, vẽ bằng `State` |
+| 2 | `PageHeader` | 175 | không có | tách: tiêu đề, mã màn, phụ đề, nút trợ giúp, nút thao tác lên lõi; tra tên màn theo menu và "dữ liệu mặc định" ở lại app (chỗ cắm) |
+| 3 | `DataGrid` + `Column` + định dạng (`date` 64, `money` 35, `dateTime` 26…) | 133 | bảng trong `ListScreen` | như §3, Q-UI-1, Q-UI-2 |
+| 4 | `Modal` · `Field` · `NumInput` · `Money` · `useViewAgain` | 126 · 81 · 24 · 26 · 26 | `Sheet`, `FieldInput` | gộp: giữ khuôn `Sheet` của lõi, thêm phần lõi thiếu |
+| 5 | `FilterLayout` · `DateRange` · `ListPicker` · `PartnerPicker` · `ItemPicker` | 55 · 47 · 28 · 43 · 25 | `FilterSheet`, ô `ref` | tách phần gắn chi nhánh / API của app trước |
+| 6 | khung app (`SideNav`, `TabWorkspace`, `WindowDock`, `MenuSearch`) | (mọi màn nằm trong) | không có | Q-UI-3 |
+
+**Không chuyển:** `AccountPicker` (36, kế toán), `BranchSelect` / `useBranches` (44 / 41, chi nhánh làm việc của app), `useApi` / `useQuery` / `useMutation` (52 / 47 / 26, đường gọi API — chờ PHASE-046 đợt 2).
+
+**Lát 0 (điều kiện cho mọi lát, phía open-ketoan):** `apps/web` thêm `@bizcity/web-shell` và một tệp CSS nối token `bz-*` vào màu gốc `giaoDien` của app (giữ nguyên màu, cỡ chữ đang thấy). Chưa có lát 0 thì không lát nào đổi import được.
+
+**Cách đổi rẻ nhất phía open-ketoan:** giữ tên và tham số như cũ, chỉ đổi **nguồn cung**: `@/components/ui` và `uiKitHost` (`provideUiKit`) trỏ sang bản của lõi. 246 tệp app và 66 tệp module không phải sửa ở lần đổi đầu; dọn import thẳng để sau.
+
 ## 4. Cách chuyển một thành phần (để không phát triển song song)
 
 1. **Lõi (lane I), một PR:** chép thành phần sang `packages/web-shell`, giữ nguyên hành vi, đổi bốn thứ:
@@ -67,8 +88,8 @@ Cột "luật lõi": số chỗ vi phạm luật của web-shell — `hex` = mã
 | Q-UI-1 | `DataGrid` thành bộ vẽ bảng duy nhất, `ListScreen` vẽ bằng nó? | **Có.** `DataGrid` có hai chế độ: *trên máy* (nhận hết dòng, như open-ketoan hôm nay) và *máy chủ* (`ListScreen` phân trang; ô lọc theo cột gửi thành bộ lọc của lõi; dòng tổng chỉ hiện khi máy chủ trả tổng — không cộng trên trang đang tải để khỏi sai số) |
 | Q-UI-2 | Xuất Excel đúng phần đang thấy cần `exceljs`; web-shell không thêm phụ thuộc | Lõi gọi `onExport({ columns, rows })`; open-ketoan đưa hàm `excelChuan` hiện có; app khác dùng xuất ở máy chủ của lõi (`<entity>.export`) |
 | Q-UI-3 | Khung app cần điều hướng (`react-router-dom`) | Khung nhận `href` / `onNavigate` từ app, **không** nhận peer react-router — giữ ADR-0005. Như vậy không cần gói UI mới cho phần này (thu hẹp Q046-1) |
-| Q-UI-4 | Thứ tự | `DataGrid` (+ `format`) → phần thiếu của `ui.tsx` → khung app → tách `filters` / `PageHeader` / `ReportPanel` / `pickers` |
-| Q-UI-5 | Màn người dùng u2…u8 đang làm ở lõi | Làm trên `DataGrid` mới (u2 danh sách người dùng) để không phải sửa hai lần — tức u2 chờ PR `DataGrid` |
+| Q-UI-4 | Thứ tự | ✅ **chủ chốt 2026-12-07: theo mức open-ketoan đang dùng** ⇒ bảng §3b (thay thứ tự đề xuất trước đó: `DataGrid` trước) |
+| Q-UI-5 | Màn người dùng u2…u8 đang làm ở lõi | Làm trên `DataGrid` mới (u2 danh sách người dùng) để không phải sửa hai lần — tức u2 chờ lát 3 |
 
 ## 6. Rủi ro
 
