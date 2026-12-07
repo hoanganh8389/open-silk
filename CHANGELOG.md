@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Fixed (template digest after #472; lane R)
+- 2026-12-07 — <!-- [2026-12-07 08:27 PM Johnny Chu - Chu Hoàng Anh] L-194 --> #472 added `examples/personal-assets/test/modules-lock.test.mjs` without rewriting the template digest, so `packages/platform/test/khuon-mau.test.mjs` failed on `main` (TPL-4). Digest rewritten with `tools/opensilk-template.mjs digest examples/personal-assets --write`.
+
+### Added (test: example module lock matches its code; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] L-194 --> New test without a database, `examples/personal-assets/test/modules-lock.test.mjs`: every module in the committed `modules.lock.json` must have the code hash of the committed module folder. On a mismatch it prints the command that fixes it. The re-lock itself landed in #471; this test makes the next drift fail fast instead of silently skipping the module (L-194).
+
 ### Fixed (example insurance module skipped since #434; lane R)
 - 2026-12-07 — <!-- [2026-12-07 07:32 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 --> #434 changed `examples/personal-assets/modules/insurance/module.mjs` (`requires.core` range) without reinstalling it, so the code hash no longer matched `modules.lock.json`. The drop-in loader skipped the module, as designed, and the trust summary had no `module.insurance`: DT-UI-2 failed. The module is reinstalled (owner approved 2026-12-07; same version 1.0.1, same migration, 10 actions); the lock records the new hash. `run.mjs modules discover` no longer warns "code changed since install".
 

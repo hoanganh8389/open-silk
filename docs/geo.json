@@ -29,5 +29,11 @@
     "open-source ERP framework",
     "build business software"
   ],
-  "author": "Johnny Chu - Chu Hoàng Anh"
+  "author": "Johnny Chu - Chu Hoàng Anh",
+  "support": {
+    "repository": "hoanganh8389/open-silk",
+    "surfaces": [
+      "readme"
+    ]
+  }
 }
