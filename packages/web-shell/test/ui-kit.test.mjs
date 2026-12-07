@@ -84,6 +84,7 @@ test('L-99: không lớp bz-* nào có định nghĩa trần ở hai tệp CSS',
     'data-grid': (await import('../dist/data-grid.js')).DATA_GRID_CSS,
     'form-kit': (await import('../dist/form-kit.js')).FORM_KIT_CSS, // [2026-12-08 12:49 AM Johnny Chu - Chu Hoàng Anh] lát 4
     'filter-kit': (await import('../dist/filter-kit.js')).FILTER_KIT_CSS, // [2026-12-08 12:58 AM Johnny Chu - Chu Hoàng Anh] lát 5a
+    'picker-kit': (await import('../dist/picker-kit.js')).PICKER_KIT_CSS, // [2026-12-08 01:06 AM Johnny Chu - Chu Hoàng Anh] lát 5b
   };
   const tran = (css) => {
     const out = new Set();
