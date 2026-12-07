@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (example insurance module skipped since #434; lane R)
+- 2026-12-07 — <!-- [2026-12-07 07:32 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 --> #434 changed `examples/personal-assets/modules/insurance/module.mjs` (`requires.core` range) without reinstalling it, so the code hash no longer matched `modules.lock.json`. The drop-in loader skipped the module, as designed, and the trust summary had no `module.insurance`: DT-UI-2 failed. The module is reinstalled (owner approved 2026-12-07; same version 1.0.1, same migration, 10 actions); the lock records the new hash. `run.mjs modules discover` no longer warns "code changed since install".
+
 ### Fixed (real-browser test on new Edge; lane R)
 - 2026-12-07 — <!-- [2026-12-07 07:19 PM Johnny Chu - Chu Hoàng Anh] DX-UI --> `examples/personal-assets/test/browser-check.mjs` found the DevTools port only from the `DevTools listening on` line on stderr. Edge on Windows (November 2026) no longer prints it, so the mockup test in a real browser failed with `Unexpected end of JSON input` (the browser "did not start in 20 s"). It now also reads `<user-data-dir>/DevToolsActivePort` (the way Puppeteer and Playwright do), whichever comes first, and the timeout error shows the browser's stderr. Template digest of `examples/personal-assets` rewritten.
 
