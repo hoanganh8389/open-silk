@@ -1,8 +1,8 @@
 {
   "_note": "Baseline của cổng phát hành Trust (tools/trust-scoreboard.mjs --gate): điểm / độ phủ / blocker đã chấp nhận. Chỉ nâng bằng --ratchet (không ghi thấp hơn); đổi thước đo ⇒ ghi lại khi chủ duyệt.",
   "rubric": "0.6-draft",
-  "commit": "c84584000297b313ae2b1043b645bda48ef20468",
-  "at": "2026-12-07T09:46:57.728Z",
+  "commit": "ceb71e973ebcf8ab66e596d8eacc1afc8ec5b789",
+  "at": "2026-12-07T14:32:30.814Z",
   "scopes": {
     "core": {
       "score": 97,
@@ -13,11 +13,9 @@
       "debts": []
     },
     "app:personal-assets": {
-      "score": 81.7,
+      "score": 100,
       "coverage": 100,
-      "blockers": [
-        "A04.matrix"
-      ],
+      "blockers": [],
       "debts": []
     }
   }
