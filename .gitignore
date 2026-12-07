@@ -6,3 +6,6 @@ coverage/
 .env.*
 !.env.example
 dist-release/
+
+# [2026-12-08 11:55 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 — nhật ký lúc chạy của app mẫu trong test CLI (lỡ commit ở #439)
+packages/cli/test/fixtures/app/data/

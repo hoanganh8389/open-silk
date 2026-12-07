@@ -2,7 +2,7 @@
 
 <!-- [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 (S005-ML-3, ADR-0014) — package README (English: release-facing text, Q-UAR-1) -->
 
-**Status: experimental, first wave of S005-ML-3.** Commands may change before `0.9.0`. `doctor`, `module new`, `dev link-core` and `template` are not in this wave.
+**Status: experimental, S005-ML-3 waves 1–2.** Commands may change before `0.9.0`. `module new`, `dev link-core` and `template` are not there yet.
 
 The CLI runs the **same operations** as the HTTP API and MCP:
 
@@ -65,6 +65,37 @@ The CLI adds its own codes only for errors it raises itself:
 | `CLI_CONFIG_INVALID` | an environment variable is invalid |
 
 Exit codes: `0` ok · `1` the operation failed · `2` usage error.
+
+## Check an app before running it — `bizcity doctor`
+
+```bash
+bizcity doctor [--json] [--core <open-silk checkout>]
+```
+
+It runs these checks, in order:
+- `node`: Node.js version.
+- `core`: `@bizcity/server` is installed for the app.
+- `env`: `DATABASE_URL` is set and valid.
+- `app`: the app's modules load.
+- `db`: PostgreSQL is reachable.
+- `role`: the runtime role (`DB_SET_ROLE` / `APP_RUNTIME_ROLE`) exists and cannot bypass row-level security.
+- `migrations`: no migrations are pending, and no applied file was changed.
+- `modules`: modules are installed and their code is unchanged. This check uses `installModules({ dryRun })`.
+- `ledger`: the open-silk failure ledger has no blocked lesson for the risky operations.
+
+Then come the app's own checks.
+
+**The doctor changes nothing.**
+
+Each check returns `pass`, `warn`, `fail` or `skip`, with a message and a remedy. Exit codes: `0` no failure (warnings allowed) · `1` at least one failure (`--json`: `error.code` = `CLI_DOCTOR_FAILED`, the full report in `error.details`) · `2` usage error.
+
+**Failure ledger.** If the ledger can't be read, or there is no open-silk checkout (`--core` or `OPENSILK_CORE_DIR`), the `ledger` check is a `warn`, never a `pass`.
+
+**App checks.** Add them with `package.json` `"bizcity": { "doctor": "./bizcity.doctor.mjs" }`, which exports `CHECKS: [{ id, title, run(ctx) }]`. An id that clashes with a core check is refused.
+
+```bash
+bizcity doctor --tim module enable [--limit 20] [--json]   # search the core before writing your own — same result as tools/tim-loi.mjs
+```
 
 ## App commands (ADR-0014 D3)
 

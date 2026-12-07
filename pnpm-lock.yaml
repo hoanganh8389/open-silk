@@ -48,6 +48,9 @@ importers:
       '@bizcity/server':
         specifier: workspace:*
         version: link:../server
+      pg:
+        specifier: 8.13.1
+        version: 8.13.1
     devDependencies:
       '@bizcity/module-sdk':
         specifier: workspace:*
@@ -55,9 +58,6 @@ importers:
       '@bizcity/platform':
         specifier: workspace:*
         version: link:../platform
-      pg:
-        specifier: 8.13.1
-        version: 8.13.1
 
   packages/contracts:
     dependencies:

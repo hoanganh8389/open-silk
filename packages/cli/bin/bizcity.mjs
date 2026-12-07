@@ -4,4 +4,6 @@
 import { main } from '../src/cli.mjs';
 
 const code = await main(process.argv.slice(2), { env: process.env, cwd: process.cwd(), stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) });
-process.stdout.write('', () => process.stderr.write('', () => process.exit(code)));
+// [2026-12-08 Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 — main đã đóng pool (closeDatabase) nên để tiến trình tự thoát; ép process.exit giữa lúc addon gốc còn dọn từng làm Windows sập 0xC0000409. Bộ hẹn giờ unref chỉ là lưới an toàn nếu còn handle treo.
+process.exitCode = code;
+setTimeout(() => process.exit(code), 3000).unref();
