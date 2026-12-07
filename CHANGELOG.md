@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Docs (Evidence Ledger EL-P0 — inventory and ADR-0016 proposal; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P0 — ADR-0016 --> ADR-0016 (accepted on 2026-12-07; the owner chose all four proposed options) turns every official test, benchmark and acceptance run into an immutable local record that Trust and the Failure Ledger can point to by `run_id`. It adds no new runner, service or table.
+  - The inventory found what exists and what is missing. `trust-evidence.json` is overwritten on every run. FL run receipts use `trust-evidence@<at>`. `do-hieu-nang` keeps no history. In open-ketoan, selfcheck run ids have one-second resolution and writes are not atomic.
+  - Two references in the source spec are not real: the lessons L-195…L-198, and `bizcity_check_result@1` / `bizcity_check_report@1` schemas. The ADR records that instead of inventing them.
+  - The 22 EL acceptance tests are listed with their phase and repo. All are NOT_RUN: no code has been written yet.
+
 ## [0.8.0-beta.11] — 2026-12-07
 <!-- [2026-12-07 08:56 PM Johnny Chu - Chu Hoàng Anh] UAR-05B V4 — PHÁT HÀNH 0.8.0-beta.11 — lane R -->
 
