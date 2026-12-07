@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-05B V4 — CORS preflight on the Runner path; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-05B V4 --> A CORS preflight (`OPTIONS` with `Access-Control-Request-Method`) no longer needs authentication. Browsers never send a session or key with a preflight, so the core auth hook answered 401, and web pages on another origin (for example a Vite dev server) could not call the API.
+  - The bug only showed on the Runner path. `createServer` installs the auth hook before the app's `extend`, so an app that registers `@fastify/cors` there cannot run it first. open-ketoan PHASE-045 found it (V4).
+  - Only true preflights are skipped: an `OPTIONS` request with that header that reaches the CORS catch-all route, or no route at all (then 404).
+  - An `OPTIONS` route the app declares itself, an `OPTIONS` request without the header, and any other method still require authentication. New export `isCorsPreflight` in `@bizcity/platform/core/auth` (L-193).
+
 ### Added (UAR AT-26 — open-cake on the Runner, measured from the core; lane R)
 - 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-26 --> `createServer` now mounts the read actions of the Inspector (`core.inspect.traces / trace / caches / links / pack`), as the Runner contract already said (`docs/uar/30-TUONG-THICH-CHUYEN-DOI.md` §2). Without them, open-cake hosted by `createServer` failed its Inspector test (404). The write action `core.inspect.sample` is not mounted. Opt out with the new optional `createServer({ inspectorActions: false })`.
 - `tools/do-open-cake-runner.mjs` measures open-cake on the Runner without changing the open-cake repo.
