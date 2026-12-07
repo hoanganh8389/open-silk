@@ -61,6 +61,17 @@ The CLI reads modules from `./modules.mjs`, or from the file named in `package.j
 - `module install --dry-run` makes the same decision as a real install for each module (`install` / `reinstall` / `upgrade` / `unchanged`). It runs no migrations or hooks and writes no registry rows.
 - `module uninstall --dry-run` reports what would be uninstalled, and what is blocked, without writing anything.
 
+## Versions
+
+<!-- [2026-12-07 06:45 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) -->
+
+```bash
+bizcity --version        # bizcity 0.8.0-beta.10 · core 0.8.0-beta.10 · node v22.x
+bizcity version --json   # { ok, command: "version", data: { cli, core, node } }
+```
+
+`core` is the `@bizcity/server` version installed in the app (found from the current folder upwards, or `--app`); `null` when there is none.
+
 ## Output and exit codes
 
 `--json` prints one line in the API's own shape:

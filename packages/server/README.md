@@ -119,6 +119,7 @@ Found while running open-ketoan through the runner (open-ketoan PHASE-045 B3): a
 - **`moduleActions: false`** stops the runner from mounting the core module-screen actions (`core.module.list / enable / disable`). Use it when the app keeps its own actions with the same ids and its own policy (for example, modules that can never be turned off). Default: `true`.
 - **`repairActions: false`** stops the runner from mounting the safe-repair actions (`core.repair.list / plan / apply`, ADR-0015). Default: `true`.
 - **`inspectorActions: false`** <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-26 --> stops the runner from mounting the read actions of the Inspector (`core.inspect.traces / trace / caches / links / pack`, permission `devtools:read`; with `INSPECTOR` off they answer `enabled: false`). The write action `core.inspect.sample` is never mounted. Use it when the app still registers routes on the same paths itself (for example open-cake's old `mountCoreReads`). Default: `true`.
+- **CORS** <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-05B V4 -->: register `@fastify/cors` in `extend` as usual. The core auth hook runs first but lets a CORS preflight through (`OPTIONS` with `Access-Control-Request-Method` on the catch-all route), so the preflight reaches your CORS plugin. Your own `OPTIONS` routes still require authentication.
 
 ## Limits of this version
 

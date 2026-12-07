@@ -17,6 +17,8 @@ import { moduleCheck } from './module-check.mjs';
 import { template } from './template.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
+// [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phiên bản của chính gói CLI (package.json cạnh src/)
+export const CLI_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 /** Lệnh từ xa ⇒ action lõi + đường HTTP của nó (cùng `expose.http` của action; test AT-35 đối chiếu với định nghĩa action). */
 export const REMOTE_ACTIONS = Object.freeze({
@@ -31,7 +33,7 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'help'];
+const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'version', 'help'];
 const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
@@ -85,6 +87,8 @@ Checks and lookup:
 
 App commands: package.json "bizcity": { "cli": "./bizcity.cli.mjs" } exporting { commands: { "<name>": { describe, run } } }.
 App checks:   package.json "bizcity": { "doctor": "./bizcity.doctor.mjs" } exporting { CHECKS: [{ id, title, run(ctx) }] }.
+version   (or --version)                 versions: this CLI, the core (@bizcity/server) the app has installed, Node
+
 Exit: 0 ok · 1 the operation failed · 2 usage error. --json prints one line: { ok, data } or { ok: false, error: { code, message, remedy?, details? } }.`;
 
 class CliError extends Error {
@@ -321,6 +325,7 @@ const match = (pos, names) => {
 };
 
 function render(cmd, data) {
+  if (cmd === 'version') return `bizcity ${data.cli} · core ${data.core ?? '(no @bizcity/server installed here)'} · node ${data.node}`;
   if (cmd === 'doctor' && data.tool) return [`tim-loi "${data.query}" — open-silk${data.core_head ? ` @ ${data.core_head}` : ''}: ${data.total} result(s)`, ...data.items.map((it) => `  ${it.kind.padEnd(9)} ${it.name}${it.title ? ` — ${it.title}` : ''}   ${it.file}:${it.line}${it.import ? `\n            ${it.import}` : ''}`)].join('\n');
   if (cmd === 'doctor') return printDoctor(data);
   if (cmd === 'template list') return data.templates.length ? data.templates.map((t) => `${t.ok ? '✓' : '✗'} ${String(t.id).padEnd(20)} ${String(t.version ?? '').padEnd(8)} core ${t.coreRange ?? '?'}  ${t.dir}`).join('\n') : 'no templates';
@@ -350,6 +355,8 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
   let cmd = argv.filter((a) => !a.startsWith('--')).slice(0, 2).join(' ');
   try {
     const { flags, pos } = parseArgs(argv);
+    // [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — `bizcity --version` / `bizcity version`: trước đây in hướng dẫn và thoát 2 (app dùng CLI phải gọi `help` để biết CLI có cài)
+    if (flags.version && !pos.length) pos.push('version');
     if (!pos.length || pos[0] === 'help' || flags.help) {
       io.stdout(`${USAGE}\n`);
       return pos[0] === 'help' || flags.help ? EXIT.OK : EXIT.USAGE;
@@ -358,7 +365,8 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
     const core = match(pos, CORE_COMMANDS);
     if (core) {
       cmd = core.cmd;
-      if (cmd === 'doctor') data = await doctor(core.rest, flags, env, cwd);
+      if (cmd === 'version') data = { cli: CLI_VERSION, core: corePkgOf(path.resolve(cwd, flags.app ?? '.'))?.version ?? null, node: process.version };
+      else if (cmd === 'doctor') data = await doctor(core.rest, flags, env, cwd);
       else if (cmd === 'status') data = await status(flags, env);
       else if (cmd === 'module new') data = moduleNew({ appDir: appDir(flags, cwd), key: core.rest[0], label: flags.label, id: flags.id, owner: flags.owner, into: flags.into, coreVersion: corePkgOf(path.resolve(cwd, flags.app ?? '.'))?.version });
       else if (cmd === 'module check') data = await moduleCheckCmd(core.rest, flags, cwd);

@@ -411,10 +411,22 @@ export function requireInstallation() {
   };
 }
 
-/** Plugin: mọi route (trừ route khai config.public) bắt buộc xác thực. */
+/** CORS preflight: OPTIONS có `Access-Control-Request-Method`, không khớp route cụ thể nào (chỉ route bắt-tất-cả `*` của plugin CORS, hoặc không route). */
+export function isCorsPreflight(req: Pick<FastifyRequest, 'method' | 'headers'> & { routeOptions: { url?: string | undefined } }): boolean {
+  if (req.method !== 'OPTIONS' || !req.headers['access-control-request-method']) return false;
+  const url = req.routeOptions.url;
+  return url === undefined || url === '*' || url === '/*';
+}
+
+/** Plugin: mọi route (trừ route khai config.public và CORS preflight) bắt buộc xác thực. */
 export const authPlugin = fp(async (app: FastifyInstance) => {
   app.decorateRequest('auth', undefined);
   app.addHook('onRequest', async (req) => {
+    // [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-05B V4 (L-193) — CORS preflight không xác thực: trình duyệt gửi preflight KHÔNG kèm phiên / khoá, nên 401 ở đây chặn
+    //   mọi giao diện khác origin. Trên Runner, hook này gắn trước `@fastify/cors` của app (app gắn trong `extend`, không đổi được thứ tự).
+    //   Chỉ bỏ qua đúng preflight: OPTIONS + Access-Control-Request-Method, rơi vào route bắt-tất-cả `*` của plugin CORS (hoặc không khớp route nào ⇒ 404).
+    //   Route OPTIONS app tự khai (đường dẫn cụ thể) vẫn xác thực như mọi route khác.
+    if (isCorsPreflight(req)) return;
     // [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-01 — route công khai đọc phiên TUỲ CHỌN: có khoá / phiên hợp lệ ⇒ gắn req.auth (action public
     //   trả nội dung theo người xem: core.meta.menu / screens / about); không có, sai, hết hạn, hay khoá bị giới hạn route ⇒ coi như khách, KHÔNG 401.
     if (req.routeOptions.config?.public) {
