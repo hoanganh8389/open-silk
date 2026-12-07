@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-AT-31 — fixture Distribution có trong git; lane R)
+- 2026-12-07 — <!-- [2026-12-07 06:31 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 --> `packages/server/test/at31-version-matrix.test.mjs` hỏng trên mọi bản clone (ENOENT): fixture Distribution nằm ở `fixtures/at31/dist/`, khớp luật `dist/` của `.gitignore` nên chưa từng vào git. Fixture chuyển sang `fixtures/at31/distribution/` (năm tệp gốc, không đổi nội dung); test đổi đường dẫn. AT-31 chạy thật: 1/1.
+
 ### Added (UAR AT-26 — open-cake on the Runner, measured from the core; lane R)
 - 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-26 --> `createServer` now mounts the read actions of the Inspector (`core.inspect.traces / trace / caches / links / pack`), as the Runner contract already said (`docs/uar/30-TUONG-THICH-CHUYEN-DOI.md` §2). Without them, open-cake hosted by `createServer` failed its Inspector test (404). The write action `core.inspect.sample` is not mounted. Opt out with the new optional `createServer({ inspectorActions: false })`.
 - `tools/do-open-cake-runner.mjs` measures open-cake on the Runner without changing the open-cake repo.
