@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 4 — open-ketoan's data-entry dialog and inputs move into `@bizcity/web-shell/form-kit`; lane I)
+
+- `Modal`: the open-ketoan data-entry dialog with the same props. An existing record opens in **view mode** (inputs locked, footer shows Edit / Exit plus `viewActions` and footer buttons marked `data-view-ok`); Edit, F2 or Enter unlocks it; Ctrl/⌘ + S presses the primary button; Esc closes only the top-most dialog; "Save and close" with `useViewAgain`; `openNextInEdit()` opens the next dialog straight in edit mode (8-second window); `wide` / `small` sizes and the `voucher` frame (large total, shortcut line).
+- App-specific parts are slots, so the core pulls in no icon library or router: `onHelp(key)` with `modalHelpKey(title, path)`, `minimized` / `headRef` / `headExtra` for an app dock, `footBanner` / `onBlockedSave` for field-level error banners, `primarySelector`, `viewOk`, `lockAlso`.
+- `Field` uses the same classes as `FormScreen` fields (`bz-field`, `bz-invalid`, `bz-field-error`, `bz-req`): a label ending in "(*)" or `required` shows the required star, `hint` / `tip` shows a `?` mark, `name` sets `data-field` for server field errors.
+- `NumInput` keeps the text being typed (so "506.018,52" can be entered) and formats on blur; no negatives unless `allowNegative`; `step` adds ▲▼ buttons and Ctrl + ↑ ↓. Pure helpers `numText`, `numTyped`, `numStep`.
+- `HelpMark` / `WarnMark` (open-ketoan `Hoi` / `CanhBao`); `Money` is the same component as the data grid's.
+- `FORM_KIT_CSS` (tokens only, print and phone layouts) is included by `ScreenStyles`; text keys `modal.*`, `form.required_mark`, `form.step_up`, `form.step_down` in Vietnamese and English.
+- Tests: `test/hop-thoai.test.mjs`.
+
 ### Added (UI standardization slice 3c — `ListScreen` draws its table with `DataGrid` in server mode; lane I)
 
 - `DataGrid` gains a **server mode** (`server` prop): the rows are one loaded page, so the grid does not filter, sort or group them itself. Column headers become sort buttons (Shift adds a column, with `aria-sort` and an order mark like `↑2`); the per-column filter boxes are drafts that are sent on Enter or blur and show an error in the box when the core cannot read the value or does not offer the operator. The row count reads "N rows loaded".
