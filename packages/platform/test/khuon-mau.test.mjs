@@ -27,11 +27,28 @@ function variant(edit = () => {}, { keepDigest = false } = {}) {
 }
 const code = async (p) => { try { await p; return 'OK'; } catch (e) { if (!(e instanceof T.TemplateError)) throw e; assert.ok(e.remedy, `${e.code} phải có cách sửa`); return e.code; } };
 
+// [2026-12-07 08:35 PM Johnny Chu - Chu Hoàng Anh] L-194 — TPL-4 trong repo chỉ thẳng TỆP gây lệch (hai lần trong 2026-12-07: #469, #472 thêm / sửa tệp dưới test/ của
+//   khuôn mà không ghi lại digest). Digest là một băm chung nên tự nó không biết tệp nào; trong repo có git: commit cuối ghi "digest" vào manifest → các tệp THUỘC khuôn
+//   (listFiles) đổi từ đó, kể cả tệp mới chưa commit. Chỉ là lời nhắn của test; công cụ (dùng ngoài repo, không chắc có git) giữ nguyên.
+function tpl4Hint(dir) {
+  const rel = path.relative(ROOT, dir).split(path.sep).join('/');
+  const cmd = `node tools/opensilk-template.mjs digest ${rel} --write`;
+  const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout ?? '';
+  const since = git('log', '-1', '--format=%H', '-G', '"digest"', '--', `${rel}/${T.MANIFEST}`).trim();
+  if (!since) return `${rel}: TPL-4 ⇒ xem lại thay đổi rồi chạy: ${cmd}`;
+  let inTpl = null;
+  try { inTpl = new Set(T.listFiles(dir, JSON.parse(readFileSync(path.join(dir, T.MANIFEST), 'utf8')))); } catch { /* manifest hỏng: không lọc */ }
+  const changed = [...new Set([...git('diff', '--name-only', since, '--', rel).split('\n'), ...git('ls-files', '--others', '--exclude-standard', '--', rel).split('\n')])]
+    .filter(Boolean).map((f) => f.slice(rel.length + 1)).filter((f) => f !== T.MANIFEST && (!inTpl || inTpl.has(f))).sort();
+  return `${rel}: TPL-4 — digest ghi ở commit ${since.slice(0, 7)}; tệp khuôn đổi từ đó: ${changed.join(', ') || '(git không thấy — tệp đổi chưa lưu?)'} ⇒ xem lại rồi chạy: ${cmd}`;
+}
+
 test('khuôn trong repo: minimal-app + personal-assets hợp lệ, khớp lõi, digest đúng (đổi tệp khuôn ⇒ chạy `digest --write`)', async () => {
   const all = await T.listTemplates([path.join(ROOT, 'templates'), path.join(ROOT, 'examples')]);
   const ids = all.map((t) => `${t.id}:${t.ok ? 'ok' : t.error?.code ?? 'không khớp lõi'}`).sort();
   // [2026-12-06 01:48 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-6 — thêm template item-lifecycle-app vào sổ khuôn của repo (lane T chỉ sửa danh sách kỳ vọng này, không sửa công cụ)
-  assert.deepEqual(ids, ['item-business-app:ok', 'item-lifecycle-app:ok', 'minimal-app:ok', 'personal-assets:ok'], 'lỗi TPL-4 ⇒ chạy: node tools/opensilk-template.mjs digest <thư mục> --write');
+  const why = all.filter((t) => t.error?.code === 'TPL-4').map((t) => tpl4Hint(t.dir)).join('\n'); // [2026-12-07 08:35 PM Johnny Chu - Chu Hoàng Anh] L-194 — lời nhắn chỉ tệp
+  assert.deepEqual(ids, ['item-business-app:ok', 'item-lifecycle-app:ok', 'minimal-app:ok', 'personal-assets:ok'], why || 'lỗi TPL-4 ⇒ chạy: node tools/opensilk-template.mjs digest <thư mục> --write');
   const pa = await T.checkTemplate(path.join(ROOT, 'examples', 'personal-assets'));
   for (const f of ['approval.json', 'modules.lock.json', 'EVIDENCE.md']) assert.equal(pa.files.includes(f), false, `${f} là của bản đang chạy, không đi theo khuôn`);
 });
