@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (real-browser test on new Edge; lane R)
+- 2026-12-07 — <!-- [2026-12-07 07:19 PM Johnny Chu - Chu Hoàng Anh] DX-UI --> `examples/personal-assets/test/browser-check.mjs` found the DevTools port only from the `DevTools listening on` line on stderr. Edge on Windows (November 2026) no longer prints it, so the mockup test in a real browser failed with `Unexpected end of JSON input` (the browser "did not start in 20 s"). It now also reads `<user-data-dir>/DevToolsActivePort` (the way Puppeteer and Playwright do), whichever comes first, and the timeout error shows the browser's stderr. Template digest of `examples/personal-assets` rewritten.
+
 ### Fixed (module key with `-`; lane R)
 - 2026-12-07 — <!-- [2026-12-07 06:51 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 --> A module whose key has `-` (`bizcity_module@1` allows it) can now define entities and screens: `defineEntity` / `defineScreen` accept `stock-count.item` (same pattern as action ids, event types, permissions); the table lives in `mod_stock_count`. `bizcity module new stock-count` no longer refuses the key. Tests: `packages/platform/test/{entity,screen}.test.mjs`, `packages/cli/test/module-new.test.mjs` (real migration on Postgres).
 
