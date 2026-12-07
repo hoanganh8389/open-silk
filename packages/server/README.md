@@ -117,6 +117,8 @@ Found while running open-ketoan through the runner (open-ketoan PHASE-045 B3): a
 
   Each result lands in `checks['app:<name>']`. A `fail` check (the default) that is not ok makes readiness answer 503; a `warn` check only moves the instance to DEGRADED. A check that throws or runs past `timeoutMs` (default 3000) counts as not ok. A name must be lowercase and unique; anything else stops the start with `UAR_READINESS_INVALID`, before the core is loaded. The public answer still shows only the check codes, not the detail.
 - **`moduleActions: false`** stops the runner from mounting the core module-screen actions (`core.module.list / enable / disable`). Use it when the app keeps its own actions with the same ids and its own policy (for example, modules that can never be turned off). Default: `true`.
+- **`repairActions: false`** stops the runner from mounting the safe-repair actions (`core.repair.list / plan / apply`, ADR-0015). Default: `true`.
+- **`inspectorActions: false`** <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-26 --> stops the runner from mounting the read actions of the Inspector (`core.inspect.traces / trace / caches / links / pack`, permission `devtools:read`; with `INSPECTOR` off they answer `enabled: false`). The write action `core.inspect.sample` is never mounted. Use it when the app still registers routes on the same paths itself (for example open-cake's old `mountCoreReads`). Default: `true`.
 
 ## Limits of this version
 

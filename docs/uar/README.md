@@ -16,6 +16,7 @@
 | [30-TUONG-THICH-CHUYEN-DOI](30-TUONG-THICH-CHUYEN-DOI.md) | Danh mục API từ import thật, ma trận consumer, lỗ hổng vòng đời L-UAR-1…5, migration an toàn, thứ tự chuyển đổi | sửa lõi, chuyển app |
 | [40-KE-HOACH-PHASE-LANE](40-KE-HOACH-PHASE-LANE.md) | Gắn việc cũ (W3, ML, UC, S019), critical path, ước lượng, phát hành R0–R4, trả lời 10 câu §20, ba PR kế tiếp | lập kế hoạch |
 | [50-NGHIEM-THU](50-NGHIEM-THU.md) | UAR-AT-01…35 gắn mã có sẵn, scoreboard, nhật ký lượt chạy | nghiệm thu |
+| [AT-26-OPEN-CAKE-TREN-RUNNER](AT-26-OPEN-CAKE-TREN-RUNNER.md) <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-26 --> | open-cake trên Runner đo từ phía lõi (`tools/do-open-cake-runner.mjs`): kết quả ba chế độ, bản nháp `main.ts`, việc còn lại của maintainer | chuyển open-cake sang `createServer` |
 
 **Không** có tệp riêng cho release runbook và ví dụ bàn giao: phát hành nằm ở 40 §4, ví dụ repo nằm ở 10 §3–5. Gộp lại để không trùng.
 
