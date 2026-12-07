@@ -1,0 +1,7 @@
+{
+  "name": "cli-fixture-app",
+  "private": true,
+  "type": "module",
+  "description": "UAR-AT-35 fixture: two modules (greet needs hello), one app migration, one app CLI command.",
+  "bizcity": { "modules": "./modules.mjs", "cli": "./bizcity.cli.mjs" }
+}

@@ -406,6 +406,16 @@ export async function migrate(opts: { migrations?: readonly { name: string; dir:
 }
 
 /**
+ * [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — `bizcity migrate plan` (và `migrate apply --dry-run`): tệp migration CHƯA áp của lõi + nguồn app, cùng danh sách
+ *   readiness dùng (UAR_SCHEMA_PENDING). Chỉ đọc sổ; tệp đã áp bị sửa ⇒ ném lỗi checksum như migrate.
+ */
+export async function pendingMigrationFiles(opts: { migrations?: readonly { name: string; dir: string }[] } = {}): Promise<string[]> {
+  preflightConfig();
+  const [{ pendingMigrations }, { PLATFORM_MIGRATIONS_DIR }] = await Promise.all([import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths')]);
+  return pendingMigrations(undefined, { sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, ...(opts.migrations ?? [])] });
+}
+
+/**
  * [2026-12-07 11:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-01 — thao tác CÀI / GỠ module riêng, cạnh `migrate`: app ngoài monorepo (chỉ khai @bizcity/server + module-sdk)
  * không phải import `@bizcity/platform/core/module-lifecycle`. Chạy bằng vai migration từ job triển khai / CLI; `createServer` không bao giờ gọi.
  * Cùng hàm lõi (installModules / uninstallModules, ADR-0011 D1, Q-UAR-7): thứ tự theo phụ thuộc, băm thư mục, sổ module_registry, hook vòng đời.
@@ -420,6 +430,13 @@ export async function uninstallModules(modules: readonly ServerModule[], keys: r
   preflightConfig();
   const { uninstallModules: run } = await import('@bizcity/platform/core/module-lifecycle');
   return run(modules as never, keys, opts);
+}
+// [2026-12-08 10:45 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — `bizcity module uninstall --dry-run`: hàm riêng (không đổi chữ ký uninstallModules đã phát hành — api-surface coi đổi kiểu tham số là phá vỡ)
+/** Kế hoạch gỡ: cùng luật chặn của uninstallModules, không chạy hook, không ghi sổ. `planned` = module sẽ gỡ theo thứ tự. */
+export async function planUninstallModules(modules: readonly ServerModule[], keys: readonly string[]): Promise<UninstallReport> {
+  preflightConfig();
+  const { uninstallModules: run } = await import('@bizcity/platform/core/module-lifecycle');
+  return run(modules as never, keys, { by: 'dry-run', dryRun: true });
 }
 
 async function loadCore() {

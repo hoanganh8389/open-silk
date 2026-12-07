@@ -56,9 +56,12 @@ export interface InstallOptions {
    * 'dev' ghi băm mới (rehash) như trước. Mặc định theo NODE_ENV (giống dev-loader).
    */
   policy?: 'dev' | 'production';
+  // [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — `bizcity module install --dry-run`: cùng kế hoạch + cùng quyết định từng module (decideInstall), KHÔNG chạy migration / hook / ghi sổ
+  /** Chỉ lập kế hoạch: `planned` nêu bước của từng module (install / reinstall / upgrade / unchanged / rehash); không ghi gì. */
+  dryRun?: boolean;
 }
 /** `blocked`: module không cài vì module nó cần (requires.modules) vừa lỗi ở lượt này — `by` là các module đó. Mỗi module bị chặn vẫn có một dòng `errors` mở đầu bằng `<khoá>: `. */
-export interface InstallReport { order: string[]; installed: string[]; /** UAR-AT-15: dòng đã gỡ được cài lại. */ reinstalled?: string[]; upgraded: { key: string; from: string; to: string }[]; unchanged: string[]; errors: string[]; blocked: { key: string; by: string[] }[] }
+export interface InstallReport { /** UAR-AT-35: chỉ có khi `dryRun` — bước sẽ làm cho từng module. */ planned?: { key: string; step: InstallStep }[]; order: string[]; installed: string[]; /** UAR-AT-15: dòng đã gỡ được cài lại. */ reinstalled?: string[]; upgraded: { key: string; from: string; to: string }[]; unchanged: string[]; errors: string[]; blocked: { key: string; by: string[] }[] }
 
 // [2026-12-05 04:20 PM Johnny Chu - Chu Hoàng Anh] UAR-03 (R-PLAT-6) — luật chọn bước cài là hàm thuần có vector (test module-lifecycle-uar); trước đây rải if trong vòng lặp.
 export type InstallStep = 'install' | 'reinstall' | 'upgrade' | 'unchanged' | 'rehash' | 'immutable';
@@ -99,6 +102,7 @@ export async function installModules(mods: readonly LifecycleModule[], opts: Ins
     const row = await db.selectFrom('module_registry').select(['version', 'build_hash', 'status']).where('key', '=', key).executeTakeFirst();
     const step = decideInstall(row, ver, hash, policy);
     if (step === 'immutable') { fail(key, `cùng phiên bản ${ver} nhưng mã đã đổi (băm khác bản đã cài) — production không nhận; nâng phiên bản module (MODULE_IMMUTABLE)`); continue; }
+    if (opts.dryRun) { (rep.planned ??= []).push({ key, step }); continue; } // [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — dừng trước migration / hook / sổ
     if (m.migrations) {
       // [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (G-3, PHASE-004 · 40) — đi ĐƯỜNG CÓ SẴN của lõi (db/module-db.ts, ADR-0011 D4): schema mod_<khoá>,
       //   vai trò mod_<khoá>_owner / _rw, mọi bảng phải có tenant_id + RLS + FORCE + chính sách (thiếu ⇒ quay lui cả tệp), sổ `<khoá>/<tệp>`.
@@ -146,6 +150,8 @@ export interface UninstallReport {
   errors: string[];
   /** Số đơn vị đang BẬT module lúc gỡ (chỉ báo — gỡ không đòi tắt trước, R-GATE-9). */
   enabledTenants: Record<string, number>;
+  /** UAR-AT-35: chỉ có khi `dryRun` — module sẽ gỡ (theo thứ tự). */
+  planned?: string[];
 }
 /**
  * Gỡ các module `keys` khỏi bản cài. `mods` = mọi module có trong mã (để biết ai cần ai). Thứ tự: module cần nó gỡ trước.
@@ -153,7 +159,7 @@ export interface UninstallReport {
  * onUninstall (ném ⇒ sổ giữ nguyên) rồi ghi `status = 'disabled'` + history. Lần start sau Runner không nạp module (decideLoad), mọi mặt ẩn nó (L-179).
  * Chạy bằng vai migration như installModules, không chạy lúc start. Không ném — lỗi nằm trong `errors`.
  */
-export async function uninstallModules(mods: readonly LifecycleModule[], keys: readonly string[], opts: { by: string; log?: (s: string) => void }): Promise<UninstallReport> {
+export async function uninstallModules(mods: readonly LifecycleModule[], keys: readonly string[], opts: { by: string; log?: (s: string) => void; /** UAR-AT-35: chỉ lập kế hoạch, không chạy hook / ghi sổ. */ dryRun?: boolean }): Promise<UninstallReport> {
   const log = opts.log ?? (() => {});
   const rep: UninstallReport = { uninstalled: [], unchanged: [], blocked: [], errors: [], enabledTenants: {} };
   const want = new Set(keys);
@@ -171,6 +177,7 @@ export async function uninstallModules(mods: readonly LifecycleModule[], keys: r
     if (row.status === 'disabled') { rep.unchanged.push(key); continue; }
     const by = dependentsOf(key, mods.filter((x) => active(x.manifest.key))); // module gỡ trước trong lượt này đã thành 'disabled' ⇒ không còn chặn
     if (by.length) { rep.blocked.push({ key, by }); rep.errors.push(`${key}: ${by.join(', ')} đang cài và cần nó — gỡ các module đó trước hoặc cùng lượt (UAR_MODULE_BLOCKED)`); continue; }
+    if (opts.dryRun) { rows.set(key, { ...row, status: 'disabled' }); (rep.planned ??= []).push(key); continue; } // [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — như gỡ thật (module sau không còn bị nó chặn), không ghi
     try {
       await m.lifecycle?.onUninstall?.(ctxOf(m, db, log));
       const at = new Date().toISOString();
