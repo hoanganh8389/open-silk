@@ -9,12 +9,15 @@
  * Luật: mọi gọi qua `call` (core.auth.*); không tự lưu vé — app giữ `accessToken` nhận ở onSignedIn / onChanged.
  * Câu báo sai giống nhau dù email có hay không (lõi trả một lý do cho mọi trường hợp — màn không thêm gì lộ tài khoản).
  */
-import { useState, type FormEvent, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactElement, type ReactNode } from 'react';
 import type { Call } from './components.js';
 import { Btn } from './ui-kit.js';
 import { styleEl } from './style-el.js';
 import { useT } from './i18n.js';
-import { authProblem, forgotInput, isLockout, newPasswordProblems, retryText, signInInput, type AuthProblem, type AuthUser, type LoginResult, type SignInMode } from './auth-model.js';
+import {
+  authProblem, forgotInput, isLockout, isTokenInvalid, lockLeft, mmss, newPasswordProblems, passwordMeter, rememberedTenant, rememberTenant, retryText, signInInput,
+  type AuthProblem, type AuthUser, type LoginResult, type SignInMode,
+} from './auth-model.js';
 
 // [2026-12-07 10:29 PM Johnny Chu - Chu Hoàng Anh] S003-21 — biểu tượng mặc định (cột biểu đồ, giống trang đăng nhập ERP); app thay bằng `logo`
 const DefaultLogo = () => <span className="bz-signin-logo" aria-hidden="true">
@@ -46,20 +49,36 @@ export interface SignInScreenProps {
   initialProblem?: AuthProblem;
   /** Giờ cố định cho test câu "thử lại lúc…". */
   now?: number;
+  // [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 — từ LoginPage của open-ketoan (S046-9): nhớ mã đơn vị, nút đăng nhập khác (vd qua trang quản trị), chân trang (huy hiệu phiên bản)
+  /** Nhớ mã đơn vị lần trước trên máy này (mặc định có). Chỉ khi ô Mã đơn vị hiện. */
+  rememberTenantCode?: boolean;
+  /** Cách đăng nhập khác của app (vd nút "Đăng nhập bằng tài khoản trang quản trị") — hiện dưới nút chính, sau dòng "hoặc". */
+  altSignIn?: ReactNode;
+  /** Dưới thẻ (vd phiên bản lõi). */
+  footer?: ReactNode;
 }
 
-export function SignInScreen({ call, onSignedIn, appName, subtitle, logo, tenantCode, mode: m0, onMode, initialProblem, now }: SignInScreenProps): ReactElement {
+export function SignInScreen({ call, onSignedIn, appName, subtitle, logo, tenantCode, mode: m0, onMode, initialProblem, now, rememberTenantCode = true, altSignIn, footer }: SignInScreenProps): ReactElement {
   const { t } = useT();
   const [own, setOwn] = useState<SignInMode>(isLockout(initialProblem) ? 'locked' : 'login');
   const mode = m0 ?? own;
   const go = (m: SignInMode) => { if (onMode) onMode(m); else setOwn(m); };
-  const [tenant, setTenant] = useState('');
+  const [tenant, setTenant] = useState(() => (tenantCode || !rememberTenantCode ? '' : rememberedTenant()));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<AuthProblem | null>(initialProblem ?? null);
   const [sent, setSent] = useState(false);
+  // [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u1 ③ — đếm ngược theo retryAfter; hết giờ thì nút Đăng nhập tự mở lại
+  const [clock, setClock] = useState(() => now ?? Date.now());
+  const [lockedAt, setLockedAt] = useState(() => now ?? Date.now());
+  const left = problem?.retryAfter ? lockLeft(problem.retryAfter, lockedAt, clock) : 0;
+  useEffect(() => {
+    if (mode !== 'locked' || !left) return undefined;
+    const id = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [mode, left > 0]);
 
   const signIn = async (e: FormEvent) => {
     e.preventDefault();
@@ -68,11 +87,12 @@ export function SignInScreen({ call, onSignedIn, appName, subtitle, logo, tenant
     try {
       const r = await call('core.auth.login', signInInput({ tenantCode: tenant, email, password }, tenantCode)) as LoginResult;
       setPassword('');
+      if (!tenantCode && rememberTenantCode) rememberTenant(tenant);
       onSignedIn(r);
     } catch (err) {
       const p = authProblem(err, t);
       setProblem(p);
-      if (isLockout(p)) go('locked');
+      if (isLockout(p)) { const at = Date.now(); setLockedAt(at); setClock(at); go('locked'); }
     } finally { setBusy(false); }
   };
   const forgot = async (e: FormEvent) => {
@@ -83,7 +103,7 @@ export function SignInScreen({ call, onSignedIn, appName, subtitle, logo, tenant
     catch (err) { setProblem(authProblem(err, t)); }
     finally { setBusy(false); }
   };
-  const back = () => { setProblem(null); setSent(false); go('login'); };
+  const back = () => { setProblem(null); setSent(false); setPassword(''); go('login'); };
 
   const tenantField = tenantCode ? null : <label className="bz-signin-f">{t('auth.field.tenant')}
     <input name="tenantCode" autoComplete="organization" value={tenant} onChange={(e) => setTenant(e.target.value)} /></label>;
@@ -99,19 +119,19 @@ export function SignInScreen({ call, onSignedIn, appName, subtitle, logo, tenant
         <Btn tone="primary" type="submit" busy={busy} className="bz-signin-wide">{t('auth.forgot.submit')}</Btn>
       </>}
       <button type="button" className="bz-signin-link" onClick={back}>{t('auth.back_to_login')}</button>
-    </form></div>;
+    </form>{footer}</div>;
   }
 
   if (mode === 'locked') {
     return <div className="bz-signin"><div className="bz-signin-card">
       <Head title={t('auth.locked.title')} logo={logo} />
-      <div className="bz-signin-bad" role="alert"><b>{problem?.message ?? t('auth.err.auth_temporarily_locked')}</b>
-        {problem?.retryAfter ? <> {retryText(problem.retryAfter, t, now)}</> : null}
+      <div className="bz-signin-warn" role="alert"><b>{problem?.message ?? t('auth.err.auth_temporarily_locked')}</b>
+        {problem?.retryAfter ? <> {retryText(problem.retryAfter, t, lockedAt)}</> : null} {t('auth.locked.not_you')}
         {problem ? <span className="bz-signin-ref">{[problem.reason, problem.requestId].filter(Boolean).join(' · ')}</span> : null}</div>
-      <p className="bz-signin-sub">{t('auth.locked.not_you')}</p>
-      <Btn tone="primary" className="bz-signin-wide" onClick={back}>{t('auth.back_to_login')}</Btn>
-      <button type="button" className="bz-signin-link" onClick={() => { setProblem(null); go('forgot'); }}>{t('auth.login.forgot')}</button>
-    </div></div>;
+      {email ? <label className="bz-signin-f">{t('auth.field.email')}<input name="email" value={email} readOnly /></label> : null}
+      <Btn tone="primary" className="bz-signin-wide" disabled={left > 0} onClick={back}>{left > 0 ? t('auth.locked.wait', { left: mmss(left) }) : t('auth.login.submit')}</Btn>
+      <button type="button" className="bz-signin-link" onClick={() => { setProblem(null); go('forgot'); }}>{t('auth.locked.forgot')}</button>
+    </div>{footer}</div>;
   }
 
   return <div className="bz-signin"><form className="bz-signin-card" onSubmit={signIn}>
@@ -123,7 +143,8 @@ export function SignInScreen({ call, onSignedIn, appName, subtitle, logo, tenant
         <button type="button" className="bz-signin-link" aria-pressed={show} onClick={() => setShow(!show)}>{show ? t('auth.password.hide') : t('auth.password.show')}</button></span></label>
     {problem ? <Problem p={problem} /> : null}
     <Btn tone="primary" type="submit" busy={busy} className="bz-signin-wide">{busy ? t('auth.login.busy') : t('auth.login.submit')}</Btn>
-  </form></div>;
+    {altSignIn ? <><div className="bz-signin-or">{t('auth.or')}</div>{altSignIn}</> : null}
+  </form>{footer}</div>;
 }
 
 export interface ChangePasswordScreenProps {
@@ -164,14 +185,167 @@ export function ChangePasswordScreen({ call, onChanged, user, onSignedOut, minLe
     <p className="bz-signin-sub">{t('auth.change.why')}</p>
     <label className="bz-signin-f">{t('auth.change.current')}
       <input name="currentPassword" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} /></label>
-    <label className="bz-signin-f">{t('auth.change.new')}
-      <input name="newPassword" type="password" autoComplete="new-password" required value={next} onChange={(e) => setNext(e.target.value)} /></label>
-    <label className="bz-signin-f">{t('auth.change.confirm')}
-      <input name="confirmPassword" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
+    <NewPasswordFields next={next} confirm={confirm} setNext={setNext} setConfirm={setConfirm} minLength={minLength} />
     {local.length ? <div className="bz-signin-bad" role="alert">{local.map((s) => <div key={s}>{s}</div>)}</div> : null}
     {problem ? <Problem p={problem} /> : null}
     <Btn tone="primary" type="submit" busy={busy} className="bz-signin-wide">{t('auth.change.submit')}</Btn>
     {onSignedOut ? <SignOutButton call={call} onSignedOut={onSignedOut} className="bz-signin-link" /> : null}
+  </form></div>;
+}
+
+// [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 — thước độ mạnh khi gõ mật khẩu mới (mockup u9 ①); luật thật ở máy chủ
+export function PasswordMeter({ value, minLength = 10 }: { value: string; minLength?: number }): ReactElement {
+  const { t } = useT();
+  const n = passwordMeter(value, minLength);
+  return <span className="bz-signin-meter" role="meter" aria-valuemin={0} aria-valuemax={4} aria-valuenow={n} aria-label={t('auth.meter', { n })}>
+    {[1, 2, 3, 4].map((i) => <i key={i} className={i <= n ? 'on' : undefined} />)}</span>;
+}
+
+/** Hai ô mật khẩu mới + thước + câu luật; dùng chung cho nhận lời mời, đặt lại, bắt đổi mật khẩu tạm. */
+function NewPasswordFields({ next, confirm, setNext, setConfirm, minLength }: { next: string; confirm: string; setNext: (v: string) => void; setConfirm: (v: string) => void; minLength: number }) {
+  const { t } = useT();
+  return <>
+    <label className="bz-signin-f">{t('auth.change.new')}
+      <input name="newPassword" type="password" autoComplete="new-password" required value={next} onChange={(e) => setNext(e.target.value)} />
+      <PasswordMeter value={next} minLength={minLength} />
+      <small className="bz-signin-sub">{t('auth.password.rules', { min: minLength })}</small></label>
+    <label className="bz-signin-f">{t('auth.change.confirm')}
+      <input name="confirmPassword" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
+  </>;
+}
+
+export interface AuthLinkInvalidProps {
+  problem?: AuthProblem | null;
+  /** Mở khung "Quên mật khẩu" (gửi yêu cầu đặt lại mới). */
+  onRequestReset?: () => void;
+  onBackToLogin: () => void;
+  logo?: ReactNode;
+}
+
+// [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u9 ③ — liên kết hết hạn / đã dùng / sai: MỘT câu cho cả ba (không cho người lạ dò mã)
+export function AuthLinkInvalid({ problem, onRequestReset, onBackToLogin, logo }: AuthLinkInvalidProps): ReactElement {
+  const { t } = useT();
+  return <div className="bz-signin"><div className="bz-signin-card">
+    <Head title={t('auth.link.title')} logo={logo} />
+    <div className="bz-signin-bad" role="alert">{t('auth.link.why')}
+      <span className="bz-signin-ref">{['AUTH_TOKEN_INVALID', problem?.requestId].filter(Boolean).join(' · ')}</span></div>
+    <p className="bz-signin-sub">{t('auth.link.fix')}</p>
+    {onRequestReset ? <Btn tone="primary" className="bz-signin-wide" onClick={onRequestReset}>{t('auth.link.request')}</Btn> : null}
+    <button type="button" className="bz-signin-link" onClick={onBackToLogin}>{t('auth.back_to_login')}</button>
+  </div></div>;
+}
+
+interface InviteInfo { tenantName: string; email: string; invitedBy: string; role: string }
+export interface AcceptInviteScreenProps {
+  call: Call;
+  /** Mã trong liên kết thư (parseAuthLink). */
+  token: string;
+  /** Nhận lời mời xong là đăng nhập luôn (LoginResult). */
+  onSignedIn: (r: LoginResult) => void;
+  onRequestReset?: () => void;
+  onBackToLogin: () => void;
+  minLength?: number;
+  logo?: ReactNode;
+  /** Lời mời có sẵn (render máy chủ / test) — bỏ qua bước đọc. */
+  initialInvite?: InviteInfo;
+  /** Lỗi có sẵn (render máy chủ / test): AUTH_TOKEN_INVALID ⇒ khung u9 ③. */
+  initialProblem?: AuthProblem;
+}
+
+// [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u9 ① — nhận lời mời: đọc lời mời (core.auth.invite.inspect, không tiêu mã) ⇒ đặt mật khẩu (core.auth.invite.accept) ⇒ vào luôn
+export function AcceptInviteScreen({ call, token, onSignedIn, onRequestReset, onBackToLogin, minLength = 10, logo, initialInvite, initialProblem }: AcceptInviteScreenProps): ReactElement {
+  const { t } = useT();
+  const [invite, setInvite] = useState<InviteInfo | null>(initialInvite ?? null);
+  const [problem, setProblem] = useState<AuthProblem | null>(initialProblem ?? null);
+  const [fullName, setFullName] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (initialInvite || initialProblem) return undefined;
+    let live = true;
+    call('core.auth.invite.inspect', { token }).then((r) => { if (live) setInvite(r as InviteInfo); }, (e: unknown) => { if (live) setProblem(authProblem(e, t)); });
+    return () => { live = false; };
+  }, [token]);
+  if (isTokenInvalid(problem)) return <AuthLinkInvalid problem={problem} onRequestReset={onRequestReset} onBackToLogin={onBackToLogin} logo={logo} />;
+  const local = tried ? newPasswordProblems(next, confirm, minLength, t) : [];
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    if (busy || newPasswordProblems(next, confirm, minLength, t).length) return;
+    setBusy(true); setProblem(null);
+    try { onSignedIn(await call('core.auth.invite.accept', { token, newPassword: next, ...(fullName.trim() ? { fullName: fullName.trim() } : {}) }) as LoginResult); }
+    catch (err) { setProblem(authProblem(err, t)); }
+    finally { setBusy(false); }
+  };
+  if (!invite) {
+    return <div className="bz-signin"><div className="bz-signin-card"><Head title={t('auth.invite.loading')} logo={logo} />
+      {problem ? <Problem p={problem} /> : <p className="bz-signin-sub" role="status">{t('auth.invite.loading')}</p>}</div></div>;
+  }
+  return <div className="bz-signin"><form className="bz-signin-card" onSubmit={submit}>
+    <Head title={t('auth.invite.title', { tenant: invite.tenantName })} logo={logo} />
+    <dl className="bz-signin-kv">
+      <dt>{t('auth.invite.tenant')}</dt><dd>{invite.tenantName}</dd>
+      <dt>{t('auth.field.email')}</dt><dd>{invite.email}</dd>
+      <dt>{t('auth.invite.by')}</dt><dd>{invite.invitedBy}</dd>
+      <dt>{t('auth.invite.role')}</dt><dd>{invite.role}</dd>
+    </dl>
+    <input type="email" name="username" autoComplete="username" value={invite.email} readOnly hidden />
+    <label className="bz-signin-f">{t('auth.invite.full_name')}
+      <input name="fullName" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
+    <NewPasswordFields next={next} confirm={confirm} setNext={setNext} setConfirm={setConfirm} minLength={minLength} />
+    {local.length ? <div className="bz-signin-bad" role="alert">{local.map((s) => <div key={s}>{s}</div>)}</div> : null}
+    {problem ? <Problem p={problem} /> : null}
+    <Btn tone="primary" type="submit" busy={busy} className="bz-signin-wide">{t('auth.invite.submit')}</Btn>
+  </form></div>;
+}
+
+export interface ResetPasswordScreenProps {
+  call: Call;
+  token: string;
+  /** Đổi xong: lõi KHÔNG tự đăng nhập (Q-U-4) ⇒ về màn đăng nhập. */
+  onBackToLogin: () => void;
+  onRequestReset?: () => void;
+  minLength?: number;
+  logo?: ReactNode;
+  /** Lỗi có sẵn (render máy chủ / test): AUTH_TOKEN_INVALID ⇒ khung u9 ③. */
+  initialProblem?: AuthProblem;
+}
+
+// [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u9 ② — đặt lại mật khẩu từ thư (core.auth.password.reset); mọi máy đang đăng nhập bị đăng xuất
+export function ResetPasswordScreen({ call, token, onBackToLogin, onRequestReset, minLength = 10, logo, initialProblem }: ResetPasswordScreenProps): ReactElement {
+  const { t } = useT();
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [problem, setProblem] = useState<AuthProblem | null>(initialProblem ?? null);
+  if (isTokenInvalid(problem)) return <AuthLinkInvalid problem={problem} onRequestReset={onRequestReset} onBackToLogin={onBackToLogin} logo={logo} />;
+  const local = tried ? newPasswordProblems(next, confirm, minLength, t) : [];
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    if (busy || newPasswordProblems(next, confirm, minLength, t).length) return;
+    setBusy(true); setProblem(null);
+    try { await call('core.auth.password.reset', { token, newPassword: next }); setNext(''); setConfirm(''); setDone(true); }
+    catch (err) { setProblem(authProblem(err, t)); }
+    finally { setBusy(false); }
+  };
+  if (done) {
+    return <div className="bz-signin"><div className="bz-signin-card"><Head title={t('auth.reset.title')} logo={logo} />
+      <div className="bz-signin-ok" role="status">{t('auth.reset.done')}</div>
+      <Btn tone="primary" className="bz-signin-wide" onClick={onBackToLogin}>{t('auth.login.submit')}</Btn></div></div>;
+  }
+  return <div className="bz-signin"><form className="bz-signin-card" onSubmit={submit}>
+    <Head title={t('auth.reset.title')} logo={logo} />
+    <NewPasswordFields next={next} confirm={confirm} setNext={setNext} setConfirm={setConfirm} minLength={minLength} />
+    {local.length ? <div className="bz-signin-bad" role="alert">{local.map((s) => <div key={s}>{s}</div>)}</div> : null}
+    {problem ? <Problem p={problem} /> : null}
+    <dl className="bz-signin-kv"><dt>{t('auth.reset.after_k')}</dt><dd>{t('auth.reset.after_v')}</dd></dl>
+    <Btn tone="primary" type="submit" busy={busy} className="bz-signin-wide">{t('auth.reset.submit')}</Btn>
+    <button type="button" className="bz-signin-link" onClick={onBackToLogin}>{t('auth.back_to_login')}</button>
   </form></div>;
 }
 
@@ -222,6 +396,15 @@ export const AUTH_CSS = `
 .bz-signin-ok{border:1px solid var(--success);background:var(--success-soft);border-radius:var(--radius);padding:var(--space-3);font-size:var(--fs-sm)}
 .bz-signin-ref{display:block;margin-top:var(--space-1);font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted-foreground)}
 .bz-signin-wide{width:100%;justify-content:center;height:40px}
+.bz-signin-warn{border:1px solid var(--warning);background:var(--warning-soft);border-radius:var(--radius);padding:var(--space-3);font-size:var(--fs-sm)}
+.bz-signin-or{text-align:center;color:var(--muted-foreground);font-size:var(--fs-xs)}
+.bz-signin-kv{display:grid;grid-template-columns:auto 1fr;gap:var(--space-1) var(--space-3);margin:0;font-size:var(--fs-sm)}
+.bz-signin-kv dt{color:var(--muted-foreground)}
+.bz-signin-kv dd{margin:0;font-weight:500}
+.bz-signin-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-1)}
+.bz-signin-meter i{height:4px;border-radius:var(--radius);background:var(--input)}
+.bz-signin-meter i.on{background:var(--success)}
+.bz-signin-f input[readonly]{background:var(--muted);color:var(--muted-foreground)}
 .bz-signin-out{display:inline-flex;align-items:center;gap:var(--space-2)}
 .bz-signin-out-err{color:var(--destructive);font-size:var(--fs-sm)}
 @media (max-width:640px){.bz-signin{padding:var(--space-3)}.bz-signin-card{padding:var(--space-5)}}
