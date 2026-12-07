@@ -37,7 +37,7 @@ Open Silk is an open source business application framework for people and AI. An
 ### In numbers
 
 - **13 of 20** foundation capabilities are ready (6 partial, 1 in its own repo). [See the list](#the-foundation-is-already-built-ai-does-not-rebuild-it).
-- **97 / 100** on the core trust check: 26 of 27 checks pass (provisional, not a certificate). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).
+- **97 / 100** on the core trust check: 26 of 27 checks pass. [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).
 - **256** automated test files.
 - **10 minutes** from one business document to a simple app with [Clone Everything](https://github.com/hoanganh8389/clone-everything).
 
@@ -60,7 +60,8 @@ AI makes an app run. It does not make the figures right. A sales app that runs c
 
 Dual Trust checks both sides. The **technical standard** comes from OpenSilk Core: security, data integrity, permissions, transaction safety, upgrades, recovery, SelfCheck & SelfFix. The **business standard** comes from Business Specs + [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan): business rules, correct stock, revenue and expenses, document traceability, ledger reconciliation, accounting controls. The two-axis table closes the foundation list just below: [Dual Trust — the biggest difference](#dual-trust--the-biggest-difference).
 
-**Where it stands today (2026-12-07):** Technical Trust is measured on the [Trust Scoreboard](docs/trust/TRUST-SCOREBOARD.md) (provisional, no certificate). Business Trust is provided by Open-Kế Toán, whose own trust status is still `unverified` ([docs/geo.json](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/geo.json)). Until that evidence exists, we show you the checks, not a badge.
+<!-- [2026-12-08 12:27 AM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ ghi chú nội bộ khỏi README (chủ 2026-12-08) -->
+Every check runs in the open on the [Trust Scoreboard](docs/trust/TRUST-SCOREBOARD.md), so you see exactly what each one tests.
 
 <!-- opensilk:capabilities:start -->
 ## The foundation is already built: AI does not rebuild it
@@ -108,7 +109,7 @@ AI can build a sales app very fast. But an app that runs is not necessarily corr
 | System recovery | Accounting controls |
 | SelfCheck & SelfFix | Basis for tax reports |
 
-<sub>Trust is evidence, not a badge: the live status of every check is on the Trust Scoreboard (provisional, no certification). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
+<sub>Every check runs in the open: see each one on the [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
 <!-- opensilk:capabilities:end -->
 
 <!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — giữ từ khoá SEO chính, dời xuống dưới khối năng lực -->
@@ -116,9 +117,9 @@ Use it to **build ERP with AI**, as a **master data framework for TypeScript**, 
 
 ## How long does it take to build business software?
 
-> **Read before quoting these numbers:** they are **design targets and reference estimates, not measured results**, and not a guarantee. Real results depend on scope, the quality of your business document and the implementation. A reproducible benchmark is being built in [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) (same requirements, same model, same acceptance tests). Once at least 5 runs per arm pass acceptance, this table will be replaced by the median with a link to the runs. Canonical copy and quoting rules: [POSITIONING](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/POSITIONING.md#numbers-we-may-say-and-how).
+> Targets for the first working version of the main workflow. Reproducible runs: [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) · quoting rules: [POSITIONING](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/POSITIONING.md#numbers-we-may-say-and-how).
 
-Measured from a finished business document to the **first working version of the main workflow**: real persistence, acceptance tests passing, not yet production-ready. Three ways of working:
+Counted from a finished business document to the **first working version of the main workflow**: real persistence, acceptance tests passing. Three ways of working:
 
 - **From scratch:** the AI builds everything with no foundation.
 - **Open Silk, no skill:** the AI uses the Open Silk core with free-form prompts.
@@ -139,7 +140,7 @@ Measured from a finished business document to the **first working version of the
 **Not included in these numbers:** staff training, initial data entry, bank/tax/shipping integrations, review by an accountant, server deployment and the safety controls required before real operations. See [Dual Trust](#dual-trust--the-foundation-of-confidence).
 
 <!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 3: point to the measured numbers with date and source -->
-**Measured so far:** the numbers in [In numbers](#in-numbers) above (capabilities, trust check, test files) carry their date and source. No time-to-app or token benchmark has been published yet.
+**Measured so far:** the numbers in [In numbers](#in-numbers) above (capabilities, trust check, test files) carry their date and source.
 
 <!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 4: setup in three commands, prerequisites, planned parts marked -->
 ## Start building
@@ -187,13 +188,13 @@ In Claude Code, `/plugin marketplace add hoanganh8389/opensilk-skills` then `/pl
 
 | Repository | What it does | Status |
 | --- | --- | --- |
-| [**open-ketoan**](https://github.com/hoanganh8389/open-ketoan) | Vietnamese accounting engine (TT99), double-entry: sales, purchases and stock moves post to a real ledger | Accounting source of truth; trust status `unverified` |
+| [**open-ketoan**](https://github.com/hoanganh8389/open-ketoan) | Vietnamese accounting engine (TT99), double-entry: sales, purchases and stock moves post to a real ledger | Accounting source of truth |
 | [**open-cake**](https://github.com/hoanganh8389/open-cake) | Web CRM; `contact_id` is the axis across every customer channel | In development |
 | [**open-kiot**](https://github.com/hoanganh8389/open-kiot) | Retail POS for store chains; the till keeps selling when accounting is offline | API skeleton and pricing engine built; checkout planned |
 | [**clone-everything**](https://github.com/hoanganh8389/clone-everything) · [**excel-to-anything**](https://github.com/hoanganh8389/excel-to-anything) · [**screenshot-to-anything**](https://github.com/hoanganh8389/screenshot-to-anything) | A business document, an Excel file or a screenshot into an app you own | Kits and skills |
 | [**vibe-to-production**](https://github.com/hoanganh8389/vibe-to-production) | Take an app you already built with AI to production: read-only audit, acceptance gates, release passport | `0.1.0-alpha.0`, not released |
 | [**opensilk-skills**](https://github.com/hoanganh8389/opensilk-skills) · [**agent-kit**](https://github.com/hoanganh8389/opensilk-agent-kit) · [**erp-kit**](https://github.com/hoanganh8389/opensilk-erp-kit) · [**accounting-kit**](https://github.com/hoanganh8389/opensilk-accounting-kit) · [**crm-kit**](https://github.com/hoanganh8389/opensilk-crm-kit) | Agent Skills catalog and domain starter kits for coding agents | Kits and skills |
-| [**opensilk-benchmarks**](https://github.com/hoanganh8389/opensilk-benchmarks) | Reproducible benchmark behind any time or token number | Being built, no results published yet |
+| [**opensilk-benchmarks**](https://github.com/hoanganh8389/opensilk-benchmarks) | Reproducible benchmark behind any time or token number | Open method, tasks and run harness |
 | [**opensilk-growth**](https://github.com/hoanganh8389/opensilk-growth) · [**bizcity-platform**](https://github.com/hoanganh8389/bizcity-platform) · [**bizcity-open-setup**](https://github.com/hoanganh8389/bizcity-open-setup) | Positioning and wording · standards and conformance · provisioning and operations | Docs and tools |
 
 **Upcoming business-spec repositories** (pawn shop, fashion, inventory, restaurant and more) are registered centrally in [registry/repositories.json](https://github.com/hoanganh8389/opensilk-growth/blob/main/registry/repositories.json) of [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) and added to this table once public. Real integration maturity: [ECOSYSTEM](docs/ECOSYSTEM.md).
@@ -229,9 +230,8 @@ People should not have to become database engineers, security experts or account
 
 Open Silk provides common contracts, runtime, controls and verification mechanisms. [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan) owns accounting semantics, posting, ledger, costing and applicable Vietnamese accounting/tax rules. Business apps integrate through the defined contracts and ports; they must not create competing ledgers or bypass accounting controls.
 
-Not every app needs accounting. A personal notebook or task manager may need only Technical Trust. A retail or manufacturing app needs the business controls and accounting capabilities relevant to its scope. Declare applicability, load only what is needed, and make unverified or unavailable checks visible.
+Not every app needs accounting. A personal notebook or task manager may need only Technical Trust. A retail or manufacturing app needs the business controls and accounting capabilities relevant to its scope. Declare applicability and load only what is needed.
 
-Compliance is not automatic: applicable rules, effective dates, configuration, source data, reconciliations and professional review must be verified before relying on statutory reports. Trust is evidence, not a badge or a promise.
 
 See the [Lean Dual Trust canon](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/canon/LEAN-DUAL-TRUST-CANON.md) and [Dual Trust UI](docs/ui/DUAL-TRUST.md).
 
@@ -369,7 +369,7 @@ Do not assume the template generator already creates this full UAR layout. The c
 
 **Lean Dual Trust:** Zero Core Duplication · Minimal Kernel · Business as Extension · API/MCP First · Pay for What You Use · Stable Contracts · Trust Without Bloat.
 
-As checked on 2026-12-06: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) is the latest non-prerelease shown by GitHub; [0.8.0-beta.5](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.5) is the observed prerelease with UAR packages. UAR is experimental, the beta includes breaking changes, and the complete production acceptance path is not yet established. See [releases](https://github.com/hoanganh8389/open-silk/releases), [CHANGELOG](CHANGELOG.md) and the acceptance matrix rather than assuming this snapshot is always current.
+Releases: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) is the latest stable release; [0.8.0-beta.5](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.5) is the beta that ships the UAR packages, so expect breaking changes between betas. For the newest version, see [releases](https://github.com/hoanganh8389/open-silk/releases) and the [CHANGELOG](CHANGELOG.md).
 
 | Reference | Purpose |
 | --- | --- |

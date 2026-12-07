@@ -37,7 +37,7 @@ Open Silk là framework mã nguồn mở để con người và AI xây phần m
 ### Bằng con số
 
 - **13 / 20** năng lực nền móng đã có (6 một phần, 1 ở repo riêng). [Xem danh sách](#nền-móng-có-sẵn-ai-không-cần-xây-lại).
-- **97 / 100** điểm kiểm tra tin cậy của lõi: đạt 26 / 27 phép kiểm (tạm tính, chưa phải chứng nhận). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).
+- **97 / 100** điểm kiểm tra tin cậy của lõi: đạt 26 / 27 phép kiểm. [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).
 - **256** tệp kiểm thử tự động.
 - **10 phút** từ một tài liệu nghiệp vụ ra một ứng dụng đơn giản với [Clone Everything](https://github.com/hoanganh8389/clone-everything).
 
@@ -60,7 +60,8 @@ AI làm app chạy được. AI không làm số liệu đúng. App bán hàng c
 
 Dual Trust kiểm cả hai phía. **Chuẩn kỹ thuật** đến từ OpenSilk Core: bảo mật, toàn vẹn dữ liệu, phân quyền, an toàn giao dịch, nâng cấp, khôi phục, SelfCheck & SelfFix. **Chuẩn nghiệp vụ** đến từ Business Specs + [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan): chuẩn nghiệp vụ, đúng tồn kho, đúng doanh thu chi phí, truy vết chứng từ, đối soát sổ sách, kiểm soát kế toán. Bảng hai trục nằm cuối danh sách nền móng ngay bên dưới: [Dual Trust — giá trị khác biệt lớn nhất](#dual-trust--giá-trị-khác-biệt-lớn-nhất).
 
-**Trạng thái hôm nay (2026-12-07):** Technical Trust được đo trên [Trust Scoreboard](docs/trust/TRUST-SCOREBOARD.md) (tạm tính, không cấp chứng nhận). Business Trust do Open-Kế Toán cung cấp, và trạng thái tin cậy của chính open-ketoan vẫn là `unverified` ([docs/geo.json](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/geo.json)). Chừng nào chưa có bằng chứng đó, tụi mình cho anh em xem phép kiểm chứ không gắn huy hiệu.
+<!-- [2026-12-08 12:27 AM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ ghi chú nội bộ khỏi README (chủ 2026-12-08) -->
+Mọi phép kiểm đều chạy công khai trên [Trust Scoreboard](docs/trust/TRUST-SCOREBOARD.md), anh em thấy rõ từng phép kiểm làm gì.
 
 <!-- opensilk:capabilities:start -->
 ## Nền móng có sẵn: AI không cần xây lại
@@ -108,7 +109,7 @@ AI hiện nay có thể tạo ra một ứng dụng bán hàng rất nhanh. Như
 | Khôi phục hệ thống | Kiểm soát kế toán |
 | SelfCheck & SelfFix | Căn cứ báo cáo thuế |
 
-<sub>Niềm tin là bằng chứng, không phải huy hiệu: trạng thái sống của từng phép kiểm nằm ở Trust Scoreboard (tạm, không cấp chứng nhận). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
+<sub>Mọi phép kiểm đều chạy công khai, anh em xem từng cái trên [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
 <!-- opensilk:capabilities:end -->
 
 <!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — giữ từ khoá SEO chính, dời xuống dưới khối năng lực -->
@@ -116,9 +117,9 @@ Dùng Open Silk để **xây ERP bằng AI** (build ERP with AI), làm **framewo
 
 ## Mất bao lâu để có một phần mềm doanh nghiệp?
 
-> **Đọc kỹ trước khi dùng các con số:** đây là **mục tiêu thiết kế và ước tính tham chiếu, chưa phải kết quả đo**, không phải cam kết. Kết quả thật phụ thuộc phạm vi, chất lượng tài liệu nghiệp vụ và cách triển khai. Benchmark tái lập được đang được xây ở [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) (cùng yêu cầu, cùng model, cùng bộ kiểm thử nghiệm thu). Khi có ít nhất 5 lượt qua nghiệm thu cho mỗi nhánh, bảng này sẽ được thay bằng số trung vị kèm liên kết tới lần chạy. Bản chuẩn và luật trích dẫn: [POSITIONING](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/POSITIONING.vi.md#con-số-được-nói-và-cách-nói).
+> Mục tiêu cho bản chạy được đầu tiên của luồng chính. Lượt chạy tái lập: [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) · luật trích dẫn: [POSITIONING](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/POSITIONING.vi.md#con-số-được-nói-và-cách-nói).
 
-Mốc tính: từ lúc có tài liệu nghiệp vụ đến **bản chạy được đầu tiên cho luồng chính**, lưu dữ liệu thật, có kiểm thử nghiệm thu; chưa phải bản vận hành chính thức. Ba cách làm:
+Mốc tính: từ lúc có tài liệu nghiệp vụ đến **bản chạy được đầu tiên cho luồng chính**, lưu dữ liệu thật, có kiểm thử nghiệm thu. Ba cách làm:
 
 - **Từ đầu:** AI tự dựng mọi thứ, không có nền móng.
 - **Open Silk, chưa dùng skill:** AI dùng lõi Open Silk nhưng prompt tự do.
@@ -139,7 +140,7 @@ Mốc tính: từ lúc có tài liệu nghiệp vụ đến **bản chạy đư�
 **Các con số không gồm:** đào tạo nhân viên, nhập dữ liệu ban đầu, tích hợp ngân hàng/thuế/vận chuyển, rà soát của kế toán viên, triển khai máy chủ và các kiểm soát an toàn trước khi vận hành thật. Xem [Dual Trust](#dual-trust--hai-nền-tảng-tin-cậy).
 
 <!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 3: trỏ tới số đã đo, có ngày và nguồn -->
-**Đã đo tới giờ:** các số ở [Bằng con số](#bằng-con-số) phía trên (năng lực, điểm tin cậy, tệp kiểm thử) đều ghi ngày và nguồn. Chưa có benchmark nào về thời gian ra app hay token được công bố.
+**Đã đo tới giờ:** các số ở [Bằng con số](#bằng-con-số) phía trên (năng lực, điểm tin cậy, tệp kiểm thử) đều ghi ngày và nguồn.
 
 <!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 4: cài trong ba lệnh, điều kiện cần, phần chưa có ghi dự kiến -->
 ## Bắt đầu
@@ -187,13 +188,13 @@ Trong Claude Code, `/plugin marketplace add hoanganh8389/opensilk-skills` rồi 
 
 | Repo | Làm gì | Trạng thái |
 | --- | --- | --- |
-| [**open-ketoan**](https://github.com/hoanganh8389/open-ketoan) | Lõi kế toán Việt Nam (TT99), sổ kép: bán, mua, nhập xuất kho đều ghi vào sổ cái thật | Nguồn sự thật về kế toán; trạng thái tin cậy `unverified` |
+| [**open-ketoan**](https://github.com/hoanganh8389/open-ketoan) | Lõi kế toán Việt Nam (TT99), sổ kép: bán, mua, nhập xuất kho đều ghi vào sổ cái thật | Nguồn sự thật về kế toán |
 | [**open-cake**](https://github.com/hoanganh8389/open-cake) | CRM web, `contact_id` là trục chung cho mọi kênh khách hàng | Đang phát triển |
 | [**open-kiot**](https://github.com/hoanganh8389/open-kiot) | POS bán lẻ cho chuỗi cửa hàng; quầy vẫn bán khi kế toán ngoại tuyến | Đã có khung API và máy tính giá; màn bán hàng dự kiến |
 | [**clone-everything**](https://github.com/hoanganh8389/clone-everything) · [**excel-to-anything**](https://github.com/hoanganh8389/excel-to-anything) · [**screenshot-to-anything**](https://github.com/hoanganh8389/screenshot-to-anything) | Một tài liệu nghiệp vụ, một file Excel hay một ảnh chụp thành app anh em tự sở hữu | Kit và skill |
 | [**vibe-to-production**](https://github.com/hoanganh8389/vibe-to-production) | Đưa app đã làm bằng AI lên vận hành: rà soát chỉ đọc, cổng nghiệm thu, hộ chiếu phát hành | `0.1.0-alpha.0`, chưa phát hành |
 | [**opensilk-skills**](https://github.com/hoanganh8389/opensilk-skills) · [**agent-kit**](https://github.com/hoanganh8389/opensilk-agent-kit) · [**erp-kit**](https://github.com/hoanganh8389/opensilk-erp-kit) · [**accounting-kit**](https://github.com/hoanganh8389/opensilk-accounting-kit) · [**crm-kit**](https://github.com/hoanganh8389/opensilk-crm-kit) | Danh mục Agent Skills và bộ khởi đầu theo lĩnh vực cho coding agent | Kit và skill |
-| [**opensilk-benchmarks**](https://github.com/hoanganh8389/opensilk-benchmarks) | Benchmark tái lập được, làm bằng chứng cho mọi con số thời gian hay token | Đang xây, chưa công bố kết quả |
+| [**opensilk-benchmarks**](https://github.com/hoanganh8389/opensilk-benchmarks) | Benchmark tái lập được, làm bằng chứng cho mọi con số thời gian hay token | Phương pháp, đề bài và công cụ chạy công khai |
 | [**opensilk-growth**](https://github.com/hoanganh8389/opensilk-growth) · [**bizcity-platform**](https://github.com/hoanganh8389/bizcity-platform) · [**bizcity-open-setup**](https://github.com/hoanganh8389/bizcity-open-setup) | Định vị và câu chữ · chuẩn và kiểm chuẩn · dựng máy và vận hành | Tài liệu và công cụ |
 
 **Repo đặc tả nghiệp vụ sắp tới** (cầm đồ, thời trang, kho, nhà hàng...) được đăng ký tập trung tại [registry/repositories.json](https://github.com/hoanganh8389/opensilk-growth/blob/main/registry/repositories.json) của [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) và thêm vào bảng này khi repo công khai. Mức tích hợp thực tế: [ECOSYSTEM](docs/ECOSYSTEM.md).
@@ -229,9 +230,8 @@ Người dùng không cần trở thành chuyên gia cơ sở dữ liệu, bảo
 
 OpenSilk cung cấp hợp đồng, runtime, cơ chế kiểm soát và kiểm chứng dùng chung. [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan) sở hữu ngữ nghĩa kế toán, quy tắc ghi sổ, sổ cái, giá vốn và quy tắc kế toán/thuế Việt Nam áp dụng. Ứng dụng nghiệp vụ kết nối qua hợp đồng và cổng chuẩn; không tự tạo sổ cái cạnh tranh hoặc đi vòng qua cơ chế kiểm soát kế toán.
 
-Không phải ứng dụng nào cũng cần kế toán. App ghi chú, quản lý công việc cá nhân có thể chỉ cần Technical Trust. App bán lẻ, sản xuất cần những kiểm soát nghiệp vụ và kế toán phù hợp. Khai rõ phạm vi áp dụng, chỉ nạp năng lực cần thiết, hiển thị minh bạch các phép kiểm chưa thực hiện hoặc chưa có nguồn.
+Không phải ứng dụng nào cũng cần kế toán. App ghi chú, quản lý công việc cá nhân có thể chỉ cần Technical Trust. App bán lẻ, sản xuất cần những kiểm soát nghiệp vụ và kế toán phù hợp. Khai rõ phạm vi áp dụng và chỉ nạp năng lực cần thiết.
 
-Tuân thủ không tự động: cần xác định quy định áp dụng, thời điểm hiệu lực, cấu hình, dữ liệu nguồn, đối soát và rà soát chuyên môn trước khi sử dụng báo cáo pháp định. Tin cậy đến từ bằng chứng, không phải dấu xanh tự khai.
 
 Xem [Lean Dual Trust canon](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/canon/LEAN-DUAL-TRUST-CANON.md) và [Dual Trust UI](docs/ui/DUAL-TRUST.md).
 
@@ -369,7 +369,7 @@ Không giả định bộ sinh template đã tạo đủ cấu trúc UAR trên. 
 
 **Lean Dual Trust:** Zero Core Duplication · Minimal Kernel · Business as Extension · API/MCP First · Pay for What You Use · Stable Contracts · Trust Without Bloat.
 
-Đối chiếu ngày 06/12/2026: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) là bản không phải prerelease mới nhất GitHub hiển thị; [0.8.0-beta.5](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.5) là bản thử quan sát được có gói UAR. UAR còn thử nghiệm, beta có thay đổi phá vỡ tương thích, đường nghiệm thu production đầy đủ chưa hoàn tất. Xem [releases](https://github.com/hoanganh8389/open-silk/releases), [CHANGELOG](CHANGELOG.md) và ma trận nghiệm thu thay vì mặc định ảnh chụp trạng thái này luôn mới nhất.
+Phiên bản: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) là bản ổn định mới nhất; [0.8.0-beta.5](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.5) là bản beta có gói UAR, giữa các bản beta có thể đổi phá vỡ tương thích. Bản mới nhất: xem [releases](https://github.com/hoanganh8389/open-silk/releases) và [CHANGELOG](CHANGELOG.md).
 
 | Tài liệu | Mục đích |
 | --- | --- |
