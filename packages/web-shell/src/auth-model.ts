@@ -64,3 +64,39 @@ export function newPasswordProblems(next: string, confirm: string, minLength = 1
 
 /** Sau đăng nhập: mật khẩu tạm ⇒ phải qua màn u9 ④ trước khi vào app (lõi chặn mọi action khác: AUTH_PASSWORD_CHANGE_REQUIRED). */
 export const nextAfterSignIn = (r: Pick<LoginResult, 'mustChangePassword'>): 'change-password' | 'app' => (r.mustChangePassword ? 'change-password' : 'app');
+
+// [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u9 ①②③ · u1 ③ — liên kết trong thư, liên kết hỏng, đếm ngược tạm khoá, thước độ mạnh mật khẩu;
+//   nhớ mã đơn vị lần trước (lấy từ LoginPage của open-ketoan — chuyển sang lõi để open-ketoan bỏ bản riêng, PHASE-046 S046-9).
+
+/** Liên kết trong thư của lõi: `#/dang-nhap/moi?token=…` (lời mời) · `#/dang-nhap/dat-lai?token=…` (đặt lại). Mã KHÔNG kiểm ở đây — máy chủ quyết. */
+export interface AuthLink { kind: 'invite' | 'reset'; token: string }
+export function parseAuthLink(hash: string): AuthLink | null {
+  const m = /^#?\/dang-nhap\/(moi|dat-lai)\?(.*)$/.exec(hash.trim());
+  if (!m) return null;
+  const token = new URLSearchParams(m[2]).get('token') ?? '';
+  return token && token.length <= 200 ? { kind: m[1] === 'moi' ? 'invite' : 'reset', token } : null;
+}
+
+/** Mã một lần hỏng (hết hạn, đã dùng, sai — lõi trả MỘT lý do cho cả ba, không cho dò mã) ⇒ khung u9 ③. */
+export const isTokenInvalid = (p: AuthProblem | null | undefined): boolean => p?.reason === 'AUTH_TOKEN_INVALID';
+
+/** Số giây còn khoá: retryAfter tính từ lúc nhận lỗi (`since`). */
+export const lockLeft = (retryAfter: number, since: number, now: number): number => Math.max(0, Math.ceil(retryAfter - (now - since) / 1000));
+/** 840 ⇒ "14:00" (nút "Đăng nhập (sau 14:00)" của mockup u1 ③). */
+export const mmss = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.max(0, seconds) % 60).padStart(2, '0')}`;
+
+/** Thước độ mạnh 0…4 — chỉ để gợi ý khi gõ; luật thật (danh sách mật khẩu lộ, trùng email / tên đơn vị) ở máy chủ. */
+export function passwordMeter(pw: string, minLength = 10): 0 | 1 | 2 | 3 | 4 {
+  if (pw.length < minLength) return 0;
+  const kinds = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length;
+  return (1 + (pw.length >= minLength + 4 ? 1 : 0) + (kinds >= 3 ? 1 : 0) + (pw.length >= 16 && kinds >= 2 ? 1 : 0)) as 1 | 2 | 3 | 4;
+}
+
+/** Nhớ mã đơn vị lần trước trên máy này (không phải bí mật). Trình duyệt chặn localStorage ⇒ không nhớ, không lỗi. */
+export const TENANT_MEMORY_KEY = 'bizcity.signin.tenant';
+export function rememberedTenant(store: Pick<Storage, 'getItem'> | null | undefined = typeof localStorage === 'undefined' ? null : localStorage): string {
+  try { return store?.getItem(TENANT_MEMORY_KEY) ?? ''; } catch { return ''; } // nuot-loi: localStorage bị chặn ⇒ không nhớ
+}
+export function rememberTenant(code: string, store: Pick<Storage, 'setItem'> | null | undefined = typeof localStorage === 'undefined' ? null : localStorage): void {
+  try { if (code.trim()) store?.setItem(TENANT_MEMORY_KEY, code.trim()); } catch { /* nuot-loi: localStorage bị chặn ⇒ không nhớ */ }
+}

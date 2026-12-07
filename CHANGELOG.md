@@ -35,6 +35,15 @@
   - Test `web-shell/test/dang-nhap.test.mjs` over real HTTP and Postgres: sign-in; wrong password and unknown email get the same message; after sign-out the old token is refused (401); a temporary password leads to the change screen and is required before any other action.
   - The CSS checker caught a clash during the work: `.bz-auth` was already used by the data-authority screen. The new classes use `bz-signin-*`.
 
+### Added (S003-21 u9 ①②③ · u1 ③ — invitation, password reset and expired-link screens; lockout countdown; lane I)
+- 2026-12-07 — <!-- [2026-12-07 11:09 PM Johnny Chu - Chu Hoàng Anh] S003-21 u9 ①②③ · u1 ③ --> Second slice of the default sign-in screens in `@bizcity/web-shell`. The starting point is open-ketoan's own `LoginPage` (owner, 2026-12-07: move from open-ketoan so there is one implementation; open-ketoan PHASE-046 S046-9).
+  - `AcceptInviteScreen` (u9 ①): reads the invitation (`core.auth.invite.inspect`), sets the password (`core.auth.invite.accept`) and signs in.
+  - `ResetPasswordScreen` (u9 ②): new password from the emailed link (`core.auth.password.reset`); a weak password keeps the link usable.
+  - `AuthLinkInvalid` (u9 ③): one message for expired, used and wrong links.
+  - `SignInScreen`: the lockout card now counts down and unlocks the button by itself (u1 ③). From open-ketoan: remembers the last organization code on this device, a slot for another sign-in button (`altSignIn`, e.g. SSO), a `footer` slot.
+  - `auth-model`: `parseAuthLink` (`#/dang-nhap/moi`, `#/dang-nhap/dat-lai`), `isTokenInvalid`, `lockLeft`, `mmss`, `passwordMeter`, `rememberedTenant` / `rememberTenant`. `PasswordMeter` component.
+  - Test `web-shell/test/dang-nhap-lien-ket.test.mjs` (7 tests, 2 over real HTTP and Postgres). Checked by breaking the built code: without the lock, or without the switch to the expired-link card, the tests fail.
+
 ## [0.8.0-beta.11] — 2026-12-07
 <!-- [2026-12-07 08:56 PM Johnny Chu - Chu Hoàng Anh] UAR-05B V4 — PHÁT HÀNH 0.8.0-beta.11 — lane R -->
 
