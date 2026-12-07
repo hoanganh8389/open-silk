@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR AT-23 — SelfFix of the Runner, ADR-0015; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-23 (ADR-0015) --> Core actions `core.repair.list`, `core.repair.plan` and `core.repair.apply` (REST under `/api/v1/system/repair/*`, and MCP). `@bizcity/server` mounts them by default. Turn them off with the new optional `createServer({ repairActions: false })`.
+  - `plan` is a dry run: it runs the check and returns a plan, and changes nothing. The tenant comes from the session.
+  - `apply` checks the plan, applies an **F1** recipe once, then rechecks on its own. **F2 / F3** plans can be made but not applied (`BLOCKED`).
+  - A database advisory lock per (check, tenant) stops two app instances from applying the same fix at once.
+  - Both actions write their result, including the app instance, into the audit evidence (hash chain). No new table.
+- `bizcity repair list | plan | apply` in `@bizcity/cli` calls the same actions. `plan --out <file>` saves the plan. `apply <file|->` exits 1 unless the result is `VERIFIED`.
+- `inspect/repair` is no longer experimental. Plans are now signed with HMAC (a key derived from `JWT_SECRET`) instead of a plain sha256, because callers over HTTP could recompute a plain hash. `applyRepair` accepts an optional `tryLock`. Plans made before this change no longer verify; make a new plan (they expire after 15 minutes anyway).
+- Test `packages/cli/test/at23-repair.test.mjs` uses a real app process (production profile, unprivileged runtime role), real Postgres and the real CLI. 11 of 11 mutations are caught. UAR acceptance: 31 of 35 cases verified, score 88.5.
+
+### Fixed (tests)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-23 (ADR-0015) --> `packages/cli/test/doctor.test.mjs` changed a shared fixture module in place to test "code changed after install". A CLI test running at the same moment then saw `MODULE_IMMUTABLE`. The doctor test now edits a copy (L-191).
+
 ## [0.8.0-beta.10] — 2026-12-07
 <!-- [2026-12-07 10:54 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — PHÁT HÀNH 0.8.0-beta.10 — lane R -->
 

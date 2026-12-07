@@ -6,7 +6,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as netServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -79,14 +79,16 @@ test('doctor theo vòng đời triển khai: trống → migrate → cài; khôn
   assert.equal(human.status, 0); assert.match(human.out, /✓ Modules installed with matching code/); assert.match(human.out, /10 pass · 0 warn · 0 fail · 0 skip — OK/);
 
   // mã module đổi sau khi cài, cùng phiên bản, production ⇒ fail (MODULE_IMMUTABLE)
-  const file = path.join(APP, 'modules', 'hello', 'module.mjs');
-  const orig = readFileSync(file);
+  // [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-23 — sửa trên BẢN SAO (trong packages/cli/test để @bizcity/* phân giải), không sửa fixture gốc tại chỗ:
+  //   test khác chạy song song (AT-35, AT-23) cài module từ fixture gốc, gặp đúng lúc mã đã đổi ⇒ MODULE_IMMUTABLE giả
+  const copy = mkdtempSync(path.join(HERE, '.tmp-doctor-'));
   try {
-    appendFileSync(file, '\n// doctor test: code changed after install\n');
-    const changed = cli(['doctor'], { DB_SET_ROLE: ROLE });
+    cpSync(APP, copy, { recursive: true, filter: (src) => !src.includes(`${path.sep}data`) });
+    appendFileSync(path.join(copy, 'modules', 'hello', 'module.mjs'), '\n// doctor test: code changed after install\n');
+    const changed = cli(['doctor'], { DB_SET_ROLE: ROLE }, { cwd: copy });
     assert.equal(changed.status, 1); assert.equal(check(changed, 'modules').status, 'fail');
     assert.match(check(changed, 'modules').message, /MODULE_IMMUTABLE/);
-  } finally { writeFileSync(file, orig); }
+  } finally { rmSync(copy, { recursive: true, force: true }); }
 
   // vai đặc quyền (đăng nhập quản trị của máy thử) ⇒ fail
   const login = new URL(url).username;
