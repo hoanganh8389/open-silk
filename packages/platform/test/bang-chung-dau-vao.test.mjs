@@ -1,4 +1,4 @@
-// [2026-12-01 05:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — STD-EVD-5: def.evidence.input 'full' | 'hash' | 'none'; bằng chứng của action có dữ liệu cá nhân không chứa chuỗi đầu vào.
+// [2026-12-01 05:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — STD-EVD-5: def.evidenceInput 'full' | 'hash' | 'none'; bằng chứng của action có dữ liệu cá nhân không chứa chuỗi đầu vào.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -20,7 +20,7 @@ const PII_CHUOI = ['482913', '0912345678', 'Chào chị Lan'];
 
 const tao = (mode, hong = false) => defineAction({
   id: `thu.tin.${mode}${hong ? '-hong' : ''}`, title: `Gửi tin (${mode})`, permission: 'documents:write', effect: 'write', idempotency: 'required', sideEffects: ['documents'], expose: {},
-  ...(mode === 'mac-dinh' ? {} : { evidence: { input: mode } }),
+  ...(mode === 'mac-dinh' ? {} : { evidenceInput: mode }),
   input: z.object({ otp: z.string(), phone: z.string(), message: z.string(), id: z.string() }), output: z.object({ id: z.string() }),
   async handler(ctx, input) { ctx.evidence.note('kenh', 'zalo'); if (hong) throw new Error('gửi tin hỏng'); return { id: input.id }; },
 });
@@ -37,12 +37,12 @@ test('L-03 mặc định (không khai) giữ như cũ: bằng chứng có nguyê
   assert.equal(ev.after_data.notes.kenh, 'zalo');
 });
 
-test("L-03 evidence.input 'full' = như mặc định", { skip }, async () => {
+test("L-03 evidenceInput 'full' = như mặc định", { skip }, async () => {
   await chay(tao('full'));
   assert.deepEqual((await bangChung('thu.tin.full')).after_data.input, PII);
 });
 
-test("L-03 evidence.input 'hash': chỉ còn chỗ giữ băm (cùng băm với inputHash), không còn chuỗi đầu vào; ghi chú và đối tượng giữ nguyên", { skip }, async () => {
+test("L-03 evidenceInput 'hash': chỉ còn chỗ giữ băm (cùng băm với inputHash), không còn chuỗi đầu vào; ghi chú và đối tượng giữ nguyên", { skip }, async () => {
   await chay(tao('hash'));
   const ev = await bangChung('thu.tin.hash');
   assert.deepEqual(ev.after_data.input, { ref: `in:sha256:${requestHash(PII)}` });
@@ -51,7 +51,7 @@ test("L-03 evidence.input 'hash': chỉ còn chỗ giữ băm (cùng băm với 
   khongChuaPii(ev.after_data, 'hash');
 });
 
-test("L-03 evidence.input 'none': bỏ hẳn đầu vào", { skip }, async () => {
+test("L-03 evidenceInput 'none': bỏ hẳn đầu vào", { skip }, async () => {
   await chay(tao('none'));
   const ev = await bangChung('thu.tin.none');
   assert.ok(!('input' in ev.after_data));
@@ -59,7 +59,7 @@ test("L-03 evidence.input 'none': bỏ hẳn đầu vào", { skip }, async () =>
   khongChuaPii(ev.after_data, 'none');
 });
 
-test("L-03 nhánh lỗi (bằng chứng result_ok = false) cũng theo evidence.input", { skip }, async () => {
+test("L-03 nhánh lỗi (bằng chứng result_ok = false) cũng theo evidenceInput", { skip }, async () => {
   await assert.rejects(chay(tao('hash', true)), /gửi tin hỏng/);
   const ev = await bangChung('thu.tin.hash-hong');
   assert.equal(ev.result_ok, false);

@@ -3,11 +3,12 @@
 ## [Chưa phát hành]
 
 ### Added (LOI-DA-GAP L-03 — evidence without the input's personal data; lane R)
-- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — nối lại PR #167 --> New option `defineAction({ evidence: { input } })` decides what `audit_logs.after_data.input` keeps (STD-EVD-5):
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — nối lại PR #167 --> New optional member `defineAction({ evidenceInput })` decides what `audit_logs.after_data.input` keeps (STD-EVD-5):
   - `'full'` (default, unchanged): the input as today, with password and key fields masked.
   - `'hash'`: only `{ ref: 'in:sha256:<hash>' }`, the same hash as `inputHash`, so the original body can still be matched.
   - `'none'`: no input at all.
   - It applies to successful evidence and to `result_ok = false` evidence. Notes written with `ctx.evidence.note` are kept. Actions that take verification codes, message text or customer details should declare `'hash'`; open-cake can then drop its own hashing adapter (open-cake #16).
+  - It is a top-level member, not `evidence.input`: a new field inside the inline `evidence` type counts as a breaking change for the API gate (AT-10), and a new optional member does not.
 
 ### Added (`bizcity --version`; lane R)
 - 2026-12-07 — <!-- [2026-12-07 06:45 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) --> `bizcity --version` / `bizcity version` exit 0 and print the CLI version, the core (`@bizcity/server`) version the app has installed, and Node. Before, `--version` printed the usage and exited 2, so open-kiot #13 and open-cake #25 had to call `help` to check the CLI was installed. `--help` still wins when both are given. Test: `packages/cli/test/version.test.mjs`.

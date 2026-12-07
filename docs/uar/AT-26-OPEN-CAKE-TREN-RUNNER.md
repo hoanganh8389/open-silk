@@ -64,5 +64,5 @@ Khác đường cũ, có chủ ý: thân `/api/v1/system/health` là của lõi,
 
    Bộ test hiện không phủ các vòng này.
 3. Sửa `loi-dev.test.ts` cho Windows (§2).
-4. Về sau, theo `10-KIEN-TRUC.md` §3: `runtime.ts` chuyển sang `mountActions` của lõi, rồi bỏ `core-bridge.ts`. Lõi đã có điều kiện cần: `defineAction({ evidence: { input: 'hash' } })` (L-03), để bằng chứng không ghi `after = { input }` thô. <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 -->
+4. Về sau, theo `10-KIEN-TRUC.md` §3: `runtime.ts` chuyển sang `mountActions` của lõi, rồi bỏ `core-bridge.ts`. Lõi đã có điều kiện cần: `defineAction({ evidenceInput: 'hash' })` (L-03), để bằng chứng không ghi `after = { input }` thô. <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 -->
 5. Chạy `node tools/do-open-cake-runner.mjs` trên bản lõi phát hành kế tiếp. Khi đã đổi đường khởi động, chạy bộ test của open-cake trực tiếp trên đường mới.
