@@ -5,6 +5,14 @@
 ### Fixed (real-browser test on new Edge; lane R)
 - 2026-12-07 — <!-- [2026-12-07 07:19 PM Johnny Chu - Chu Hoàng Anh] DX-UI --> `examples/personal-assets/test/browser-check.mjs` found the DevTools port only from the `DevTools listening on` line on stderr. Edge on Windows (November 2026) no longer prints it, so the mockup test in a real browser failed with `Unexpected end of JSON input` (the browser "did not start in 20 s"). It now also reads `<user-data-dir>/DevToolsActivePort` (the way Puppeteer and Playwright do), whichever comes first, and the timeout error shows the browser's stderr. Template digest of `examples/personal-assets` rewritten.
 
+### Added (LOI-DA-GAP L-03 — evidence without the input's personal data; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — nối lại PR #167 --> New optional member `defineAction({ evidenceInput })` decides what `audit_logs.after_data.input` keeps (STD-EVD-5):
+  - `'full'` (default, unchanged): the input as today, with password and key fields masked.
+  - `'hash'`: only `{ ref: 'in:sha256:<hash>' }`, the same hash as `inputHash`, so the original body can still be matched.
+  - `'none'`: no input at all.
+  - It applies to successful evidence and to `result_ok = false` evidence. Notes written with `ctx.evidence.note` are kept. Actions that take verification codes, message text or customer details should declare `'hash'`; open-cake can then drop its own hashing adapter (open-cake #16).
+  - It is a top-level member, not `evidence.input`: a new field inside the inline `evidence` type counts as a breaking change for the API gate (AT-10), and a new optional member does not.
+
 ### Fixed (module key with `-`; lane R)
 - 2026-12-07 — <!-- [2026-12-07 06:51 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 --> A module whose key has `-` (`bizcity_module@1` allows it) can now define entities and screens: `defineEntity` / `defineScreen` accept `stock-count.item` (same pattern as action ids, event types, permissions); the table lives in `mod_stock_count`. `bizcity module new stock-count` no longer refuses the key. Tests: `packages/platform/test/{entity,screen}.test.mjs`, `packages/cli/test/module-new.test.mjs` (real migration on Postgres).
 
