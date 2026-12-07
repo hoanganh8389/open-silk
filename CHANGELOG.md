@@ -2,6 +2,22 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-AT-35 / S005-ML-3 wave 1 — core CLI `bizcity` / `opensilk`: the same operations as the API and MCP; lane R)
+- 2026-12-08 — <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 --> New package `@bizcity/cli` (`packages/cli`, experimental, ADR-0014).
+- **Remote commands** call the core actions over their own HTTP routes. MCP exposes the same actions.
+  - `status` reads readiness.
+  - `module list | enable | disable` call `core.module.list | enable | disable`.
+  - They need only `BIZCITY_SERVER` plus `BIZCITY_API_KEY` (read) or `BIZCITY_TOKEN` (operator session). No database access, no app secrets, no SSH.
+  - Server errors keep the server's code and HTTP status.
+- **Deploy commands** run in the app folder with the migration role, using the `@bizcity/server` the app has installed: `migrate plan | apply` and `module install | uninstall`.
+- **Output:** every command takes `--json` (one line, `{ ok, data }` / `{ ok: false, error: { code, message, remedy?, details? } }`). Write commands take `--dry-run`. Exit codes: 0 ok · 1 failed · 2 usage.
+- **App commands:** an app adds its own commands with `package.json` `"bizcity": { "cli": "./bizcity.cli.mjs" }`. A command that shadows a core command is refused.
+- **Additive core API:**
+  - `@bizcity/server` exports `pendingMigrationFiles({ migrations })`.
+  - `installModules(…, { dryRun })` and the new `planUninstallModules(modules, keys)` run the same planning and per-module decision without migrations, hooks or registry writes. The report carries `planned`.
+- **From apps: open-ketoan** (`packages/cli` @ `d2311968`): flag style, exit codes 0 / 1 / 2, and the `BIZCITY_SERVER` / `BIZCITY_API_KEY` variables.
+- **Not yet:** `doctor`, `module new`, `dev link-core`, `template`. `@bizcity/cli` is not in the release tarballs yet. open-ketoan still has a local package named `@bizcity/cli`; it keeps working (its workspace resolves its own copy) until it renames per ADR-0014 D4.
+
 ### Added (UAR-AT-34 — performance budget: no regression in bootstrap, latency or memory; lane R)
 - 2026-12-08 — <!-- [2026-12-08 08:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-34 --> New `tools/do-hieu-nang.mjs` (`opensilk perf`) measures an installed app running in production from the outside. It records:
   - `bootstrapMs`: time to the READY line;

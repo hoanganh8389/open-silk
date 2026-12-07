@@ -1,0 +1,244 @@
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 (S005-ML-3, ADR-0014 D1–D3, 20-HOP-DONG §9) — CLI của lõi, đợt 1: CLI / API / MCP chung thao tác.
+//   Lệnh TỪ XA gọi đúng action của lõi qua HTTP (core.module.list / enable / disable — cùng action REST + MCP dùng), chỉ cần địa chỉ + khoá / vé: không SSH, không root, không CSDL.
+//   Lệnh TRIỂN KHAI (migrate plan / apply, module install / uninstall) chạy tại chỗ bằng vai migration, gọi hàm của @bizcity/server mà app ĐÃ CÀI (không bản lõi thứ hai).
+//   Mọi lệnh: --json in MỘT dòng theo khuôn của API ({ ok: true, data } / { ok: false, error: { code, message, remedy?, details? } }); thoát 0 đạt · 1 thao tác lỗi · 2 dùng sai.
+//   Lệnh của app cắm vào qua package.json "bizcity": { "cli": "./bizcity.cli.mjs" } (D3). Rút từ open-ketoan packages/cli @ d2311968: khuôn cờ, mã thoát, BIZCITY_SERVER / BIZCITY_API_KEY.
+import { existsSync, readFileSync } from 'node:fs';
+import { userInfo } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
+
+/** Lệnh từ xa ⇒ action lõi + đường HTTP của nó (cùng `expose.http` của action; test AT-35 đối chiếu với định nghĩa action). */
+export const REMOTE_ACTIONS = Object.freeze({
+  'module list': { action: 'core.module.list', method: 'GET', path: () => '/api/v1/modules' },
+  'module enable': { action: 'core.module.enable', method: 'POST', path: (key) => `/api/v1/modules/${encodeURIComponent(key)}/enable` },
+  'module disable': { action: 'core.module.disable', method: 'POST', path: (key) => `/api/v1/modules/${encodeURIComponent(key)}/disable` },
+});
+const READY_PATH = '/api/v1/system/health/ready';
+const CORE_COMMANDS = ['status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'help'];
+const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy']);
+
+const USAGE = `bizcity <command> [--json]   (alias: opensilk)
+
+Against a running app (HTTP — no SSH, no database access):
+  status                                   readiness of the app (GET ${READY_PATH})
+  module list                              modules, versions, enabled for your tenant      (action core.module.list)
+  module enable  <key> --reason "<why>"    enable a module for your tenant [--dry-run]     (action core.module.enable)
+  module disable <key> --reason "<why>"    disable a module for your tenant [--dry-run]    (action core.module.disable)
+    --url <base>   or BIZCITY_SERVER          e.g. https://erp.example.com
+    --key <key>    or BIZCITY_API_KEY         API key (x-api-key) — read scopes
+    --token <jwt>  or BIZCITY_TOKEN           operator session (Authorization: Bearer) — needed to enable / disable
+
+Deploy time, in the app folder, with the migration role (DATABASE_URL):
+  migrate plan                             migrations not applied yet (core + app)
+  migrate apply [--dry-run]                apply them (advisory lock, checksums)
+  module install [--dry-run]               record the app's modules (order, code hash, lifecycle hooks)
+  module uninstall <key…> [--dry-run]      soft uninstall: data and schema stay
+    --app <dir>      app folder (default: current folder); modules from package.json "bizcity.modules" or ./modules.mjs
+    --by <name>      who did it (history; default INSTALLED_BY or cli:<user>)
+    --policy dev|production   same version + changed code: production refuses (default from NODE_ENV)
+
+App commands: package.json "bizcity": { "cli": "./bizcity.cli.mjs" } exporting { commands: { "<name>": { describe, run } } }.
+Exit: 0 ok · 1 the operation failed · 2 usage error. --json prints one line: { ok, data } or { ok: false, error: { code, message, remedy?, details? } }.`;
+
+class CliError extends Error {
+  constructor(code, message, { remedy, details, exit = EXIT.FAILED, data } = {}) {
+    super(message); this.code = code; this.remedy = remedy; this.details = details; this.exit = exit; this.data = data;
+  }
+}
+const usage = (message, remedy) => new CliError('CLI_USAGE', message, { remedy, exit: EXIT.USAGE });
+
+/** Tách cờ: `--x v` cho cờ có giá trị, `--x` cho cờ bật; còn lại là vị trí. */
+export function parseArgs(argv) {
+  const flags = {}; const pos = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const eq = a.indexOf('=');
+      const name = eq > 0 ? a.slice(0, eq) : a;
+      if (VALUE_FLAGS.has(name)) {
+        const v = eq > 0 ? a.slice(eq + 1) : argv[i + 1];
+        if (v === undefined || (eq < 0 && v.startsWith('--'))) throw usage(`${name} needs a value`);
+        flags[name.slice(2)] = v; if (eq < 0) i += 1;
+      } else flags[name.slice(2)] = true;
+    } else pos.push(a);
+  }
+  return { flags, pos };
+}
+
+// ── từ xa ──────────────────────────────────────────────────────────────────────────
+function remoteTarget(flags, env) {
+  const url = flags.url ?? env.BIZCITY_SERVER;
+  if (!url) throw usage('no server address', 'pass --url <base> or set BIZCITY_SERVER');
+  let base; try { base = new URL(url); } catch { throw usage(`"${url}" is not a URL`, 'e.g. --url https://erp.example.com'); }
+  const headers = { accept: 'application/json' };
+  const token = flags.token ?? env.BIZCITY_TOKEN; const key = flags.key ?? env.BIZCITY_API_KEY;
+  if (token) headers.authorization = `Bearer ${token}`; else if (key) headers['x-api-key'] = key;
+  return { base: base.toString().replace(/\/$/, ''), headers };
+}
+
+async function http(target, method, p, body) {
+  const headers = { ...target.headers, ...(body ? { 'content-type': 'application/json' } : {}) };
+  let res;
+  try { res = await fetch(target.base + p, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30_000) }); }
+  catch (e) { throw new CliError('CLI_SERVER_UNREACHABLE', `cannot reach ${target.base}: ${e.cause?.code ?? e.message}`, { remedy: 'check --url / BIZCITY_SERVER and that the app is running' }); }
+  const text = await res.text();
+  let json; try { json = JSON.parse(text); } catch { throw new CliError('CLI_BAD_RESPONSE', `${method} ${p} → HTTP ${res.status}, not JSON`, { details: text.slice(0, 300) }); }
+  return { status: res.status, json };
+}
+
+/** Lỗi của API ⇒ giữ NGUYÊN mã / thông điệp / chi tiết của server (cùng khuôn, cùng mã với gọi REST / MCP). */
+const apiError = (status, json) => {
+  const e = json?.error ?? {};
+  return new CliError(e.code ?? `HTTP_${status}`, e.message ?? `HTTP ${status}`, { details: { status, ...(e.details === undefined ? {} : { details: e.details }), ...(e.requestId ? { requestId: e.requestId } : {}) } });
+};
+
+async function remoteAction(cmd, pos, flags, env) {
+  const def = REMOTE_ACTIONS[cmd];
+  const key = pos[0];
+  if (cmd !== 'module list' && !key) throw usage(`${cmd} needs a module key`, `bizcity ${cmd} <key> --reason "<why>"`);
+  const body = cmd === 'module list' ? undefined : { reason: flags.reason ?? '' };
+  const p = def.path(key);
+  if (flags['dry-run'] && def.method !== 'GET') return { action: def.action, dryRun: true, request: { method: def.method, path: p, body } };
+  const t = remoteTarget(flags, env);
+  const { status, json } = await http(t, def.method, p, body);
+  if (status >= 400 || json?.ok === false) throw apiError(status, json);
+  return { action: def.action, ...(json?.data !== undefined ? json.data : json) };
+}
+
+async function status(flags, env) {
+  const { status: code, json } = await http(remoteTarget(flags, env), 'GET', READY_PATH);
+  if (code >= 500 || json?.ok === false) throw new CliError('CLI_NOT_READY', `app is not ready (HTTP ${code})`, { details: json, remedy: 'see the failing checks' });
+  if (code >= 400) throw apiError(code, json);
+  return json;
+}
+
+// ── tại chỗ (vai migration) ────────────────────────────────────────────────────────
+function appDir(flags, cwd) {
+  const dir = path.resolve(cwd, flags.app ?? '.');
+  if (!existsSync(path.join(dir, 'package.json'))) throw new CliError('CLI_APP_NOT_FOUND', `no package.json in ${dir}`, { remedy: 'run in the app folder or pass --app <dir>', exit: EXIT.USAGE });
+  return dir;
+}
+const pkgOf = (dir) => JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
+
+/** @bizcity/server mà APP đã cài (đi lên từ thư mục app), không phải bản đi kèm CLI — một bản lõi cho app và thao tác. */
+async function serverOf(dir) {
+  for (let d = dir; ; d = path.dirname(d)) {
+    const pj = path.join(d, 'node_modules', '@bizcity', 'server', 'package.json');
+    if (existsSync(pj)) {
+      const p = JSON.parse(readFileSync(pj, 'utf8'));
+      const entry = p.exports?.['.']?.import ?? p.exports?.['.']?.default ?? p.main ?? 'index.js';
+      return import(pathToFileURL(path.join(path.dirname(pj), entry)).href);
+    }
+    if (path.dirname(d) === d) break;
+  }
+  throw new CliError('CLI_APP_NOT_FOUND', `@bizcity/server is not installed for ${dir}`, { remedy: 'pnpm install in the app folder' });
+}
+
+async function appModules(dir) {
+  const rel = pkgOf(dir).bizcity?.modules ?? './modules.mjs';
+  const file = path.resolve(dir, rel);
+  if (!existsSync(file)) throw new CliError('CLI_APP_NOT_FOUND', `no module list ${file}`, { remedy: 'export { modules, migrations } from ./modules.mjs or set package.json "bizcity.modules"', exit: EXIT.USAGE });
+  const m = await import(pathToFileURL(file).href);
+  return { modules: m.modules ?? [], migrations: m.migrations ?? [] };
+}
+
+const byOf = (flags, env) => flags.by ?? env.INSTALLED_BY ?? `cli:${(() => { try { return userInfo().username; } catch { return 'unknown'; } })()}`;
+const policyOf = (flags, env) => {
+  const p = flags.policy ?? (env.NODE_ENV === 'production' ? 'production' : 'dev');
+  if (p !== 'dev' && p !== 'production') throw usage(`--policy ${p}: use dev or production`);
+  return p;
+};
+/** Báo cáo có lỗi ⇒ thao tác KHÔNG đạt (thoát 1), vẫn trả cả báo cáo trong error.details. */
+const reportOrFail = (what, rep) => {
+  if (rep.errors?.length) throw new CliError('CLI_OPERATION_FAILED', `${what}: ${rep.errors.length} error(s) — ${rep.errors[0]}`, { details: rep });
+  return rep;
+};
+
+async function local(cmd, pos, flags, env, cwd) {
+  const dir = appDir(flags, cwd);
+  // cùng kiểm + cùng mã với preflightConfig của @bizcity/server, nhưng TRƯỚC khi nạp module của app: module-sdk đọc cấu hình lõi ngay lúc import (UAR-AT-06)
+  if (!env.DATABASE_URL?.trim()) throw new CliError('UAR_CONFIG_MISSING', 'required environment variables are not set', { details: ['DATABASE_URL'], remedy: 'Set DATABASE_URL to the database of this app (migration role). The runner never falls back to a default database.' });
+  const [S, app] = await Promise.all([serverOf(dir), appModules(dir)]);
+  if (cmd === 'migrate plan' || (cmd === 'migrate apply' && flags['dry-run'])) {
+    const pending = await S.pendingMigrationFiles({ migrations: app.migrations });
+    return { pending, ...(cmd === 'migrate apply' ? { dryRun: true } : {}) };
+  }
+  if (cmd === 'migrate apply') return { applied: await S.migrate({ migrations: app.migrations }) };
+  if (cmd === 'module install') {
+    const rep = await S.installModules(app.modules, { by: byOf(flags, env), policy: policyOf(flags, env), dryRun: Boolean(flags['dry-run']) });
+    return reportOrFail('module install', { ...rep, ...(flags['dry-run'] ? { dryRun: true } : {}) });
+  }
+  if (cmd === 'module uninstall') {
+    if (!pos.length) throw usage('module uninstall needs at least one module key', 'bizcity module uninstall <key…>');
+    const rep = flags['dry-run'] ? await S.planUninstallModules(app.modules, pos) : await S.uninstallModules(app.modules, pos, { by: byOf(flags, env) });
+    return reportOrFail('module uninstall', { ...rep, ...(flags['dry-run'] ? { dryRun: true } : {}) });
+  }
+  throw usage(`unknown command ${cmd}`);
+}
+
+// ── lệnh của app (D3) ─────────────────────────────────────────────────────────────
+async function appCommands(flags, cwd) {
+  const dir = path.resolve(cwd, flags.app ?? '.');
+  if (!existsSync(path.join(dir, 'package.json'))) return null;
+  const rel = pkgOf(dir).bizcity?.cli;
+  if (!rel) return null;
+  const m = await import(pathToFileURL(path.resolve(dir, rel)).href);
+  const cmds = m.commands ?? m.default?.commands ?? {};
+  for (const name of Object.keys(cmds)) if (CORE_COMMANDS.includes(name) || CORE_COMMANDS.some((c) => c.startsWith(`${name} `))) throw usage(`app command "${name}" shadows a core command`, `rename it in ${rel}`);
+  return { dir, cmds };
+}
+
+const match = (pos, names) => {
+  for (let n = Math.min(3, pos.length); n >= 1; n -= 1) { const c = pos.slice(0, n).join(' '); if (names.includes(c)) return { cmd: c, rest: pos.slice(n) }; }
+  return null;
+};
+
+function render(cmd, data) {
+  if (cmd === 'module list') return data.modules.map((m) => `${m.enabled ? '●' : '○'} ${m.key.padEnd(24)} ${m.version.padEnd(14)} installed ${m.installed ?? '—'}${m.requiredBy.length ? `  needed by ${m.requiredBy.join(', ')}` : ''}`).join('\n');
+  if (cmd === 'status') return `${data.state ?? 'ok'} — ${Object.entries(data.checks ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}`;
+  if (cmd === 'migrate plan' || data?.pending) return data.pending.length ? `${data.pending.length} migration(s) pending:\n  ${data.pending.join('\n  ')}` : 'no pending migrations';
+  if (cmd === 'migrate apply') return `applied ${data.applied.length} migration(s)`;
+  return JSON.stringify(data, null, 2);
+}
+
+/** Chạy một lệnh; trả mã thoát. `io.stdout / io.stderr` nhận chuỗi. */
+export async function main(argv, io = { env: process.env, cwd: process.cwd(), stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) }) {
+  const env = io.env ?? process.env; const cwd = io.cwd ?? process.cwd();
+  const json = argv.includes('--json');
+  let cmd = argv.filter((a) => !a.startsWith('--')).slice(0, 2).join(' ');
+  try {
+    const { flags, pos } = parseArgs(argv);
+    if (!pos.length || pos[0] === 'help' || flags.help) {
+      io.stdout(`${USAGE}\n`);
+      return pos[0] === 'help' || flags.help ? EXIT.OK : EXIT.USAGE;
+    }
+    let data;
+    const core = match(pos, CORE_COMMANDS);
+    if (core) {
+      cmd = core.cmd;
+      if (cmd === 'status') data = await status(flags, env);
+      else if (REMOTE_ACTIONS[cmd]) data = await remoteAction(cmd, core.rest, flags, env);
+      else data = await local(cmd, core.rest, flags, env, cwd);
+    } else {
+      const app = await appCommands(flags, cwd);
+      const hit = app && match(pos, Object.keys(app.cmds));
+      if (!hit) throw usage(`unknown command "${pos.join(' ')}"`, 'bizcity help');
+      cmd = hit.cmd;
+      data = await app.cmds[cmd].run({ args: hit.rest, flags, env, app: app.dir });
+    }
+    io.stdout(json ? `${JSON.stringify({ ok: true, command: cmd, data })}\n` : `${render(cmd, data)}\n`);
+    return EXIT.OK;
+  } catch (e) {
+    const err = e instanceof CliError ? e
+      : e?.name === 'EnvError' ? new CliError('CLI_CONFIG_INVALID', e.message, { remedy: 'fix the environment variables named in the message' })
+      : new CliError(typeof e?.code === 'string' ? e.code : 'CLI_ERROR', e?.message ?? String(e), { remedy: e?.remedy || undefined, details: Array.isArray(e?.details) && e.details.length ? e.details : undefined });
+    const error = { code: err.code, message: err.message, ...(err.remedy ? { remedy: err.remedy } : {}), ...(err.details === undefined ? {} : { details: err.details }) };
+    if (json) io.stdout(`${JSON.stringify({ ok: false, command: cmd || null, error })}\n`);
+    else io.stderr(`✘ ${err.code}: ${err.message}${err.remedy ? `\n  → ${err.remedy}` : ''}\n`);
+    return err.exit ?? EXIT.FAILED;
+  }
+}

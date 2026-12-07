@@ -1,0 +1,13 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "clifixture.greet",
+  "key": "greet",
+  "kind": "module",
+  "version": "1.0.0",
+  "label": "Greet",
+  "description": "UAR-AT-35 fixture module.",
+  "owners": ["@opensilk-examples"],
+  "standard": "^1.0",
+  "requires": { "capabilities": [] },
+  "actions": ["greet.ping.get"]
+}
