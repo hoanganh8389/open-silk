@@ -407,3 +407,9 @@ One Business Document. One App. 10 Minutes.
 
 <sub>The 90% figure is a design target, not a measured result.</sub>
 <!-- opensilk:footer:end -->
+
+<!-- opensilk:contact:start -->
+**Contact:** Johnny Chu (Chu Hoàng Anh)
+
+📞 0931576886 · ✉️ [hoanganh.itm@gmail.com](mailto:hoanganh.itm@gmail.com) · [x.com/hlvchu](https://x.com/hlvchu) · [x.com/johnnychubiz](https://x.com/johnnychubiz) · [bizcity.vn](https://bizcity.vn)
+<!-- opensilk:contact:end -->
