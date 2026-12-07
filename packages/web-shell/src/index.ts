@@ -28,3 +28,6 @@ export * from './journey-css.js';
 // [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 — danh sách trường tuỳ biến theo loại: bảng + xuất + nhập hàng loạt
 export * from './item-fields-model.js';
 export * from './item-fields.js';
+// [2026-12-07 10:29 PM Johnny Chu - Chu Hoàng Anh] S003-21 u1 · u9 — màn đăng nhập / đổi mật khẩu tạm / nút Đăng xuất mặc định của lõi
+export * from './auth-model.js';
+export * from './auth-screen.js';

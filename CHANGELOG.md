@@ -26,6 +26,15 @@
   - Two references in the source spec are not real: the lessons L-195…L-198, and `bizcity_check_result@1` / `bizcity_check_report@1` schemas. The ADR records that instead of inventing them.
   - The 22 EL acceptance tests are listed with their phase and repo. All are NOT_RUN: no code has been written yet.
 
+### Added (S003-21 u1 · u9 — default sign-in screens in `@bizcity/web-shell`; lane I)
+- 2026-12-07 — <!-- [2026-12-07 10:37 PM Johnny Chu - Chu Hoàng Anh] S003-21 u1 · u9 --> The sign-in, sign-out and forced password-change screens are now part of the core, so apps stop drawing their own (owner, 2026-12-07; mockup u1, u9 approved the same day).
+  - `SignInScreen`: u1 ① sign-in (organization code, email, password; the organization field is hidden when the domain already names it — Q-U-2), ② forgot password, ③ temporary lockout with "try again at HH:MM".
+  - `ChangePasswordScreen`: u9 ④ forced change of a temporary password; the core blocks every other action until it is done.
+  - `SignOutButton`: calls `core.auth.logout`; the app is told only after the server has revoked the session.
+  - `auth-model`: pure helpers (inputs, error by `details.reason`, retry time, password checks). `AuthStyles` / `AUTH_CSS`: tokens only, phone layout. Strings in the `shell` catalog (vi, en).
+  - Test `web-shell/test/dang-nhap.test.mjs` over real HTTP and Postgres: sign-in; wrong password and unknown email get the same message; after sign-out the old token is refused (401); a temporary password leads to the change screen and is required before any other action.
+  - The CSS checker caught a clash during the work: `.bz-auth` was already used by the data-authority screen. The new classes use `bz-signin-*`.
+
 ## [0.8.0-beta.11] — 2026-12-07
 <!-- [2026-12-07 08:56 PM Johnny Chu - Chu Hoàng Anh] UAR-05B V4 — PHÁT HÀNH 0.8.0-beta.11 — lane R -->
 

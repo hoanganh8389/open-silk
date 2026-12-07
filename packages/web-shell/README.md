@@ -28,6 +28,7 @@ Ví dụ chạy được từ đầu tới cuối: [`examples/`](../../examples/
 | `/dashboard`, `/dashboard-css` | `DashboardScreen` + CSS |
 | `/inspector-bar`, `/inspector-css` | thanh Bàn soi (`registerInspectorBar()` cắm vào khe `shell:footer:before`) |
 | `/screen-css` | `ScreenStyles` — CSS các màn, chỉ token |
+| `/auth-screen`, `/auth-model` | <!-- [2026-12-07 10:37 PM Johnny Chu - Chu Hoàng Anh] S003-21 --> `SignInScreen` (u1: đăng nhập · quên mật khẩu · tạm khoá), `ChangePasswordScreen` (u9: bắt đổi mật khẩu tạm), `SignOutButton` (thu hồi phiên ở máy chủ rồi mới báo app), `AuthStyles`; hàm thuần `signInInput`, `authProblem`, `nextAfterSignIn`. App dùng màn này, không tự vẽ màn đăng nhập |
 
 ## Luật (đọc trước khi sửa gói)
 
