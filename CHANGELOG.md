@@ -2,6 +2,23 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 3a — format helpers and the pure data-grid model from open-ketoan; lane I)
+- 2026-12-08 — <!-- [2026-12-08 12:18 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3a --> This slice moves the logic of open-ketoan's `DataGrid` (133 files) and `lib/format` into the core. It is pure code: no React at run time and no network. Drawing the grid comes in 3b, and `ListScreen` switches to it in 3c.
+  - `@bizcity/web-shell/format` provides these helpers:
+    - `money`, `price` (4 decimals), `qty` (3 decimals) and `num`, all locale-aware;
+    - `parseNum` reads numbers typed the Vietnamese way;
+    - `date` and `dateTime` show dates in the tenant time zone (default `Asia/Ho_Chi_Minh`), and `excelDate` gives the matching value for exports.
+  - `@bizcity/web-shell/grid-model` covers the grid's data work:
+    - per-column filters: accent-insensitive text, `>1000` / `<=5` / `100..500` for numbers, `x` / `không` for check columns;
+    - quick value picks, sorting, multi-level grouping, and totals over the visible rows, summed in cents;
+    - saved column widths and hidden columns, with a key prefix the app chooses, so open-ketoan users keep their `ketoan.grid.*` settings;
+    - pinned columns and two-level headers;
+    - `exportSheet()`, the data for the `onExport` slot (Q-UI-2). The core does not depend on `exceljs`.
+  - `Column<T>` has the same fields as open-ketoan, so the app can switch by changing the import.
+  - Tests: `packages/web-shell/test/bang-luoi-mo-hinh.test.mjs` (8).
+    - Three mutation checks turned tests red: removing accent folding, summing without cents, and using the wrong time zone.
+    - A local comparison with open-ketoan's real `lib/format.ts` covered 161 cases with 0 differences.
+
 ### Added (UI standardization slice 2 — open-ketoan `PageHeader` moves into `@bizcity/web-shell/ui-kit`; lane I)
 - 2026-12-08 — <!-- [2026-12-08 12:12 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 2 --> `PageHeader` takes the props open-ketoan already draws with: `title`, `code`, `subtitle` (shown on hover of an (i) mark), `note` and `actions`. open-ketoan uses it on 175 screens.
   - Parts that depend on the app become slots. The core stays free of react-query and the router (ADR-0005).
