@@ -97,6 +97,32 @@ Each check returns `pass`, `warn`, `fail` or `skip`, with a message and a remedy
 bizcity doctor --tim module enable [--limit 20] [--json]   # search the core before writing your own — same result as tools/tim-loi.mjs
 ```
 
+## Build on your machine — `module new`, `dev link-core`
+
+```bash
+bizcity module new stockcount --owner @shop-team [--label "Stock count"] [--id <ns>.stockcount] [--into modules]
+```
+
+Creates `modules/<key>/`, a **drop-in** module that imports nothing from the core:
+
+- `bizcity.module.json`: manifest `bizcity_module@1`. The id is `<package name>.<key>` unless you pass `--id`.
+- `module.mjs`: `export default (sdk) => defineModule(…)` with one entity `<key>.item` on the module's own schema `mod_<key>`, and one screen. `requires.core` is the minor line of the core you have installed.
+- `migrations/0001_items.sql`: a table with `tenant_id`, row level security, FORCE and a tenant policy, which the core requires of module tables.
+
+It writes nothing outside the new folder and refuses a folder that already exists. Keys take `[a-z0-9]` only for now: the core cannot yet define an entity in a module whose key has `-`.
+
+```bash
+bizcity dev link-core ../open-silk     # run this app on your local open-silk checkout
+bizcity dev link-core --undo           # back to the pinned core (pnpm install does the same)
+```
+
+Developer machine only:
+
+- The installed `node_modules/@bizcity/*` entries that exist in the checkout become links to its `packages/*`. Edit the core, rebuild it, and the app runs the new code.
+- `package.json`, the lockfile and every file git tracks stay unchanged, so CI and releases keep using the pinned tarballs.
+- Refused when `CI` is set or `NODE_ENV=production`.
+- The checkout must be built: `pnpm -C ../open-silk run build`.
+
 ## App commands (ADR-0014 D3)
 
 ```json

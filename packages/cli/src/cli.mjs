@@ -9,6 +9,9 @@ import { userInfo } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CHECKS as CORE_CHECKS, corePkgOf, findCoreDir, printDoctor, runDoctor, tim } from './doctor.mjs';
+// [2026-12-07 10:11 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 — `dev link-core` (chỉ máy dev) + `module new` (khuôn module thả vào): ADR-0014 §4 hai mục còn lại.
+import { linkCore, unlinkCore } from './link-core.mjs';
+import { moduleNew } from './module-new.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 
@@ -19,8 +22,8 @@ export const REMOTE_ACTIONS = Object.freeze({
   'module disable': { action: 'core.module.disable', method: 'POST', path: (key) => `/api/v1/modules/${encodeURIComponent(key)}/disable` },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'help'];
-const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit']);
+const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'dev link-core', 'help'];
+const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into']);
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
 
@@ -41,6 +44,14 @@ Deploy time, in the app folder, with the migration role (DATABASE_URL):
     --app <dir>      app folder (default: current folder); modules from package.json "bizcity.modules" or ./modules.mjs
     --by <name>      who did it (history; default INSTALLED_BY or cli:<user>)
     --policy dev|production   same version + changed code: production refuses (default from NODE_ENV)
+
+Build (on your machine):
+  module new <key> --owner @team           create modules/<key>/: a drop-in module (one entity on its own schema mod_<key>, one screen,
+                                           a migration with row level security). Changes nothing else.
+    --label "<name>"  --id <ns>.<key>  --into <folder> (default modules)
+  dev link-core <open-silk dir>            run this app on a local open-silk checkout: node_modules/@bizcity/* become links to its packages.
+                                           package.json and the lockfile stay as they are; refused when CI is set or NODE_ENV=production.
+  dev link-core --undo                     put the pinned core packages back (pnpm install does too)
 
 Checks and lookup:
   doctor                                   check this app before running it: node, core, DATABASE_URL, app modules, database, runtime role,
@@ -219,6 +230,15 @@ async function doctor(pos, flags, env, cwd) {
   return rep;
 }
 
+// ── dev link-core — [2026-12-07 10:11 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 ──────────────────────────────────────────────────────
+function devLinkCore(pos, flags, env, cwd) {
+  const dir = appDir(flags, cwd);
+  if (flags.undo) { if (pos.length) throw usage('dev link-core --undo takes no folder'); return { undo: true, ...unlinkCore({ appDir: dir }) }; }
+  const coreDir = pos[0] ?? flags.core ?? env.OPENSILK_CORE_DIR;
+  if (!coreDir) throw usage('dev link-core needs the open-silk folder', 'bizcity dev link-core ../open-silk');
+  return linkCore({ appDir: dir, coreDir: path.resolve(cwd, coreDir), env });
+}
+
 // ── lệnh của app (D3) ─────────────────────────────────────────────────────────────
 async function appCommands(flags, cwd) {
   const dir = path.resolve(cwd, flags.app ?? '.');
@@ -239,6 +259,9 @@ const match = (pos, names) => {
 function render(cmd, data) {
   if (cmd === 'doctor' && data.tool) return [`tim-loi "${data.query}" — open-silk${data.core_head ? ` @ ${data.core_head}` : ''}: ${data.total} result(s)`, ...data.items.map((it) => `  ${it.kind.padEnd(9)} ${it.name}${it.title ? ` — ${it.title}` : ''}   ${it.file}:${it.line}${it.import ? `\n            ${it.import}` : ''}`)].join('\n');
   if (cmd === 'doctor') return printDoctor(data);
+  if (cmd === 'module new') return [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n');
+  if (cmd === 'dev link-core' && data.undo) return data.restored.length || data.reinstalled.length ? [...data.restored.map((r) => `restored ${r.name} ${r.version ?? ''}`), ...data.reinstalled.map((n) => `${n}: already reinstalled`)].join('\n') : data.note;
+  if (cmd === 'dev link-core') return [`linked to ${data.core}`, ...data.linked.map((l) => `  ${l.name} ${l.from ?? '?'} → ${l.to} (local)`), ...data.already.map((n) => `  ${n} already linked`), data.note].join('\n');
   if (cmd === 'module list') return data.modules.map((m) => `${m.enabled ? '●' : '○'} ${m.key.padEnd(24)} ${m.version.padEnd(14)} installed ${m.installed ?? '—'}${m.requiredBy.length ? `  needed by ${m.requiredBy.join(', ')}` : ''}`).join('\n');
   if (cmd === 'status') return `${data.state ?? 'ok'} — ${Object.entries(data.checks ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}`;
   if (cmd === 'migrate plan' || data?.pending) return data.pending.length ? `${data.pending.length} migration(s) pending:\n  ${data.pending.join('\n  ')}` : 'no pending migrations';
@@ -263,6 +286,8 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
       cmd = core.cmd;
       if (cmd === 'doctor') data = await doctor(core.rest, flags, env, cwd);
       else if (cmd === 'status') data = await status(flags, env);
+      else if (cmd === 'module new') data = moduleNew({ appDir: appDir(flags, cwd), key: core.rest[0], label: flags.label, id: flags.id, owner: flags.owner, into: flags.into, coreVersion: corePkgOf(path.resolve(cwd, flags.app ?? '.'))?.version });
+      else if (cmd === 'dev link-core') data = devLinkCore(core.rest, flags, env, cwd);
       else if (REMOTE_ACTIONS[cmd]) data = await remoteAction(cmd, core.rest, flags, env);
       else data = await local(cmd, core.rest, flags, env, cwd);
     } else {
@@ -277,7 +302,7 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
   } catch (e) {
     const err = e instanceof CliError ? e
       : e?.name === 'EnvError' ? new CliError('CLI_CONFIG_INVALID', e.message, { remedy: 'fix the environment variables named in the message' })
-      : new CliError(typeof e?.code === 'string' ? e.code : 'CLI_ERROR', e?.message ?? String(e), { remedy: e?.remedy || undefined, details: Array.isArray(e?.details) && e.details.length ? e.details : undefined });
+      : new CliError(typeof e?.code === 'string' ? e.code : 'CLI_ERROR', e?.message ?? String(e), { remedy: e?.remedy || undefined, details: (Array.isArray(e?.details) && e.details.length) || (e?.details && typeof e.details === 'object' && !Array.isArray(e.details)) ? e.details : undefined, exit: typeof e?.exit === 'number' ? e.exit : undefined }); // [2026-12-07 10:11 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3: lỗi của link-core / module-new mang mã thoát riêng (2 = dùng sai)
     const error = { code: err.code, message: err.message, ...(err.remedy ? { remedy: err.remedy } : {}), ...(err.details === undefined ? {} : { details: err.details }) };
     if (json) io.stdout(`${JSON.stringify({ ok: false, command: cmd || null, error })}\n`);
     else {
