@@ -16,7 +16,7 @@
 
 **Bắt đầu với 90% đã hoàn tất. Xây dựng với Dual Trust.**
 
-<!-- [2026-12-07 04:30 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — chủ 2026-12-07: ngắn, ít kỹ thuật, không chỉ ERP; sau tuyên ngôn đi theo nỗi lo → giải pháp → số đo → link skill và dự án; khối pitch sinh từ opensilk-growth brand/messaging.json › pitch -->
+<!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — chủ 2026-12-07: ngắn, ít kỹ thuật, không chỉ ERP; sau tuyên ngôn đi theo nỗi lo → giải pháp → số đo → link skill và dự án; khối pitch sinh từ opensilk-growth brand/messaging.json › pitch -->
 <!-- opensilk:pitch:start -->
 Open Silk là framework mã nguồn mở để con người và AI xây phần mềm nghiệp vụ. Mọi loại phần mềm doanh nghiệp (kế toán, cửa hàng, kho, CRM, nhân sự, dịch vụ, công cụ nội bộ), không chỉ ERP.
 
@@ -99,7 +99,7 @@ AI hiện nay có thể tạo ra một ứng dụng bán hàng rất nhanh. Như
 <sub>Niềm tin là bằng chứng, không phải huy hiệu: trạng thái sống của từng phép kiểm nằm ở Trust Scoreboard (tạm, không cấp chứng nhận). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
 <!-- opensilk:capabilities:end -->
 
-<!-- [2026-12-07 04:30 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — giữ từ khoá SEO chính, dời xuống dưới khối năng lực -->
+<!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — giữ từ khoá SEO chính, dời xuống dưới khối năng lực -->
 Dùng Open Silk để **xây ERP bằng AI** (build ERP with AI), làm **framework dữ liệu gốc cho TypeScript** (master data framework for TypeScript), làm **bộ khởi đầu ERP nhiều tenant** (multi-tenant ERP starter kit), hoặc chạy **ứng dụng doanh nghiệp do AI tạo, tự host** (self-hosted AI-generated business apps) mà bạn làm chủ mã nguồn và dữ liệu. Dùng được với **Claude Code, Cursor, Codex, Gemini CLI** và các coding agent khác.
 
 ## Mất bao lâu để có một phần mềm doanh nghiệp?

@@ -16,7 +16,7 @@
 
 **Start with 90% done. Build with Dual Trust.**
 
-<!-- [2026-12-07 04:30 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — chủ 2026-12-07: ngắn, ít kỹ thuật, không chỉ ERP; sau tuyên ngôn đi theo nỗi lo → giải pháp → số đo → link skill và dự án; khối pitch sinh từ opensilk-growth brand/messaging.json › pitch -->
+<!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — chủ 2026-12-07: ngắn, ít kỹ thuật, không chỉ ERP; sau tuyên ngôn đi theo nỗi lo → giải pháp → số đo → link skill và dự án; khối pitch sinh từ opensilk-growth brand/messaging.json › pitch -->
 <!-- opensilk:pitch:start -->
 Open Silk is an open source business application framework for people and AI. Any business software (accounting, stores, inventory, CRM, HR, services, internal tools), not only ERP.
 
@@ -99,7 +99,7 @@ AI can build a sales app very fast. But an app that runs is not necessarily corr
 <sub>Trust is evidence, not a badge: the live status of every check is on the Trust Scoreboard (provisional, no certification). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
 <!-- opensilk:capabilities:end -->
 
-<!-- [2026-12-07 04:30 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — giữ từ khoá SEO chính, dời xuống dưới khối năng lực -->
+<!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — giữ từ khoá SEO chính, dời xuống dưới khối năng lực -->
 Use it to **build ERP with AI**, as a **master data framework for TypeScript**, as a **multi-tenant ERP starter kit**, or to run **self-hosted AI-generated business apps** whose code and data you own. It works with **Claude Code, Cursor, Codex, Gemini CLI** and other coding agents.
 
 ## How long does it take to build business software?
