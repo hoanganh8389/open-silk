@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 2 — open-ketoan `PageHeader` moves into `@bizcity/web-shell/ui-kit`; lane I)
+- 2026-12-08 — <!-- [2026-12-08 12:12 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 2 --> `PageHeader` takes the props open-ketoan already draws with: `title`, `code`, `subtitle` (shown on hover of an (i) mark), `note` and `actions`. open-ketoan uses it on 175 screens.
+  - Parts that depend on the app become slots. The core stays free of react-query and the router (ADR-0005).
+    - `onRefresh` with `refreshing` adds a Refresh button that spins while data loads.
+    - `onPrint` adds a Print button; pass `true` for `window.print()`.
+    - `onHelp` adds a Guide button; the app opens its own help drawer.
+    - `extra` holds app buttons such as "Restore default data".
+    - The menu title lookup stays in the app.
+  - Each of the three buttons appears only when its handler is passed. The button order matches open-ketoan.
+  - When printing, the tenant name (`orgName`) appears and the buttons are hidden.
+  - Tests: `packages/web-shell/test/ui-tieu-de.test.mjs` (3). A mutation check that swapped the button order and dropped the print block turned a test red.
+
 ### Added (UI standardization slice 1 — open-ketoan state components move into `@bizcity/web-shell/ui-kit`; lane I)
 - 2026-12-08 — <!-- [2026-12-08 12:02 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 1 --> `Loading`, `ErrorBox` and `Empty` now live in the core with the same names and props as open-ketoan (221 · 219 · 63 call sites there), so the app switches by changing the import.
   - `toUiError(e)` turns a string, an `Error`, a core error envelope or an app ApiError with a `details` array into one `UiError` (message · hint · help_code · code · requestId); empty input gives `null`.
