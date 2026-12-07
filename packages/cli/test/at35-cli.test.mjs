@@ -14,14 +14,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { csdlTrong, skip } from '../../platform/test/_csdl.mjs';
+import { csdlTrong, skip, tenCsdl } from '../../platform/test/_csdl.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(HERE, 'fixtures', 'app');
 const BIN = path.join(HERE, '..', 'bin', 'bizcity.mjs');
 const PKG = JSON.parse(readFileSync(path.join(HERE, '..', 'package.json'), 'utf8'));
 const JWT_SECRET = 'at35-'.padEnd(48, 's');
-const RUNTIME_ROLE = 'at35_app';
+const RUNTIME_ROLE = tenCsdl('at35_app'); // vai của cả cụm Postgres dùng chung ⇒ mang hậu tố worktree như tên CSDL (L-190)
 
 let url, env, child, base, apiKey, token;
 const q = async (sql, params = []) => { const c = new pg.Client({ connectionString: url }); await c.connect(); try { return (await c.query(sql, params)).rows; } finally { await c.end(); } };

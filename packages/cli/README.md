@@ -2,7 +2,7 @@
 
 <!-- [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 (S005-ML-3, ADR-0014) — package README (English: release-facing text, Q-UAR-1) -->
 
-**Status: experimental, S005-ML-3 waves 1–2.** Commands may change before `0.9.0`. `module new`, `dev link-core` and `template` are not there yet.
+**Status: experimental, S005-ML-3 waves 1–3 plus `module check`.** Commands may change before `0.9.0`. `template` is not there yet.
 
 The CLI runs the **same operations** as the HTTP API and MCP:
 
@@ -110,6 +110,19 @@ Creates `modules/<key>/`, a **drop-in** module that imports nothing from the cor
 - `migrations/0001_items.sql`: a table with `tenant_id`, row level security, FORCE and a tenant policy, which the core requires of module tables.
 
 It writes nothing outside the new folder and refuses a folder that already exists. Keys take `[a-z0-9]` only for now: the core cannot yet define an entity in a module whose key has `-`.
+
+```bash
+bizcity module check stockcount        # or a folder: bizcity module check ./modules/stockcount
+```
+
+Checks a module without a database:
+
+- **Manifest rules.** The same rules as install, using `inspectModuleDir` from your app's `@bizcity/module-sdk`: format, action and permission prefixes, clashes with your app's other modules, migration names, install scripts.
+- **Loading.** It loads `module.mjs` in both shapes the core accepts. A static module is `export default { ...defineModule(…), dir }`. A drop-in module is `export default (sdk) => defineModule(…)`, called the way the dev loader calls it. The core itself refuses hand-written actions that are not declared.
+- **Manifest and code.** Every declared action is defined; actions the core generates for entities count as defined. The key in the code matches the manifest. A static module without `dir` gets a warning.
+- **Module list.** A module that is not in the app's module list yet gets a warning.
+
+Any error exits 1 with `CLI_OPERATION_FAILED` and lists every error.
 
 ```bash
 bizcity dev link-core ../open-silk     # run this app on your local open-silk checkout

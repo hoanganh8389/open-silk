@@ -12,14 +12,15 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { csdlTrong, skip } from '../../platform/test/_csdl.mjs';
+import { csdlTrong, skip, tenCsdl } from '../../platform/test/_csdl.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(HERE, 'fixtures', 'app');
 const STUB = path.join(HERE, 'fixtures', 'core-stub');
 const REPO = path.resolve(HERE, '..', '..', '..');
 const BIN = path.join(HERE, '..', 'bin', 'bizcity.mjs');
-const ROLE = 'cli_doctor_app';
+const ROLE = tenCsdl('cli_doctor_app'); // vai là của CẢ cụm Postgres dùng chung: mang hậu tố worktree như tên CSDL, kẻo phiên song song tạo / xoá vai giữa chừng (L-190)
+const STATUS_STACK_BUFFER_OVERRUN = 0xC0000409; // L-189
 
 let url, env;
 const q = async (sql) => { const c = new pg.Client({ connectionString: url }); await c.connect(); try { return (await c.query(sql)).rows; } finally { await c.end(); } };
@@ -27,7 +28,11 @@ const freePort = () => new Promise((ok) => { const s = netServer().listen(0, '12
 function cli(args, extra = {}, { cwd = APP, json = true } = {}) {
   const e = { ...env, ...extra };
   for (const [k, v] of Object.entries(extra)) if (v === undefined) delete e[k];
-  const r = spawnSync(process.execPath, [BIN, ...args, ...(json ? ['--json'] : [])], { cwd, env: e, encoding: 'utf8', timeout: 180_000 });
+  const once = () => spawnSync(process.execPath, [BIN, ...args, ...(json ? ['--json'] : [])], { cwd, env: e, encoding: 'utf8', timeout: 180_000 });
+  let r = once();
+  // [2026-12-07 Johnny Chu - Chu Hoàng Anh] L-189 (đường vòng) — Windows: tiến trình CLI đôi khi sập 0xC0000409 lúc thoát, SAU khi đã in kết quả.
+  //   doctor chỉ đọc ⇒ chạy lại MỘT lần là an toàn; ghi ra stderr để lần sập không bị giấu. Gỡ khi L-189 có nguyên nhân gốc.
+  if (r.status === STATUS_STACK_BUFFER_OVERRUN) { process.stderr.write(`L-189: bizcity ${args.join(' ')} exited 0xC0000409 — retrying once\n`); r = once(); }
   let res = null; if (json) { try { res = JSON.parse(r.stdout.trim().split('\n').pop()); } catch { res = null; } }
   return { status: r.status, res, out: r.stdout, err: r.stderr };
 }
@@ -45,6 +50,7 @@ before(async () => {
   env = { ...process.env, DATABASE_URL: url, NODE_ENV: 'production', OTEL_SDK_DISABLED: 'true', JWT_SECRET: 'doctor-'.padEnd(48, 'd'), APP_RUNTIME_ROLE: ROLE, OPENSILK_CORE_DIR: STUB, CLI_STUB_LEDGER: 'pass' };
   for (const k of ['DB_SET_ROLE', 'CLI_FIXTURE_DOCTOR', 'BIZCITY_SERVER']) delete env[k];
   await q(`DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${ROLE}') THEN EXECUTE 'DROP OWNED BY ${ROLE}'; EXECUTE 'DROP ROLE ${ROLE}'; END IF; END $$`).catch(() => {});
+  assert.equal((await q(`SELECT count(*)::int AS n FROM pg_roles WHERE rolname = '${ROLE}'`))[0].n, 0, `vai ${ROLE} còn sót — xoá không được`);
 });
 
 test('doctor theo vòng đời triển khai: trống → migrate → cài; không ghi gì; mã đổi / vai đặc quyền / CSDL hỏng ⇒ fail', { skip, timeout: 600_000 }, async () => {
