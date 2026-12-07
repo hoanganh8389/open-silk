@@ -66,12 +66,14 @@ function relabelCore(srcDir, outDir, from, to) {
   return goc;
 }
 /** Gói Distribution phiên bản `ver` từ fixture. */
+// [2026-12-07 06:29 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 — fixture Distribution ở fixtures/at31/distribution/ (trước là dist/: luật dist/ của .gitignore chặn nên chưa từng vào git ⇒ test hỏng trên mọi bản clone, ENOENT).
+const DIST_FIX = path.join(FIX, 'distribution');
 function packDist(outDir, ver) {
   const walk = (d, out = []) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p, out); else out.push(p); } return out; };
-  const entries = walk(path.join(FIX, 'dist')).map((p) => {
+  const entries = walk(DIST_FIX).map((p) => {
     let body = readFileSync(p);
     if (p.endsWith('.json')) body = Buffer.from(body.toString('utf8').replace(/__VER__/g, ver));
-    return { name: `package/${posix(path.relative(path.join(FIX, 'dist'), p))}`, body };
+    return { name: `package/${posix(path.relative(DIST_FIX, p))}`, body };
   });
   const file = path.join(outDir, `opensilk-demo-distribution-${ver}.tgz`);
   writeTgz(file, entries);

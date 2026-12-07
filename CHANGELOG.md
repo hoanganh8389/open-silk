@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-AT-31 — fixture Distribution có trong git; lane R)
+- 2026-12-07 — <!-- [2026-12-07 06:31 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-31 --> `packages/server/test/at31-version-matrix.test.mjs` hỏng trên mọi bản clone (ENOENT): fixture Distribution nằm ở `fixtures/at31/dist/`, khớp luật `dist/` của `.gitignore` nên chưa từng vào git. Fixture chuyển sang `fixtures/at31/distribution/` (năm tệp gốc, không đổi nội dung); test đổi đường dẫn. AT-31 chạy thật: 1/1.
+
 ### Fixed (UAR-05B V4 — CORS preflight on the Runner path; lane R)
 - 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-05B V4 --> A CORS preflight (`OPTIONS` with `Access-Control-Request-Method`) no longer needs authentication. Browsers never send a session or key with a preflight, so the core auth hook answered 401, and web pages on another origin (for example a Vite dev server) could not call the API.
   - The bug only showed on the Runner path. `createServer` installs the auth hook before the app's `extend`, so an app that registers `@fastify/cors` there cannot run it first. open-ketoan PHASE-045 found it (V4).
