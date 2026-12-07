@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 5a — date inputs, report period and the filter frame from open-ketoan; lane I)
+
+- `@bizcity/web-shell/date-model` (pure): parse typed dates / times / date-times in `dd/mm/yyyy` and 24-hour `HH:mm` (strict while typing, short forms such as `1/12/26`, `1/12`, `8h30` on blur), auto-insert separators, min / max limits, a Monday-first month grid, add days / months, the 12 quick periods with `presetOf`, a period sentence (month / quarter / year / range) and remember / recall of the last period with an injectable store and key. Errors are codes with parameters, translated through `date.err_*`. Cross-checked against open-ketoan `lib/ngayNhap.ts` and `PERIOD_PRESETS`: 766 cases, 0 differences.
+- `@bizcity/web-shell/filter-kit`: `DateInput` / `TimeInput` / `DateTimeInput` (drop-in for `<input type="date|time|datetime-local">`: ISO value, `onChange(e)` with `e.target.value` or `onValueChange`, calendar button, ↓ / F4, arrow keys and PageUp / PageDown in the calendar, ↑ / ↓ steps the time), `Calendar`, `DateRange` (period select + from / to), `FilterLayout` (filter panel on the left, Search applies every registered draft and stops at the first field that reports an error, Print default / replaced / removed, collapsible unless `pinned`), `CollapsibleFilter`, `useFilterPanel` / `applyDrafts`.
+- The calendar is `position: fixed` (no react-dom portal); the date field wraps the input with an inline-SVG calendar button so the CSS stays token-only. `FILTER_KIT_CSS` is included by `ScreenStyles`; text keys `date.*`, `period.*`, `filter.*` in Vietnamese and English.
+- Not in the core (app slots): branch / warehouse pickers, saved parameter sets, query-cache invalidation on Search (`onSearch`).
+- Tests: `test/loc-ngay.test.mjs`.
+
 ### Added (UI standardization slice 4 — open-ketoan's data-entry dialog and inputs move into `@bizcity/web-shell/form-kit`; lane I)
 
 - `Modal`: the open-ketoan data-entry dialog with the same props. An existing record opens in **view mode** (inputs locked, footer shows Edit / Exit plus `viewActions` and footer buttons marked `data-view-ok`); Edit, F2 or Enter unlocks it; Ctrl/⌘ + S presses the primary button; Esc closes only the top-most dialog; "Save and close" with `useViewAgain`; `openNextInEdit()` opens the next dialog straight in edit mode (8-second window); `wide` / `small` sizes and the `voucher` frame (large total, shortcut line).

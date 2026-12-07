@@ -14,6 +14,8 @@ import { styleEl } from './style-el.js';
 import { DATA_GRID_CSS } from './data-grid.js';
 // [2026-12-08 12:49 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 4 — ScreenStyles kèm CSS form-kit (Modal / NumInput)
 import { FORM_KIT_CSS } from './form-kit.js';
+// [2026-12-08 12:58 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 5a — ScreenStyles kèm CSS filter-kit (ô ngày, lịch, khung lọc)
+import { FILTER_KIT_CSS } from './filter-kit.js';
 
 const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
 const card = v('card'), border = v('border'), muted = v('muted'), fg = v('foreground'), mfg = v('muted-foreground');
@@ -230,5 +232,5 @@ export const SCREEN_CSS = `
 /** Chèn SCREEN_CSS một lần. */
 export function ScreenStyles(): ReactElement {
   // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
-  return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS), styleEl('form-kit', FORM_KIT_CSS));
+  return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS), styleEl('form-kit', FORM_KIT_CSS), styleEl('filter-kit', FILTER_KIT_CSS));
 }
