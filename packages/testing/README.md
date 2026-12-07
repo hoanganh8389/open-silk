@@ -49,3 +49,26 @@ await assertHookIdempotent(myModule, { watch: ['public.my_seed_table'] });
 ```
 
 It installs the module, snapshots the tables of its `mod_<key>` schema plus those in `watch`, runs `onInstall` again, and compares. If anything changed, it throws and names the table and the row counts, with the usual fix: check before you write (`INSERT … ON CONFLICT DO NOTHING`). The connection from `TEST_DATABASE_URL` must be able to read the tables (a normal test server uses a superuser).
+
+## `@bizcity/testing/evidence` — Evidence Ledger record format <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P1 — ADR-0016 -->
+
+**Status: experimental (ADR-0016, phase EL-P1).** This subpath checks the record of one verification run: a test, benchmark or acceptance run. The format is `bizcity_verification_run@1`; its canonical standard lives in bizcity-platform (`BIZCITY-VERIFICATION-RUN-v1.md`).
+
+The subpath imports only `node:*` modules, so it never loads `pg` or the core. The run writer comes in phase EL-P2.
+
+```js
+import { checkRun, VR_STANDARD } from '@bizcity/testing/evidence';
+
+const errors = checkRun(JSON.parse(manifestText)); // [] = valid; each error names its rule: 'schema' or 'R-VR-n'
+```
+
+What `checkRun` enforces:
+- **PASS needs proof:** machine provenance, a full commit, a finish time, `exit_code` 0 and no failed cases.
+- **Every other status needs a coded reason.**
+- **An absent field means unknown**, never 0 or PASS.
+- **Counts must add up**, and `run_id` must match the start time.
+- **Publishable strings must not leak** DSNs with passwords, tokens or machine paths.
+- **Artifacts stay inside the run folder.**
+
+The schema and the test vectors are a **pinned copy** of the standard, hash-checked by `test/el-chuan.test.mjs`. Do not edit `src/evidence/chuan-ghim.ts` by hand: change the standard in bizcity-platform first, then run `node tools/el-sync-chuan.mjs <bizcity-platform folder>`. `--check` tells you whether the pin still matches.
+
