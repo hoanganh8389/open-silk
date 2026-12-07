@@ -32,14 +32,14 @@ test('vẽ: thanh công cụ (số dòng, Cột), hàng lọc theo kiểu cột,
   assert.ok(!/Xuất Excel/.test(out), 'không cắm onExport ⇒ không có nút Xuất');
   assert.match(out, /placeholder="&gt;, &lt;, =…" class="bz-num"/);
   assert.match(out, /aria-label="Lọc: Khách hàng"/);
-  assert.match(out, /<td data-col="so" class="bz-mono">PT01<\/td>/);
-  assert.match(out, /<td data-col="tien" class="bz-num"><span>1\.500\.000<\/span><\/td>/);
+  assert.match(out, /<td data-col="so" class="bz-mono" data-l="Số">PT01<\/td>/);
+  assert.match(out, /<td data-col="tien" class="bz-num" data-l="Số tiền"><span>1\.500\.000<\/span><\/td>/);
   assert.match(out, /<span class="bz-neg">-40\.000<\/span>/, 'số âm tô màu');
-  assert.match(out, /<td data-col="khach"><\/td>/, 'ô "—" để trống');
-  assert.match(out, /<td data-col="ngay">04\/12\/2026<\/td>/, 'thời điểm UTC ⇒ ngày giờ VN');
+  assert.match(out, /<td data-col="khach" data-l="Khách hàng"><\/td>/, 'ô "—" để trống');
+  assert.match(out, /<td data-col="ngay" data-l="Ngày">04\/12\/2026<\/td>/, 'thời điểm UTC ⇒ ngày giờ VN');
   assert.match(out, /type="checkbox" class="bz-grid-check" readonly="" tabindex="-1" aria-label="Có" checked=""/);
   assert.match(out, /<tfoot><tr><td class="bz-mono">Tổng cộng<\/td>/);
-  assert.match(out, /<td class="bz-num"><span>1\.460\.000<\/span><\/td><td class="bz-num">1,5<\/td>/);
+  assert.match(out, /<td class="bz-num" data-l="Số tiền"><span>1\.460\.000<\/span><\/td><td class="bz-num" data-l="SL">1,5<\/td>/);
 });
 
 test('rỗng: câu mặc định hoặc emptyText; gọn (compact) bỏ thanh công cụ và hàng lọc; footerLabel=false bỏ dòng tổng', () => {

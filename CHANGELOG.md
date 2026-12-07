@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 3c — `ListScreen` draws its table with `DataGrid` in server mode; lane I)
+
+- `DataGrid` gains a **server mode** (`server` prop): the rows are one loaded page, so the grid does not filter, sort or group them itself. Column headers become sort buttons (Shift adds a column, with `aria-sort` and an order mark like `↑2`); the per-column filter boxes are drafts that are sent on Enter or blur and show an error in the box when the core cannot read the value or does not offer the operator. The row count reads "N rows loaded".
+- `selection` prop: a checkbox column for bulk actions. `footerRowClassName` styles the totals row.
+- Every data cell carries `data-l` (the column title); under 640 px the grid becomes cards labelled by column.
+- `grid-model`: `cellToCoreFilters` / `coreFiltersToCell` / `isoDay` map the open-ketoan filter text (`>10.000.000`, `01/05/2026..31/05/2026`, enum labels with diacritics, yes / no) to core list filters and back, using only the operators the field declares, so a filter survives F5 and shared links.
+- `ListScreen` now renders `DataGrid` in server mode (Q-UI-1): one table renderer for the core list and for open-ketoan. Totals still come from the database for the whole filtered set (Q-DT-4).
+- Tests: `test/bang-luoi-may-chu.test.mjs` (mapping both ways, server-mode markup, selection, `ListScreen`, and an HTTP case against the sample app: typed filter text ⇒ URL ⇒ list action returns the right rows).
+
 ### Added (UI standardization slice 3b — the `DataGrid` component; lane I)
 - 2026-12-08 — <!-- [2026-12-08 12:26 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3b --> `@bizcity/web-shell/data-grid` adds `DataGrid`, `ValuePicker`, `Money` and `DataGridStyles`. The props match open-ketoan's `DataGrid` (133 files). All calculations come from `grid-model` (3a).
   - What it draws:

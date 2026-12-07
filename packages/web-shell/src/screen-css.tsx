@@ -8,8 +8,10 @@
  * Màu CHỈ token `var(--…)` (SC-UX-1). Không định kiểu khung trang của app (menu, thanh trên) — đó là việc của app.
  * Điện thoại (≤ 640 px): bảng thành thẻ theo nhãn cột (`data-l` nếu có), form một cột, nút đủ rộng để chạm.
  */
-import { type ReactElement } from 'react';
+import { createElement, Fragment, type ReactElement } from 'react';
 import { styleEl } from './style-el.js';
+// [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — danh sách vẽ bằng DataGrid ⇒ ScreenStyles gắn kèm CSS bảng (một thẻ riêng, không trùng lớp với SCREEN_CSS)
+import { DATA_GRID_CSS } from './data-grid.js';
 
 const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
 const card = v('card'), border = v('border'), muted = v('muted'), fg = v('foreground'), mfg = v('muted-foreground');
@@ -226,5 +228,5 @@ export const SCREEN_CSS = `
 /** Chèn SCREEN_CSS một lần. */
 export function ScreenStyles(): ReactElement {
   // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
-  return styleEl('screens', SCREEN_CSS);
+  return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS));
 }

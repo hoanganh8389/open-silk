@@ -55,7 +55,7 @@ test('makeT: ngôn ngữ ⇒ tiếng Việt ⇒ chính khoá; tham số thiếu 
 
 test('không provider ⇒ tiếng Việt như trước (chữ trên màn giữ nguyên từng ký tự); provider "vi" ra đúng cùng HTML', () => {
   const out = html(list());
-  for (const s of ['placeholder="Tìm mã nhóm…"', '>Xuất CSV</button>', '>+ Thêm nhóm</button>', 'aria-label="Bỏ lọc VIP = true"', '＋ Thêm lọc', '<td class="bz-col-bool" data-l="VIP">Có</td>'])
+  for (const s of ['placeholder="Tìm mã nhóm…"', '>Xuất CSV</button>', '>+ Thêm nhóm</button>', 'aria-label="Bỏ lọc VIP = true"', '＋ Thêm lọc', 'class="bz-col-bool" data-l="VIP">Có</td>'])
     assert.ok(text(out).includes(s), `thiếu ${s}`);
   assert.equal(html(h(W.I18nProvider, { locale: 'vi' }, list())), out);
   assert.match(html(h(W.ListScreen, { meta, call, search: '', onSearch() {}, initial: { rows: [] } })), /Chưa có nhóm khách/);
