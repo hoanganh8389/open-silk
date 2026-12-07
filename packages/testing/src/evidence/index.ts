@@ -12,3 +12,12 @@ export { canonicalJson, canonicalSha, mergePatch, runStamp, runVectors, LEAKS, t
 export function checkRun(run: unknown): RunError[] {
   return checkRunWith(VR_SCHEMA, run);
 }
+// [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 (ADR-0016 D3, D5, D8) — bộ ghi lượt + sổ cục bộ + lọc riêng tư + đọc JUnit của node:test.
+export { parseNodeJunit, parseRunnerSummaries, type CaseCounts } from './junit.js';
+export { redactText, redactCommand, type RedactOptions } from './redact.js';
+export {
+  EvidenceError, RUN_ID_RE, newRunId, runDir, beginRun, addArtifact, commitRun, appendHistory, readHistory, rebuildHistory, listRuns, latestRun,
+  verifyRun, verifyRunDir, importRun, pinRun, isPinned, gc, writeOnce, withLock, sha256Of, hostTag,
+  type Artifact, type CommitResult, type HistoryEntry, type Manifest, type Problem, type RunInfo,
+} from './store.js';
+export { recordCommand, SAYS_FAIL, TOOL, type RecordOptions, type RecordResult } from './record.js';

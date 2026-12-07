@@ -40,7 +40,13 @@ test('ca âm: /dev/null bị bắt; công cụ nạp dist đứng trước build
 
 test('chuỗi `pnpm test` THẬT của repo: không /dev/null; mọi công cụ nạp dist chạy sau build', () => {
   const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  const steps = pkg.scripts.test.split(' && ').map((s) => s.trim());
+  // [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 (ADR-0016 D5) — `pnpm test` = dựng @bizcity/testing/evidence rồi bọc ghi bằng chứng quanh chuỗi cũ (`test:chuoi`).
+  //   Bọc nạp dist/evidence (qua bin) ⇒ bước build:evidence phải đứng ngay trước; chuỗi cũ vẫn kiểm bằng đúng luật trên.
+  const outer = pkg.scripts.test.split(' && ').map((s) => s.trim());
+  assert.equal(outer.length, 2, pkg.scripts.test);
+  assert.equal(outer[0], 'pnpm --filter @bizcity/testing run build:evidence');
+  assert.match(outer[1], /^node tools\/ghi-bang-chung\.mjs --kind test .*-- pnpm run test:chuoi$/);
+  const steps = pkg.scripts['test:chuoi'].split(' && ').map((s) => s.trim());
   const readTool = (n) => { const p = path.join(ROOT, 'tools', n); return existsSync(p) ? readFileSync(p, 'utf8') : null; };
   assert.deepEqual(testChainProblems(steps, readTool), []);
 });
