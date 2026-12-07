@@ -371,7 +371,7 @@ Lưu ý: check `ledger` đọc cùng biên nhận bằng chứng với làn phá
 - CLI thêm: action khai mà không định nghĩa (action sinh cho thực thể tính là đã định nghĩa, MOD-1.7); khoá trong mã ≠ khoá manifest; module tĩnh thiếu `dir` thì cảnh báo; chưa có trong danh sách module của app thì cảnh báo.
 - Lỗi ⇒ `CLI_OPERATION_FAILED` (1), in đủ mọi lỗi. Test: `packages/cli/test/module-check.test.mjs`.
 
-Chưa có trong đợt này: `template`, `validate / plan / build / start`; `@bizcity/cli` chưa vào bộ tgz phát hành (làn phát hành). open-ketoan còn gói cục bộ cùng tên `@bizcity/cli`: không vỡ vì workspace của open-ketoan dùng bản của nó; đổi tên theo ADR-0014 D4 sau khi lõi phát hành.
+Chưa có: `validate / plan / build / start`; `@bizcity/cli` chưa vào bộ tgz phát hành (làn phát hành). open-ketoan còn gói cục bộ cùng tên `@bizcity/cli`: không vỡ vì workspace của open-ketoan dùng bản của nó; đổi tên theo ADR-0014 D4 sau khi lõi phát hành.
 
 Test: `node --test packages/cli/test/at35-cli.test.mjs`.
 

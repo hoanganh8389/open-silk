@@ -12,6 +12,13 @@
 - CLI tests: the runtime roles of the doctor and AT-35 tests carry the same worktree suffix as their test databases. A role belongs to the whole shared Postgres cluster, so two worktrees running the same test interfered (L-190). The doctor test retries once, logged, on the Windows exit crash 0xC0000409 (L-189, root cause not found yet).
 - From apps: open-ketoan (`packages/cli` `moduleCheck` @ `3fce2964`): a new module must pass the check before more is written. The open-ketoan steps (selfcheck, typecheck, vitest, accounting check) stay in that repo.
 
+### Added (S005-ML-3 wave 4 — `bizcity template`; ADR-0014 §4 complete; lane R)
+- 2026-12-07 — <!-- [2026-12-07 10:46 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 --> `bizcity template list | check | digest | create` brings the template tool into the core CLI.
+  - The CLI loads `tools/opensilk-template.mjs` (lane I, TPL-0.1, `bizcity_template@1`) from the open-silk checkout and calls its exports: `listTemplates`, `checkTemplate`, `computeDigest`, `createApp`. **The tool is unchanged**, so the rules and the `TPL-1` to `TPL-7` codes are the same as running it directly.
+  - The CLI adds the shared JSON output and exit codes, a repeatable `--param k=v`, and paths resolved from the folder the command runs in.
+  - `list` exits 1 with `CLI_TEMPLATE_INVALID` when a template is not usable. `check` exits 1 with `TPL-3` when the core does not match. A checkout without `tools/opensilk-template.mjs` exits 2 with `CLI_CORE_NOT_FOUND`; an unbuilt one fails with `CLI_CORE_NOT_BUILT`.
+- Tests (real processes): `packages/cli/test/template.test.mjs`, 4/4. `list`, `check` and the `create` plan match the tool's functions; `create` writes the planned files, renders `{{appName}}`, writes the lock file and refuses to overwrite; a changed file gives `TPL-4`; `digest --write` changes only the digest field; usage errors exit 2.
+
 ### Added (S005-ML-3 wave 3 — `bizcity module new` and `bizcity dev link-core`; ADR-0014 §4 complete except template; lane R)
 - 2026-12-07 — <!-- [2026-12-07 10:11 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 --> `bizcity module new <key> --owner @team` creates `modules/<key>/`, a drop-in module that imports nothing from the core.
   - Contents: one entity on the module's own schema `mod_<key>`, one screen, and `migrations/0001_items.sql` with `tenant_id`, row level security, FORCE and a tenant policy.
