@@ -271,11 +271,13 @@ Dùng lại sẵn có: `AUTHZ_LAST_OWNER`, `AUTHZ_SELF_ASSIGN`, `AUTHZ_ROLE_EXCE
 
 ## Checklist A — giao diện theo mockup (lane I, sau khi chủ duyệt)
 
+<!-- [2026-12-07 10:54 PM Johnny Chu - Chu Hoàng Anh] S003-21 --> Chủ đã duyệt u1, u9 và u2…u8 (2026-12-07).
+
 | Mục | Khung | Lớp cài đặt | Trạng thái |
 |---|---|---|---|
-| Trang đăng nhập: mã đơn vị (ẩn khi theo tên miền) · email · mật khẩu · lỗi một câu · "Quên mật khẩu?" | u1 ① | — | ☐ |
-| Trang quên mật khẩu: một câu cho mọi email · giới hạn | u1 ② | — | ☐ |
-| Tạm khoá: đếm ngược theo `Retry-After`, nút khoá | u1 ③ | — | ☐ |
+| Trang đăng nhập: mã đơn vị (ẩn khi theo tên miền) · email · mật khẩu · lỗi một câu · "Quên mật khẩu?" | u1 ① | — | ✅ #485 <!-- [2026-12-07 10:54 PM Johnny Chu - Chu Hoàng Anh] S003-21 --> |
+| Trang quên mật khẩu: một câu cho mọi email · giới hạn | u1 ② | — | ✅ #485 |
+| Tạm khoá: đếm ngược theo `Retry-After`, nút khoá | u1 ③ | — | ◐ #485 hiện "thử lại sau N phút (lúc HH:MM)" và link quên mật khẩu; chưa đếm ngược trực tiếp, chưa khoá nút |
 | Danh sách người dùng (`ListScreen` + `core.users.list`): trạng thái suy ra, vai chính + vai theo đơn vị, đăng nhập gần nhất, thao tác theo trạng thái, bộ lọc đã lưu | u2 | 1 | ☐ |
 | Sheet mời / tạo: hai cách, vai chính chỉ liệt kê vai ≤ quyền người mời, vai theo đơn vị tuỳ chọn, lý do; mật khẩu tạm hiện một lần; lỗi email trùng, thiếu kênh email trong sheet | u3 | 1 | ☐ |
 | Chi tiết người dùng: hồ sơ, vai theo đơn vị (gán / thu hồi có lý do), khoá / mở khoá (hộp xác nhận nói hậu quả), đặt lại mật khẩu, đăng xuất mọi máy, phiên đang mở, "xem như" | u4 | 1 | ☐ |
@@ -283,7 +285,7 @@ Dùng lại sẵn có: `AUTHZ_LAST_OWNER`, `AUTHZ_SELF_ASSIGN`, `AUTHZ_ROLE_EXCE
 | Lịch sử vai: bảng hợp nhất, lọc, xuất CSV, sheet bằng chứng | u6 | 1 | ☐ |
 | Bốn trạng thái + nút khoá có lý do + phiên bị thu hồi ⇒ về đăng nhập | u7 | 1 | ☐ |
 | Điện thoại 390 px: đăng nhập, thẻ người dùng, sheet đáy gán vai, nút 44 px | u8 | 1 | ☐ |
-| Nhận lời mời · đặt lại mật khẩu · bắt đổi mật khẩu tạm · liên kết hết hạn | u9 | — | ☐ |
+| Nhận lời mời · đặt lại mật khẩu · bắt đổi mật khẩu tạm · liên kết hết hạn | u9 | — | ◐ #485 chỉ ④ bắt đổi mật khẩu tạm; còn ① nhận lời mời, ② đặt lại từ email, ③ liên kết hết hạn |
 | Self-check trình duyệt chỉ đọc `docs/tools/nguoi-dung.selfcheck.js` (me, danh sách, nút khớp quyền, 390 px) | u2, u4, u5 | — | ☐ |
 
 ## Checklist B — lõi (lane T) và chuyển app
