@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.9] — 2026-12-07
+<!-- [2026-12-07 09:08 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A (cll:0001) — PHÁT HÀNH 0.8.0-beta.9 — lane R -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.8 (sections below).
+>
+> **Đến từ app: open-ketoan.** `ensureRuntimeRole` / `migrate({ runtimeRole })` now grants the runtime role once and never re-grants rights an app revoked (ADR-0013 addendum A, case `cll:0001`). Apps that revoke rights from their runtime role, such as open-ketoan for its ledger tables, can now use the core helper. open-cake and open-kiot need no change.
+>
+> **Behaviour change (L-188):** `requires.core: "^0.8.0"` no longer matches a `0.8.0-beta.N` core; declare `">=0.8.0-beta.0 <0.9.0"`. Trust re-measured for this tag (`trust-scoreboard --run / --ratchet / --gate`).
+
 ### Added (UAR-AT-35 / S005-ML-3 wave 1 — core CLI `bizcity` / `opensilk`: the same operations as the API and MCP; lane R)
 - 2026-12-08 — <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 --> New package `@bizcity/cli` (`packages/cli`, experimental, ADR-0014).
 - **Remote commands** call the core actions over their own HTTP routes. MCP exposes the same actions.
