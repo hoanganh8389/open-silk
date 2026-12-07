@@ -1,6 +1,6 @@
 {
   "name": "@bizcity/testing",
-  "version": "0.8.0-beta.8",
+  "version": "0.8.0-beta.9",
   "license": "GPL-2.0-or-later",
   "private": true,
   "description": "Open Silk test kit for apps on the Universal App Runner: freshDb (one clean database per test file, core + app migrations, non-privileged app role), addTenant, testServer. devDependencies only (ADR-0012 D1, S005-ML-4).",

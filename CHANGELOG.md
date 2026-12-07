@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.9] — 2026-12-07
+<!-- [2026-12-07 09:08 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A (cll:0001) — PHÁT HÀNH 0.8.0-beta.9 — lane R -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.8 (sections below).
+>
+> **Đến từ app: open-ketoan.** `ensureRuntimeRole` / `migrate({ runtimeRole })` now grants the runtime role once and never re-grants rights an app revoked (ADR-0013 addendum A, case `cll:0001`). Apps that revoke rights from their runtime role, such as open-ketoan for its ledger tables, can now use the core helper. open-cake and open-kiot need no change.
+>
+> **Behaviour change (L-188):** `requires.core: "^0.8.0"` no longer matches a `0.8.0-beta.N` core; declare `">=0.8.0-beta.0 <0.9.0"`. Trust re-measured for this tag (`trust-scoreboard --run / --ratchet / --gate`).
+
+
 ### Changed (ADR-0013 addendum A — the runtime role is granted once; rights an app revoked stay revoked; case `cll:0001`; lane R)
 - 2026-12-07 — <!-- [2026-12-07 08:57 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A --> `ensureRuntimeRole` (`@bizcity/platform/db/runtime-role`, called by `migrate({ runtimeRole })`) now grants data rights only once.
   - **Marker.** `pg_default_acl` has a default-privilege entry on tables in `public`, set by the migrating user (`CURRENT_USER`) for the runtime role.
