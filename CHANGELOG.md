@@ -8,6 +8,15 @@
   - Two references in the source spec are not real: the lessons L-195…L-198, and `bizcity_check_result@1` / `bizcity_check_report@1` schemas. The ADR records that instead of inventing them.
   - The 22 EL acceptance tests are listed with their phase and repo. All are NOT_RUN: no code has been written yet.
 
+## [0.8.0-beta.11] — 2026-12-07
+<!-- [2026-12-07 08:56 PM Johnny Chu - Chu Hoàng Anh] UAR-05B V4 — PHÁT HÀNH 0.8.0-beta.11 — lane R -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.10 (sections below).
+>
+> **For apps on the Runner:** a CORS preflight no longer needs authentication (UAR-05B V4, open-silk #465). open-ketoan PHASE-045 needs this to make the Runner path its default; it moves from beta.7 to this release (S045-19).
+>
+> Also: `bizcity --version`; module keys with `-` can define entities and screens; evidence without the input's personal data (L-03); template and test fixes. No API removed. Trust re-measured for this tag.
+
 ### Changed (TPL-4 in the repo names the files; lane R)
 - 2026-12-07 — <!-- [2026-12-07 08:36 PM Johnny Chu - Chu Hoàng Anh] L-194 --> When a template in the repo fails TPL-4, `packages/platform/test/khuon-mau.test.mjs` now names the template files changed since the commit that last wrote its digest (new uncommitted files included) and prints the exact `digest <dir> --write` command. Before, it only said "digest không khớp". It happened twice on 2026-12-07 (#469, #472). Only the test message changes; `tools/opensilk-template.mjs` (used outside the repo, maybe without git) is unchanged.
 
