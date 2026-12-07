@@ -1,11 +1,11 @@
-# Chuẩn hoá giao diện của open-ketoan về web-shell — đánh giá và kế hoạch chuyển
+✅ **chủ đồng ý 2026-12-08.** ✅ **chủ đồng ý 2026-12-08.** ✅ **chủ đồng ý 2026-12-08.** ✅ **chủ đồng ý 2026-12-08.** # Chuẩn hoá giao diện của open-ketoan về web-shell — đánh giá và kế hoạch chuyển
 
 <!-- [2026-12-07 11:41 PM Johnny Chu - Chu Hoàng Anh] S003-21 / S046-9 — chủ 2026-12-07: "Nếu giao diện open-ketoan khá chuẩn thì cũng chuẩn hóa nó về view framework đi, đỡ phát triển song song" -->
 
 **Người đọc:** chủ dự án (chốt §5), lane I (làm phía lõi), đội open-ketoan (đổi import, xoá bản riêng).
 **Đo trên:** open-ketoan `origin/dev` `3376acc8`; open-silk `origin/main` sau #486. Số dòng bằng `wc -l`, nơi dùng bằng `git grep -l`.
 **Liên quan:** open-ketoan PHASE-046 (bảng phân loại web, [Q046-1](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md)), PHASE-045 tài liệu 60, [ADR-0005](../adr/ADR-0005-web-shell-react.md).
-**Trạng thái:** Q-UI-4 đã chốt (§3b); Q-UI-1, 2, 3, 5 chờ chủ. Lát 1 không phụ thuộc bốn câu còn lại.
+**Trạng thái:** Q-UI-1…5 đã chốt (Q-UI-4 ngày 2026-12-07; Q-UI-1, 2, 3, 5 chủ đồng ý đề xuất ngày 2026-12-08). <!-- [2026-12-08 12:04 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN — chủ: "đồng ý" -->
 
 ## 1. Trả lời ngắn: "giao diện open-ketoan có khá chuẩn không?"
 
@@ -85,11 +85,11 @@ Chủ chốt (2026-12-07): **thứ open-ketoan đang dùng nhiều thì chuyển
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
-| Q-UI-1 | `DataGrid` thành bộ vẽ bảng duy nhất, `ListScreen` vẽ bằng nó? | **Có.** `DataGrid` có hai chế độ: *trên máy* (nhận hết dòng, như open-ketoan hôm nay) và *máy chủ* (`ListScreen` phân trang; ô lọc theo cột gửi thành bộ lọc của lõi; dòng tổng chỉ hiện khi máy chủ trả tổng — không cộng trên trang đang tải để khỏi sai số) |
-| Q-UI-2 | Xuất Excel đúng phần đang thấy cần `exceljs`; web-shell không thêm phụ thuộc | Lõi gọi `onExport({ columns, rows })`; open-ketoan đưa hàm `excelChuan` hiện có; app khác dùng xuất ở máy chủ của lõi (`<entity>.export`) |
-| Q-UI-3 | Khung app cần điều hướng (`react-router-dom`) | Khung nhận `href` / `onNavigate` từ app, **không** nhận peer react-router — giữ ADR-0005. Như vậy không cần gói UI mới cho phần này (thu hẹp Q046-1) |
+| Q-UI-1 | `DataGrid` thành bộ vẽ bảng duy nhất, `ListScreen` vẽ bằng nó? | ✅ **chủ đồng ý 2026-12-08.** **Có.** `DataGrid` có hai chế độ: *trên máy* (nhận hết dòng, như open-ketoan hôm nay) và *máy chủ* (`ListScreen` phân trang; ô lọc theo cột gửi thành bộ lọc của lõi; dòng tổng chỉ hiện khi máy chủ trả tổng — không cộng trên trang đang tải để khỏi sai số) |
+| Q-UI-2 | Xuất Excel đúng phần đang thấy cần `exceljs`; web-shell không thêm phụ thuộc | ✅ **chủ đồng ý 2026-12-08.** Lõi gọi `onExport({ columns, rows })`; open-ketoan đưa hàm `excelChuan` hiện có; app khác dùng xuất ở máy chủ của lõi (`<entity>.export`) |
+| Q-UI-3 | Khung app cần điều hướng (`react-router-dom`) | ✅ **chủ đồng ý 2026-12-08.** Khung nhận `href` / `onNavigate` từ app, **không** nhận peer react-router — giữ ADR-0005. Như vậy không cần gói UI mới cho phần này (thu hẹp Q046-1) |
 | Q-UI-4 | Thứ tự | ✅ **chủ chốt 2026-12-07: theo mức open-ketoan đang dùng** ⇒ bảng §3b (thay thứ tự đề xuất trước đó: `DataGrid` trước) |
-| Q-UI-5 | Màn người dùng u2…u8 đang làm ở lõi | Làm trên `DataGrid` mới (u2 danh sách người dùng) để không phải sửa hai lần — tức u2 chờ lát 3 |
+| Q-UI-5 | Màn người dùng u2…u8 đang làm ở lõi | ✅ **chủ đồng ý 2026-12-08.** Làm trên `DataGrid` mới (u2 danh sách người dùng) để không phải sửa hai lần — tức u2 chờ lát 3 |
 
 ## 6. Rủi ro
 
