@@ -217,7 +217,18 @@ export interface ActionDef<I extends z.ZodObject = z.ZodObject, O extends z.ZodT
   };
   errors?: ErrorCode[];
   /** Đối tượng ghi vào bằng chứng (mặc định: thực thể trong id, mã = output.id). */
-  evidence?: { objectType?: string; objectId?: (input: z.infer<I>, output: z.infer<O>) => string | undefined };
+  evidence?: {
+    objectType?: string;
+    objectId?: (input: z.infer<I>, output: z.infer<O>) => string | undefined;
+  };
+  // [2026-12-01 05:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — STD-EVD-5: action có dữ liệu cá nhân / nội dung tin không chép nguyên đầu vào vào bằng chứng
+  // [2026-12-07 Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — chuyển `evidence.input` thành thành viên gốc `evidenceInput`: thêm thuộc tính trong kiểu `evidence` bị cổng API (AT-10) tính là phá vỡ
+  /**
+   * Đầu vào ghi vào bằng chứng (`audit_logs.after_data.input`): `'full'` (mặc định — như cũ, đã che trường bí mật) ·
+   * `'hash'` = chỗ giữ `{ ref: 'in:sha256:<băm>' }` (cùng băm với `inputHash`, đối chiếu được thân gốc mà không lưu nội dung) ·
+   * `'none'` = bỏ hẳn. Action nhận mã xác minh, nội dung tin, thông tin khách nên khai `'hash'`.
+   */
+  evidenceInput?: 'full' | 'hash' | 'none';
   // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4 (§14, H14): action theo mã bản ghi khai chi nhánh của bản ghi; runtime so với ctx.branchScope trước handler
   /**
    * Chi nhánh (mã) của bản ghi action chạm tới — đọc ở bảng của module (`ctx.data.module`), không lấy từ input do client gửi. Runtime gọi
@@ -487,7 +498,15 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
   // Bằng chứng (STD-EVD-1): action ghi chạy thật → đúng một bản ghi, thành công hay thất bại vì lỗi nghiệp vụ trong handler.
   const evidenceOn = def.effect === 'write' && !dryRun && !!auth;
   const objectType = def.evidence?.objectType ?? def.id.split('.')[1]!;
+  // [2026-12-01 05:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — def.evidenceInput: 'hash' thay đầu vào bằng chỗ giữ băm, 'none' bỏ hẳn (cả nhánh thành công lẫn lỗi)
+  const inputMode = def.evidenceInput ?? 'full';
+  const shapeInput = (after: unknown): unknown => {
+    if (inputMode === 'full' || !after || typeof after !== 'object' || !('input' in after)) return after;
+    const { input: _omit, ...rest } = after as { input: unknown };
+    return inputMode === 'hash' ? { ...rest, input: { ref: `in:sha256:${inputHash}` } } : rest;
+  };
   const evidence = (objectId: unknown, result: EvidenceEntry['result'], after: unknown): EvidenceEntry => {
+    after = shapeInput(after);
     const oid = objectId == null ? undefined : String(objectId);
     return {
       tenantId, actor: auth!.actor, actorKind: call.via ? 'ai' : auth!.kind, actorVia: call.via ?? (auth!.app ? `app:${auth!.app}` : undefined), onBehalfOf: call.via ? auth!.actor : undefined, action: def.id, moduleId: def.id.split('.')[0], objectType, objectId: oid,
