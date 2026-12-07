@@ -1,0 +1,392 @@
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-08 12:26 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3b — thành phần vẽ `DataGrid` chuyển từ open-ketoan (133 tệp): cùng props,
+//   mọi phép tính ở grid-model.ts (3a). Phần dính app thành chỗ cắm: xuất tệp (`onExport`, Q-UI-2), tiền tố khoá lưu (`storagePrefix`), khung tự vừa
+//   (`fitWithin`). Không react-dom (ADR-0005): hộp lọc nhanh là lớp nổi `position:fixed` trong bảng, không portal. Chữ qua i18n `shell` (grid.*).
+import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type ReactElement, type ReactNode } from 'react';
+import { useT } from './i18n.js';
+import type { ShellT } from './i18n-core.js';
+import { styleEl } from './style-el.js';
+import { money, qty, type FormatOptions } from './format.js';
+import {
+  applyView, bandCells, cellText, colWidth, columnSum, EMPTY_PREFS, exportSheet, fold, groupRows, hasFilter, hasFooter, headerTitle, hiddenKeys,
+  isBlankMark, isNumeric, loadPrefs, pickValues, pinOffsets, savePrefs, toggleHidden, valueOf,
+  type Column, type ExportSheet, type GridPrefs, type GridState, type GridWords, type RowKind,
+} from './grid-model.js';
+
+export type { Column, ColType, RowKind, ExportSheet } from './grid-model.js';
+
+export interface DataGridProps<T> {
+  rows: T[];
+  columns: Column<T>[];
+  rowKey: (row: T, index: number) => string;
+  /** Khoá lưu độ rộng / ẩn hiện cột (mỗi bảng một khoá). */
+  storageKey?: string;
+  /** Tiền tố khoá lưu — app có dữ liệu cũ (open-ketoan: `ketoan.grid.`) truyền để người dùng không mất cài đặt. */
+  storagePrefix?: string;
+  onRowClick?: (row: T) => void;
+  rowKind?: (row: T) => RowKind;
+  rowClassName?: (row: T) => string;
+  groupLabel?: (row: T) => ReactNode;
+  footerLabel?: string | false;
+  topRows?: { key: string; cells: Partial<Record<string, ReactNode>>; label?: ReactNode; className?: string }[];
+  bottomRows?: { key: string; cells: Partial<Record<string, ReactNode>>; label?: ReactNode }[];
+  emptyText?: string;
+  maxHeight?: string;
+  minFitHeight?: number;
+  /** Bộ chọn khung cuộn mà bảng tự vừa chiều cao theo (open-ketoan: `.ws-panel`); bỏ trống ⇒ theo cửa sổ. */
+  fitWithin?: string;
+  note?: ReactNode;
+  exportName?: string;
+  exportTitle?: string;
+  /** Chỗ cắm xuất tệp (Q-UI-2): lõi đưa đúng phần đang thấy; không có ⇒ không có nút Xuất. */
+  onExport?: (sheet: ExportSheet) => void | Promise<void>;
+  onExportAll?: () => void;
+  onRowDoubleClick?: (row: T) => void;
+  onSelect?: (row: T | null) => void;
+  groupable?: boolean;
+  exportRef?: { current: (() => void) | null };
+  viewRef?: { current: T[] };
+  compact?: boolean;
+  onFilterChange?: (active: boolean) => void;
+  /** Locale + múi giờ hiển thị (mặc định vi-VN, Asia/Ho_Chi_Minh). */
+  format?: FormatOptions;
+}
+
+/** Từ số dòng này trở lên chỉ vẽ phần đang thấy. */
+export const VIRTUAL_FROM = 400;
+const OVERSCAN = 30;
+
+const blankEl = (x: unknown): boolean => {
+  if (isBlankMark(x)) return true;
+  if (isValidElement(x)) { const ch = (x.props as { children?: unknown }).children; return isBlankMark(ch); }
+  return false;
+};
+const wordsOf = (t: ShellT): GridWords => ({ yes: t('grid.yes'), no: t('grid.no'), blank: t('grid.blank'), total: t('grid.total') });
+const cx = (...a: (string | false | null | undefined)[]): string | undefined => a.filter(Boolean).join(' ') || undefined;
+
+/** Ô tiền: số âm tô màu (lớp `bz-neg`), 0 để trống trừ khi showZero. */
+export function Money({ value, blankZero = true, bold, format }: { value: number | null | undefined; blankZero?: boolean; bold?: boolean; format?: FormatOptions }) {
+  const v = value ?? 0;
+  return <span className={cx(v < 0 && 'bz-neg', bold && 'bz-strong')}>{money(v, { ...format, blankZero })}</span>;
+}
+
+export function DataGrid<T>(p: DataGridProps<T>) {
+  const { t } = useT();
+  const words = useMemo(() => wordsOf(t), [t]);
+  const fmt = p.format;
+  const n = (x: number) => x.toLocaleString(fmt?.locale ?? 'vi-VN');
+  const store = typeof window !== 'undefined' ? (() => { try { return window.localStorage; } catch { return null; } })() : null;
+
+  const [state, setState] = useState<GridState>({ filters: {}, picks: {}, sort: null, groups: [] });
+  const [prefs, setPrefs] = useState<GridPrefs>(() => loadPrefs(store, p.storageKey, p.storagePrefix));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [chooser, setChooser] = useState(false);
+  const [picker, setPicker] = useState<{ key: string; x: number; y: number } | null>(null);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [dropping, setDropping] = useState(false);
+  const [fitHeight, setFitHeight] = useState<number | null>(null);
+  const [scroll, setScroll] = useState({ top: 0, height: 800 });
+  const [rowH, setRowH] = useState(33);
+  const [printing, setPrinting] = useState(false);
+  const prevRowH = useRef(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const chooserRef = useRef<HTMLDivElement>(null);
+
+  const filtering = hasFilter(state);
+  const onFilterChange = p.onFilterChange;
+  useEffect(() => { onFilterChange?.(filtering); }, [filtering, onFilterChange]);
+  useEffect(() => { savePrefs(store, p.storageKey, prefs, p.storagePrefix); }, [prefs, p.storageKey, p.storagePrefix, store]);
+  useEffect(() => {
+    const on = () => setPrinting(true); const off = () => setPrinting(false);
+    window.addEventListener('beforeprint', on); window.addEventListener('afterprint', off);
+    return () => { window.removeEventListener('beforeprint', on); window.removeEventListener('afterprint', off); };
+  }, []);
+  useEffect(() => {
+    if (!chooser) return;
+    const close = (e: MouseEvent) => { if (chooserRef.current && !chooserRef.current.contains(e.target as Node)) setChooser(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [chooser]);
+
+  // Tự vừa chiều cao: phần còn lại của khung (trừ các khối đứng sau bảng), để dòng tổng và thanh cuộn ngang luôn thấy.
+  useLayoutEffect(() => {
+    if (p.maxHeight) return;
+    const fit = () => {
+      const wrap = wrapRef.current; const root = rootRef.current;
+      if (!wrap || !root || wrap.offsetParent === null) return;
+      const panel = p.fitWithin ? (root.closest(p.fitWithin) as HTMLElement | null) : null;
+      const bottom = panel && getComputedStyle(panel).overflowY === 'auto' ? panel.getBoundingClientRect().bottom : window.innerHeight;
+      const top = wrap.getBoundingClientRect().top + (panel?.scrollTop ?? 0);
+      let after = 18;
+      for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
+      const h = Math.max(p.minFitHeight ?? 240, Math.floor(bottom - top - after));
+      setFitHeight((old) => (old === h ? old : h));
+    };
+    fit();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    if (rootRef.current?.parentElement) ro?.observe(rootRef.current.parentElement);
+    window.addEventListener('resize', fit);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', fit); };
+  }, [p.maxHeight, p.minFitHeight, p.fitWithin]);
+
+  const hidden = hiddenKeys(p.columns, prefs);
+  const cols = p.columns.filter((c) => !hidden.has(c.key));
+  const kindOf = (r: T): RowKind => p.rowKind?.(r) ?? 'data';
+  const { view, dataRows, dataTotal, active } = useMemo(() => applyView(p.rows, p.columns, state, p.rowKind, words, fmt),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [p.rows, p.columns, state, words, fmt]);
+  const display = useMemo(() => groupRows(view, p.columns, state.groups, closed, state.sort, words, fmt), [view, p.columns, state.groups, closed, state.sort, words, fmt]);
+
+  const virtual = display.length > VIRTUAL_FROM && !printing;
+  const winStart = virtual ? Math.max(0, Math.floor(scroll.top / rowH) - OVERSCAN) : 0;
+  const winEnd = virtual ? Math.min(display.length, Math.ceil((scroll.top + scroll.height) / rowH) + OVERSCAN) : display.length;
+  const shown = virtual ? display.slice(winStart, winEnd) : display;
+  useLayoutEffect(() => {
+    if (!virtual) return;
+    // Chiều cao dòng = trung bình các dòng đang vẽ; không nhận lại giá trị vừa bỏ (tránh vẽ lại không dừng khi dòng cao thấp khác nhau).
+    const trs = [...(wrapRef.current?.querySelectorAll<HTMLElement>('tbody tr.bz-grid-row') ?? [])];
+    const h = trs.length ? Math.round((trs.reduce((s, tr) => s + tr.getBoundingClientRect().height, 0) / trs.length) * 2) / 2 : 0;
+    if (h && Math.abs(h - rowH) > 1 && Math.abs(h - prevRowH.current) > 1) { prevRowH.current = rowH; setRowH(h); }
+    const w = wrapRef.current;
+    if (w && w.clientHeight && Math.abs(w.clientHeight - scroll.height) > 1) setScroll({ top: w.scrollTop, height: w.clientHeight });
+  });
+  const showFooter = hasFooter(cols, p.footerLabel);
+
+  const cell = (c: Column<T>, r: T): ReactNode => {
+    if (c.render) { const x = c.render(r); return blankEl(x) ? null : x; }
+    const v = valueOf(c, r);
+    if (isBlankMark(v)) return '';
+    if (c.type === 'money') return <Money value={Number(v ?? 0)} blankZero={!c.showZero} bold={typeof c.bold === 'function' ? c.bold(r) : c.bold} format={fmt} />;
+    if (c.type === 'check') return <input type="checkbox" className="bz-grid-check" checked={Boolean(v)} readOnly tabIndex={-1} aria-label={v ? words.yes : words.no} />;
+    return cellText(c, r, fmt);
+  };
+  const footerCell = (c: Column<T>): ReactNode => {
+    if (c.footerValue) return <Money value={c.footerValue(dataRows)} format={fmt} />;
+    if (c.footer !== undefined) return typeof c.footer === 'function' ? (c.footer as (rows: T[]) => ReactNode)(dataRows) : c.footer;
+    if (!c.sum) return null;
+    const total = columnSum(c, dataRows);
+    return c.type === 'qty' ? qty(total, fmt) : <Money value={total} format={fmt} />;
+  };
+  const pins = pinOffsets(cols, prefs);
+  const pinStyle = (c: Column<T>, extra?: CSSProperties): CSSProperties | undefined => { const g = pins.get(c.key); return g ? { ...extra, [g.side]: g.off } : extra; };
+  const pinClass = (c: Column<T>) => { const g = pins.get(c.key); return g ? cx('bz-grid-pin', `bz-grid-pin-${g.side}`, g.edge && 'bz-grid-pin-edge') : undefined; };
+  const tdClass = (c: Column<T>) => cx(isNumeric(c.type) && 'bz-num', c.type === 'code' && 'bz-mono', c.type === 'check' && 'bz-center', c.className, pinClass(c));
+
+  // Kéo giãn cột; cột ghim phải kéo ở mép trái (kéo sang trái là rộng ra).
+  const startResize = (key: string, e: RMouseEvent<HTMLSpanElement>, dir = 1) => {
+    e.preventDefault(); e.stopPropagation();
+    const th = (e.target as HTMLElement).parentElement!;
+    const startX = e.clientX; const startW = th.getBoundingClientRect().width;
+    const move = (ev: MouseEvent) => setPrefs((s) => ({ ...s, widths: { ...s.widths, [key]: Math.max(32, Math.round(startW + dir * (ev.clientX - startX))) } }));
+    const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+  };
+  const bands = bandCells(cols);
+  const fixedLayout = Object.keys(prefs.widths).length > 0;
+
+  const titleFromPage = () => rootRef.current?.closest('[data-bz-page], main, body')?.querySelector('.bz-page-head h1')?.textContent ?? '';
+  const sheet = (): ExportSheet => exportSheet({ columns: p.columns, prefs, view, dataRows, title: p.exportTitle ?? titleFromPage(), fileName: p.exportName ?? p.storageKey,
+    footerLabel: p.footerLabel, words, format: fmt });
+  const doExport = () => { if (p.onExport) void p.onExport(sheet()); };
+  if (p.exportRef) p.exportRef.current = p.onExport ? doExport : null;
+  if (p.viewRef) p.viewRef.current = dataRows;
+
+  const pickerCol = picker ? p.columns.find((c) => c.key === picker.key) : undefined;
+  const setPick = (key: string, sel: Set<string> | null) => setState((s) => { const picks = { ...s.picks }; if (sel) picks[key] = sel; else delete picks[key]; return { ...s, picks }; });
+  const resetAll = () => setState({ filters: {}, picks: {}, sort: null, groups: [] });
+  const span = cols.length || 1;
+
+  return (
+    <div className={cx('bz-grid', p.compact && 'bz-grid-compact')} ref={rootRef}>
+      {!p.compact && <div className="bz-grid-tools">
+        <span className="bz-grid-count">
+          {active ? t('grid.rows_of', { shown: n(dataRows.length), total: n(dataTotal) }) : t('grid.rows', { count: n(dataRows.length) })}
+          {p.note ? <> · {p.note}</> : null}
+        </span>
+        <span className="bz-grid-sp" />
+        {active && <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={resetAll}>{t('grid.clear')}</button>}
+        {p.onExportAll ? <>
+          <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={() => p.onExportAll?.()} title={t('grid.export_all_title')}>{t('grid.export_all')}</button>
+          {p.onExport && <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={doExport} title={t('grid.export_page_title')}>{t('grid.export_page')}</button>}
+        </> : p.onExport && !p.exportRef ? <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={doExport} title={t('grid.export_title')}>{t('grid.export')}</button> : null}
+        <div className="bz-grid-chooser" ref={chooserRef}>
+          <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" aria-expanded={chooser} onClick={() => setChooser((v) => !v)} title={t('grid.columns_title')}>{t('grid.columns')}</button>
+          {chooser && <div className="bz-grid-drop" role="dialog" aria-label={t('grid.columns_title')}>
+            <button type="button" className="bz-btn bz-btn-sm bz-grid-reset" onClick={() => setPrefs({ widths: {}, hidden: [] })}>{t('grid.reset')}</button>
+            {p.columns.map((c) => <label key={c.key} className="bz-grid-opt"><input type="checkbox" checked={!hidden.has(c.key)} onChange={() => setPrefs((s) => toggleHidden(p.columns, s, c.key))} /> {headerTitle(c)}{c.band ? <span className="bz-grid-muted"> ({c.band})</span> : null}</label>)}
+          </div>}
+        </div>
+      </div>}
+      {p.groupable && <div className={cx('bz-grid-groupby', dropping && 'bz-over')}
+        onDragOver={(e) => { if (e.dataTransfer.types.includes('text/bz-grid-col')) { e.preventDefault(); setDropping(true); } }}
+        onDragLeave={() => setDropping(false)}
+        onDrop={(e) => { e.preventDefault(); setDropping(false); const k = e.dataTransfer.getData('text/bz-grid-col'); if (k && !state.groups.includes(k)) setState((s) => ({ ...s, groups: [...s.groups, k] })); }}>
+        {state.groups.length === 0 ? <span className="bz-grid-muted">{t('grid.group_drop')}</span> : state.groups.map((k, gi) => {
+          const c = p.columns.find((x) => x.key === k);
+          return <span key={k} className="bz-grid-chip">{gi > 0 && <span className="bz-grid-muted">›</span>}{c ? headerTitle(c) : k}
+            <button type="button" title={t('grid.ungroup')} aria-label={t('grid.ungroup')} onClick={() => setState((s) => ({ ...s, groups: s.groups.filter((x) => x !== k) }))}>×</button></span>;
+        })}
+        {state.groups.length > 0 && <>
+          <span className="bz-grid-sp" />
+          <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={() => setClosed(new Set())}>{t('grid.expand_all')}</button>
+          <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={() => setClosed(new Set(display.flatMap((d) => (d.kind === 'g' && d.level === 0 ? [d.key] : []))))}>{t('grid.collapse_all')}</button>
+        </>}
+      </div>}
+      <div className="bz-grid-wrap" ref={wrapRef}
+        onScroll={virtual ? (e) => { const el = e.currentTarget; setScroll({ top: el.scrollTop, height: el.clientHeight }); } : undefined}
+        style={p.maxHeight ? { maxHeight: p.maxHeight } : fitHeight ? { maxHeight: fitHeight } : undefined}>
+        <table className="bz-grid-table" style={fixedLayout ? { tableLayout: 'fixed', width: cols.reduce((s, c) => s + colWidth(c, prefs), 0), minWidth: 0 } : undefined}>
+          <colgroup>{cols.map((c) => <col key={c.key} style={{ width: prefs.widths[c.key] ?? c.width ?? (virtual || fixedLayout ? colWidth(c, prefs) : undefined) }} />)}</colgroup>
+          <thead>
+            {bands.length > 0 && <tr className="bz-grid-bands">{bands.map((b) => (b.band ? <th key={b.key} colSpan={b.span} className="bz-band">{b.band}</th> : <th key={b.key} className="bz-band bz-band-empty" />))}</tr>}
+            <tr>{cols.map((c) => (
+              <th key={c.key} scope="col" draggable={!!p.groupable && !c.noFilter}
+                onDragStart={(e) => { e.dataTransfer.setData('text/bz-grid-col', c.key); e.dataTransfer.effectAllowed = 'copy'; }}
+                className={cx(isNumeric(c.type) && 'bz-num', c.type === 'check' && 'bz-center', c.className, pinClass(c))} style={pinStyle(c)} title={c.title}>
+                {c.header}
+                {!c.noFilter && <button type="button" className={cx('bz-grid-funnel', state.picks[c.key] && 'bz-on')} title={t('grid.quick_filter')} aria-label={`${t('grid.quick_filter')}: ${headerTitle(c)}`}
+                  onClick={(e) => { e.stopPropagation(); const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPicker(picker?.key === c.key ? null : { key: c.key, x: Math.min(b.left, window.innerWidth - 300), y: b.bottom + 4 }); }}>▾</button>}
+                <span className={cx('bz-grid-resize', c.ghim === 'phai' && 'bz-grid-resize-left')} title={t('grid.resize')} onMouseDown={(e) => startResize(c.key, e, c.ghim === 'phai' ? -1 : 1)} onClick={(e) => e.stopPropagation()} />
+              </th>))}
+            </tr>
+            {!p.compact && <tr className="bz-grid-filter">{cols.map((c) => (
+              <th key={c.key} className={pinClass(c)} style={pinStyle(c)}>
+                {!c.noFilter && <input size={1} value={state.filters[c.key] ?? ''} aria-label={`${t('grid.filter')}: ${headerTitle(c)}`}
+                  onChange={(e) => { const v = e.target.value; setState((s) => ({ ...s, filters: { ...s.filters, [c.key]: v } })); }}
+                  placeholder={isNumeric(c.type) ? t('grid.filter_num') : '⌕'} className={isNumeric(c.type) ? 'bz-num' : undefined} />}
+              </th>))}
+            </tr>}
+          </thead>
+          <tbody>
+            {!active && p.topRows?.map((x) => <tr key={x.key} className={x.className ?? 'bz-grid-grouped'}>
+              {cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
+            {display.length === 0 && <tr><td colSpan={span} className="bz-grid-empty">{p.emptyText ?? t('grid.empty')}</td></tr>}
+            {virtual && winStart > 0 && <tr className="bz-grid-spacer" style={{ height: winStart * rowH }}><td colSpan={span} /></tr>}
+            {shown.map((d) => {
+              if (d.kind === 'g') return <tr key={`g${d.key}`} className="bz-grid-grouprow" aria-expanded={d.open}
+                onClick={() => setClosed((s) => { const x = new Set(s); if (x.has(d.key)) x.delete(d.key); else x.add(d.key); return x; })}>
+                <td colSpan={span} style={{ paddingLeft: `calc(var(--space-2) + ${d.level} * var(--space-5))` }}>{d.open ? '▾' : '▸'} <b>{d.title}:</b> {d.value} <span className="bz-grid-muted">({n(d.count)})</span></td></tr>;
+              const { r, i } = d;
+              const k = p.rowKey(r, i);
+              const kind = kindOf(r);
+              const cls = cx('bz-grid-row', p.onRowClick && kind === 'data' && 'bz-click', kind === 'group' && 'bz-grid-grouped', kind === 'subtotal' && 'bz-strong', selected === k && 'bz-selected', p.rowClassName?.(r));
+              return <tr key={k} className={cls} aria-selected={selected === k || undefined}
+                onClick={() => { setSelected(k); p.onSelect?.(kind === 'data' ? r : null); if (kind === 'data') p.onRowClick?.(r); }}
+                onDoubleClick={() => { if (kind === 'data') p.onRowDoubleClick?.(r); }}>
+                {kind === 'group' && p.groupLabel ? <td colSpan={span}>{p.groupLabel(r)}</td>
+                  : cols.map((c) => <td key={c.key} data-col={c.key} className={cx(tdClass(c), (typeof c.bold === 'function' ? c.bold(r) : c.bold) && 'bz-strong')} style={pinStyle(c)}>{cell(c, r)}</td>)}
+              </tr>;
+            })}
+            {virtual && winEnd < display.length && <tr className="bz-grid-spacer" style={{ height: (display.length - winEnd) * rowH }}><td colSpan={span} /></tr>}
+          </tbody>
+          {(showFooter || (!!p.bottomRows?.length && !active)) && <tfoot>
+            {showFooter && <tr>{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>
+              {i === 0 && c.footer === undefined && !c.sum && !c.footerValue ? `${p.footerLabel || words.total}${active ? t('grid.filtering') : ''}` : footerCell(c)}</td>)}</tr>}
+            {!active && p.bottomRows?.map((x) => <tr key={x.key}>{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
+          </tfoot>}
+        </table>
+      </div>
+      {picker && pickerCol && <ValuePicker x={picker.x} y={picker.y} values={pickValues(p.rows, pickerCol, p.rowKind, words, fmt)} selected={state.picks[pickerCol.key]}
+        onApply={(sel) => { setPick(pickerCol.key, sel); setPicker(null); }} onClose={() => setPicker(null)} />}
+    </div>
+  );
+}
+
+/** Hộp lọc nhanh: tích các giá trị của cột (có ô tìm, chọn tất cả). Esc / bấm ra ngoài để đóng. */
+export function ValuePicker({ x, y, values, selected, onApply, onClose }: {
+  x: number; y: number; values: [string, number][]; selected?: ReadonlySet<string>; onApply: (sel: Set<string> | null) => void; onClose: () => void;
+}) {
+  const { t } = useT();
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState<Set<string>>(() => new Set(selected ?? values.map(([v]) => v)));
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [onClose]);
+  const fq = fold(q);
+  const shown = values.filter(([v]) => !q || fold(v).includes(fq)).slice(0, 2000);
+  const allShown = shown.every(([v]) => sel.has(v));
+  const toggleAll = () => setSel((s) => { const x2 = new Set(s); for (const [v] of shown) { if (allShown) x2.delete(v); else x2.add(v); } return x2; });
+  const top = typeof window !== 'undefined' ? Math.min(y, window.innerHeight - 380) : y;
+  return <div className="bz-grid-picker" ref={ref} role="dialog" aria-label={t('grid.quick_filter')} style={{ left: x, top }}>
+    <input autoFocus className="bz-input" placeholder={t('grid.pick_search')} value={q} onChange={(e) => setQ(e.target.value)} />
+    <label className="bz-grid-opt bz-all"><input type="checkbox" checked={allShown} onChange={toggleAll} /> {q ? t('grid.pick_all_found') : t('grid.pick_all')}</label>
+    <div className="bz-grid-picker-list">
+      {shown.map(([v, c]) => <label key={v} className="bz-grid-opt"><input type="checkbox" checked={sel.has(v)} onChange={() => setSel((s) => { const x2 = new Set(s); if (x2.has(v)) x2.delete(v); else x2.add(v); return x2; })} />
+        <span className="bz-v">{v || t('grid.blank')}</span><span className="bz-grid-muted bz-n">{c}</span></label>)}
+      {values.length > shown.length && !q && <div className="bz-grid-muted">{t('grid.pick_more')}</div>}
+    </div>
+    <div className="bz-grid-picker-foot">
+      <button type="button" className="bz-btn bz-btn-sm" onClick={() => onApply(null)}>{t('grid.pick_clear')}</button>
+      <span className="bz-grid-sp" />
+      <button type="button" className="bz-btn bz-btn-sm" onClick={onClose}>{t('common.cancel')}</button>
+      <button type="button" className="bz-btn bz-btn-sm bz-btn-primary" disabled={sel.size === 0} onClick={() => onApply(sel.size === values.length ? null : sel)}>{t('ui.confirm')}</button>
+    </div>
+  </div>;
+}
+
+// [2026-12-08 12:26 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3b — CSS bảng chỉ đọc token; bản in ẩn công cụ, vẽ đủ dòng.
+export const DATA_GRID_CSS = `
+.bz-grid{display:grid;min-width:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.bz-grid-tools,.bz-grid-groupby{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-3);border-bottom:1px solid var(--border);font-size:var(--fs-sm)}
+.bz-grid-groupby{min-height:var(--control);background:var(--muted)}
+.bz-grid-groupby.bz-over{outline:1px dashed var(--primary);outline-offset:-3px;background:var(--primary-soft)}
+.bz-grid-sp{flex:1}
+.bz-grid-muted,.bz-grid-count{color:var(--muted-foreground)}
+.bz-grid-chip{display:inline-flex;align-items:center;gap:var(--space-1);padding:0 var(--space-1) 0 var(--space-2);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--card)}
+.bz-grid-chip button{border:0;background:none;cursor:pointer;color:var(--muted-foreground)}
+.bz-grid-chip button:hover{color:var(--destructive)}
+.bz-grid-chooser{position:relative}
+.bz-grid-drop{position:absolute;right:0;top:100%;z-index:20;display:flex;flex-direction:column;gap:var(--space-1);max-height:360px;overflow:auto;min-width:220px;padding:var(--space-2);border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);box-shadow:var(--shadow)}
+.bz-grid-reset{position:sticky;top:0}
+.bz-grid-opt{display:flex;align-items:center;gap:var(--space-2);padding:2px var(--space-1);border-radius:var(--radius-sm);cursor:pointer}
+.bz-grid-opt:hover{background:var(--selected)}
+.bz-grid-opt.bz-all{font-weight:600;border-bottom:1px solid var(--border)}
+.bz-grid-wrap{overflow:auto;min-height:120px}
+.bz-grid-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-sm)}
+.bz-grid-table thead{position:sticky;top:0;z-index:3}
+.bz-grid-table th{position:relative;padding:var(--space-1) var(--space-2);background:var(--muted);color:var(--foreground);text-align:left;font-weight:600;border-bottom:1px solid var(--border);border-right:1px solid var(--border);white-space:nowrap}
+.bz-grid-table th[draggable="true"]{cursor:grab}
+.bz-grid-table th.bz-band{text-align:center}
+.bz-grid-table th.bz-band-empty{background:var(--card)}
+.bz-grid-table td{padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--border);border-right:1px solid var(--border);white-space:nowrap;max-width:460px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;background:var(--card)}
+.bz-grid-table .bz-num{text-align:right;font-variant-numeric:tabular-nums}
+.bz-grid-table .bz-mono{font-family:var(--font-mono)}
+.bz-grid-table .bz-center{text-align:center}
+.bz-grid-table .bz-strong{font-weight:700}
+.bz-grid-table tbody tr:hover td{background:var(--selected)}
+.bz-grid-table tbody tr.bz-selected td{background:var(--primary-soft)}
+.bz-grid-table tr.bz-click{cursor:pointer}
+.bz-grid-table tr.bz-grid-grouped td,.bz-grid-table tr.bz-grid-grouprow td{background:var(--muted);font-weight:600}
+.bz-grid-table tr.bz-grid-grouprow{cursor:pointer}
+.bz-grid-table tfoot td{position:sticky;bottom:0;background:var(--muted);font-weight:700;border-top:1px solid var(--border-strong)}
+.bz-grid-empty{text-align:center;padding:var(--space-5);color:var(--muted-foreground)}
+.bz-grid-filter th{padding:2px var(--space-1);background:var(--card)}
+.bz-grid-filter input{width:100%;min-width:40px;height:var(--control-sm);padding:0 var(--space-1);border:1px solid var(--input);border-radius:var(--radius-sm);background:var(--card);color:var(--foreground);font:inherit}
+.bz-grid-filter input:focus{outline:2px solid var(--primary-soft);border-color:var(--primary)}
+.bz-grid-funnel{margin-left:var(--space-1);padding:0 2px;border:0;border-radius:var(--radius-sm);background:none;color:var(--subtle-foreground);cursor:pointer}
+.bz-grid-funnel:hover{background:var(--primary-soft);color:var(--primary)}
+.bz-grid-funnel.bz-on{background:var(--primary);color:var(--primary-foreground)}
+.bz-grid-resize{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:2}
+.bz-grid-resize:hover{background:var(--primary-soft)}
+.bz-grid-resize.bz-grid-resize-left{right:auto;left:-3px}
+.bz-grid-pin{position:sticky;z-index:2}
+thead .bz-grid-pin{z-index:4}
+.bz-grid-pin-edge.bz-grid-pin-right{box-shadow:-2px 0 0 var(--border-strong)}
+.bz-grid-pin-edge.bz-grid-pin-left{box-shadow:2px 0 0 var(--border-strong)}
+.bz-grid-picker{position:fixed;z-index:50;display:flex;flex-direction:column;gap:var(--space-2);width:280px;padding:var(--space-2);border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);box-shadow:var(--shadow)}
+.bz-grid-picker .bz-input{height:var(--control-sm);padding:0 var(--space-2);border:1px solid var(--input);border-radius:var(--radius-sm);font:inherit}
+.bz-grid-picker-list{max-height:260px;overflow:auto}
+.bz-grid-picker-list .bz-v{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bz-grid-picker-list .bz-n{font-size:var(--fs-xs)}
+.bz-grid-picker-foot{display:flex;gap:var(--space-2);align-items:center;border-top:1px solid var(--border);padding-top:var(--space-2)}
+.bz-grid-compact .bz-grid-table{font-size:var(--fs-xs)}
+.bz-neg{color:var(--destructive)}
+@media print{.bz-grid-tools,.bz-grid-groupby,.bz-grid-filter,.bz-grid-resize,.bz-grid-funnel{display:none}.bz-grid-wrap{max-height:none!important;overflow:visible}.bz-grid-table{width:100%}.bz-grid-table td{white-space:normal;max-width:none}.bz-grid-table thead{position:static}}
+`;
+/** Gắn CSS bảng (một lần mỗi trang). */
+export function DataGridStyles(): ReactElement { return styleEl('data-grid', DATA_GRID_CSS); }
