@@ -16,6 +16,9 @@
 
 **Start with 90% done. Build with Dual Trust.**
 
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 1: opening talks to developers (control, time, tokens, ship fast) -->
+You can already get an AI agent to write a sales app, an inventory tool or a CRM in an afternoon. The hard part shows up once it runs: who may see and change what, whether stock and revenue add up, and whether next month's upgrade loses data. Open Silk has most of that foundation built, with tests, so your agent spends its time and tokens on your business logic instead of rebuilding sign-in, permissions and master data. You package and ship a working app fast, and the code and the data stay yours.
+
 <!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — chủ 2026-12-07: ngắn, ít kỹ thuật, không chỉ ERP; sau tuyên ngôn đi theo nỗi lo → giải pháp → số đo → link skill và dự án; khối pitch sinh từ opensilk-growth brand/messaging.json › pitch -->
 <!-- opensilk:pitch:start -->
 Open Silk is an open source business application framework for people and AI. Any business software (accounting, stores, inventory, CRM, HR, services, internal tools), not only ERP.
@@ -48,7 +51,16 @@ Open Silk is an open source business application framework for people and AI. An
 - [All skills](https://github.com/hoanganh8389/opensilk-skills) · Related projects: [open-ketoan](https://github.com/hoanganh8389/open-ketoan) (accounting) · [open-cake](https://github.com/hoanganh8389/open-cake) (CRM) · [open-kiot](https://github.com/hoanganh8389/open-kiot) (POS) · [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) (proof)
 <!-- opensilk:pitch:end -->
 
-[Start building](#start-building) · [How long does it take?](#how-long-does-it-take-to-build-business-software) · [Projects](#projects-built-on-open-silk) · [Ready-made skills](#ready-made-skills-for-ai-agents) · [For AI agents](#for-ai-agents) · [Releases](https://github.com/hoanganh8389/open-silk/releases)
+[Start building](#start-building) · [How long does it take?](#how-long-does-it-take-to-build-business-software) · [Ready-made skills](#ready-made-skills-for-ai-agents) · [Related repositories](#related-repositories) · [For AI agents](#for-ai-agents) · [Releases](https://github.com/hoanganh8389/open-silk/releases)
+
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 2: the pain and why Dual Trust, with the real status -->
+## The pain, and why Dual Trust
+
+AI makes an app run. It does not make the figures right. A sales app that runs can still get stock, debt, cost of goods and profit wrong, let the wrong person change a document, or break on the next upgrade. Usually you find out when your accountant or your customer does.
+
+Dual Trust checks both sides. The **technical standard** comes from OpenSilk Core: security, data integrity, permissions, transaction safety, upgrades, recovery, SelfCheck & SelfFix. The **business standard** comes from Business Specs + [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan): business rules, correct stock, revenue and expenses, document traceability, ledger reconciliation, accounting controls. The two-axis table closes the foundation list just below: [Dual Trust — the biggest difference](#dual-trust--the-biggest-difference).
+
+**Where it stands today (2026-12-07):** Technical Trust is measured on the [Trust Scoreboard](docs/trust/TRUST-SCOREBOARD.md) (provisional, no certificate). Business Trust is provided by Open-Kế Toán, whose own trust status is still `unverified` ([docs/geo.json](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/geo.json)). Until that evidence exists, we show you the checks, not a badge.
 
 <!-- opensilk:capabilities:start -->
 ## The foundation is already built: AI does not rebuild it
@@ -126,36 +138,68 @@ Measured from a finished business document to the **first working version of the
 
 **Not included in these numbers:** staff training, initial data entry, bank/tax/shipping integrations, review by an accountant, server deployment and the safety controls required before real operations. See [Dual Trust](#dual-trust--the-foundation-of-confidence).
 
-## Projects built on Open Silk
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 3: point to the measured numbers with date and source -->
+**Measured so far:** the numbers in [In numbers](#in-numbers) above (capabilities, trust check, test files) carry their date and source. No time-to-app or token benchmark has been published yet.
 
-Open Silk is a small core. Each domain is its own repository, connected through contracts and ports rather than reading each other's databases.
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 4: setup in three commands, prerequisites, planned parts marked -->
+## Start building
 
-| Project | What it does | Status |
-| --- | --- | --- |
-| [**open-ketoan**](https://github.com/hoanganh8389/open-ketoan) | Vietnamese accounting engine (TT99), double-entry: sales, purchases and stock moves post to a real ledger | Accounting source of truth |
-| [**open-cake**](https://github.com/hoanganh8389/open-cake) | Web CRM; `contact_id` is the axis across every customer channel | In development |
-| [**open-kiot**](https://github.com/hoanganh8389/open-kiot) | Retail POS for store chains; the till keeps selling when accounting is offline | Design phase, no code yet |
-| [**clone-everything**](https://github.com/hoanganh8389/clone-everything) | One business document into one app | Kit and skill |
-| [**erp-kit**](https://github.com/hoanganh8389/opensilk-erp-kit) · [**accounting-kit**](https://github.com/hoanganh8389/opensilk-accounting-kit) · [**crm-kit**](https://github.com/hoanganh8389/opensilk-crm-kit) | Domain starter kits for coding agents | Kits and skills |
+You need Git, Node.js 22.12+, pnpm 9.15.9 and PostgreSQL 15+. Three commands give you your own app folder next to the core:
 
-**Upcoming business-spec repositories** (pawn shop, fashion, inventory, restaurant and more) are registered centrally in [registry/repositories.json](https://github.com/hoanganh8389/opensilk-growth/blob/main/registry/repositories.json) of [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) and added to this table once public. Real integration maturity: [ECOSYSTEM](docs/ECOSYSTEM.md).
+```bash
+git clone https://github.com/hoanganh8389/open-silk.git && cd open-silk
+pnpm install && pnpm run build
+node tools/opensilk-template.mjs create my-business --template minimal-app --to ../my-business
+```
 
+Then in `../my-business`: copy `.env.example` to `.env`, set `OPENSILK_CORE` and `DATABASE_URL`, run `node run.mjs dev --create-db` and open the URL it prints (default `http://127.0.0.1:8150/`). Step by step, with tests: [Run a real local app, step by step](#run-a-real-local-app-step-by-step). This is the checkout-based development template; a one-command runner from a release (UAR `validate / plan / build / start`) is planned.
+
+### For people — give AI your business document
+
+You do not need to start by learning a framework. Describe the work you want to manage: the people, data, daily workflows, approvals, reports and outcomes. Tell your coding agent:
+
+> Build my application on https://github.com/hoanganh8389/open-silk. Read the README, AGENTS.md and the available templates. Create a separate repository that I own, reuse the core and follow the Universal App Runner direction. Start with one useful end-to-end workflow that runs on real storage. Verify the relevant technical and business rules, show me the running app, and tell me what has not yet been verified. Do not rebuild the core or claim that a demo is production-ready.
+
+Attach your business document. [Clone Everything](https://github.com/hoanganh8389/clone-everything) is the companion initiative for turning business knowledge into applications.
+
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 6: each skill with use-it-when and a sample prompt or command -->
 ## Ready-made skills for AI agents
 
 Don't make developers learn Open Silk first. Make their AI agents know how to use it.
 
-| Skill | Use it when | Repository |
+| Skill | Use it when | Try |
 | --- | --- | --- |
-| **opensilk-start** | Starting out, pick the right foundation | [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) |
-| **clone-everything** | You have a business document and want an app | [clone-everything](https://github.com/hoanganh8389/clone-everything) |
-| **excel-to-anything** | You have an Excel file and want a working app | [excel-to-anything](https://github.com/hoanganh8389/excel-to-anything) |
-| **screenshot-to-anything** | You have a screenshot of software and want to rebuild and own it | [screenshot-to-anything](https://github.com/hoanganh8389/screenshot-to-anything) |
-| **opensilk-init** | Bootstrap ERP, POS or inventory | [opensilk-agent-kit](https://github.com/hoanganh8389/opensilk-agent-kit) |
-| **opensilk-accounting** | Accounting and POS posting | [opensilk-accounting-kit](https://github.com/hoanganh8389/opensilk-accounting-kit) |
-| **opensilk-crm** | CRM and customer care | [opensilk-crm-kit](https://github.com/hoanganh8389/opensilk-crm-kit) |
-| **opensilk-erp** | Multi-tenant ERP | [opensilk-erp-kit](https://github.com/hoanganh8389/opensilk-erp-kit) |
+| [**opensilk-start**](https://github.com/hoanganh8389/opensilk-skills) | You are starting out and want the agent to pick the right foundation | `npx skills add hoanganh8389/opensilk-skills --skill opensilk-start`, then: *"Build a small inventory app on OpenSilk. Reuse the core, don't rebuild it."* |
+| [**clone-everything**](https://github.com/hoanganh8389/clone-everything) | You have a business document and want an app | `node clone-everything/cli.ts new my-app/business-doc.md`, fill it in, then `node clone-everything/cli.ts check my-app/business-doc.md` |
+| [**excel-to-anything**](https://github.com/hoanganh8389/excel-to-anything) | You have an Excel file and want a working app | `npx skills add hoanganh8389/excel-to-anything`, then: *"Turn sales.xlsx into a data-entry and reporting app."* |
+| [**screenshot-to-anything**](https://github.com/hoanganh8389/screenshot-to-anything) | You have a screenshot of software and want to rebuild and own it | `npx skills add hoanganh8389/screenshot-to-anything`, then: *"Rebuild the app in this screenshot so I own the code and the data."* |
+| [**opensilk-init**](https://github.com/hoanganh8389/opensilk-agent-kit) | You want an app or module on the core: POS, inventory, internal tools | *"Use opensilk-init to start a POS module on OpenSilk."* |
+| [**opensilk-accounting**](https://github.com/hoanganh8389/opensilk-accounting-kit) | You need accounting, or want a POS / shop / CRM to post to a ledger | *"Use opensilk-accounting to post this shop's sales to the Open-Kế Toán ledger."* |
+| [**opensilk-crm**](https://github.com/hoanganh8389/opensilk-crm-kit) | You want a CRM, customer database or shared inbox | *"Use opensilk-crm to build a customer database with a shared inbox."* |
+| [**opensilk-erp**](https://github.com/hoanganh8389/opensilk-erp-kit) | You want sales, purchasing, inventory, accounting and customers together, multi-tenant | *"Use opensilk-erp to set up sales, purchasing and inventory for two companies."* |
 
-All live in [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) (Agent Skills and Claude Code plugin marketplace). **Vibe Anything** campaign: [bizcity.vn/vibe-anything](https://bizcity.vn/vibe-anything/). How much a skill saves versus no skill will be measured by [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks); no results are published yet.
+In Claude Code, `/plugin marketplace add hoanganh8389/opensilk-skills` then `/plugin install opensilk-skills@opensilk-skills` installs the set. Kit skills need their kit; `opensilk-start` fetches it with your approval.
+
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 7: related repositories in one table (merged "Projects built on Open Silk" and "One foundation. Many applications.") -->
+## Related repositories
+
+**One foundation. Many applications.** Open Silk is a small core. Each domain is its own repository, connected through contracts and ports rather than reading each other's databases.
+
+| Repository | What it does | Status |
+| --- | --- | --- |
+| [**open-ketoan**](https://github.com/hoanganh8389/open-ketoan) | Vietnamese accounting engine (TT99), double-entry: sales, purchases and stock moves post to a real ledger | Accounting source of truth; trust status `unverified` |
+| [**open-cake**](https://github.com/hoanganh8389/open-cake) | Web CRM; `contact_id` is the axis across every customer channel | In development |
+| [**open-kiot**](https://github.com/hoanganh8389/open-kiot) | Retail POS for store chains; the till keeps selling when accounting is offline | Design phase, no code yet |
+| [**clone-everything**](https://github.com/hoanganh8389/clone-everything) · [**excel-to-anything**](https://github.com/hoanganh8389/excel-to-anything) · [**screenshot-to-anything**](https://github.com/hoanganh8389/screenshot-to-anything) | A business document, an Excel file or a screenshot into an app you own | Kits and skills |
+| [**vibe-to-production**](https://github.com/hoanganh8389/vibe-to-production) | Take an app you already built with AI to production: read-only audit, acceptance gates, release passport | `0.1.0-alpha.0`, not released |
+| [**opensilk-skills**](https://github.com/hoanganh8389/opensilk-skills) · [**agent-kit**](https://github.com/hoanganh8389/opensilk-agent-kit) · [**erp-kit**](https://github.com/hoanganh8389/opensilk-erp-kit) · [**accounting-kit**](https://github.com/hoanganh8389/opensilk-accounting-kit) · [**crm-kit**](https://github.com/hoanganh8389/opensilk-crm-kit) | Agent Skills catalog and domain starter kits for coding agents | Kits and skills |
+| [**opensilk-benchmarks**](https://github.com/hoanganh8389/opensilk-benchmarks) | Reproducible benchmark behind any time or token number | Being built, no results published yet |
+| [**opensilk-growth**](https://github.com/hoanganh8389/opensilk-growth) · [**bizcity-platform**](https://github.com/hoanganh8389/bizcity-platform) · [**bizcity-open-setup**](https://github.com/hoanganh8389/bizcity-open-setup) | Positioning and wording · standards and conformance · provisioning and operations | Docs and tools |
+
+**Upcoming business-spec repositories** (pawn shop, fashion, inventory, restaurant and more) are registered centrally in [registry/repositories.json](https://github.com/hoanganh8389/opensilk-growth/blob/main/registry/repositories.json) of [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) and added to this table once public. Real integration maturity: [ECOSYSTEM](docs/ECOSYSTEM.md).
+
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — deep technical material starts here (after section 7) -->
+---
 
 ## Why Open Silk exists
 
@@ -220,17 +264,7 @@ A running, usable, verifiable application you own
 
 **Small Core. Unlimited Business.** Standalone by default. Connected by design. Independent applications can exchange data through stable identities, documents, APIs and events without sharing each other's databases.
 
-## Start building
-
-### For people — give AI your business document
-
-You do not need to start by learning a framework. Describe the work you want to manage: the people, data, daily workflows, approvals, reports and outcomes. Tell your coding agent:
-
-> Build my application on https://github.com/hoanganh8389/open-silk. Read the README, AGENTS.md and the available templates. Create a separate repository that I own, reuse the core and follow the Universal App Runner direction. Start with one useful end-to-end workflow that runs on real storage. Verify the relevant technical and business rules, show me the running app, and tell me what has not yet been verified. Do not rebuild the core or claim that a demo is production-ready.
-
-Attach your business document. [Clone Everything](https://github.com/hoanganh8389/clone-everything) is the companion initiative for turning business knowledge into applications.
-
-### First quick win — run a real local app
+## Run a real local app, step by step
 
 This is the current checkout-based development template, not the finished released UAR generator. It gives you a separate app folder with a real PostgreSQL-backed list, form, detail, activity and module mechanism.
 
@@ -328,18 +362,6 @@ Do not assume the template generator already creates this full UAR layout. The c
 - A clear accounting scope: required, conditional, not applicable or undetermined.
 - Evidence of relevant technical and business tests, including failures and skipped checks.
 - A clear distinction between local demo, verified application scope and production readiness; real deployment additionally requires security, recovery, operational and applicable compliance checks.
-
-## One foundation. Many applications.
-
-Personal tools, a restaurant, a clothing shop, a gold shop, a warehouse, a factory or a retail chain: the core should remain small while business extensions grow.
-
-- [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan): accounting and financial source of truth for supported business scopes.
-- [Open Cake](https://github.com/hoanganh8389/open-cake): sales, CRM and customer care.
-- [Clone Everything](https://github.com/hoanganh8389/clone-everything): business knowledge and AI-driven app creation.
-- [Bizcity Platform](https://github.com/hoanganh8389/bizcity-platform): standards and conformance.
-- [Open Setup](https://github.com/hoanganh8389/bizcity-open-setup): provisioning and operations.
-
-The ecosystem is evolving; see [ECOSYSTEM](docs/ECOSYSTEM.md) for integration maturity.
 
 ## Principles and project status
 

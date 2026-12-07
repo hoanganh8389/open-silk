@@ -16,6 +16,9 @@
 
 **Bắt đầu với 90% đã hoàn tất. Xây dựng với Dual Trust.**
 
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 1: mở đầu nói chuyện với anh em dev (tự chủ, thời gian, token, đóng gói nhanh) -->
+Anh em dev giờ nhờ AI viết một app bán hàng, quản lý kho hay CRM chỉ trong một buổi chiều. Cái khó đến sau khi app chạy: ai được xem, được sửa gì, số tồn kho với doanh thu có khớp không, tháng sau nâng cấp có mất dữ liệu không. Open Silk đã làm sẵn phần lớn nền móng đó, có kiểm thử, nên AI của anh em dồn thời gian và token vào nghiệp vụ riêng, khỏi dựng lại đăng nhập, phân quyền, danh mục từ đầu. Anh em đóng gói, ra app chạy được nhanh, mà mã nguồn và dữ liệu vẫn nằm trong tay mình.
+
 <!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — chủ 2026-12-07: ngắn, ít kỹ thuật, không chỉ ERP; sau tuyên ngôn đi theo nỗi lo → giải pháp → số đo → link skill và dự án; khối pitch sinh từ opensilk-growth brand/messaging.json › pitch -->
 <!-- opensilk:pitch:start -->
 Open Silk là framework mã nguồn mở để con người và AI xây phần mềm nghiệp vụ. Mọi loại phần mềm doanh nghiệp (kế toán, cửa hàng, kho, CRM, nhân sự, dịch vụ, công cụ nội bộ), không chỉ ERP.
@@ -48,7 +51,16 @@ Open Silk là framework mã nguồn mở để con người và AI xây phần m
 - [Tất cả skill](https://github.com/hoanganh8389/opensilk-skills) · Dự án liên quan: [open-ketoan](https://github.com/hoanganh8389/open-ketoan) (kế toán) · [open-cake](https://github.com/hoanganh8389/open-cake) (CRM) · [open-kiot](https://github.com/hoanganh8389/open-kiot) (bán hàng) · [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) (bằng chứng)
 <!-- opensilk:pitch:end -->
 
-[Bắt đầu](#bắt-đầu) · [Mất bao lâu?](#mất-bao-lâu-để-có-một-phần-mềm-doanh-nghiệp) · [Dự án đã làm](#dự-án-xây-trên-open-silk) · [Skill soạn sẵn](#skill-soạn-sẵn-cho-ai-agent) · [Dành cho AI Agent](#dành-cho-ai-agent) · [Bản phát hành](https://github.com/hoanganh8389/open-silk/releases)
+[Bắt đầu](#bắt-đầu) · [Mất bao lâu?](#mất-bao-lâu-để-có-một-phần-mềm-doanh-nghiệp) · [Skill soạn sẵn](#skill-soạn-sẵn-cho-ai-agent) · [Repo liên quan](#repo-liên-quan) · [Dành cho AI Agent](#dành-cho-ai-agent) · [Bản phát hành](https://github.com/hoanganh8389/open-silk/releases)
+
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 2: nỗi đau và vì sao cần Dual Trust, kèm trạng thái thật -->
+## Nỗi đau, và vì sao cần Dual Trust
+
+AI làm app chạy được. AI không làm số liệu đúng. App bán hàng chạy rồi vẫn có thể tính sai tồn kho, công nợ, giá vốn, lợi nhuận, để nhầm người sửa chứng từ, hoặc vỡ ở lần nâng cấp sau. Thường thì anh em biết khi kế toán hoặc khách hàng phát hiện ra.
+
+Dual Trust kiểm cả hai phía. **Chuẩn kỹ thuật** đến từ OpenSilk Core: bảo mật, toàn vẹn dữ liệu, phân quyền, an toàn giao dịch, nâng cấp, khôi phục, SelfCheck & SelfFix. **Chuẩn nghiệp vụ** đến từ Business Specs + [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan): chuẩn nghiệp vụ, đúng tồn kho, đúng doanh thu chi phí, truy vết chứng từ, đối soát sổ sách, kiểm soát kế toán. Bảng hai trục nằm cuối danh sách nền móng ngay bên dưới: [Dual Trust — giá trị khác biệt lớn nhất](#dual-trust--giá-trị-khác-biệt-lớn-nhất).
+
+**Trạng thái hôm nay (2026-12-07):** Technical Trust được đo trên [Trust Scoreboard](docs/trust/TRUST-SCOREBOARD.md) (tạm tính, không cấp chứng nhận). Business Trust do Open-Kế Toán cung cấp, và trạng thái tin cậy của chính open-ketoan vẫn là `unverified` ([docs/geo.json](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/geo.json)). Chừng nào chưa có bằng chứng đó, tụi mình cho anh em xem phép kiểm chứ không gắn huy hiệu.
 
 <!-- opensilk:capabilities:start -->
 ## Nền móng có sẵn: AI không cần xây lại
@@ -126,36 +138,68 @@ Mốc tính: từ lúc có tài liệu nghiệp vụ đến **bản chạy đư�
 
 **Các con số không gồm:** đào tạo nhân viên, nhập dữ liệu ban đầu, tích hợp ngân hàng/thuế/vận chuyển, rà soát của kế toán viên, triển khai máy chủ và các kiểm soát an toàn trước khi vận hành thật. Xem [Dual Trust](#dual-trust--hai-nền-tảng-tin-cậy).
 
-## Dự án xây trên Open Silk
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 3: trỏ tới số đã đo, có ngày và nguồn -->
+**Đã đo tới giờ:** các số ở [Bằng con số](#bằng-con-số) phía trên (năng lực, điểm tin cậy, tệp kiểm thử) đều ghi ngày và nguồn. Chưa có benchmark nào về thời gian ra app hay token được công bố.
 
-Open Silk là lõi nhỏ. Mỗi lĩnh vực là một repo riêng, kết nối qua hợp đồng và cổng chuẩn, không đọc trực tiếp CSDL của nhau.
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 4: cài trong ba lệnh, điều kiện cần, phần chưa có ghi dự kiến -->
+## Bắt đầu
 
-| Dự án | Làm gì | Trạng thái |
-| --- | --- | --- |
-| [**open-ketoan**](https://github.com/hoanganh8389/open-ketoan) | Lõi kế toán Việt Nam (TT99), sổ kép: bán, mua, nhập xuất kho đều ghi vào sổ cái thật | Nguồn sự thật về kế toán |
-| [**open-cake**](https://github.com/hoanganh8389/open-cake) | CRM web, `contact_id` là trục chung cho mọi kênh khách hàng | Đang phát triển |
-| [**open-kiot**](https://github.com/hoanganh8389/open-kiot) | POS bán lẻ cho chuỗi cửa hàng; quầy vẫn bán khi kế toán ngoại tuyến | Giai đoạn thiết kế, chưa có mã |
-| [**clone-everything**](https://github.com/hoanganh8389/clone-everything) | Một tài liệu nghiệp vụ thành một ứng dụng | Kit và skill |
-| [**erp-kit**](https://github.com/hoanganh8389/opensilk-erp-kit) · [**accounting-kit**](https://github.com/hoanganh8389/opensilk-accounting-kit) · [**crm-kit**](https://github.com/hoanganh8389/opensilk-crm-kit) | Bộ khởi đầu theo lĩnh vực cho coding agent | Kit và skill |
+Cần Git, Node.js 22.12+, pnpm 9.15.9 và PostgreSQL 15+. Ba lệnh là anh em có một thư mục app riêng, đứng cạnh lõi:
 
-**Repo đặc tả nghiệp vụ sắp tới** (cầm đồ, thời trang, kho, nhà hàng...) được đăng ký tập trung tại [registry/repositories.json](https://github.com/hoanganh8389/opensilk-growth/blob/main/registry/repositories.json) của [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) và thêm vào bảng này khi repo công khai. Mức tích hợp thực tế: [ECOSYSTEM](docs/ECOSYSTEM.md).
+```bash
+git clone https://github.com/hoanganh8389/open-silk.git && cd open-silk
+pnpm install && pnpm run build
+node tools/opensilk-template.mjs create my-business --template minimal-app --to ../my-business
+```
 
+Rồi vào `../my-business`: chép `.env.example` thành `.env`, đặt `OPENSILK_CORE` và `DATABASE_URL`, chạy `node run.mjs dev --create-db` và mở URL nó in ra (mặc định `http://127.0.0.1:8150/`). Từng bước kèm kiểm thử: [Chạy một app thật ở máy local, từng bước](#chạy-một-app-thật-ở-máy-local-từng-bước). Đây là template phát triển dùng checkout lõi; bộ chạy một lệnh từ bản phát hành (UAR `validate / plan / build / start`) là phần dự kiến.
+
+### Dành cho người dùng — đưa tài liệu nghiệp vụ cho AI
+
+Không cần học framework trước. Hãy mô tả công việc bạn muốn quản lý: con người, dữ liệu, quy trình hằng ngày, phê duyệt, báo cáo và kết quả mong muốn. Gửi cho coding agent yêu cầu sau:
+
+> Hãy xây dựng ứng dụng của tôi dựa trên https://github.com/hoanganh8389/open-silk. Đọc README, AGENTS.md và các template hiện có. Tạo một repository riêng do tôi sở hữu, dùng lại core và đi theo hướng Universal App Runner. Bắt đầu bằng một luồng nghiệp vụ hữu ích từ đầu đến cuối, lưu dữ liệu thật. Kiểm chứng các yêu cầu kỹ thuật và nghiệp vụ liên quan, cho tôi xem ứng dụng chạy được và nói rõ phần nào chưa kiểm chứng. Không xây lại core, không coi bản demo là sản phẩm đã sẵn sàng vận hành thật.
+
+Đính kèm tài liệu nghiệp vụ của bạn. [Clone Everything](https://github.com/hoanganh8389/clone-everything) là sáng kiến đồng hành để chuyển tri thức nghiệp vụ thành ứng dụng.
+
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 6: mỗi skill có "dùng khi" và một prompt hoặc lệnh mẫu -->
 ## Skill soạn sẵn cho AI Agent
 
 Đừng bắt lập trình viên học OpenSilk trước. Hãy để AI agent của họ biết cách dùng OpenSilk.
 
-| Skill | Dùng khi | Repo |
+| Skill | Dùng khi | Thử |
 | --- | --- | --- |
-| **opensilk-start** | Bắt đầu, chọn đúng nền móng | [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) |
-| **clone-everything** | Có một tài liệu nghiệp vụ, muốn ra ứng dụng | [clone-everything](https://github.com/hoanganh8389/clone-everything) |
-| **excel-to-anything** | Có một file Excel, muốn ra ứng dụng chạy được | [excel-to-anything](https://github.com/hoanganh8389/excel-to-anything) |
-| **screenshot-to-anything** | Có ảnh chụp màn hình phần mềm, muốn dựng lại và tự sở hữu | [screenshot-to-anything](https://github.com/hoanganh8389/screenshot-to-anything) |
-| **opensilk-init** | Khởi tạo ERP, POS, kho | [opensilk-agent-kit](https://github.com/hoanganh8389/opensilk-agent-kit) |
-| **opensilk-accounting** | Kế toán, ghi sổ cho POS | [opensilk-accounting-kit](https://github.com/hoanganh8389/opensilk-accounting-kit) |
-| **opensilk-crm** | CRM, chăm sóc khách hàng | [opensilk-crm-kit](https://github.com/hoanganh8389/opensilk-crm-kit) |
-| **opensilk-erp** | ERP nhiều tenant | [opensilk-erp-kit](https://github.com/hoanganh8389/opensilk-erp-kit) |
+| [**opensilk-start**](https://github.com/hoanganh8389/opensilk-skills) | Anh em mới bắt đầu, muốn agent chọn đúng nền móng | `npx skills add hoanganh8389/opensilk-skills --skill opensilk-start`, rồi: *"Dựng cho anh app quản lý kho nhỏ trên OpenSilk. Dùng lại lõi, đừng xây lại."* |
+| [**clone-everything**](https://github.com/hoanganh8389/clone-everything) | Có một tài liệu nghiệp vụ, muốn ra ứng dụng | `node clone-everything/cli.ts new my-app/business-doc.md`, điền tài liệu, rồi `node clone-everything/cli.ts check my-app/business-doc.md` |
+| [**excel-to-anything**](https://github.com/hoanganh8389/excel-to-anything) | Có một file Excel, muốn ra ứng dụng chạy được | `npx skills add hoanganh8389/excel-to-anything`, rồi: *"Biến sales.xlsx thành app nhập liệu và báo cáo."* |
+| [**screenshot-to-anything**](https://github.com/hoanganh8389/screenshot-to-anything) | Có ảnh chụp một phần mềm, muốn dựng lại và tự sở hữu | `npx skills add hoanganh8389/screenshot-to-anything`, rồi: *"Dựng lại app trong ảnh này để anh giữ mã và dữ liệu."* |
+| [**opensilk-init**](https://github.com/hoanganh8389/opensilk-agent-kit) | Muốn một app hay module trên lõi: POS, kho, công cụ nội bộ | *"Dùng opensilk-init dựng module POS trên OpenSilk."* |
+| [**opensilk-accounting**](https://github.com/hoanganh8389/opensilk-accounting-kit) | Cần kế toán, hoặc muốn POS / cửa hàng / CRM ghi sổ | *"Dùng opensilk-accounting ghi doanh thu cửa hàng này vào sổ Open-Kế Toán."* |
+| [**opensilk-crm**](https://github.com/hoanganh8389/opensilk-crm-kit) | Muốn CRM, danh bạ khách hàng, hộp thư chung | *"Dùng opensilk-crm dựng danh bạ khách hàng có hộp thư chung."* |
+| [**opensilk-erp**](https://github.com/hoanganh8389/opensilk-erp-kit) | Muốn bán hàng, mua hàng, kho, kế toán, khách hàng chung một chỗ, nhiều công ty | *"Dùng opensilk-erp dựng bán hàng, mua hàng, kho cho hai công ty."* |
 
-Tất cả nằm trong [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) (Agent Skills và plugin marketplace cho Claude Code). Chiến dịch **Vibe Anything**: [bizcity.vn/vibe-anything](https://bizcity.vn/vibe-anything/). Skill giúp tiết kiệm bao nhiêu so với không dùng skill sẽ do [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) đo; hiện chưa có kết quả công bố.
+Trong Claude Code, `/plugin marketplace add hoanganh8389/opensilk-skills` rồi `/plugin install opensilk-skills@opensilk-skills` là cài cả bộ. Skill của kit cần chính kit đó; `opensilk-start` sẽ hỏi anh em trước khi tải về.
+
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 7: repo liên quan gộp một bảng ("Dự án xây trên Open Silk" + "Một nền móng. Hàng nghìn ứng dụng.") -->
+## Repo liên quan
+
+**Một nền móng. Hàng nghìn ứng dụng.** Open Silk là lõi nhỏ. Mỗi lĩnh vực là một repo riêng, kết nối qua hợp đồng và cổng chuẩn, không đọc trực tiếp CSDL của nhau.
+
+| Repo | Làm gì | Trạng thái |
+| --- | --- | --- |
+| [**open-ketoan**](https://github.com/hoanganh8389/open-ketoan) | Lõi kế toán Việt Nam (TT99), sổ kép: bán, mua, nhập xuất kho đều ghi vào sổ cái thật | Nguồn sự thật về kế toán; trạng thái tin cậy `unverified` |
+| [**open-cake**](https://github.com/hoanganh8389/open-cake) | CRM web, `contact_id` là trục chung cho mọi kênh khách hàng | Đang phát triển |
+| [**open-kiot**](https://github.com/hoanganh8389/open-kiot) | POS bán lẻ cho chuỗi cửa hàng; quầy vẫn bán khi kế toán ngoại tuyến | Giai đoạn thiết kế, chưa có mã |
+| [**clone-everything**](https://github.com/hoanganh8389/clone-everything) · [**excel-to-anything**](https://github.com/hoanganh8389/excel-to-anything) · [**screenshot-to-anything**](https://github.com/hoanganh8389/screenshot-to-anything) | Một tài liệu nghiệp vụ, một file Excel hay một ảnh chụp thành app anh em tự sở hữu | Kit và skill |
+| [**vibe-to-production**](https://github.com/hoanganh8389/vibe-to-production) | Đưa app đã làm bằng AI lên vận hành: rà soát chỉ đọc, cổng nghiệm thu, hộ chiếu phát hành | `0.1.0-alpha.0`, chưa phát hành |
+| [**opensilk-skills**](https://github.com/hoanganh8389/opensilk-skills) · [**agent-kit**](https://github.com/hoanganh8389/opensilk-agent-kit) · [**erp-kit**](https://github.com/hoanganh8389/opensilk-erp-kit) · [**accounting-kit**](https://github.com/hoanganh8389/opensilk-accounting-kit) · [**crm-kit**](https://github.com/hoanganh8389/opensilk-crm-kit) | Danh mục Agent Skills và bộ khởi đầu theo lĩnh vực cho coding agent | Kit và skill |
+| [**opensilk-benchmarks**](https://github.com/hoanganh8389/opensilk-benchmarks) | Benchmark tái lập được, làm bằng chứng cho mọi con số thời gian hay token | Đang xây, chưa công bố kết quả |
+| [**opensilk-growth**](https://github.com/hoanganh8389/opensilk-growth) · [**bizcity-platform**](https://github.com/hoanganh8389/bizcity-platform) · [**bizcity-open-setup**](https://github.com/hoanganh8389/bizcity-open-setup) | Định vị và câu chữ · chuẩn và kiểm chuẩn · dựng máy và vận hành | Tài liệu và công cụ |
+
+**Repo đặc tả nghiệp vụ sắp tới** (cầm đồ, thời trang, kho, nhà hàng...) được đăng ký tập trung tại [registry/repositories.json](https://github.com/hoanganh8389/opensilk-growth/blob/main/registry/repositories.json) của [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) và thêm vào bảng này khi repo công khai. Mức tích hợp thực tế: [ECOSYSTEM](docs/ECOSYSTEM.md).
+
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — phần kỹ thuật sâu bắt đầu từ đây (sau mục 7) -->
+---
 
 ## Vì sao OpenSilk ra đời?
 
@@ -220,17 +264,7 @@ Technical Trust + Business & Accounting Trust khi áp dụng
 
 **Small Core. Unlimited Business.** Độc lập mặc định, kết nối từ thiết kế. Các ứng dụng trao đổi qua định danh, chứng từ, API và sự kiện ổn định, không đọc trực tiếp CSDL của nhau.
 
-## Bắt đầu
-
-### Dành cho người dùng — đưa tài liệu nghiệp vụ cho AI
-
-Không cần học framework trước. Hãy mô tả công việc bạn muốn quản lý: con người, dữ liệu, quy trình hằng ngày, phê duyệt, báo cáo và kết quả mong muốn. Gửi cho coding agent yêu cầu sau:
-
-> Hãy xây dựng ứng dụng của tôi dựa trên https://github.com/hoanganh8389/open-silk. Đọc README, AGENTS.md và các template hiện có. Tạo một repository riêng do tôi sở hữu, dùng lại core và đi theo hướng Universal App Runner. Bắt đầu bằng một luồng nghiệp vụ hữu ích từ đầu đến cuối, lưu dữ liệu thật. Kiểm chứng các yêu cầu kỹ thuật và nghiệp vụ liên quan, cho tôi xem ứng dụng chạy được và nói rõ phần nào chưa kiểm chứng. Không xây lại core, không coi bản demo là sản phẩm đã sẵn sàng vận hành thật.
-
-Đính kèm tài liệu nghiệp vụ của bạn. [Clone Everything](https://github.com/hoanganh8389/clone-everything) là sáng kiến đồng hành để chuyển tri thức nghiệp vụ thành ứng dụng.
-
-### Quick win đầu tiên — chạy một app thật ở máy local
+## Chạy một app thật ở máy local, từng bước
 
 Đây là đường template phát triển dùng checkout core hiện có, không phải bộ sinh app UAR từ release đã hoàn chỉnh. Bạn nhận được thư mục app riêng có danh sách, form, chi tiết, hoạt động và cơ chế module trên PostgreSQL thật.
 
@@ -328,18 +362,6 @@ Không giả định bộ sinh template đã tạo đủ cấu trúc UAR trên. 
 - Phạm vi kế toán rõ: required, conditional, not applicable hoặc undetermined.
 - Có bằng chứng kiểm thử kỹ thuật và nghiệp vụ liên quan, kể cả lỗi và phép kiểm bị bỏ qua.
 - Phân biệt rõ demo local, phạm vi đã kiểm chứng và sẵn sàng production; vận hành thật cần thêm kiểm soát bảo mật, phục hồi, vận hành, tuân thủ phù hợp.
-
-## Một nền móng. Hàng nghìn ứng dụng.
-
-Ứng dụng cá nhân, quán ăn, cửa hàng quần áo, cửa hàng vàng, kho hàng, nhà máy hay chuỗi bán lẻ: lõi vẫn nhỏ, nghiệp vụ mở rộng không giới hạn theo khả năng triển khai.
-
-- [Open-Kế Toán](https://github.com/hoanganh8389/open-ketoan): nguồn sự thật kế toán và tài chính cho phạm vi nghiệp vụ được hỗ trợ.
-- [Open Cake](https://github.com/hoanganh8389/open-cake): bán hàng, CRM, chăm sóc khách hàng.
-- [Clone Everything](https://github.com/hoanganh8389/clone-everything): tri thức nghiệp vụ và tạo app bằng AI.
-- [Bizcity Platform](https://github.com/hoanganh8389/bizcity-platform): chuẩn và kiểm tuân thủ.
-- [Open Setup](https://github.com/hoanganh8389/bizcity-open-setup): cấp môi trường và vận hành.
-
-Hệ sinh thái đang phát triển; xem [ECOSYSTEM](docs/ECOSYSTEM.md) để biết mức độ tích hợp.
 
 ## Nguyên tắc và trạng thái dự án
 
