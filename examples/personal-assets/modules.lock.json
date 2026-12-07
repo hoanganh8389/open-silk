@@ -7,7 +7,7 @@
       "dir": "insurance",
       "hash": "sha256:115696c7b055a051a4c133ca1e080d0c3bd9d26f34b179117db2d0617023c327",
       "installedBy": "Johnny Chu - Chu Hoàng Anh",
-      "installedAt": "2026-12-07T12:30:54.273Z",
+      "installedAt": "2026-12-07T12:27:50.346Z",
       "migrations": [
         "0001_policies.sql"
       ],

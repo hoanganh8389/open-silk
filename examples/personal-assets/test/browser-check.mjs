@@ -24,9 +24,18 @@ if (!browser) { console.log(JSON.stringify({ skipped: true, reason: 'no Edge / C
 
 const profile = mkdtempSync(path.join(tmpdir(), 'pa-profile-'));
 const proc = spawn(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1280,860', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+// [2026-12-07 07:15 PM Johnny Chu - Chu Hoàng Anh] DX-UI — Edge mới (11/2026) trên Windows không còn in "DevTools listening on" ra stderr ⇒ test đỏ "browser did not start in 20 s".
+//   Nhận cổng từ dòng stderr HOẶC tệp <user-data-dir>/DevToolsActivePort (dòng 1 cổng, dòng 2 đường ws — cách Puppeteer / Playwright dùng), cái nào có trước.
 const wsUrl = await new Promise((ok, no) => {
-  let buf = ''; const t = setTimeout(() => no(new Error('browser did not start in 20 s')), 20000);
-  proc.stderr.on('data', (d) => { buf += d; const m = /DevTools listening on (ws:\/\/\S+)/.exec(buf); if (m) { clearTimeout(t); ok(m[1]); } });
+  let buf = ''; let done = false;
+  const finish = (url) => { if (done) return; done = true; clearTimeout(t); clearInterval(poll); ok(url); };
+  const t = setTimeout(() => { if (done) return; done = true; clearInterval(poll); no(new Error(`browser did not start in 20 s\n${buf.slice(-2000)}`)); }, 20000);
+  proc.stderr.on('data', (d) => { buf += d; const m = /DevTools listening on (ws:\/\/\S+)/.exec(buf); if (m) finish(m[1]); });
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  const poll = setInterval(() => {
+    let lines; try { lines = readFileSync(portFile, 'utf8').split(/\r?\n/); } catch { return; }
+    if (/^\d+$/.test(lines[0] ?? '') && (lines[1] ?? '').startsWith('/')) finish(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
+  }, 100);
 });
 const port = new URL(wsUrl).port;
 const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
