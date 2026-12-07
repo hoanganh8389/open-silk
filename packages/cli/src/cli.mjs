@@ -12,6 +12,8 @@ import { CHECKS as CORE_CHECKS, corePkgOf, findCoreDir, printDoctor, runDoctor, 
 // [2026-12-07 10:11 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 — `dev link-core` (chỉ máy dev) + `module new` (khuôn module thả vào): ADR-0014 §4 hai mục còn lại.
 import { linkCore, unlinkCore } from './link-core.mjs';
 import { moduleNew } from './module-new.mjs';
+// [2026-12-07 10:38 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 — `template list | check | digest | create`: hàm của tools/opensilk-template.mjs (lane I) qua bản open-silk
+import { template } from './template.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 
@@ -22,8 +24,9 @@ export const REMOTE_ACTIONS = Object.freeze({
   'module disable': { action: 'core.module.disable', method: 'POST', path: (key) => `/api/v1/modules/${encodeURIComponent(key)}/disable` },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'dev link-core', 'help'];
-const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into']);
+const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'help'];
+const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param']);
+const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
 
@@ -53,11 +56,18 @@ Build (on your machine):
                                            package.json and the lockfile stay as they are; refused when CI is set or NODE_ENV=production.
   dev link-core --undo                     put the pinned core packages back (pnpm install does too)
 
+Templates (bizcity_template@1 — same rules as tools/opensilk-template.mjs; never runs template code):
+  template list                            templates in the open-silk checkout (templates/, examples/, OPENSILK_TEMPLATES) and whether they fit the core
+  template check <folder>                  manifest, files, digest, core range (TPL-1…5)
+  template digest <folder> [--write]       compute the digest; --write stores it in bizcity.template.json
+  template create <name> --template <id|folder> [--to <folder>] [--param k=v]… [--by <name>] [--dry-run]
+                                           copy the template's files into a NEW folder, fill {{params}}, write bizcity.template.lock.json
+
 Checks and lookup:
   doctor                                   check this app before running it: node, core, DATABASE_URL, app modules, database, runtime role,
                                            migrations, installed modules, failure ledger (+ the app's own checks). Changes nothing.
   doctor --tim <words…> [--limit 20]       search the core (actions, exports, CHANGELOG) before writing your own — same result as tools/tim-loi.mjs
-    --core <dir>   or OPENSILK_CORE_DIR       open-silk checkout for --tim and the failure ledger (default: found by walking up)
+    --core <dir>   or OPENSILK_CORE_DIR       open-silk checkout for --tim, template and the failure ledger (default: found by walking up)
 
 App commands: package.json "bizcity": { "cli": "./bizcity.cli.mjs" } exporting { commands: { "<name>": { describe, run } } }.
 App checks:   package.json "bizcity": { "doctor": "./bizcity.doctor.mjs" } exporting { CHECKS: [{ id, title, run(ctx) }] }.
@@ -81,7 +91,8 @@ export function parseArgs(argv) {
       if (VALUE_FLAGS.has(name)) {
         const v = eq > 0 ? a.slice(eq + 1) : argv[i + 1];
         if (v === undefined || (eq < 0 && v.startsWith('--'))) throw usage(`${name} needs a value`);
-        flags[name.slice(2)] = v; if (eq < 0) i += 1;
+        if (MULTI_FLAGS.has(name)) (flags[name.slice(2)] ??= []).push(v); else flags[name.slice(2)] = v;
+        if (eq < 0) i += 1;
       } else flags[name.slice(2)] = true;
     } else pos.push(a);
   }
@@ -259,6 +270,10 @@ const match = (pos, names) => {
 function render(cmd, data) {
   if (cmd === 'doctor' && data.tool) return [`tim-loi "${data.query}" — open-silk${data.core_head ? ` @ ${data.core_head}` : ''}: ${data.total} result(s)`, ...data.items.map((it) => `  ${it.kind.padEnd(9)} ${it.name}${it.title ? ` — ${it.title}` : ''}   ${it.file}:${it.line}${it.import ? `\n            ${it.import}` : ''}`)].join('\n');
   if (cmd === 'doctor') return printDoctor(data);
+  if (cmd === 'template list') return data.templates.length ? data.templates.map((t) => `${t.ok ? '✓' : '✗'} ${String(t.id).padEnd(20)} ${String(t.version ?? '').padEnd(8)} core ${t.coreRange ?? '?'}  ${t.dir}`).join('\n') : 'no templates';
+  if (cmd === 'template check') return `✓ ${data.id}@${data.version}: ${data.files} file(s), digest matches, core ${data.core} fits ${data.coreRange}`;
+  if (cmd === 'template digest') return `${data.digest}${data.written ? '  (written to bizcity.template.json)' : data.digest === data.previous ? '  (matches the manifest)' : '  (differs from the manifest — --write to store it)'}`;
+  if (cmd === 'template create') return [`${data.dryRun ? 'plan (dry run, nothing written)' : 'created'}: ${data.template}@${data.version} → ${data.to}`, ...data.files.map((f) => `  ${f.file}${f.render ? '   (params filled)' : ''}`), '  bizcity.template.lock.json   (where it came from)'].join('\n');
   if (cmd === 'module new') return [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n');
   if (cmd === 'dev link-core' && data.undo) return data.restored.length || data.reinstalled.length ? [...data.restored.map((r) => `restored ${r.name} ${r.version ?? ''}`), ...data.reinstalled.map((n) => `${n}: already reinstalled`)].join('\n') : data.note;
   if (cmd === 'dev link-core') return [`linked to ${data.core}`, ...data.linked.map((l) => `  ${l.name} ${l.from ?? '?'} → ${l.to} (local)`), ...data.already.map((n) => `  ${n} already linked`), data.note].join('\n');
@@ -288,6 +303,11 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
       else if (cmd === 'status') data = await status(flags, env);
       else if (cmd === 'module new') data = moduleNew({ appDir: appDir(flags, cwd), key: core.rest[0], label: flags.label, id: flags.id, owner: flags.owner, into: flags.into, coreVersion: corePkgOf(path.resolve(cwd, flags.app ?? '.'))?.version });
       else if (cmd === 'dev link-core') data = devLinkCore(core.rest, flags, env, cwd);
+      else if (cmd.startsWith('template ')) {
+        const coreDir = findCoreDir(flags, env, path.resolve(cwd, flags.app ?? '.'));
+        if (!coreDir) throw new CliError('CLI_CORE_NOT_FOUND', 'no open-silk checkout with templates', { remedy: 'pass --core <dir> or set OPENSILK_CORE_DIR', exit: EXIT.USAGE });
+        data = await template(cmd.slice('template '.length), core.rest, flags, { coreDir, cwd, by: flags.by ?? '' });
+      }
       else if (REMOTE_ACTIONS[cmd]) data = await remoteAction(cmd, core.rest, flags, env);
       else data = await local(cmd, core.rest, flags, env, cwd);
     } else {

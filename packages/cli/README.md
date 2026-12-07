@@ -2,7 +2,7 @@
 
 <!-- [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 (S005-ML-3, ADR-0014) — package README (English: release-facing text, Q-UAR-1) -->
 
-**Status: experimental, S005-ML-3 waves 1–2.** Commands may change before `0.9.0`. `module new`, `dev link-core` and `template` are not there yet.
+**Status: experimental, S005-ML-3 waves 1–4.** Commands may change before `0.9.0`. <!-- [2026-12-07 10:46 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 -->
 
 The CLI runs the **same operations** as the HTTP API and MCP:
 
@@ -122,6 +122,25 @@ Developer machine only:
 - `package.json`, the lockfile and every file git tracks stay unchanged, so CI and releases keep using the pinned tarballs.
 - Refused when `CI` is set or `NODE_ENV=production`.
 - The checkout must be built: `pnpm -C ../open-silk run build`.
+
+## Start an app from a template — `template`
+
+<!-- [2026-12-07 10:46 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 -->
+
+```bash
+bizcity template list                                   # templates found, and whether each fits this core
+bizcity template check templates/minimal-app            # manifest, digest and core range of one template
+bizcity template digest templates/minimal-app [--write] # recompute the digest (--write stores it in the manifest)
+bizcity template create my-notes --template minimal-app [--to <folder>] [--param k=v …] [--dry-run]
+```
+
+These commands call the exported functions of `tools/opensilk-template.mjs` in your open-silk checkout, the same way `doctor --tim` calls `tools/tim-loi.mjs`. The rules and error codes are the tool's own (`TPL-1` to `TPL-7`):
+
+- `create` copies the template's files into a new folder, fills `{{param}}` in the files the manifest marks for rendering, and writes a lock file naming the template and its digest. It never overwrites an existing folder (`TPL-6`). No code from the template runs.
+- `--template` takes a template id from the registry roots, or a folder. `--param` can be repeated. `--by` is stored as `createdBy` in the lock file.
+- `check` fails with `TPL-4` when a file no longer matches the manifest digest, and with `TPL-3` when the template's `compat.core` range does not include the checkout's core version.
+- The checkout is found from `--core`, `OPENSILK_CORE_DIR`, or by walking up from the current folder. Without one the command exits 2 with `CLI_CORE_NOT_FOUND`. The checkout must be built (`module-sdk/dist`).
+- Exit codes: 0 ok · 1 a template error (`TPL-*`, or `CLI_TEMPLATE_INVALID` from `list`) · 2 usage.
 
 ## App commands (ADR-0014 D3)
 
