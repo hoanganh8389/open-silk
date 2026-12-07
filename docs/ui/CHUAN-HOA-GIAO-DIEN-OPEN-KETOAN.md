@@ -56,8 +56,8 @@ Chủ chốt (2026-12-07): **thứ open-ketoan đang dùng nhiều thì chuyển
 | Lát | Thứ open-ketoan dùng | Số tệp | Lõi có gì | Việc ở lõi |
 |---|---|---|---|---|
 | 1 | `Loading` · `ErrorBox` (+ `errorText`) · `Empty` | 221 · 219 · 63 | `State` (đang tải có khung xương, lỗi có cách sửa / mã / mã yêu cầu, không có quyền) | thêm `toUiError` (chuỗi, phong bì lỗi, `Error` ⇒ một dạng); thêm hình cho trạng thái trống và chỗ cắm nút "sửa nhanh"; xuất `Loading` / `ErrorBox` / `Empty` **cùng tên, cùng tham số** với open-ketoan, vẽ bằng `State` — ✅ **xong** (#490, merge 2026-12-08) <!-- [2026-12-08 12:12 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN --> |
-| 2 | `PageHeader` | 175 | không có | tách: tiêu đề, mã màn, phụ đề, nút trợ giúp, nút thao tác lên lõi; tra tên màn theo menu và "dữ liệu mặc định" ở lại app (chỗ cắm) — ◐ **PR lát 2** (`PageHeader` + chỗ cắm `onRefresh` / `onPrint` / `onHelp` / `extra`, nhánh `feat/ui-page-header`) |
-| 3 | `DataGrid` + `Column` + định dạng (`date` 64, `money` 35, `dateTime` 26…) | 133 | bảng trong `ListScreen` | như §3, Q-UI-1, Q-UI-2 |
+| 2 | `PageHeader` | 175 | không có | tách: tiêu đề, mã màn, phụ đề, nút trợ giúp, nút thao tác lên lõi; tra tên màn theo menu và "dữ liệu mặc định" ở lại app (chỗ cắm) — ✅ **xong** (#491, merge 2026-12-08) |
+| 3 | `DataGrid` + `Column` + định dạng (`date` 64, `money` 35, `dateTime` 26…) | 133 | bảng trong `ListScreen` | như §3, Q-UI-1, Q-UI-2 — ◐ chia ba: **3a** định dạng + mô hình thuần (`format.ts`, `grid-model.ts`, nhánh `feat/ui-grid-model`) · **3b** thành phần vẽ + CSS · **3c** `ListScreen` vẽ bằng `DataGrid` (Q-UI-1) <!-- [2026-12-08 12:18 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3a --> |
 | 4 | `Modal` · `Field` · `NumInput` · `Money` · `useViewAgain` | 126 · 81 · 24 · 26 · 26 | `Sheet`, `FieldInput` | gộp: giữ khuôn `Sheet` của lõi, thêm phần lõi thiếu |
 | 5 | `FilterLayout` · `DateRange` · `ListPicker` · `PartnerPicker` · `ItemPicker` | 55 · 47 · 28 · 43 · 25 | `FilterSheet`, ô `ref` | tách phần gắn chi nhánh / API của app trước |
 | 6 | khung app (`SideNav`, `TabWorkspace`, `WindowDock`, `MenuSearch`) | (mọi màn nằm trong) | không có | Q-UI-3 |
