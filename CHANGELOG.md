@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (module key with `-`; lane R)
+- 2026-12-07 — <!-- [2026-12-07 06:51 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 --> A module whose key has `-` (`bizcity_module@1` allows it) can now define entities and screens: `defineEntity` / `defineScreen` accept `stock-count.item` (same pattern as action ids, event types, permissions); the table lives in `mod_stock_count`. `bizcity module new stock-count` no longer refuses the key. Tests: `packages/platform/test/{entity,screen}.test.mjs`, `packages/cli/test/module-new.test.mjs` (real migration on Postgres).
+
 ### Added (`bizcity --version`; lane R)
 - 2026-12-07 — <!-- [2026-12-07 06:45 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) --> `bizcity --version` / `bizcity version` exit 0 and print the CLI version, the core (`@bizcity/server`) version the app has installed, and Node. Before, `--version` printed the usage and exited 2, so open-kiot #13 and open-cake #25 had to call `help` to check the CLI was installed. `--help` still wins when both are given. Test: `packages/cli/test/version.test.mjs`.
 
