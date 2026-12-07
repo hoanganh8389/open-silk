@@ -11,7 +11,16 @@
 - `@bizcity/cli` now depends on `pg` (already in the core's dependency tree, ADR-0014 D5).
 - New `@bizcity/server` export `closeDatabase()` closes the core's database pool after operations that don't go through `createServer`. The CLI calls it before exiting: exiting with open pool connections crashed Node on Windows (0xC0000409) about one run in four.
 - The fixture app's runtime log (`packages/cli/test/fixtures/app/data/`), committed by mistake in #439, is removed and ignored.
-- **Known on main:** the `ledger` check fails for `module.upgrade` because lesson L-188's evidence receipt is stale. #434 changed its test after the 0.8.0-beta.8 measurement. It clears when the release lane re-runs `node tools/trust-scoreboard.mjs --run`.
+- The `ledger` check reads the same receipts as the release lane. When a lesson's evidence is stale (for example L-188 after #434, until the 0.8.0-beta.9 re-measurement), it fails for the affected operation.
+
+## [0.8.0-beta.9] — 2026-12-07
+<!-- [2026-12-07 09:08 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A (cll:0001) — PHÁT HÀNH 0.8.0-beta.9 — lane R -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.8 (sections below).
+>
+> **Đến từ app: open-ketoan.** `ensureRuntimeRole` / `migrate({ runtimeRole })` now grants the runtime role once and never re-grants rights an app revoked (ADR-0013 addendum A, case `cll:0001`). Apps that revoke rights from their runtime role, such as open-ketoan for its ledger tables, can now use the core helper. open-cake and open-kiot need no change.
+>
+> **Behaviour change (L-188):** `requires.core: "^0.8.0"` no longer matches a `0.8.0-beta.N` core; declare `">=0.8.0-beta.0 <0.9.0"`. Trust re-measured for this tag (`trust-scoreboard --run / --ratchet / --gate`).
 
 ### Added (UAR-AT-35 / S005-ML-3 wave 1 — core CLI `bizcity` / `opensilk`: the same operations as the API and MCP; lane R)
 - 2026-12-08 — <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 --> New package `@bizcity/cli` (`packages/cli`, experimental, ADR-0014).

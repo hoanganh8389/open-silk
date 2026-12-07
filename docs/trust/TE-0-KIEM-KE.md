@@ -363,7 +363,7 @@ App góp check qua `package.json` `"bizcity": { "doctor": "./bizcity.doctor.mjs"
 
 **Tra lõi trước khi viết — `bizcity doctor --tim <từ khoá…> [--limit 20]`:** gọi `search()` của `tools/tim-loi.mjs`; `--json` cho đúng kết quả của `node tools/tim-loi.mjs … --json`.
 
-Lưu ý (2026-12-08): trên main, check `ledger` đang **fail** ở `module.upgrade` vì bài học L-188 có biên nhận cũ. #434 sửa `packages/platform/test/module-sdk.test.mjs` sau lần đo bằng chứng của bản 0.8.0-beta.8. Doctor của personal-assets cũng fail như vậy. Hết khi làn phát hành đo lại bằng chứng (`node tools/trust-scoreboard.mjs --run`).
+Lưu ý: check `ledger` đọc cùng biên nhận bằng chứng với làn phát hành. Khi một bài học có biên nhận cũ thì check fail ở thao tác liên quan. Ví dụ: L-188 sau #434 làm `module.upgrade` bị chặn, cho tới khi bản 0.8.0-beta.9 (#440) đo lại bằng chứng (`node tools/trust-scoreboard.mjs --run`). Doctor của personal-assets cũng xử như vậy. <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 — cập nhật sau khi gộp beta.9 -->
 
 Chưa có trong đợt này: `module new`, `dev link-core`, `template`, `validate / plan / build / start`; `@bizcity/cli` chưa vào bộ tgz phát hành (làn phát hành). open-ketoan còn gói cục bộ cùng tên `@bizcity/cli`: không vỡ vì workspace của open-ketoan dùng bản của nó; đổi tên theo ADR-0014 D4 sau khi lõi phát hành.
 
