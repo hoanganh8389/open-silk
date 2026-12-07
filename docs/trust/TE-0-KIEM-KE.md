@@ -365,7 +365,12 @@ App góp check qua `package.json` `"bizcity": { "doctor": "./bizcity.doctor.mjs"
 
 Lưu ý: check `ledger` đọc cùng biên nhận bằng chứng với làn phát hành. Khi một bài học có biên nhận cũ thì check fail ở thao tác liên quan. Ví dụ: L-188 sau #434 làm `module.upgrade` bị chặn, cho tới khi bản 0.8.0-beta.9 (#440) đo lại bằng chứng (`node tools/trust-scoreboard.mjs --run`). Doctor của personal-assets cũng xử như vậy. <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 — cập nhật sau khi gộp beta.9 -->
 
-Chưa có trong đợt này: `module new`, `dev link-core`, `template`, `validate / plan / build / start`; `@bizcity/cli` chưa vào bộ tgz phát hành (làn phát hành). open-ketoan còn gói cục bộ cùng tên `@bizcity/cli`: không vỡ vì workspace của open-ketoan dùng bản của nó; đổi tên theo ADR-0014 D4 sau khi lõi phát hành.
+**Viết module — `bizcity module new` / `bizcity module check`** <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 --> (đợt 3). Không cần CSDL.
+- `module new <khoá> [--label] [--description] [--ns] [--owner] [--dry-run]` sinh `modules/<khoá>/` (`bizcity.module.json` + `module.mjs`, một action đọc `<khoá>.ping.get`), cùng khuôn `templates/tarball-app/modules/hello`; chỉ import `@bizcity/module-sdk`. id = `<ns>.<khoá>`, ns mặc định theo module đã có, rồi theo tên gói app. Khoá sai khuôn, thư mục đã có, khoá / id trùng module khác ⇒ dùng sai (2), không ghi gì. In dòng import cần thêm vào `modules.mjs` (CLI không tự sửa tệp đó).
+- `module check <khoá|thư mục>` = `inspectModuleDir` của module-sdk mà app đã cài (cùng luật lúc cài: khuôn manifest, tiền tố action / quyền, trùng với module khác của app, migration, script cài) + nạp `module.mjs` (lõi tự chặn action chưa khai, STD-MOD-2 / STD-ACT-6) + đối chiếu: action khai mà mã không có, khoá trong mã ≠ khoá manifest, thiếu `dir` (cảnh báo). Chưa có trong danh sách module của app ⇒ cảnh báo. Lỗi ⇒ `CLI_OPERATION_FAILED` (1), in đủ mọi lỗi.
+- Test: `packages/cli/test/module-new.test.mjs`: module mới ĐẠT check ngay → ghi vào danh sách → `migrate apply` + `module install` thật → action trả lời qua HTTP.
+
+Chưa có trong đợt này: `template`, `validate / plan / build / start`; `@bizcity/cli` chưa vào bộ tgz phát hành (làn phát hành). open-ketoan còn gói cục bộ cùng tên `@bizcity/cli`: không vỡ vì workspace của open-ketoan dùng bản của nó; đổi tên theo ADR-0014 D4 sau khi lõi phát hành.
 
 Test: `node --test packages/cli/test/at35-cli.test.mjs`.
 

@@ -9,6 +9,7 @@ import { userInfo } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CHECKS as CORE_CHECKS, corePkgOf, findCoreDir, printDoctor, runDoctor, tim } from './doctor.mjs';
+import { moduleCheck, moduleNew } from './module-new.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 
@@ -19,8 +20,8 @@ export const REMOTE_ACTIONS = Object.freeze({
   'module disable': { action: 'core.module.disable', method: 'POST', path: (key) => `/api/v1/modules/${encodeURIComponent(key)}/disable` },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'help'];
-const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit']);
+const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'module new', 'module check', 'migrate plan', 'migrate apply', 'help'];
+const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--ns', '--owner', '--description']);
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
 
@@ -41,6 +42,11 @@ Deploy time, in the app folder, with the migration role (DATABASE_URL):
     --app <dir>      app folder (default: current folder); modules from package.json "bizcity.modules" or ./modules.mjs
     --by <name>      who did it (history; default INSTALLED_BY or cli:<user>)
     --policy dev|production   same version + changed code: production refuses (default from NODE_ENV)
+
+Write a module, in the app folder (no database needed):
+  module new <key> [--dry-run]             create modules/<key>/ (bizcity.module.json + module.mjs, one read action) — it passes module check as is
+    --label "<name>"  --description "<text>"  --ns <namespace> (id = <ns>.<key>)  --owner @<team>
+  module check <key|dir>                   manifest rules (bizcity_module@1), module.mjs matches the manifest, listed in the app's modules
 
 Checks and lookup:
   doctor                                   check this app before running it: node, core, DATABASE_URL, app modules, database, runtime role,
@@ -134,20 +140,36 @@ const pkgOf = (dir) => JSON.parse(readFileSync(path.join(dir, 'package.json'), '
 
 /** Bản @bizcity/server đã nạp trong lượt chạy này — đóng pool CSDL của chúng trước khi thoát (S005-ML-3 đợt 2). */
 const loadedServers = new Set();
-/** @bizcity/server mà APP đã cài (đi lên từ thư mục app), không phải bản đi kèm CLI — một bản lõi cho app và thao tác. */
-async function serverOf(dir) {
+/** Gói @bizcity/<name> mà APP đã cài (đi lên từ thư mục app), không phải bản đi kèm CLI — một bản lõi cho app và thao tác. */
+async function corePackageOf(dir, name) {
   for (let d = dir; ; d = path.dirname(d)) {
-    const pj = path.join(d, 'node_modules', '@bizcity', 'server', 'package.json');
+    const pj = path.join(d, 'node_modules', '@bizcity', name, 'package.json');
     if (existsSync(pj)) {
       const p = JSON.parse(readFileSync(pj, 'utf8'));
       const entry = p.exports?.['.']?.import ?? p.exports?.['.']?.default ?? p.main ?? 'index.js';
-      const S = await import(pathToFileURL(path.join(path.dirname(pj), entry)).href);
-      loadedServers.add(S);
-      return S;
+      return import(pathToFileURL(path.join(path.dirname(pj), entry)).href);
     }
     if (path.dirname(d) === d) break;
   }
-  throw new CliError('CLI_APP_NOT_FOUND', `@bizcity/server is not installed for ${dir}`, { remedy: 'pnpm install in the app folder' });
+  throw new CliError('CLI_APP_NOT_FOUND', `@bizcity/${name} is not installed for ${dir}`, { remedy: 'pnpm install in the app folder' });
+}
+async function serverOf(dir) {
+  const S = await corePackageOf(dir, 'server');
+  loadedServers.add(S);
+  return S;
+}
+
+// ── viết module — [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 ─────────────────────────────────────────
+async function authoring(cmd, pos, flags, cwd) {
+  const dir = appDir(flags, cwd);
+  if (pos.length !== 1) throw usage(`${cmd} needs exactly one module ${cmd === 'module new' ? 'key' : 'key or folder'}`, `bizcity ${cmd} <key>`);
+  if (cmd === 'module new') {
+    try {
+      return moduleNew(dir, pkgOf(dir), pos[0], { label: flags.label, ns: flags.ns, owner: flags.owner, description: flags.description, dryRun: Boolean(flags['dry-run']) });
+    } catch (e) { if (e.usage) throw usage(e.message, e.remedy); throw e; }
+  }
+  const sdk = await corePackageOf(dir, 'module-sdk');
+  return reportOrFail('module check', await moduleCheck(dir, pos[0], { sdk, loadApp: () => appModules(dir) }));
 }
 
 async function appModules(dir) {
@@ -239,6 +261,8 @@ const match = (pos, names) => {
 function render(cmd, data) {
   if (cmd === 'doctor' && data.tool) return [`tim-loi "${data.query}" — open-silk${data.core_head ? ` @ ${data.core_head}` : ''}: ${data.total} result(s)`, ...data.items.map((it) => `  ${it.kind.padEnd(9)} ${it.name}${it.title ? ` — ${it.title}` : ''}   ${it.file}:${it.line}${it.import ? `\n            ${it.import}` : ''}`)].join('\n');
   if (cmd === 'doctor') return printDoctor(data);
+  if (cmd === 'module new') return [`${data.dryRun ? 'would create' : 'created'} ${data.dir} (${data.id})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n');
+  if (cmd === 'module check') return [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n');
   if (cmd === 'module list') return data.modules.map((m) => `${m.enabled ? '●' : '○'} ${m.key.padEnd(24)} ${m.version.padEnd(14)} installed ${m.installed ?? '—'}${m.requiredBy.length ? `  needed by ${m.requiredBy.join(', ')}` : ''}`).join('\n');
   if (cmd === 'status') return `${data.state ?? 'ok'} — ${Object.entries(data.checks ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}`;
   if (cmd === 'migrate plan' || data?.pending) return data.pending.length ? `${data.pending.length} migration(s) pending:\n  ${data.pending.join('\n  ')}` : 'no pending migrations';
@@ -264,6 +288,7 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
       if (cmd === 'doctor') data = await doctor(core.rest, flags, env, cwd);
       else if (cmd === 'status') data = await status(flags, env);
       else if (REMOTE_ACTIONS[cmd]) data = await remoteAction(cmd, core.rest, flags, env);
+      else if (cmd === 'module new' || cmd === 'module check') data = await authoring(cmd, core.rest, flags, cwd);
       else data = await local(cmd, core.rest, flags, env, cwd);
     } else {
       const app = await appCommands(flags, cwd);
@@ -282,6 +307,7 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
     if (json) io.stdout(`${JSON.stringify({ ok: false, command: cmd || null, error })}\n`);
     else {
       if (err.code === 'CLI_DOCTOR_FAILED') io.stdout(`${printDoctor(err.details)}\n`); // báo cáo đầy đủ, rồi dòng lỗi
+      else if (err.code === 'CLI_OPERATION_FAILED' && err.details?.errors?.length > 1) io.stdout(`${[...err.details.errors.map((x) => `  ✘ ${x}`), ...(err.details.warnings ?? []).map((w) => `  ⚠ ${w}`)].join('\n')}\n`); // S005-ML-3 đợt 3: đủ mọi lỗi, không chỉ lỗi đầu
       io.stderr(`✘ ${err.code}: ${err.message}${err.remedy ? `\n  → ${err.remedy}` : ''}\n`);
     }
     return err.exit ?? EXIT.FAILED;

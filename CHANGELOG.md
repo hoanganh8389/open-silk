@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (S005-ML-3 wave 3 — `bizcity module new` and `bizcity module check`; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 --> `bizcity module new <key>` creates `modules/<key>/` (`bizcity.module.json` + `module.mjs`, one read action), the same shape as `templates/tarball-app/modules/hello`. It passes `module check` as generated, installs with `bizcity module install`, and answers over HTTP. Flags: `--label`, `--description`, `--ns`, `--owner`, `--dry-run`. A malformed or already used key is refused (exit 2) and nothing is written.
+- `bizcity module check <key|dir>` checks a module without a database. It applies the install-time manifest rules (`inspectModuleDir` from the app's `@bizcity/module-sdk`), loads `module.mjs`, and compares manifest and code. Exit 1 lists every error.
+- On any failed operation with several errors, human output now lists all of them, not only the first.
+- **From apps: open-ketoan** (`packages/cli` @ `3fce2964`): `module new` / `module check` — key format, refusing existing keys, default label and owner, printed next steps. Parts tied to the open-ketoan repo (starter-module template, selfcheck, vitest, accounting check) stay there.
+
 ### Added (S005-ML-3 wave 2 — `bizcity doctor` and `bizcity doctor --tim`; lane R)
 - 2026-12-08 — <!-- [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 --> `bizcity doctor` checks an app before it runs, and changes nothing.
   - Checks, in order: `node`, `core`, `env`, `app`, `db`, `role`, `migrations`, `modules` (via `installModules({ dryRun })`), and `ledger` (the failure ledger, FL-03b: unreadable or missing means `warn`, never `pass`).

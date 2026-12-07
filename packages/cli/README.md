@@ -2,7 +2,7 @@
 
 <!-- [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 (S005-ML-3, ADR-0014) — package README (English: release-facing text, Q-UAR-1) -->
 
-**Status: experimental, S005-ML-3 waves 1–2.** Commands may change before `0.9.0`. `module new`, `dev link-core` and `template` are not there yet.
+**Status: experimental, S005-ML-3 waves 1–3.** Commands may change before `0.9.0`. `dev link-core` and `template` are not there yet.
 
 The CLI runs the **same operations** as the HTTP API and MCP:
 
@@ -96,6 +96,26 @@ Each check returns `pass`, `warn`, `fail` or `skip`, with a message and a remedy
 ```bash
 bizcity doctor --tim module enable [--limit 20] [--json]   # search the core before writing your own — same result as tools/tim-loi.mjs
 ```
+
+## Write a module — `bizcity module new` and `bizcity module check`
+
+```bash
+bizcity module new contracts [--label "Contracts"] [--description "…"] [--ns my-app] [--owner @my-team] [--dry-run]
+bizcity module check contracts      # or a folder: bizcity module check ./modules/contracts
+```
+
+`module new` creates `modules/<key>/` with `bizcity.module.json` and `module.mjs`: one read action, `<key>.ping.get`, at `GET /api/v1/<key>/ping`. The module imports only `@bizcity/module-sdk`. It is the same shape as `templates/tarball-app/modules/hello`, and it passes `module check` as generated.
+
+- The id is `<ns>.<key>`. The default namespace is the one your other modules use, otherwise your app's package name.
+- A key that is malformed, or already used by another module, is refused (exit 2). Nothing is written.
+- The CLI does not edit your module list. It prints the import line to add to `modules.mjs`.
+
+`module check` needs no database. It runs:
+- the same manifest rules as install (`inspectModuleDir` from your app's `@bizcity/module-sdk`): format, action and permission prefixes, clashes with your other modules, migration names, install scripts;
+- the module's own load (`module.mjs`). The core refuses actions that are not declared;
+- a comparison of manifest and code: every declared action is defined, and the keys match.
+
+A module that is not in your module list yet is a warning. Any error exits 1 (`CLI_OPERATION_FAILED`) and lists every error.
 
 ## App commands (ADR-0014 D3)
 

@@ -56,7 +56,7 @@ Lệnh kế toán **ở lại** open-ketoan. Lõi không chứa nghiệp vụ (R
 - [x] `doctor` (đủ check, mã thoát 0 / 1 / 2) — `packages/cli/test/doctor.test.mjs`: cùng hợp đồng check với doctor personal-assets, có check `ledger` (FL-03b), check của app qua `package.json` `bizcity.doctor`; không ghi gì. <!-- [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 -->
 - [x] `doctor --tim` cho cùng kết quả như `tools/tim-loi.mjs` — cùng test: JSON trùng khớp `tools/tim-loi.mjs --json` với ba truy vấn. <!-- [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 -->
 - [ ] `dev link-core` chỉ đổi máy dev;
-- [ ] `module new`;
+- [x] `module new` — `packages/cli/test/module-new.test.mjs`: module sinh ra ĐẠT `module check` ngay, cài thật và trả lời qua HTTP; kèm `module check` (luật `inspectModuleDir` của module-sdk + đối chiếu manifest ↔ mã). Rút từ open-ketoan `packages/cli` @ `3fce2964` (moduleNew / moduleCheck), bỏ phần gắn repo open-ketoan. <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 -->
 - [x] một lệnh mở rộng giả của app chạy qua D3 — `packages/cli/test/at35-cli.test.mjs` ③: khai ở `package.json` `"bizcity": { "cli": "./bizcity.cli.mjs" }`, lệnh app trùng lệnh lõi bị từ chối. <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 -->
 
 Đợt 1 (AT-35) còn có, ngoài danh sách trên: `status`, `module list / enable / disable` (từ xa, cùng action REST / MCP), `migrate plan / apply`, `module install / uninstall` (`--dry-run`). Rút từ open-ketoan `packages/cli` @ `d2311968`: khuôn cờ, mã thoát, `BIZCITY_SERVER` / `BIZCITY_API_KEY`. Phần còn lại của bản gốc gắn với repo open-ketoan (selfcheck, vitest, starter-module) nên chưa rút.
