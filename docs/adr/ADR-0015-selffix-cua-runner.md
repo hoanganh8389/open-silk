@@ -55,11 +55,11 @@
 
 ## 4. Nghiệm thu (AT-23 ⇒ VERIFIED)
 
-Test tiến trình thật, app chạy production, Postgres thật:
+Test tiến trình thật, app chạy production, Postgres thật — ĐẠT <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-23 -->: `packages/cli/test/at23-repair.test.mjs` (+ `packages/platform/test/inspect-repair.test.mjs` cho hạn và F4), 11 / 11 đột biến bị bắt.
 
-- [ ] `plan` không đổi gì (đệm / CSDL y nguyên), trả đủ: đối tượng, thứ sẽ đổi, phép kiểm kiểm lại, hạn; có dòng nhật ký;
-- [ ] F1 `apply` ⇒ kiểm lại độc lập ⇒ `VERIFIED`, có dòng nhật ký; áp lại cùng kế hoạch ⇒ `STALE` (lỗi không còn);
-- [ ] kế hoạch bị sửa (hạn, đơn vị, recipe) ⇒ `BLOCKED`; kế hoạch hết hạn ⇒ `STALE`; kế hoạch của đơn vị khác ⇒ bị từ chối;
-- [ ] F2 / F3: `plan` được, `apply` ⇒ `BLOCKED`; khai recipe F4 ⇒ lỗi lúc khai;
-- [ ] thiếu quyền ⇒ bị từ chối; hai lần áp đồng thời cùng (phép kiểm, đơn vị) ⇒ một lần `BLOCKED`;
-- [ ] CLI `bizcity repair …` cho cùng kết quả và cùng mã lỗi với REST.
+- [x] `plan` không đổi gì (đệm / CSDL y nguyên), trả đủ: đối tượng, thứ sẽ đổi, phép kiểm kiểm lại, hạn; có dòng nhật ký;
+- [x] F1 `apply` ⇒ kiểm lại độc lập ⇒ `VERIFIED`, có dòng nhật ký; áp lại cùng kế hoạch ⇒ `STALE` (lỗi không còn);
+- [x] kế hoạch bị sửa (hạn, đơn vị, recipe) ⇒ `BLOCKED`; kế hoạch hết hạn ⇒ `STALE`; kế hoạch của đơn vị khác ⇒ bị từ chối;
+- [x] F2 / F3: `plan` được, `apply` ⇒ `BLOCKED`; khai recipe F4 ⇒ lỗi lúc khai;
+- [x] thiếu quyền ⇒ bị từ chối; hai lần áp đồng thời cùng (phép kiểm, đơn vị) ⇒ một lần `BLOCKED`;
+- [x] CLI `bizcity repair …` cho cùng kết quả và cùng mã lỗi với REST.

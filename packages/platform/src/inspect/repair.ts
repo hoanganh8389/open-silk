@@ -1,5 +1,7 @@
 // @bizcity-layer P observability
-// [2026-12-03 10:33 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (Trust Engine §9 — SelfFix / Repair Registry) — EXPERIMENTAL tới khi có ADR. Lane I làm theo lệnh chủ 2026-12-03.
+// [2026-12-03 10:33 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (Trust Engine §9 — SelfFix / Repair Registry). Lane I làm theo lệnh chủ 2026-12-03.
+// [2026-12-07 Johnny Chu - Chu Hoàng Anh] ADR-0015 (UAR-AT-23) — hết EXPERIMENTAL: kế hoạch KÝ bằng HMAC (khoá suy từ JWT_SECRET, không còn sha256 trần — qua HTTP người gọi không tự tính lại được),
+//   khoá chống áp chồng giữa các bản app do bên gọi đưa vào (`tryLock`, action dùng pg_try_advisory_xact_lock). Action + CLI: repair-actions.ts.
 /**
  * SỬA AN TOÀN có kiểm soát: phát hiện (phép kiểm của sổ chẩn đoán) → KẾ HOẠCH cố định (băm, hạn) → kiểm lại điều kiện lúc áp → áp MỘT lần →
  * KIỂM LẠI ĐỘC LẬP bằng chính phép kiểm ban đầu. Recipe không tự tuyên bố thành công; "đã áp" ≠ "đã kiểm chứng".
@@ -11,10 +13,11 @@
  *
  * Không nhận SQL / lệnh tuỳ ý: recipe là mã đã review, có owner + version. Không vòng lặp tự sửa: áp hỏng / kiểm lại hỏng ⇒ dừng.
  */
-import { createHash, randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import type { Kysely } from 'kysely';
 import type { Database } from '../db/types.js';
 import { runDiagnostics, type CheckStatus, type DiagLayer, type DiagResult } from '../system/diagnostics.js';
+import { env } from '../config/env.js';
 
 export type RepairRisk = 'F0' | 'F1' | 'F2' | 'F3' | 'F4';
 export interface RepairTarget { tenantId: string; sample: string[] }
@@ -67,13 +70,15 @@ export interface RepairPlan {
   before: { count: number; sample: string[] };
   createdAt: string;
   expiresAt: string;
-  /** sha256 của mọi trường trên — đổi bất kỳ trường nào ⇒ kế hoạch không còn hợp lệ. */
+  /** Chữ ký HMAC-SHA256 (khoá của máy chủ) trên mọi trường trên — đổi bất kỳ trường nào ⇒ kế hoạch không còn hợp lệ (ADR-0015 D1). */
   hash: string;
 }
 export type PlanOutcome = { state: 'PLAN_CREATED'; plan: RepairPlan } | { state: 'NO_RECIPE' | 'NOTHING_TO_FIX' | 'BLOCKED'; reason: string };
 
 const PLAN_TTL_MS = 15 * 60_000;
-const planHash = (p: Omit<RepairPlan, 'hash'>) => createHash('sha256').update(JSON.stringify([p.planId, p.recipeId, p.recipeVersion, p.risk, p.checkCode, p.layer, p.tenantId, p.before, p.createdAt, p.expiresAt])).digest('hex');
+// khoá riêng cho kế hoạch sửa, suy từ JWT_SECRET (cùng cách core/apps.ts suy khoá webhook) — không dùng thẳng khoá phiên
+const planKey = () => createHmac('sha256', env.JWT_SECRET).update('bizcity.repair.plan').digest();
+const planHash = (p: Omit<RepairPlan, 'hash'>) => createHmac('sha256', planKey()).update(JSON.stringify([p.planId, p.recipeId, p.recipeVersion, p.risk, p.checkCode, p.layer, p.tenantId, p.before, p.createdAt, p.expiresAt])).digest('hex');
 
 /** Lập kế hoạch từ MỘT kết quả kiểm. Không đổi gì. Kiểm chưa chạy được ⇒ BLOCKED (không sửa trên dữ liệu chưa biết). */
 export function planRepair(input: { finding: DiagResult; tenantId: string; recipeId?: string; now?: Date }): PlanOutcome {
@@ -105,7 +110,7 @@ const running = new Set<string>();
  * Áp một kế hoạch: kiểm băm, hạn, recipe, mức rủi ro, quyền; chạy lại phép kiểm (lỗi còn y như lúc lập kế hoạch — chống TOCTOU); áp MỘT lần;
  * rồi KIỂM LẠI ĐỘC LẬP. Không thử lại. Hai lần áp cùng phép kiểm + đơn vị cùng lúc ⇒ lần sau BLOCKED.
  */
-export async function applyRepair(plan: RepairPlan, opts: { can: (permission: string) => boolean; now?: Date; db?: Kysely<Database> }): Promise<RepairResult> {
+export async function applyRepair(plan: RepairPlan, opts: { can: (permission: string) => boolean; now?: Date; db?: Kysely<Database>; tryLock?: (key: string) => Promise<boolean> }): Promise<RepairResult> {
   const out = (state: RepairResult['state'], reason?: string, extra: Partial<RepairResult> = {}): RepairResult =>
     ({ state, planId: plan.planId, recipeId: plan.recipeId, before: plan.before, applied: false, ...(reason ? { reason } : {}), ...extra });
   const { hash, ...rest } = plan;
@@ -117,8 +122,10 @@ export async function applyRepair(plan: RepairPlan, opts: { can: (permission: st
   if (!opts.can(r.permission)) return out('BLOCKED', `thiếu quyền ${r.permission}`);
   const lock = `${plan.checkCode}\u0001${plan.tenantId}`;
   if (running.has(lock)) return out('BLOCKED', 'đang có lần sửa khác cho cùng phép kiểm và đơn vị');
-  running.add(lock);
+  // ADR-0015 D3: khoá giữa các bản app (khoá CSDL do bên gọi giữ tới hết giao dịch) — không lấy được ⇒ bản khác đang áp
+  running.add(lock); // đánh dấu TRƯỚC lần chờ khoá CSDL, kẻo hai lần áp trong cùng tiến trình cùng lọt qua `running.has`
   try {
+    if (opts.tryLock && !(await opts.tryLock(lock))) return out('BLOCKED', 'đang có lần sửa khác cho cùng phép kiểm và đơn vị (bản app khác)');
     const run = async () => (await runDiagnostics({ tenantId: plan.tenantId }, { layer: plan.layer, codes: [plan.checkCode], ...(opts.db ? { db: opts.db } : {}) })).checks[0];
     const now = await run();
     if (!now || now.ran === false) return out('BLOCKED', `không chạy lại được phép kiểm ${plan.checkCode} — không áp`);

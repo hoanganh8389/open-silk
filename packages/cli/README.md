@@ -2,7 +2,7 @@
 
 <!-- [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 (S005-ML-3, ADR-0014) — package README (English: release-facing text, Q-UAR-1) -->
 
-**Status: experimental, S005-ML-3 waves 1–4, plus `module check`.** Commands may change before `0.9.0`. <!-- [2026-12-07 10:46 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 -->
+**Status: experimental, S005-ML-3 waves 1–4, plus `module check` and `repair` (ADR-0015).** Commands may change before `0.9.0`. <!-- [2026-12-07 10:46 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 -->
 
 The CLI runs the **same operations** as the HTTP API and MCP:
 
@@ -25,6 +25,26 @@ bizcity module enable  greet --reason "done"                      # action core.
 These commands only need the address and a key or token. They never read `DATABASE_URL` or the app's secrets.
 
 `--dry-run` prints the request without sending it.
+
+### Safe repair — `bizcity repair` (ADR-0015)
+
+<!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-23 (ADR-0015) — bizcity repair -->
+
+```bash
+export BIZCITY_TOKEN=…              # operator session with conformance:run
+bizcity repair list --json                                  # action core.repair.list  — GET  /api/v1/system/repair/recipes
+bizcity repair plan MODULES_CACHE_FRESH [--recipe <id>] --out plan.json   # action core.repair.plan  — dry run, changes nothing
+bizcity repair apply plan.json                              # action core.repair.apply — applies the signed plan, then rechecks
+```
+
+- `plan` runs the check and returns a **signed** plan: what it will change (`mutates`), the check used to recheck, and an expiry (15 minutes). It changes nothing. The tenant comes from your session, never from the request body.
+- `apply` takes the plan file (or `-` for stdin). The server checks the signature, the expiry, the recipe version and your permission. It reruns the check, applies the fix once, then reruns the check on its own (`VERIFIED` / `FAILED`). It never retries.
+- Only **F1** recipes (derived data such as caches) can be applied. F2 / F3 plans show what would change, and `apply` returns `BLOCKED`. F4 recipes cannot be declared.
+- If the plan was changed after it was made, the result is `BLOCKED`. If the fault is already gone, the result is `STALE`. A plan made for another tenant is rejected with `FORBIDDEN`. If another app instance is applying a fix for the same check and tenant (a database lock), the result is `BLOCKED`.
+- Every `plan` and `apply` writes an audit evidence row (hash chain) holding the result and the app instance that ran it.
+- Exit code `1` (`CLI_OPERATION_FAILED`, the result in `details`) when `plan` is not `PLAN_CREATED` / `NOTHING_TO_FIX`, or `apply` is not `VERIFIED`.
+
+An app can turn these actions off with `createServer({ repairActions: false })`.
 
 ## Deploy time — in the app folder, with the migration role
 

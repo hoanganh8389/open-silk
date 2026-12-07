@@ -4,7 +4,7 @@
 //   Lệnh TRIỂN KHAI (migrate plan / apply, module install / uninstall) chạy tại chỗ bằng vai migration, gọi hàm của @bizcity/server mà app ĐÃ CÀI (không bản lõi thứ hai).
 //   Mọi lệnh: --json in MỘT dòng theo khuôn của API ({ ok: true, data } / { ok: false, error: { code, message, remedy?, details? } }); thoát 0 đạt · 1 thao tác lỗi · 2 dùng sai.
 //   Lệnh của app cắm vào qua package.json "bizcity": { "cli": "./bizcity.cli.mjs" } (D3). Rút từ open-ketoan packages/cli @ d2311968: khuôn cờ, mã thoát, BIZCITY_SERVER / BIZCITY_API_KEY.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -24,9 +24,15 @@ export const REMOTE_ACTIONS = Object.freeze({
   'module enable': { action: 'core.module.enable', method: 'POST', path: (key) => `/api/v1/modules/${encodeURIComponent(key)}/enable` },
   'module disable': { action: 'core.module.disable', method: 'POST', path: (key) => `/api/v1/modules/${encodeURIComponent(key)}/disable` },
 });
+// [2026-12-07 Johnny Chu - Chu Hoàng Anh] ADR-0015 (UAR-AT-23) — SelfFix: lệnh repair gọi đúng action core.repair.* qua HTTP (cùng expose.http của action)
+export const REPAIR_ACTIONS = Object.freeze({
+  'repair list': { action: 'core.repair.list', method: 'GET', path: '/api/v1/system/repair/recipes' },
+  'repair plan': { action: 'core.repair.plan', method: 'POST', path: '/api/v1/system/repair/plan' },
+  'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
+});
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'help'];
-const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param']);
+const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'help'];
+const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
@@ -39,6 +45,11 @@ Against a running app (HTTP — no SSH, no database access):
     --url <base>   or BIZCITY_SERVER          e.g. https://erp.example.com
     --key <key>    or BIZCITY_API_KEY         API key (x-api-key) — read scopes
     --token <jwt>  or BIZCITY_TOKEN           operator session (Authorization: Bearer) — needed to enable / disable
+  repair list                              fixes the core knows (risk F1…F3, check they fix, what they change)   (action core.repair.list)
+  repair plan <CHECK> [--recipe <id>] [--out plan.json]
+                                           dry run: run the check, return a signed plan; changes nothing         (action core.repair.plan)
+  repair apply <plan.json | ->             apply a signed plan (F1 only), then re-run the check                  (action core.repair.apply)
+                                           exit 1 unless the fix is VERIFIED; F2 / F3 are refused (plan only)
 
 Deploy time, in the app folder, with the migration role (DATABASE_URL):
   migrate plan                             migrations not applied yet (core + app)
@@ -128,6 +139,32 @@ const apiError = (status, json) => {
   const e = json?.error ?? {};
   return new CliError(e.code ?? `HTTP_${status}`, e.message ?? `HTTP ${status}`, { details: { status, ...(e.details === undefined ? {} : { details: e.details }), ...(e.requestId ? { requestId: e.requestId } : {}) } });
 };
+
+/** SelfFix (ADR-0015): plan / apply trả trạng thái trong dữ liệu; CLI coi trạng thái không đạt là thao tác lỗi (thoát 1), dữ liệu gốc của API nằm trong error.details. */
+async function repairRemote(cmd, pos, flags, env, cwd) {
+  const def = REPAIR_ACTIONS[cmd];
+  let body;
+  if (cmd === 'repair list') { if (pos.length) throw usage('repair list takes no arguments'); }
+  else if (cmd === 'repair plan') {
+    if (pos.length !== 1) throw usage('repair plan needs one check code', 'bizcity repair plan MODULES_CACHE_FRESH');
+    body = { check: pos[0], ...(flags.recipe ? { recipeId: flags.recipe } : {}) };
+  } else {
+    if (pos.length !== 1) throw usage('repair apply needs a plan file, or - for stdin', 'bizcity repair plan <CHECK> --out plan.json && bizcity repair apply plan.json');
+    let text; try { text = readFileSync(pos[0] === '-' ? 0 : path.resolve(cwd, pos[0]), 'utf8'); } catch (e) { throw usage(`cannot read ${pos[0]}: ${e.code ?? e.message}`); }
+    let j; try { j = JSON.parse(text); } catch { throw usage(`${pos[0]} is not JSON`); }
+    const plan = j?.planId ? j : j?.plan ?? j?.data?.plan; // kế hoạch trần, hoặc nguyên đầu ra của repair plan (--json / --out)
+    if (!plan?.planId) throw usage(`${pos[0]} holds no plan (expected the output of bizcity repair plan)`);
+    body = { plan };
+  }
+  if (flags['dry-run'] && def.method !== 'GET') return { action: def.action, dryRun: true, request: { method: def.method, path: def.path, body } };
+  const { status, json } = await http(remoteTarget(flags, env), def.method, def.path, body);
+  if (status >= 400 || json?.ok === false) throw apiError(status, json);
+  const data = { action: def.action, ...(json?.data !== undefined ? json.data : json) };
+  if (cmd === 'repair plan' && flags.out && data.plan) writeFileSync(path.resolve(cwd, flags.out), `${JSON.stringify(data.plan, null, 2)}\n`);
+  const bad = (cmd === 'repair plan' && !['PLAN_CREATED', 'NOTHING_TO_FIX'].includes(data.state)) || (cmd === 'repair apply' && data.state !== 'VERIFIED');
+  if (bad) throw new CliError('CLI_OPERATION_FAILED', `${cmd}: ${data.state}${data.reason ? ` — ${data.reason}` : ''}`, { details: data });
+  return data;
+}
 
 async function remoteAction(cmd, pos, flags, env) {
   const def = REMOTE_ACTIONS[cmd];
@@ -292,6 +329,11 @@ function render(cmd, data) {
   if (cmd === 'template create') return [`${data.dryRun ? 'plan (dry run, nothing written)' : 'created'}: ${data.template}@${data.version} → ${data.to}`, ...data.files.map((f) => `  ${f.file}${f.render ? '   (params filled)' : ''}`), '  bizcity.template.lock.json   (where it came from)'].join('\n');
   if (cmd === 'module new') return [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n');
   if (cmd === 'module check') return [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n');
+  if (cmd === 'repair list') return data.recipes.length ? data.recipes.map((r) => `${r.risk} ${r.id}@${r.version}  fixes ${r.matchChecks.join(', ')}  changes ${r.mutates.join(', ')}  (${r.permission})`).join('\n') : 'no repair recipes';
+  if (cmd === 'repair plan') return data.plan
+    ? [`${data.state} ${data.plan.recipeId} (${data.plan.risk}) for ${data.recheck}: ${data.plan.before.count} finding(s) — ${data.plan.before.sample.join(', ')}`, `  will change: ${data.mutates.join(', ')}`, `  expires ${data.plan.expiresAt}`, `  ${data.applicable ? 'apply with: bizcity repair apply <plan file>' : 'cannot be applied here (risk or permission) — plan only'}`].join('\n')
+    : `${data.state}${data.reason ? ` — ${data.reason}` : ''}`;
+  if (cmd === 'repair apply') return `${data.state} ${data.recipeId}: ${data.before.count} → ${data.after?.count ?? '?'} finding(s) (re-checked on ${data.instance})`;
   if (cmd === 'dev link-core' && data.undo) return data.restored.length || data.reinstalled.length ? [...data.restored.map((r) => `restored ${r.name} ${r.version ?? ''}`), ...data.reinstalled.map((n) => `${n}: already reinstalled`)].join('\n') : data.note;
   if (cmd === 'dev link-core') return [`linked to ${data.core}`, ...data.linked.map((l) => `  ${l.name} ${l.from ?? '?'} → ${l.to} (local)`), ...data.already.map((n) => `  ${n} already linked`), data.note].join('\n');
   if (cmd === 'module list') return data.modules.map((m) => `${m.enabled ? '●' : '○'} ${m.key.padEnd(24)} ${m.version.padEnd(14)} installed ${m.installed ?? '—'}${m.requiredBy.length ? `  needed by ${m.requiredBy.join(', ')}` : ''}`).join('\n');
@@ -326,6 +368,7 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
         if (!coreDir) throw new CliError('CLI_CORE_NOT_FOUND', 'no open-silk checkout with templates', { remedy: 'pass --core <dir> or set OPENSILK_CORE_DIR', exit: EXIT.USAGE });
         data = await template(cmd.slice('template '.length), core.rest, flags, { coreDir, cwd, by: flags.by ?? '' });
       }
+      else if (REPAIR_ACTIONS[cmd]) data = await repairRemote(cmd, core.rest, flags, env, cwd);
       else if (REMOTE_ACTIONS[cmd]) data = await remoteAction(cmd, core.rest, flags, env);
       else data = await local(cmd, core.rest, flags, env, cwd);
     } else {
