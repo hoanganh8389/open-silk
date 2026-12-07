@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Added (S005-ML-3 — `bizcity module check`; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 module check --> `bizcity module check <key|dir>` checks a module without a database.
+  - It applies the install-time manifest rules (`inspectModuleDir` from the app's `@bizcity/module-sdk`).
+  - It loads `module.mjs` in both shapes the core accepts: a static `defineModule` object, and a drop-in `(sdk) => defineModule(…)` called the way the dev loader calls it.
+  - It compares manifest and code: declared actions must be defined (entity-generated actions count, MOD-1.7), and keys must match.
+  - It warns when the module is not in the app's module list. Exit 1 (`CLI_OPERATION_FAILED`) lists every error.
+- On any failed operation with several errors, human output now lists all of them, not only the first.
+- CLI tests: the runtime roles of the doctor and AT-35 tests carry the same worktree suffix as their test databases. A role belongs to the whole shared Postgres cluster, so two worktrees running the same test interfered (L-190). The doctor test retries once, logged, on the Windows exit crash 0xC0000409 (L-189, root cause not found yet).
+- From apps: open-ketoan (`packages/cli` `moduleCheck` @ `3fce2964`): a new module must pass the check before more is written. The open-ketoan steps (selfcheck, typecheck, vitest, accounting check) stay in that repo.
+
 ### Added (S005-ML-3 wave 4 — `bizcity template`; ADR-0014 §4 complete; lane R)
 - 2026-12-07 — <!-- [2026-12-07 10:46 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 --> `bizcity template list | check | digest | create` brings the template tool into the core CLI.
   - The CLI loads `tools/opensilk-template.mjs` (lane I, TPL-0.1, `bizcity_template@1`) from the open-silk checkout and calls its exports: `listTemplates`, `checkTemplate`, `computeDigest`, `createApp`. **The tool is unchanged**, so the rules and the `TPL-1` to `TPL-7` codes are the same as running it directly.
