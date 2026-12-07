@@ -2,6 +2,24 @@
 
 ## [Chưa phát hành]
 
+### Added (S005-ML-3 wave 3 — `bizcity module new` and `bizcity dev link-core`; ADR-0014 §4 complete except template; lane R)
+- 2026-12-07 — <!-- [2026-12-07 10:11 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 --> `bizcity module new <key> --owner @team` creates `modules/<key>/`, a drop-in module that imports nothing from the core.
+  - Contents: one entity on the module's own schema `mod_<key>`, one screen, and `migrations/0001_items.sql` with `tenant_id`, row level security, FORCE and a tenant policy.
+  - `requires.core` follows the installed core's minor line (prerelease lower bound, L-188).
+  - It writes nothing outside the new folder and never overwrites. Usage errors exit 2; an existing folder exits 1 with `CLI_MODULE_EXISTS`.
+  - Template files live in `packages/cli/templates/module/*.tpl`, so the core's SQL and JSON checks never read an unfilled template. No business strings and no default owner (R-PLAT-1).
+  - From apps: open-ketoan (`packages/cli` `moduleNew` @ `d2311968`): key pattern, copy-then-substitute, refuse an existing folder.
+  - **Keys with `-` are refused for now.** `bizcity_module@1` allows `-` in a module key, but `defineEntity` does not allow it before the dot (`packages/platform/src/entity/entity.ts` `KEY_RE`), so such a module cannot define an entity. Reported; not changed in this wave.
+- `bizcity dev link-core <open-silk dir>` runs an app on a local open-silk checkout, on a developer machine only (PHASE-005 · 95 §2 ③, S005-BX-2).
+  - The installed `node_modules/@bizcity/*` entries that exist in the checkout become links (junctions on Windows) to its `packages/*`. The pinned entries are kept in `node_modules/.bizcity-link-core/`.
+  - `package.json`, the lockfile and git-tracked files are untouched. `--undo` puts the pinned packages back; if `pnpm install` already reinstalled one, it is left as is.
+  - Refused when `CI` is set or `NODE_ENV=production`. An unbuilt checkout fails with `CLI_LINK_CORE_NOT_BUILT` and the build command.
+- Tests (real processes):
+  - `packages/cli/test/module-new.test.mjs`, 4/4: the generated module passes `inspectModuleDir`, loads with the drop-in SDK with manifest actions equal to entity actions, and its migration runs on Postgres with no D4 table problems;
+  - `packages/cli/test/link-core.test.mjs`, 3/3.
+  - Also tried on an open-cake worktree: linked, `@bizcity/platform` ran the local beta.9 code; after undo, the pinned beta.8; git clean.
+- The template manifest lists the entity's 12 actions, including `export-start` and `import-start`. The sample `examples/personal-assets/modules/insurance/bizcity.module.json` still lists 10 (not changed here).
+
 ### Added (S005-ML-3 wave 2 — `bizcity doctor` and `bizcity doctor --tim`; lane R)
 - 2026-12-08 — <!-- [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 --> `bizcity doctor` checks an app before it runs, and changes nothing.
   - Checks, in order: `node`, `core`, `env`, `app`, `db`, `role`, `migrations`, `modules` (via `installModules({ dryRun })`), and `ledger` (the failure ledger, FL-03b: unreadable or missing means `warn`, never `pass`).
