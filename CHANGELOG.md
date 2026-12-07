@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 6b — screen tabs and the window bar from open-ketoan; lane I)
+
+- `@bizcity/web-shell/dock-kit` (Q-UI-3, no react-router). `TabWorkspace`: one tab per screen (pathname); every opened screen stays mounted and hidden when not shown, so filters and scroll survive switching. Click to switch, × or middle-click to close, right-click to close others / all, drag to reorder; remembered for the session (`store` / `storeKey`, command parameters such as "open a new voucher" dropped on restore via `dropOnRestore`). The app passes the current address, `onNavigate` and `render(tab)`.
+- `WindowDock` + `useDockWindow` + `DockProvider` / `DockScope`: a dialog can be minimized to a bottom bar without losing what was typed (hidden, not unmounted); opening a window on a tab minimizes the other window of that tab; restoring a window from another tab switches tab. The bar marks unsaved windows, and closing unsaved windows asks once through the core `Confirm` (no `window.confirm`). `dockModalProps(d)` plugs a window into the core `Modal` (slice 4: `minimized`, `headRef`, `headExtra` with the "—" button).
+- Pure helpers: `openTab`, `closeTabs`, `moveTab`, `tabLabel` (falls back to the longest parent screen + the tail, e.g. "Receipt · PT0012"), `dropParams`, `loadTabs`, `createDockStore`, `dockActive`, `dirtyOf`, `headText`. `DOCK_KIT_CSS` (tokens only) is included by `ScreenStyles`; text keys `tabs.*` / `dock.*` in Vietnamese and English.
+- Not moved: keeping dialog drafts across a page reload (open-ketoan `GiuHopThoai`) stays in the app.
+- Tests: `test/the-cua-so.test.mjs`.
+
 ### Added (UI standardization slice 6a — the app frame and menus from open-ketoan; lane I)
 
 - `@bizcity/web-shell/nav-kit` (Q-UI-3, ADR-0005: no react-router). Menu entries are real `<a href>` links, so F5, shared links and Ctrl / middle-click open the right place (R-ROUTE); a plain click calls the app's `onNavigate(href)`.

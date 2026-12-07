@@ -20,6 +20,8 @@ import { FILTER_KIT_CSS } from './filter-kit.js';
 import { PICKER_KIT_CSS } from './picker-kit.js';
 // [2026-12-08 01:11 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 6a — ScreenStyles kèm CSS nav-kit (khung app, menu)
 import { NAV_KIT_CSS } from './nav-kit.js';
+// [2026-12-08 01:21 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 6b — ScreenStyles kèm CSS dock-kit (thẻ màn, thanh cửa sổ)
+import { DOCK_KIT_CSS } from './dock-kit.js';
 
 const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
 const card = v('card'), border = v('border'), muted = v('muted'), fg = v('foreground'), mfg = v('muted-foreground');
@@ -236,5 +238,5 @@ export const SCREEN_CSS = `
 /** Chèn SCREEN_CSS một lần. */
 export function ScreenStyles(): ReactElement {
   // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
-  return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS), styleEl('form-kit', FORM_KIT_CSS), styleEl('filter-kit', FILTER_KIT_CSS), styleEl('picker-kit', PICKER_KIT_CSS), styleEl('nav-kit', NAV_KIT_CSS));
+  return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS), styleEl('form-kit', FORM_KIT_CSS), styleEl('filter-kit', FILTER_KIT_CSS), styleEl('picker-kit', PICKER_KIT_CSS), styleEl('nav-kit', NAV_KIT_CSS), styleEl('dock-kit', DOCK_KIT_CSS));
 }
