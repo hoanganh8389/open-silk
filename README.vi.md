@@ -11,19 +11,96 @@
 
 **Một tài liệu nghiệp vụ. Một ứng dụng doanh nghiệp.**
 
-**Vibe Anything. Build with Trust.**
+<!-- [2026-12-07 11:39 AM Johnny Chu - Chu Hoàng Anh] TRUST-FIRST — chủ chốt 2026-12-07: "The Trust-First AI-Native Business Application Framework. Start with 90% done. Build with Dual Trust."; không giới hạn ở ERP; khối capabilities (20 năng lực + Dual Trust, trạng thái thật) sinh từ opensilk-growth -->
+**The Trust-First AI-Native Business Application Framework.**
 
-**Open Silk** là nền móng mã nguồn mở (TypeScript, GPL-2.0-or-later) để **xây phần mềm doanh nghiệp bằng AI**: kế toán, quản lý kho, POS bán hàng, CRM, ERP. Dùng được với **Claude Code, Cursor, Codex, Gemini CLI** và các coding agent khác. Đừng đốt token AI để xây lại cùng một hạ tầng doanh nghiệp: dữ liệu gốc, chứng từ, phân quyền, đồng bộ đã có sẵn, AI chỉ làm phần nghiệp vụ riêng của bạn.
+**Bắt đầu với 90% đã hoàn tất. Xây dựng với Dual Trust.**
 
-Dùng Open Silk để **xây ERP bằng AI** (build ERP with AI), làm **framework dữ liệu gốc cho TypeScript** (master data framework), làm **bộ khởi đầu ERP nhiều tenant** (multi-tenant ERP starter kit), hoặc chạy **ứng dụng doanh nghiệp do AI tạo, tự host** mà bạn làm chủ mã nguồn và dữ liệu.
+<!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — chủ 2026-12-07: ngắn, ít kỹ thuật, không chỉ ERP; sau tuyên ngôn đi theo nỗi lo → giải pháp → số đo → link skill và dự án; khối pitch sinh từ opensilk-growth brand/messaging.json › pitch -->
+<!-- opensilk:pitch:start -->
+Open Silk là framework mã nguồn mở để con người và AI xây phần mềm nghiệp vụ. Mọi loại phần mềm doanh nghiệp (kế toán, cửa hàng, kho, CRM, nhân sự, dịch vụ, công cụ nội bộ), không chỉ ERP.
 
-Bạn mang đến nhu cầu và kiến thức nghiệp vụ. AI xây dựng ứng dụng. OpenSilk cung cấp nền móng dùng chung về tin cậy kỹ thuật và tin cậy nghiệp vụ, kế toán khi có áp dụng.
+### Những câu hỏi dự án nào cũng gặp
 
-**Làm nhanh. Dùng an tâm. Tự sở hữu phần mềm.**
+- **Vận hành, sửa lỗi và cập nhật sau này thế nào?** Có sẵn kiểm tra sức khoẻ, mỗi lỗi được ghi lại để không lặp lại, nâng cấp được chạy thử trước khi làm thật.
+- **Ai được đăng nhập, ai được xem và sửa gì?** Đăng nhập, vai trò và tách dữ liệu theo từng công ty đã có sẵn. Bạn chỉ cần quyết ai làm việc gì.
+- **Thêm tính năng về sau thế nào cho khỏi vỡ?** Thêm module, plugin bằng một bộ công cụ chuẩn. Phần lõi giữ nguyên.
+- **Dữ liệu có bị rời rạc, càng làm càng phình không?** Một danh sách khách hàng, hàng hoá, chứng từ dùng chung cho mọi app, mọi thay đổi đều được ghi lại, cơ sở dữ liệu được kiểm tra dung lượng và tính toàn vẹn.
+- **Số tồn kho, doanh thu, lợi nhuận có tin được không?** Chứng từ nghiệp vụ được ghi vào sổ kép thật ở Open-Kế Toán.
+- **Các app có nói chuyện được với nhau không, có thuộc về mình không?** Các app trao đổi dữ liệu qua API, MCP và sự kiện, không dùng chung cơ sở dữ liệu. Mã nguồn mở, tự chạy trên máy chủ của bạn: mã và dữ liệu là của bạn.
 
-<sub>90% là mục tiêu thiết kế cho phần móng có thể tái sử dụng, chưa phải kết quả đo hay cam kết mức độ hoàn thành của mọi ứng dụng.</sub>
+**Open Silk trả lời những câu này một lần, trong một nền móng dùng chung, để cả bạn và AI không phải bắt đầu từ số không.**
+
+### Bằng con số
+
+- **13 / 20** năng lực nền móng đã có (6 một phần, 1 ở repo riêng). [Xem danh sách](#nền-móng-có-sẵn-ai-không-cần-xây-lại).
+- **97 / 100** điểm kiểm tra tin cậy của lõi: đạt 26 / 27 phép kiểm (tạm tính, chưa phải chứng nhận). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).
+- **256** tệp kiểm thử tự động.
+- **10 phút** từ một tài liệu nghiệp vụ ra một ứng dụng đơn giản với [Clone Everything](https://github.com/hoanganh8389/clone-everything).
+
+<sub>Đo ngày 2026-12-07. 90% là mục tiêu thiết kế cho phần nền móng dùng lại được, chưa phải kết quả đo.</sub>
+
+### Bắt đầu từ thứ bạn đang có
+
+- Một tài liệu nghiệp vụ → [Clone Everything](https://github.com/hoanganh8389/clone-everything)
+- Một file Excel → [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything)
+- Ảnh chụp một phần mềm → [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything)
+- [Tất cả skill](https://github.com/hoanganh8389/opensilk-skills) · Dự án liên quan: [open-ketoan](https://github.com/hoanganh8389/open-ketoan) (kế toán) · [open-cake](https://github.com/hoanganh8389/open-cake) (CRM) · [open-kiot](https://github.com/hoanganh8389/open-kiot) (bán hàng) · [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) (bằng chứng)
+<!-- opensilk:pitch:end -->
 
 [Bắt đầu](#bắt-đầu) · [Mất bao lâu?](#mất-bao-lâu-để-có-một-phần-mềm-doanh-nghiệp) · [Dự án đã làm](#dự-án-xây-trên-open-silk) · [Skill soạn sẵn](#skill-soạn-sẵn-cho-ai-agent) · [Dành cho AI Agent](#dành-cho-ai-agent) · [Bản phát hành](https://github.com/hoanganh8389/open-silk/releases)
+
+<!-- opensilk:capabilities:start -->
+## Nền móng có sẵn: AI không cần xây lại
+
+- AI không cần xây lại nền móng.
+- Con người không cần trở thành chuyên gia kỹ thuật.
+- Cả hai tập trung vào nghiệp vụ, bằng các skill làm sẵn: Clone Everything, Excel to Anything, Screenshot to Anything.
+
+| # | Việc AI thường phải xây lại | Năng lực OpenSilk | Trạng thái |
+| ---: | --- | --- | --- |
+| 1 | Khởi tạo ứng dụng | [Universal App Runner](https://github.com/hoanganh8389/open-silk/blob/main/packages/server/src/index.ts) | 🟡 Một phần — đã có runner và CLI; còn thiếu validate / plan / build / start |
+| 2 | Database | [PostgreSQL Foundation](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/db/client.ts) | ✅ Đã có |
+| 3 | Quản lý thay đổi DB | [Safe Migration](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/db/migrate.ts) | ✅ Đã có |
+| 4 | Đăng nhập, định danh | [Identity Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/auth.ts) | ✅ Đã có |
+| 5 | Phân quyền | [Permission Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/roles.ts) | 🟡 Một phần — vai trò và row-level security đã chạy; bộ máy chính sách mới đang chạy song song (shadow) |
+| 6 | Nhiều đơn vị, chi nhánh | [Multi-tenant / Multi-site](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/db/site-provisioner.ts) | 🟡 Một phần — cách ly và sao lưu / khôi phục đã có test; migration nhiều site chưa có test |
+| 7 | Danh mục đối tác | [Contact Master](https://github.com/hoanganh8389/open-silk/blob/main/packages/catalog/src/partner.ts) | ✅ Đã có |
+| 8 | Danh mục hàng hoá, tài sản | [Universal Item Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/item-record.ts) | ✅ Đã có |
+| 9 | Chứng từ | [Universal Document Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/document-spine.ts) | ✅ Đã có |
+| 10 | Quy trình phê duyệt | [Workflow Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/workflow.ts) | ✅ Đã có |
+| 11 | Giao diện CRUD | [View Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/web-shell/src) | ✅ Đã có |
+| 12 | Dashboard, tra cứu | [Reporting & Search](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/report.ts) | 🟡 Một phần — đã có báo cáo, tìm kiếm, dashboard; còn thiếu tìm nhanh (Ctrl K) và chạy báo cáo nền |
+| 13 | Module và plugin | [Module SDK](https://github.com/hoanganh8389/open-silk/blob/main/packages/module-sdk/src) | ✅ Đã có |
+| 14 | Tích hợp ứng dụng | [API / MCP Contracts](https://github.com/hoanganh8389/open-silk/blob/main/packages/contracts/src) | ✅ Đã có |
+| 15 | Đồng bộ dữ liệu | [Outbox / Inbox](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/sync-inbox.ts) | ✅ Đã có |
+| 16 | Lịch sử thay đổi | [Audit & Traceability](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/audit.ts) | ✅ Đã có |
+| 17 | Ghi nhận kế toán | [Open-Kế Toán](https://github.com/hoanganh8389/open-silk/blob/main/packages/contracts/src/documents.ts) | 🔗 Repo riêng — sổ kép nằm ở open-ketoan; OpenSilk giữ hợp đồng ghi sổ |
+| 18 | Kiểm tra lỗi hệ thống | [SelfCheck / DB Doctor](https://github.com/hoanganh8389/open-silk/blob/main/packages/cli/src/doctor.mjs) | ✅ Đã có |
+| 19 | Sửa lỗi và chống tái diễn | [SelfFix / Failure Ledger](https://github.com/hoanganh8389/open-silk/blob/main/tools/kiem-loi-da-gap.mjs) | 🟡 Một phần — sổ lỗi đã có; sửa tự động mới có một công thức |
+| 20 | Nâng cấp không mất dữ liệu | [Compatibility & Data Continuity](https://github.com/hoanganh8389/open-silk/blob/main/tools/kiem-ban-phat-hanh.mjs) | 🟡 Một phần — đã có kiểm bản phát hành và diễn tập nâng cấp; ma trận nhiều app còn ca lỗi và ca bỏ qua |
+
+<sub>13 đã có mã + test · 6 một phần · 1 ở repo riêng. Kiểm trên open-silk `3c79fa6` ngày 2026-12-07; bấm tên năng lực để xem mã.</sub>
+
+### Dual Trust — giá trị khác biệt lớn nhất
+
+AI hiện nay có thể tạo ra một ứng dụng bán hàng rất nhanh. Nhưng ứng dụng chạy được chưa chắc đã tính đúng tồn kho, công nợ, giá vốn và lợi nhuận.
+
+| Technical Trust · OpenSilk Core | Business Trust · Business Specs + Open-Kế Toán |
+| --- | --- |
+| Bảo mật | Chuẩn nghiệp vụ |
+| Toàn vẹn dữ liệu | Đúng số liệu tồn kho |
+| Phân quyền | Đúng doanh thu, chi phí |
+| An toàn giao dịch | Truy vết chứng từ |
+| Khả năng nâng cấp | Đối soát sổ sách |
+| Khôi phục hệ thống | Kiểm soát kế toán |
+| SelfCheck & SelfFix | Căn cứ báo cáo thuế |
+
+<sub>Niềm tin là bằng chứng, không phải huy hiệu: trạng thái sống của từng phép kiểm nằm ở Trust Scoreboard (tạm, không cấp chứng nhận). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
+<!-- opensilk:capabilities:end -->
+
+<!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — giữ từ khoá SEO chính, dời xuống dưới khối năng lực -->
+Dùng Open Silk để **xây ERP bằng AI** (build ERP with AI), làm **framework dữ liệu gốc cho TypeScript** (master data framework for TypeScript), làm **bộ khởi đầu ERP nhiều tenant** (multi-tenant ERP starter kit), hoặc chạy **ứng dụng doanh nghiệp do AI tạo, tự host** (self-hosted AI-generated business apps) mà bạn làm chủ mã nguồn và dữ liệu. Dùng được với **Claude Code, Cursor, Codex, Gemini CLI** và các coding agent khác.
 
 ## Mất bao lâu để có một phần mềm doanh nghiệp?
 

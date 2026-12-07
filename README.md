@@ -11,19 +11,96 @@
 
 **One business document. One business application.**
 
-**Vibe Anything. Build with Trust.**
+<!-- [2026-12-07 11:39 AM Johnny Chu - Chu Hoàng Anh] TRUST-FIRST — chủ chốt 2026-12-07: "The Trust-First AI-Native Business Application Framework. Start with 90% done. Build with Dual Trust."; không giới hạn ở ERP; khối capabilities (20 năng lực + Dual Trust, trạng thái thật) sinh từ opensilk-growth -->
+**The Trust-First AI-Native Business Application Framework.**
 
-**Open Silk** is an open-source business application framework (TypeScript, GPL-2.0-or-later) for **building business software with AI**: accounting, inventory, POS, CRM and ERP. It works with **Claude Code, Cursor, Codex, Gemini CLI** and other coding agents. Stop wasting AI tokens rebuilding the same business infrastructure: master data, documents, permissions and sync already exist, so the AI only builds what is unique to your business.
+**Start with 90% done. Build with Dual Trust.**
 
-Use it to **build ERP with AI**, as a **master data framework for TypeScript**, as a **multi-tenant ERP starter kit**, or to run **self-hosted AI-generated business apps** whose code and data you own.
+<!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — chủ 2026-12-07: ngắn, ít kỹ thuật, không chỉ ERP; sau tuyên ngôn đi theo nỗi lo → giải pháp → số đo → link skill và dự án; khối pitch sinh từ opensilk-growth brand/messaging.json › pitch -->
+<!-- opensilk:pitch:start -->
+Open Silk is an open source business application framework for people and AI. Any business software (accounting, stores, inventory, CRM, HR, services, internal tools), not only ERP.
 
-You bring your needs and business knowledge. AI builds your application. Open Silk provides the reusable foundation for technical trust and, where applicable, business and accounting trust.
+### The questions every business app runs into
 
-**Build fast. Run with confidence. Own your software.**
+- **How do I run it, fix it and update it later?** Health checks are built in, every error is recorded so it is not repeated, and upgrades are rehearsed before they run.
+- **Who can sign in, and who can see and change what?** Sign-in, roles and per-company data separation are ready. You only decide who does what.
+- **How do I add features later without breaking it?** Add modules and plugins with one standard kit. The core stays the same.
+- **Will the data get scattered and bloated as the app grows?** One shared list of customers, items and documents for every app, every change is recorded, and the database is checked for size and integrity.
+- **Can I trust the stock, revenue and profit figures?** Business documents post to a real double-entry ledger in Open-Kế Toán.
+- **Will my apps talk to each other, and do I own them?** Apps exchange data through APIs, MCP and events without sharing databases. Open source and self-hosted: the code and the data are yours.
 
-<sub>90% is our design target for the reusable foundation, not a measured completion rate or a guarantee for every application.</sub>
+**Open Silk answers these once, in a shared foundation, so neither you nor your AI starts from zero.**
+
+### In numbers
+
+- **13 of 20** foundation capabilities are ready (6 partial, 1 in its own repo). [See the list](#the-foundation-is-already-built-ai-does-not-rebuild-it).
+- **97 / 100** on the core trust check: 26 of 27 checks pass (provisional, not a certificate). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).
+- **256** automated test files.
+- **10 minutes** from one business document to a simple app with [Clone Everything](https://github.com/hoanganh8389/clone-everything).
+
+<sub>Measured on 2026-12-07. 90% is our design target for the reusable foundation, not a measured result.</sub>
+
+### Start from what you have
+
+- A business document → [Clone Everything](https://github.com/hoanganh8389/clone-everything)
+- An Excel file → [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything)
+- A screenshot of software → [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything)
+- [All skills](https://github.com/hoanganh8389/opensilk-skills) · Related projects: [open-ketoan](https://github.com/hoanganh8389/open-ketoan) (accounting) · [open-cake](https://github.com/hoanganh8389/open-cake) (CRM) · [open-kiot](https://github.com/hoanganh8389/open-kiot) (POS) · [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) (proof)
+<!-- opensilk:pitch:end -->
 
 [Start building](#start-building) · [How long does it take?](#how-long-does-it-take-to-build-business-software) · [Projects](#projects-built-on-open-silk) · [Ready-made skills](#ready-made-skills-for-ai-agents) · [For AI agents](#for-ai-agents) · [Releases](https://github.com/hoanganh8389/open-silk/releases)
+
+<!-- opensilk:capabilities:start -->
+## The foundation is already built: AI does not rebuild it
+
+- AI does not need to rebuild the foundation.
+- People do not need to become technical experts.
+- Both focus on the business, using ready-made skills: Clone Everything, Excel to Anything, Screenshot to Anything.
+
+| # | What AI usually rebuilds | OpenSilk capability | Status |
+| ---: | --- | --- | --- |
+| 1 | Bootstrapping the application | [Universal App Runner](https://github.com/hoanganh8389/open-silk/blob/main/packages/server/src/index.ts) | 🟡 Partial — runner and CLI exist; validate / plan / build / start still to come |
+| 2 | Database | [PostgreSQL Foundation](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/db/client.ts) | ✅ Available |
+| 3 | Database change management | [Safe Migration](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/db/migrate.ts) | ✅ Available |
+| 4 | Sign-in and identity | [Identity Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/auth.ts) | ✅ Available |
+| 5 | Permissions | [Permission Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/roles.ts) | 🟡 Partial — roles and row-level security enforced; new policy engine runs in shadow mode |
+| 6 | Multiple units and branches | [Multi-tenant / Multi-site](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/db/site-provisioner.ts) | 🟡 Partial — isolation and backup / restore tested; multi-site migration not yet tested |
+| 7 | Partner master data | [Contact Master](https://github.com/hoanganh8389/open-silk/blob/main/packages/catalog/src/partner.ts) | ✅ Available |
+| 8 | Item and asset master data | [Universal Item Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/item-record.ts) | ✅ Available |
+| 9 | Business documents | [Universal Document Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/document-spine.ts) | ✅ Available |
+| 10 | Approval workflows | [Workflow Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/workflow.ts) | ✅ Available |
+| 11 | CRUD screens | [View Framework](https://github.com/hoanganh8389/open-silk/blob/main/packages/web-shell/src) | ✅ Available |
+| 12 | Dashboards and lookup | [Reporting & Search](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/report.ts) | 🟡 Partial — reports, search and dashboard exist; quick search (Ctrl K) and background reports still to come |
+| 13 | Modules and plugins | [Module SDK](https://github.com/hoanganh8389/open-silk/blob/main/packages/module-sdk/src) | ✅ Available |
+| 14 | Application integration | [API / MCP Contracts](https://github.com/hoanganh8389/open-silk/blob/main/packages/contracts/src) | ✅ Available |
+| 15 | Data sync | [Outbox / Inbox](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/sync-inbox.ts) | ✅ Available |
+| 16 | Change history | [Audit & Traceability](https://github.com/hoanganh8389/open-silk/blob/main/packages/platform/src/core/audit.ts) | ✅ Available |
+| 17 | Accounting entries | [Open-Kế Toán](https://github.com/hoanganh8389/open-silk/blob/main/packages/contracts/src/documents.ts) | 🔗 Separate repo — double-entry ledger lives in open-ketoan; OpenSilk holds the posting contract |
+| 18 | System health checks | [SelfCheck / DB Doctor](https://github.com/hoanganh8389/open-silk/blob/main/packages/cli/src/doctor.mjs) | ✅ Available |
+| 19 | Fixing errors and preventing repeats | [SelfFix / Failure Ledger](https://github.com/hoanganh8389/open-silk/blob/main/tools/kiem-loi-da-gap.mjs) | 🟡 Partial — failure ledger shipped; automatic repair has one recipe so far |
+| 20 | Upgrades without data loss | [Compatibility & Data Continuity](https://github.com/hoanganh8389/open-silk/blob/main/tools/kiem-ban-phat-hanh.mjs) | 🟡 Partial — release checks and upgrade drills exist; the cross-app release matrix still has failures and skips |
+
+<sub>13 available with code + tests · 6 partial · 1 in a separate repo. Checked on open-silk `3c79fa6`, 2026-12-07; click a capability to see the code.</sub>
+
+### Dual Trust — the biggest difference
+
+AI can build a sales app very fast. But an app that runs is not necessarily correct about stock, debt, cost of goods and profit.
+
+| Technical Trust · OpenSilk Core | Business Trust · Business Specs + Open-Kế Toán |
+| --- | --- |
+| Security | Business standards |
+| Data integrity | Correct stock figures |
+| Permissions | Correct revenue and expenses |
+| Transaction safety | Document traceability |
+| Upgradability | Ledger reconciliation |
+| System recovery | Accounting controls |
+| SelfCheck & SelfFix | Basis for tax reports |
+
+<sub>Trust is evidence, not a badge: the live status of every check is on the Trust Scoreboard (provisional, no certification). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
+<!-- opensilk:capabilities:end -->
+
+<!-- [2026-12-07 04:25 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — giữ từ khoá SEO chính, dời xuống dưới khối năng lực -->
+Use it to **build ERP with AI**, as a **master data framework for TypeScript**, as a **multi-tenant ERP starter kit**, or to run **self-hosted AI-generated business apps** whose code and data you own. It works with **Claude Code, Cursor, Codex, Gemini CLI** and other coding agents.
 
 ## How long does it take to build business software?
 

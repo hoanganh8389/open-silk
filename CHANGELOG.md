@@ -7,7 +7,7 @@
 
 > **Pre-release.** Contains every change merged into `main` after beta.9 (sections below).
 >
-> **New package `@bizcity/cli`** (`bizcity` / `opensilk`, experimental, ADR-0014, case `cll:0002`). It is now in the release tarballs: `bizcity-cli-0.8.0-beta.10.tgz`, with `@bizcity/server` pointing to the same release. Commands: `status`, `module list | enable | disable | install | uninstall | new`, `migrate plan | apply`, `doctor`, `doctor --tim`, `dev link-core`, `template list | check | digest | create`, and app commands. Install it in an app as a dev dependency: `"@bizcity/cli": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.10/bizcity-cli-0.8.0-beta.10.tgz"`. `doctor --tim` and `template` also need an open-silk checkout (`--core`).
+> **New package `@bizcity/cli`** (`bizcity` / `opensilk`, experimental, ADR-0014, case `cll:0002`). It is now in the release tarballs: `bizcity-cli-0.8.0-beta.10.tgz`, with `@bizcity/server` pointing to the same release. Commands: `status`, `module list | enable | disable | install | uninstall | new | check`, `migrate plan | apply`, `doctor`, `doctor --tim`, `dev link-core`, `template list | check | digest | create`, and app commands. Install it in an app as a dev dependency: `"@bizcity/cli": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.10/bizcity-cli-0.8.0-beta.10.tgz"`. `doctor --tim` and `template` also need an open-silk checkout (`--core`).
 >
 > **From apps: open-ketoan** (`packages/cli` @ `d2311968`). open-ketoan keeps its own local `@bizcity/cli` until it renames it (ADR-0014 D4). No API change for apps; Trust re-measured for this tag.
 
@@ -15,6 +15,16 @@
 - 2026-12-07 — <!-- [2026-12-07 10:54 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phát hành 0.8.0-beta.10 --> `tools/dong-goi.mjs` and `tools/kiem-ban-phat-hanh.mjs` now pack and require 8 packages, adding `cli` after `server`. A package with no `build` script (`cli` ships `.mjs` as is) is not required to have `dist`. `packages/cli/package.json` is no longer `private`.
 - `packages/platform/test/at33-release-check.test.mjs` checks the 8 packages and the CLI tarball: `bin` entries, `@bizcity/server` pointing to the same release, `src/template.mjs` present, no tests shipped.
 
+
+### Added (S005-ML-3 — `bizcity module check`; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 module check --> `bizcity module check <key|dir>` checks a module without a database.
+  - It applies the install-time manifest rules (`inspectModuleDir` from the app's `@bizcity/module-sdk`).
+  - It loads `module.mjs` in both shapes the core accepts: a static `defineModule` object, and a drop-in `(sdk) => defineModule(…)` called the way the dev loader calls it.
+  - It compares manifest and code: declared actions must be defined (entity-generated actions count, MOD-1.7), and keys must match.
+  - It warns when the module is not in the app's module list. Exit 1 (`CLI_OPERATION_FAILED`) lists every error.
+- On any failed operation with several errors, human output now lists all of them, not only the first.
+- CLI tests: the runtime roles of the doctor and AT-35 tests carry the same worktree suffix as their test databases. A role belongs to the whole shared Postgres cluster, so two worktrees running the same test interfered (L-190). The doctor test retries once, logged, on the Windows exit crash 0xC0000409 (L-189, root cause not found yet).
+- From apps: open-ketoan (`packages/cli` `moduleCheck` @ `3fce2964`): a new module must pass the check before more is written. The open-ketoan steps (selfcheck, typecheck, vitest, accounting check) stay in that repo.
 
 ### Added (S005-ML-3 wave 4 — `bizcity template`; ADR-0014 §4 complete; lane R)
 - 2026-12-07 — <!-- [2026-12-07 10:46 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 --> `bizcity template list | check | digest | create` brings the template tool into the core CLI.

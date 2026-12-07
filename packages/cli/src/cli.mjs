@@ -12,6 +12,7 @@ import { CHECKS as CORE_CHECKS, corePkgOf, findCoreDir, printDoctor, runDoctor, 
 // [2026-12-07 10:11 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 — `dev link-core` (chỉ máy dev) + `module new` (khuôn module thả vào): ADR-0014 §4 hai mục còn lại.
 import { linkCore, unlinkCore } from './link-core.mjs';
 import { moduleNew } from './module-new.mjs';
+import { moduleCheck } from './module-check.mjs';
 // [2026-12-07 10:38 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 — `template list | check | digest | create`: hàm của tools/opensilk-template.mjs (lane I) qua bản open-silk
 import { template } from './template.mjs';
 
@@ -24,7 +25,7 @@ export const REMOTE_ACTIONS = Object.freeze({
   'module disable': { action: 'core.module.disable', method: 'POST', path: (key) => `/api/v1/modules/${encodeURIComponent(key)}/disable` },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'help'];
+const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'help'];
 const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
@@ -52,6 +53,8 @@ Build (on your machine):
   module new <key> --owner @team           create modules/<key>/: a drop-in module (one entity on its own schema mod_<key>, one screen,
                                            a migration with row level security). Changes nothing else.
     --label "<name>"  --id <ns>.<key>  --into <folder> (default modules)
+  module check <key|dir>                   check a module without a database: the install-time manifest rules, module.mjs loads and matches
+                                           its manifest, and it is in the app's module list (warning if not)
   dev link-core <open-silk dir>            run this app on a local open-silk checkout: node_modules/@bizcity/* become links to its packages.
                                            package.json and the lockfile stay as they are; refused when CI is set or NODE_ENV=production.
   dev link-core --undo                     put the pinned core packages back (pnpm install does too)
@@ -156,20 +159,33 @@ const pkgOf = (dir) => JSON.parse(readFileSync(path.join(dir, 'package.json'), '
 
 /** Bản @bizcity/server đã nạp trong lượt chạy này — đóng pool CSDL của chúng trước khi thoát (S005-ML-3 đợt 2). */
 const loadedServers = new Set();
-/** @bizcity/server mà APP đã cài (đi lên từ thư mục app), không phải bản đi kèm CLI — một bản lõi cho app và thao tác. */
-async function serverOf(dir) {
+/** Gói @bizcity/<name> mà APP đã cài (đi lên từ thư mục app), không phải bản đi kèm CLI — một bản lõi cho app và thao tác. */
+async function corePackageOf(dir, name, sub = '.') {
   for (let d = dir; ; d = path.dirname(d)) {
-    const pj = path.join(d, 'node_modules', '@bizcity', 'server', 'package.json');
+    const pj = path.join(d, 'node_modules', '@bizcity', name, 'package.json');
     if (existsSync(pj)) {
       const p = JSON.parse(readFileSync(pj, 'utf8'));
-      const entry = p.exports?.['.']?.import ?? p.exports?.['.']?.default ?? p.main ?? 'index.js';
-      const S = await import(pathToFileURL(path.join(path.dirname(pj), entry)).href);
-      loadedServers.add(S);
-      return S;
+      const entry = p.exports?.[sub]?.import ?? p.exports?.[sub]?.default ?? (sub === '.' ? p.main ?? 'index.js' : undefined);
+      if (!entry) throw new CliError('CLI_APP_NOT_FOUND', `@bizcity/${name} installed for ${dir} has no "${sub}" export`, { remedy: 'update the core packages of the app' });
+      return import(pathToFileURL(path.join(path.dirname(pj), entry)).href);
     }
     if (path.dirname(d) === d) break;
   }
-  throw new CliError('CLI_APP_NOT_FOUND', `@bizcity/server is not installed for ${dir}`, { remedy: 'pnpm install in the app folder' });
+  throw new CliError('CLI_APP_NOT_FOUND', `@bizcity/${name} is not installed for ${dir}`, { remedy: 'pnpm install in the app folder' });
+}
+async function serverOf(dir) {
+  const S = await corePackageOf(dir, 'server');
+  loadedServers.add(S);
+  return S;
+}
+
+// [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 — module check: luật của module-sdk app đã cài + đối chiếu manifest ↔ mã; không CSDL
+async function moduleCheckCmd(pos, flags, cwd) {
+  const dir = appDir(flags, cwd);
+  if (pos.length !== 1) throw usage('module check needs exactly one module key or folder', 'bizcity module check <key|dir>');
+  const sdk = await corePackageOf(dir, 'module-sdk');
+  const dropInSdk = async () => (await corePackageOf(dir, 'module-sdk', './dev-loader')).DROP_IN_SDK;
+  return reportOrFail('module check', await moduleCheck(dir, pos[0], { sdk, dropInSdk, loadApp: () => appModules(dir) }));
 }
 
 async function appModules(dir) {
@@ -275,6 +291,7 @@ function render(cmd, data) {
   if (cmd === 'template digest') return `${data.digest}${data.written ? '  (written to bizcity.template.json)' : data.digest === data.previous ? '  (matches the manifest)' : '  (differs from the manifest — --write to store it)'}`;
   if (cmd === 'template create') return [`${data.dryRun ? 'plan (dry run, nothing written)' : 'created'}: ${data.template}@${data.version} → ${data.to}`, ...data.files.map((f) => `  ${f.file}${f.render ? '   (params filled)' : ''}`), '  bizcity.template.lock.json   (where it came from)'].join('\n');
   if (cmd === 'module new') return [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n');
+  if (cmd === 'module check') return [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n');
   if (cmd === 'dev link-core' && data.undo) return data.restored.length || data.reinstalled.length ? [...data.restored.map((r) => `restored ${r.name} ${r.version ?? ''}`), ...data.reinstalled.map((n) => `${n}: already reinstalled`)].join('\n') : data.note;
   if (cmd === 'dev link-core') return [`linked to ${data.core}`, ...data.linked.map((l) => `  ${l.name} ${l.from ?? '?'} → ${l.to} (local)`), ...data.already.map((n) => `  ${n} already linked`), data.note].join('\n');
   if (cmd === 'module list') return data.modules.map((m) => `${m.enabled ? '●' : '○'} ${m.key.padEnd(24)} ${m.version.padEnd(14)} installed ${m.installed ?? '—'}${m.requiredBy.length ? `  needed by ${m.requiredBy.join(', ')}` : ''}`).join('\n');
@@ -302,6 +319,7 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
       if (cmd === 'doctor') data = await doctor(core.rest, flags, env, cwd);
       else if (cmd === 'status') data = await status(flags, env);
       else if (cmd === 'module new') data = moduleNew({ appDir: appDir(flags, cwd), key: core.rest[0], label: flags.label, id: flags.id, owner: flags.owner, into: flags.into, coreVersion: corePkgOf(path.resolve(cwd, flags.app ?? '.'))?.version });
+      else if (cmd === 'module check') data = await moduleCheckCmd(core.rest, flags, cwd);
       else if (cmd === 'dev link-core') data = devLinkCore(core.rest, flags, env, cwd);
       else if (cmd.startsWith('template ')) {
         const coreDir = findCoreDir(flags, env, path.resolve(cwd, flags.app ?? '.'));
@@ -327,6 +345,7 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
     if (json) io.stdout(`${JSON.stringify({ ok: false, command: cmd || null, error })}\n`);
     else {
       if (err.code === 'CLI_DOCTOR_FAILED') io.stdout(`${printDoctor(err.details)}\n`); // báo cáo đầy đủ, rồi dòng lỗi
+      else if (err.code === 'CLI_OPERATION_FAILED' && err.details?.errors?.length > 1) io.stdout(`${[...err.details.errors.map((x) => `  ✘ ${x}`), ...(err.details.warnings ?? []).map((w) => `  ⚠ ${w}`)].join('\n')}\n`); // đủ mọi lỗi, không chỉ lỗi đầu
       io.stderr(`✘ ${err.code}: ${err.message}${err.remedy ? `\n  → ${err.remedy}` : ''}\n`);
     }
     return err.exit ?? EXIT.FAILED;
