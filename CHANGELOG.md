@@ -2,6 +2,23 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 3b — the `DataGrid` component; lane I)
+- 2026-12-08 — <!-- [2026-12-08 12:26 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3b --> `@bizcity/web-shell/data-grid` adds `DataGrid`, `ValuePicker`, `Money` and `DataGridStyles`. The props match open-ketoan's `DataGrid` (133 files). All calculations come from `grid-model` (3a).
+  - What it draws:
+    - a toolbar with the row count ("2 / 3 rows" while filtered), clear filters, export and a column chooser;
+    - a filter row under the headers and a quick-filter funnel on each column;
+    - drag-to-group, drag-to-resize, pinned columns and two-level headers;
+    - sticky header and total rows.
+  - Long tables: above 400 rows only the visible rows are drawn. Totals and exports still cover every row, and printing draws them all.
+  - App-specific parts are slots:
+    - `onExport(sheet)` writes the file (Q-UI-2). Without it there is no Export button.
+    - `storagePrefix` keeps open-ketoan's saved `ketoan.grid.*` settings.
+    - `fitWithin` is the panel the grid fits its height into.
+  - No `react-dom` dependency (ADR-0005): the quick-filter box is a fixed overlay, not a portal.
+  - All text uses the `grid.*` keys in vi and en. CSS uses tokens only, with a print layout.
+  - Tests: `packages/web-shell/test/bang-luoi.test.mjs` (6, server render). A mutation check turned 3 red: exportRef set without `onExport`, no virtualization, no negative colour.
+  - Browser check: `test/chup/thu-bang-luoi.mjs` runs 9 interactions in Edge headless (type a filter, numeric filter, clear, quick filter, row click, hide a column). It reported **SKIP** on this machine because Edge headless returns an empty DOM here; the repo's existing `do-thu-tu-css.mjs` fails the same way.
+
 ### Added (UI standardization slice 3a — format helpers and the pure data-grid model from open-ketoan; lane I)
 - 2026-12-08 — <!-- [2026-12-08 12:18 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3a --> This slice moves the logic of open-ketoan's `DataGrid` (133 files) and `lib/format` into the core. It is pure code: no React at run time and no network. Drawing the grid comes in 3b, and `ListScreen` switches to it in 3c.
   - `@bizcity/web-shell/format` provides these helpers:
