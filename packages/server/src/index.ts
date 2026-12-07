@@ -405,6 +405,14 @@ export async function migrate(opts: { migrations?: readonly { name: string; dir:
   return applied;
 }
 
+// [2026-12-08 11:55 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 — CLI / job triển khai đóng pool CSDL của lõi trước khi thoát: process.exit khi pool còn kết nối đang mở
+//   làm Node trên Windows sập 0xC0000409 (thấy ở test doctor, 1 / 4 lượt). createServer tự đóng ở close(); hàm này cho thao tác không qua createServer.
+/** Đóng pool CSDL của lõi (sau migrate / installModules / pendingMigrationFiles). Gọi lại được. */
+export async function closeDatabase(): Promise<void> {
+  const { closeDb } = await import('@bizcity/platform/db/client');
+  await closeDb();
+}
+
 /**
  * [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — `bizcity migrate plan` (và `migrate apply --dry-run`): tệp migration CHƯA áp của lõi + nguồn app, cùng danh sách
  *   readiness dùng (UAR_SCHEMA_PENDING). Chỉ đọc sổ; tệp đã áp bị sửa ⇒ ném lỗi checksum như migrate.

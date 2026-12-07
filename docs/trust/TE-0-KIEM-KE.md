@@ -345,7 +345,27 @@ Module lấy từ `./modules.mjs` hoặc tệp khai ở `package.json` `bizcity.
 
 **Lệnh của app (D3):** `package.json` `"bizcity": { "cli": "./bizcity.cli.mjs" }` xuất `commands`. Lệnh app trùng lệnh lõi thì bị từ chối.
 
-Chưa có trong đợt này: `doctor`, `doctor --tim`, `module new`, `dev link-core`, `template`, `validate / plan / build / start`; `@bizcity/cli` chưa vào bộ tgz phát hành (làn phát hành). open-ketoan còn gói cục bộ cùng tên `@bizcity/cli`: không vỡ vì workspace của open-ketoan dùng bản của nó; đổi tên theo ADR-0014 D4 sau khi lõi phát hành.
+**Kiểm app trước khi chạy — `bizcity doctor`** <!-- [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 --> (đợt 2). Không đổi gì: không migrate, không ghi sổ; module kiểm bằng `installModules({ dryRun })`. Thoát 0 = không có fail (warn được), 1 = có fail, 2 = dùng sai.
+
+| Check | fail khi | warn khi |
+|---|---|---|
+| `node` | Node cũ hơn `engines` của `@bizcity/server` | — |
+| `core` | app chưa cài `@bizcity/server` | — |
+| `env` | thiếu / sai `DATABASE_URL` | — |
+| `app` | không nạp được module của app, hoặc cấu hình lõi sai | — |
+| `db` | không kết nối được (kèm giải thích + việc cần làm) | PostgreSQL < 16 |
+| `role` | vai chạy (`DB_SET_ROLE` / `APP_RUNTIME_ROLE`) chưa có hoặc đặc quyền; không khai vai mà vai đăng nhập vượt RLS | không khai vai chạy |
+| `migrations` | tệp đã áp bị sửa | còn migration chưa áp |
+| `modules` | module lỗi kế hoạch; production: mã đổi mà không nâng phiên bản | module chưa cài / cần nâng |
+| `ledger` | thao tác rủi ro có bài học bằng chứng cũ / thiếu (không miễn được, FL-03b) | sổ lỗi không đọc được, hoặc không có bản mã open-silk (KHÔNG phải pass) |
+
+App góp check qua `package.json` `"bizcity": { "doctor": "./bizcity.doctor.mjs" }` (export `CHECKS`, cùng hợp đồng `{ id, title, run(ctx) }`; id trùng check lõi thì bị từ chối). Check `ledger` và `--tim` cần bản mã open-silk: `--core <thư mục>`, `OPENSILK_CORE_DIR`, hoặc tự tìm khi đi lên từ thư mục app.
+
+**Tra lõi trước khi viết — `bizcity doctor --tim <từ khoá…> [--limit 20]`:** gọi `search()` của `tools/tim-loi.mjs`; `--json` cho đúng kết quả của `node tools/tim-loi.mjs … --json`.
+
+Lưu ý: check `ledger` đọc cùng biên nhận bằng chứng với làn phát hành. Khi một bài học có biên nhận cũ thì check fail ở thao tác liên quan. Ví dụ: L-188 sau #434 làm `module.upgrade` bị chặn, cho tới khi bản 0.8.0-beta.9 (#440) đo lại bằng chứng (`node tools/trust-scoreboard.mjs --run`). Doctor của personal-assets cũng xử như vậy. <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 — cập nhật sau khi gộp beta.9 -->
+
+Chưa có trong đợt này: `module new`, `dev link-core`, `template`, `validate / plan / build / start`; `@bizcity/cli` chưa vào bộ tgz phát hành (làn phát hành). open-ketoan còn gói cục bộ cùng tên `@bizcity/cli`: không vỡ vì workspace của open-ketoan dùng bản của nó; đổi tên theo ADR-0014 D4 sau khi lõi phát hành.
 
 Test: `node --test packages/cli/test/at35-cli.test.mjs`.
 

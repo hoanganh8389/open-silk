@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+### Added (S005-ML-3 wave 2 — `bizcity doctor` and `bizcity doctor --tim`; lane R)
+- 2026-12-08 — <!-- [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 --> `bizcity doctor` checks an app before it runs, and changes nothing.
+  - Checks, in order: `node`, `core`, `env`, `app`, `db`, `role`, `migrations`, `modules` (via `installModules({ dryRun })`), and `ledger` (the failure ledger, FL-03b: unreadable or missing means `warn`, never `pass`).
+  - It uses the same check contract as `examples/personal-assets/doctor.mjs`: `{ id, title, run(ctx) → { status, message, remedy } }`. Apps add their own checks through `package.json` `"bizcity": { "doctor": "./bizcity.doctor.mjs" }`.
+  - Exit codes: 0 no failure · 1 failure (`CLI_DOCTOR_FAILED`, report in `error.details`) · 2 usage.
+- `bizcity doctor --tim <words…>` searches the core through `search()` from `tools/tim-loi.mjs`, with the same JSON result. It needs an open-silk checkout (`--core`, `OPENSILK_CORE_DIR`, or found by walking up from the app); without one it fails with `CLI_CORE_NOT_FOUND`.
+- `@bizcity/cli` now depends on `pg` (already in the core's dependency tree, ADR-0014 D5).
+- New `@bizcity/server` export `closeDatabase()` closes the core's database pool after operations that don't go through `createServer`. The CLI calls it before exiting: exiting with open pool connections crashed Node on Windows (0xC0000409) about one run in four.
+- The fixture app's runtime log (`packages/cli/test/fixtures/app/data/`), committed by mistake in #439, is removed and ignored.
+- The `ledger` check reads the same receipts as the release lane. When a lesson's evidence is stale (for example L-188 after #434, until the 0.8.0-beta.9 re-measurement), it fails for the affected operation.
+
 ## [0.8.0-beta.9] — 2026-12-07
 <!-- [2026-12-07 09:08 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A (cll:0001) — PHÁT HÀNH 0.8.0-beta.9 — lane R -->
 

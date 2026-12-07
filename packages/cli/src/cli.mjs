@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { CHECKS as CORE_CHECKS, corePkgOf, findCoreDir, printDoctor, runDoctor, tim } from './doctor.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 
@@ -18,8 +19,8 @@ export const REMOTE_ACTIONS = Object.freeze({
   'module disable': { action: 'core.module.disable', method: 'POST', path: (key) => `/api/v1/modules/${encodeURIComponent(key)}/disable` },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'help'];
-const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy']);
+const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'help'];
+const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit']);
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
 
@@ -41,7 +42,14 @@ Deploy time, in the app folder, with the migration role (DATABASE_URL):
     --by <name>      who did it (history; default INSTALLED_BY or cli:<user>)
     --policy dev|production   same version + changed code: production refuses (default from NODE_ENV)
 
+Checks and lookup:
+  doctor                                   check this app before running it: node, core, DATABASE_URL, app modules, database, runtime role,
+                                           migrations, installed modules, failure ledger (+ the app's own checks). Changes nothing.
+  doctor --tim <words…> [--limit 20]       search the core (actions, exports, CHANGELOG) before writing your own — same result as tools/tim-loi.mjs
+    --core <dir>   or OPENSILK_CORE_DIR       open-silk checkout for --tim and the failure ledger (default: found by walking up)
+
 App commands: package.json "bizcity": { "cli": "./bizcity.cli.mjs" } exporting { commands: { "<name>": { describe, run } } }.
+App checks:   package.json "bizcity": { "doctor": "./bizcity.doctor.mjs" } exporting { CHECKS: [{ id, title, run(ctx) }] }.
 Exit: 0 ok · 1 the operation failed · 2 usage error. --json prints one line: { ok, data } or { ok: false, error: { code, message, remedy?, details? } }.`;
 
 class CliError extends Error {
@@ -124,6 +132,8 @@ function appDir(flags, cwd) {
 }
 const pkgOf = (dir) => JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
 
+/** Bản @bizcity/server đã nạp trong lượt chạy này — đóng pool CSDL của chúng trước khi thoát (S005-ML-3 đợt 2). */
+const loadedServers = new Set();
 /** @bizcity/server mà APP đã cài (đi lên từ thư mục app), không phải bản đi kèm CLI — một bản lõi cho app và thao tác. */
 async function serverOf(dir) {
   for (let d = dir; ; d = path.dirname(d)) {
@@ -131,7 +141,9 @@ async function serverOf(dir) {
     if (existsSync(pj)) {
       const p = JSON.parse(readFileSync(pj, 'utf8'));
       const entry = p.exports?.['.']?.import ?? p.exports?.['.']?.default ?? p.main ?? 'index.js';
-      return import(pathToFileURL(path.join(path.dirname(pj), entry)).href);
+      const S = await import(pathToFileURL(path.join(path.dirname(pj), entry)).href);
+      loadedServers.add(S);
+      return S;
     }
     if (path.dirname(d) === d) break;
   }
@@ -180,6 +192,33 @@ async function local(cmd, pos, flags, env, cwd) {
   throw usage(`unknown command ${cmd}`);
 }
 
+// ── doctor — [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 ──────────────────────────────────────────
+async function doctor(pos, flags, env, cwd) {
+  if (flags.tim) {
+    if (!pos.length) throw usage('doctor --tim needs search words', 'bizcity doctor --tim <words…>');
+    const coreDir = findCoreDir(flags, env, path.resolve(cwd, flags.app ?? '.'));
+    if (!coreDir) throw new CliError('CLI_CORE_NOT_FOUND', 'no open-silk checkout to search', { remedy: 'pass --core <dir> or set OPENSILK_CORE_DIR', exit: EXIT.USAGE });
+    const limit = Number(flags.limit ?? 20);
+    if (!Number.isInteger(limit) || limit < 1) throw usage(`--limit ${flags.limit}: use a positive whole number`);
+    return tim(coreDir, pos, limit);
+  }
+  if (pos.length) throw usage(`doctor takes no arguments (got "${pos.join(' ')}")`, 'bizcity doctor [--json]  ·  bizcity doctor --tim <words…>');
+  const dir = appDir(flags, cwd);
+  let server;
+  const ctx = { env, app: dir, corePkg: corePkgOf(dir), coreDir: findCoreDir(flags, env, dir), loadApp: () => appModules(dir), server: () => (server ??= serverOf(dir)) };
+  const rel = pkgOf(dir).bizcity?.doctor;
+  let extra = [];
+  if (rel) {
+    const m = await import(pathToFileURL(path.resolve(dir, rel)).href);
+    extra = m.CHECKS ?? m.default?.CHECKS ?? [];
+    const clash = extra.filter((c) => CORE_CHECKS.some((k) => k.id === c.id)).map((c) => c.id);
+    if (clash.length) throw usage(`app check id(s) ${clash.join(', ')} clash with core checks`, `rename them in ${rel} (e.g. "app:<name>")`);
+  }
+  const rep = await runDoctor(ctx, extra);
+  if (!rep.ok) throw new CliError('CLI_DOCTOR_FAILED', `${rep.summary.fail} check(s) failed: ${rep.checks.filter((c) => c.status === 'fail').map((c) => c.id).join(', ')}`, { details: rep });
+  return rep;
+}
+
 // ── lệnh của app (D3) ─────────────────────────────────────────────────────────────
 async function appCommands(flags, cwd) {
   const dir = path.resolve(cwd, flags.app ?? '.');
@@ -198,6 +237,8 @@ const match = (pos, names) => {
 };
 
 function render(cmd, data) {
+  if (cmd === 'doctor' && data.tool) return [`tim-loi "${data.query}" — open-silk${data.core_head ? ` @ ${data.core_head}` : ''}: ${data.total} result(s)`, ...data.items.map((it) => `  ${it.kind.padEnd(9)} ${it.name}${it.title ? ` — ${it.title}` : ''}   ${it.file}:${it.line}${it.import ? `\n            ${it.import}` : ''}`)].join('\n');
+  if (cmd === 'doctor') return printDoctor(data);
   if (cmd === 'module list') return data.modules.map((m) => `${m.enabled ? '●' : '○'} ${m.key.padEnd(24)} ${m.version.padEnd(14)} installed ${m.installed ?? '—'}${m.requiredBy.length ? `  needed by ${m.requiredBy.join(', ')}` : ''}`).join('\n');
   if (cmd === 'status') return `${data.state ?? 'ok'} — ${Object.entries(data.checks ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}`;
   if (cmd === 'migrate plan' || data?.pending) return data.pending.length ? `${data.pending.length} migration(s) pending:\n  ${data.pending.join('\n  ')}` : 'no pending migrations';
@@ -220,7 +261,8 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
     const core = match(pos, CORE_COMMANDS);
     if (core) {
       cmd = core.cmd;
-      if (cmd === 'status') data = await status(flags, env);
+      if (cmd === 'doctor') data = await doctor(core.rest, flags, env, cwd);
+      else if (cmd === 'status') data = await status(flags, env);
       else if (REMOTE_ACTIONS[cmd]) data = await remoteAction(cmd, core.rest, flags, env);
       else data = await local(cmd, core.rest, flags, env, cwd);
     } else {
@@ -238,7 +280,13 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
       : new CliError(typeof e?.code === 'string' ? e.code : 'CLI_ERROR', e?.message ?? String(e), { remedy: e?.remedy || undefined, details: Array.isArray(e?.details) && e.details.length ? e.details : undefined });
     const error = { code: err.code, message: err.message, ...(err.remedy ? { remedy: err.remedy } : {}), ...(err.details === undefined ? {} : { details: err.details }) };
     if (json) io.stdout(`${JSON.stringify({ ok: false, command: cmd || null, error })}\n`);
-    else io.stderr(`✘ ${err.code}: ${err.message}${err.remedy ? `\n  → ${err.remedy}` : ''}\n`);
+    else {
+      if (err.code === 'CLI_DOCTOR_FAILED') io.stdout(`${printDoctor(err.details)}\n`); // báo cáo đầy đủ, rồi dòng lỗi
+      io.stderr(`✘ ${err.code}: ${err.message}${err.remedy ? `\n  → ${err.remedy}` : ''}\n`);
+    }
     return err.exit ?? EXIT.FAILED;
+  } finally {
+    for (const S of loadedServers) await S.closeDatabase?.().catch(() => {});
+    loadedServers.clear();
   }
 }

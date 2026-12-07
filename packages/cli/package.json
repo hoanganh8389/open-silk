@@ -14,12 +14,12 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@bizcity/server": "workspace:*"
+    "@bizcity/server": "workspace:*",
+    "pg": "8.13.1"
   },
   "devDependencies": {
     "@bizcity/module-sdk": "workspace:*",
-    "@bizcity/platform": "workspace:*",
-    "pg": "8.13.1"
+    "@bizcity/platform": "workspace:*"
   },
   "repository": {
     "type": "git",

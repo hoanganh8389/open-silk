@@ -53,8 +53,8 @@ Lệnh kế toán **ở lại** open-ketoan. Lõi không chứa nghiệp vụ (R
 
 **`verified`** — `@bizcity/cli` ở open-silk có test chạy thật cho:
 
-- [ ] `doctor` (đủ check, mã thoát 0 / 1 / 2);
-- [ ] `doctor --tim` cho cùng kết quả như `tools/tim-loi.mjs`;
+- [x] `doctor` (đủ check, mã thoát 0 / 1 / 2) — `packages/cli/test/doctor.test.mjs`: cùng hợp đồng check với doctor personal-assets, có check `ledger` (FL-03b), check của app qua `package.json` `bizcity.doctor`; không ghi gì. <!-- [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 -->
+- [x] `doctor --tim` cho cùng kết quả như `tools/tim-loi.mjs` — cùng test: JSON trùng khớp `tools/tim-loi.mjs --json` với ba truy vấn. <!-- [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 -->
 - [ ] `dev link-core` chỉ đổi máy dev;
 - [ ] `module new`;
 - [x] một lệnh mở rộng giả của app chạy qua D3 — `packages/cli/test/at35-cli.test.mjs` ③: khai ở `package.json` `"bizcity": { "cli": "./bizcity.cli.mjs" }`, lệnh app trùng lệnh lõi bị từ chối. <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 -->
