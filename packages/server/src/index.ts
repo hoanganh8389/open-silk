@@ -80,6 +80,10 @@ export interface CreateServerOptions {
   moduleActions?: boolean;
   // [2026-12-07 Johnny Chu - Chu Hoàng Anh] ADR-0015 (UAR-AT-23) — SelfFix: lõi gắn core.repair.list / plan / apply (quyền conformance:run); `false` ⇒ không gắn
   repairActions?: boolean;
+  // [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-26 — 30-TUONG-THICH §2 "server tự mount core.meta.* + inspector": lõi gắn action ĐỌC của Bàn soi (`core.inspect.*`, quyền devtools:read;
+  //   INSPECTOR tắt ⇒ lõi trả enabled:false). Không gắn `core.inspect.sample` (action ghi — công cụ vận hành). Thiếu ⇒ open-cake trên Runner hỏng test Bàn soi.
+  /** Gắn action đọc của Bàn soi (`core.inspect.traces / trace / caches / links / pack`). Mặc định `true`; `false` khi app tự gắn route cùng đường dẫn (vd `mountCoreReads` cũ của open-cake). */
+  inspectorActions?: boolean;
 }
 
 /** Một kiểm sẵn sàng của app. `run` lỗi hoặc quá `timeoutMs` (mặc định 3000) ⇒ coi như không đạt. */
@@ -224,6 +228,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     if (opts.observability !== false) registerObservability(app, core as never, { metricsRoute: typeof opts.observability === 'object' ? opts.observability.metricsRoute : undefined });
     await app.register(authPlugin);
     const actions = [aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction, core.registryMetaAction, ...(opts.moduleActions === false ? [] : MODULE_ACTIONS), ...(opts.repairActions === false ? [] : core.REPAIR_ACTIONS),
+      ...(opts.inspectorActions === false ? [] : core.INSPECTOR_ACTIONS.filter((a: { effect: string }) => a.effect === 'read')),
       ...(opts.actions ?? []), ...okMods.flatMap((m) => m.actions ?? [])];
     mountActions(app, actions as never);
   } catch (e) { await app.close().catch(() => {}); await closeDb().catch(() => {}); throw e; }
@@ -450,7 +455,7 @@ export async function planUninstallModules(modules: readonly ServerModule[], key
 }
 
 async function loadCore() {
-  const [{ default: Fastify }, zp, kysely, client, migrate, paths, rc, http, auth, actions, about, screen, entity, plan, life, reg, version, ri, met, tr, err, lg, ev, rep] = await Promise.all([
+  const [{ default: Fastify }, zp, kysely, client, migrate, paths, rc, http, auth, actions, about, screen, entity, plan, life, reg, version, ri, met, tr, err, lg, ev, rep, insp] = await Promise.all([
     import('fastify'), import('fastify-type-provider-zod'), import('kysely'),
     import('@bizcity/platform/db/client'), import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths'),
     import('@bizcity/platform/core/request-context'), import('@bizcity/platform/core/http'), import('@bizcity/platform/core/auth'),
@@ -461,13 +466,14 @@ async function loadCore() {
     import('@bizcity/platform/core/metrics'), import('@bizcity/platform/core/tracing'), import('@bizcity/platform/core/errors'),
     import('@bizcity/platform/core/logger'), import('@bizcity/platform/core/events'),
     import('@bizcity/platform/inspect/repair-actions'),
+    import('@bizcity/platform/inspect/actions'),
   ]);
   return {
     Fastify, validatorCompiler: zp.validatorCompiler, serializerCompiler: zp.serializerCompiler, sql: kysely.sql,
     db: client.db, closeDb: client.closeDb, pendingMigrations: migrate.pendingMigrations, registerMigrationSources: migrate.registerMigrationSources, PLATFORM_MIGRATIONS_DIR: paths.PLATFORM_MIGRATIONS_DIR,
     registerRequestContext: rc.registerRequestContext, registerErrorHandler: http.registerErrorHandler, authPlugin: auth.authPlugin,
     mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
-    entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, checkRegistry: ri.checkRegistry, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS, REPAIR_ACTIONS: rep.REPAIR_ACTIONS,
+    entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, checkRegistry: ri.checkRegistry, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS, REPAIR_ACTIONS: rep.REPAIR_ACTIONS, INSPECTOR_ACTIONS: insp.INSPECTOR_ACTIONS,
     moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, markModulesUnloaded: reg.markModulesUnloaded, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, moduleDirEscapes: reg.moduleDirEscapes, BUILD_VERSION: version.BUILD_VERSION,
     pool: client.pool, metrics: met.metrics, renderMetrics: met.renderMetrics, collect: met.collect,
     initTracing: tr.initTracing, shutdownTracing: tr.shutdownTracing, startServerSpan: tr.startServerSpan, runInScope: tr.runInScope,

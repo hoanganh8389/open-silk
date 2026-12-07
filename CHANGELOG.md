@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR AT-26 — open-cake on the Runner, measured from the core; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-26 --> `createServer` now mounts the read actions of the Inspector (`core.inspect.traces / trace / caches / links / pack`), as the Runner contract already said (`docs/uar/30-TUONG-THICH-CHUYEN-DOI.md` §2). Without them, open-cake hosted by `createServer` failed its Inspector test (404). The write action `core.inspect.sample` is not mounted. Opt out with the new optional `createServer({ inspectorActions: false })`.
+- `tools/do-open-cake-runner.mjs` measures open-cake on the Runner without changing the open-cake repo.
+  - It clones open-cake into a temp folder and points `@bizcity/*` at the given core tarballs, the same way the core packages point at each other. This avoids two copies of the core in one app.
+  - It runs the whole open-cake test suite three ways: the current path, every action through the core `runAction`, and the app hosted by `createServer`.
+  - A mutation checks that the Runner path is really used. The tool exits 1 when the Runner or core path fails a test the current path passes.
+- Result on open-cake `b0d6296`: 211 of 212 on all three paths. The one failure is a Windows-only bug in an open-cake test, which also fails on the current path. 73 HTTP-level tests go through `createServer`. Report for the open-cake maintainer: `docs/uar/AT-26-OPEN-CAKE-TREN-RUNNER.md`. AT-26 stays PARTIAL until open-cake switches its own start path to `createServer`.
+
 ### Added (UAR AT-23 — SelfFix of the Runner, ADR-0015; lane R)
 - 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-23 (ADR-0015) --> Core actions `core.repair.list`, `core.repair.plan` and `core.repair.apply` (REST under `/api/v1/system/repair/*`, and MCP). `@bizcity/server` mounts them by default. Turn them off with the new optional `createServer({ repairActions: false })`.
   - `plan` is a dry run: it runs the check and returns a plan, and changes nothing. The tenant comes from the session.
