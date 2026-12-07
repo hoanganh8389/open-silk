@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Added (UI standardization slice 6a — the app frame and menus from open-ketoan; lane I)
+
+- `@bizcity/web-shell/nav-kit` (Q-UI-3, ADR-0005: no react-router). Menu entries are real `<a href>` links, so F5, shared links and Ctrl / middle-click open the right place (R-ROUTE); a plain click calls the app's `onNavigate(href)`.
+- `SideNav`: one row per group (link to the group's home screen, or a button when the group has none) with a sibling › button; hovering or › opens the group's screens beside the menu (1–3 columns by length, kept inside the window); the open screen is highlighted (`activeOf`: longest match, items with `?query` win only when the address has those parameters, the preferred group wins ties); optional pins; collapse (`useCollapseHotkey`, Ctrl + B); `top` / `extra` slots for app entries.
+- `MenuSearch` (Ctrl + K): digits match the numeric part of a code (`6` lists ACC6 before ACC65, never ACC165), text matches code or name without diacritics, one row per screen. `MobileNav`: slide-in menu for narrow screens with the same groups. `AppFrame`: header · menu · content · footer, with a ☰ button when the app passes `onMenu`.
+- `menuFromMeta()` turns the core's `core.meta.menu` result into menu groups; the app supplies screen links and group labels.
+- Pure helpers: `matchScore`, `activeOf`, `flyColumns`, `searchMenu`, `isPlainClick`. `NAV_KIT_CSS` (tokens only; the left menu hides under 900 px; print drops the menus) is included by `ScreenStyles`; text keys `nav.*` in Vietnamese and English.
+- Tests: `test/khung-app.test.mjs`, including an HTTP case on the sample app's `core.meta.menu`.
+
 ### Added (UI standardization slice 5b — the code picker from open-ketoan; lane I)
 
 - `@bizcity/web-shell/picker-kit`: `CodePicker` with the same props as open-ketoan's. Click shows "code — name" suggestions; typing filters with or without Vietnamese diacritics; ↑ ↓ Enter Esc; leaving the field keeps exactly what was typed unless `strict`; `onChange` fires only on commit. Esc with the list open closes only the list. `multiple` is tick-style with removable tags, "Clear all" and paste-many (`1561;111` Enter). `columns` turns the dropdown into a table (Code · Name · extra cells). `onAdd` adds a + button, F9 and an "Add new" row that receive the typed text. `nameFirst` shows the name for internal numeric ids.
