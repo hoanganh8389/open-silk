@@ -11,6 +11,10 @@ import { extChanged, extEmpty, extInfo, extInitial, extSaveError, isMasked, sour
 import { currentView, normSearch, SAVED_VIEW_NAME_MAX, savedViewsOf, sharedDeleteState, sharedOverwriteWarning, sharedSameName, sharedViewLine, sharedViewsError, sharedViewsOfResult, sharedViewsOff, viewNameError, withoutView, withView, type SharedView, type SharedViews, type ViewAudience } from './saved-views-model.js';
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — mọi chữ người dùng thấy trong file này đi qua useT() (khoá `shell`); không provider ⇒ tiếng Việt như cũ
 import { shellT, useT, type ShellT } from './i18n.js';
+// [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — bảng danh sách = DataGrid (chế độ máy chủ)
+import { DataGrid } from './data-grid.js';
+import { cellToCoreFilters, coreFiltersToCell, type Column } from './grid-model.js';
+import { parseNum } from './format.js';
 import { applyFilterDraft, filterDraft, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
@@ -89,6 +93,9 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   // [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 — chủ chốt: "Tải thêm" NỐI trang sau vào danh sách đang xem (liền mạch), không đổi URL
   //   (bộ lọc / sắp vẫn trên URL; F5 về trang đầu của cùng bộ lọc). Đang tải thêm ⇒ khoá nút; lỗi ⇒ câu + nút thử lại, giữ các dòng đã có.
   const [more, setMore] = useState<'idle' | 'busy' | Err>('idle');
+  // [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — ô lọc theo cột gõ sai (giá trị / phép lọc lõi không nhận) ⇒ báo ngay ở ô, không gửi
+  const [cellErr, setCellErr] = useState<Record<string, string>>({});
+  const gridWords = { yes: t('grid.yes'), no: t('grid.no'), blank: t('grid.blank'), total: t('grid.total') };
   // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 (chủ chốt 2026-12-04) — dòng tổng: chỉ xin `sums=1` khi màn có cột khai sum; tổng do CSDL cộng theo ĐÚNG bộ lọc
   //   (cả các trang chưa tải), lấy từ trang đầu; "Tải thêm" không đổi tổng. Lõi không cộng lẫn (sumOnlyWith) ⇒ cột vắng trong meta.sums ⇒ "—" kèm lời nhắc lọc.
   const wantSums = !!meta.list?.columns.some((c) => c.sum);
@@ -162,43 +169,41 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       {bulkNote && <div className={`bz-state ${bulkNote.bad ? 'bz-error' : 'bz-ok'}`} role={bulkNote.bad ? 'alert' : 'status'}>{bulkNote.text}</div>}
       <Slot name={slotId('list', meta.key, 'before-table')} ctx={{ call, screen: meta }} />
       <StateBox state={state} error={error} empty={t('list.empty', { label: meta.label.toLowerCase() })} />
-      {state === 'ready' && (
-        <table className="bz-table">
-          <thead><tr>
-            {meta.bulk.length > 0 && <th />}
-            {meta.list.columns.map((c) => {
-              const s = st.sort.find((x) => x.field === c.name);
-              // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-3 (chủ chốt 2026-12-04) — bấm: sắp theo cột này; Shift + bấm: thêm / đảo chiều cột này trong danh sách sắp
-              //   (bizcity_list@1 nhận nhiều khoá, con trỏ đã theo nhiều khoá). Nhiều cột ⇒ tiêu đề hiện thứ tự ưu tiên.
-              const sortBy = (shift: boolean) => {
-                const dir: 'asc' | 'desc' = s?.dir === 'asc' ? 'desc' : 'asc';
-                const sort = shift ? (s ? st.sort.map((x) => (x.field === c.name ? { ...x, dir } : x)) : [...st.sort, { field: c.name, dir: 'asc' as const }]) : [{ field: c.name, dir }];
-                onSearch(listUrl({ ...st, cursor: '', sort }));
-              };
-              const mark = s ? `${s.dir === 'asc' ? ' ↑' : ' ↓'}${st.sort.length > 1 ? st.sort.indexOf(s) + 1 : ''}` : '';
-              return <th key={c.name} aria-sort={s ? (s.dir === 'asc' ? 'ascending' : 'descending') : undefined}>{c.sort
-                ? <button type="button" title={t('list.sort_hint')} onClick={(e) => sortBy(e.shiftKey)}>{c.label}{mark}</button>
-                : c.label}</th>;
-            })}
-          </tr></thead>
-          <tbody>{rows!.map((r) => {
-            const id = String(r.id ?? '');
-            return <tr key={id} onClick={() => onOpen?.(id)}>
-              {meta.bulk.length > 0 && <td><input type="checkbox" aria-label={t('list.select_row', { id })} checked={picked.includes(id)} onClick={(e) => e.stopPropagation()}
-                onChange={(e) => setPicked(e.target.checked ? [...picked, id] : picked.filter((x) => x !== id))} /></td>}
-              {/* [2026-11-30 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — data-l: trên điện thoại bảng thành thẻ, mỗi giá trị kèm nhãn cột */}
-              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{/* [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144) */}{c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : c.type === 'status' && states?.[String(r[c.name])] ? states[String(r[c.name])]!.label : show(r[c.name], c.type, scaleOf[c.name], t)}</td>)}
-            </tr>;
-          })}</tbody>
-          {/* [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 — dòng tổng theo bộ lọc (không phải tổng trang đang thấy) */}
-          {wantSums && rows!.length > 0 && <tfoot><tr className="bz-sum-row">
-            {meta.bulk.length > 0 && <td />}
-            {meta.list.columns.map((c, i) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.sum ? c.label : undefined}>{c.sum
-              ? (sums && sums[c.name] !== undefined ? show(sums[c.name], c.type, scaleOf[c.name], t) : <span className="bz-hint" title={t('list.sum_needs_filter')}>—</span>)
-              : i === 0 ? t('list.sum_row') : ''}</td>)}
-          </tr></tfoot>}
-        </table>
-      )}
+      {/* [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c (Q-UI-1) — bảng danh sách vẽ bằng DataGrid chế độ MÁY CHỦ: sắp (Shift thêm cột) và ô lọc theo cột
+          thành bộ lọc lõi trên URL; tích chọn hàng loạt; dòng tổng theo bộ lọc do CSDL cộng (Q-DT-4); điện thoại thành thẻ theo nhãn cột (L-30). */}
+      {state === 'ready' && <DataGrid<Record<string, unknown>>
+        rows={rows!} rowKey={(r) => String(r.id ?? '')} storageKey={`list.${meta.key}`} onRowClick={(r) => onOpen?.(String(r.id ?? ''))}
+        footerLabel={wantSums ? t('list.sum_row') : false} footerRowClassName="bz-sum-row"
+        columns={meta.list.columns.map((c): Column<Record<string, unknown>> => ({
+          key: c.name, header: c.label, noSort: !c.sort, className: `bz-col-${c.type}`,
+          type: c.type === 'money' ? 'money' : c.type === 'number' ? 'number' : undefined,
+          // [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144)
+          render: (r) => (c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : c.type === 'status' && states?.[String(r[c.name])] ? states[String(r[c.name])]!.label : show(r[c.name], c.type, scaleOf[c.name], t)),
+          ...(c.sum ? { footer: sums && sums[c.name] !== undefined ? show(sums[c.name], c.type, scaleOf[c.name], t) : <span className="bz-hint" title={t('list.sum_needs_filter')}>—</span> } : {}),
+        }))}
+        server={{
+          sort: st.sort.map((x) => ({ key: x.field, dir: x.dir })),
+          sortable: (k) => !!meta.list!.columns.find((c) => c.name === k)?.sort,
+          onSort: (k, add) => {
+            const s0 = st.sort.find((x) => x.field === k);
+            const dir: 'asc' | 'desc' = s0?.dir === 'asc' ? 'desc' : 'asc';
+            const sort = add ? (s0 ? st.sort.map((x) => (x.field === k ? { ...x, dir } : x)) : [...st.sort, { field: k, dir: 'asc' as const }]) : [{ field: k, dir }];
+            onSearch(listUrl({ ...st, cursor: '', sort }));
+          },
+          filterable: (k) => meta.list!.filters.some((x) => x.name === k),
+          filters: Object.fromEntries(meta.list.filters.map((x) => [x.name, coreFiltersToCell(st.filters, x, gridWords)])),
+          filterErrors: cellErr,
+          onFilter: (k, text) => {
+            const fm = meta.list!.filters.find((x) => x.name === k);
+            if (!fm) return;
+            const r = cellToCoreFilters(text, fm, parseNum);
+            if (!r.ok) { setCellErr((e) => ({ ...e, [k]: t(r.reason === 'op' ? 'grid.filter_bad_op' : 'grid.filter_bad_value') })); return; }
+            setCellErr((e) => { const x = { ...e }; delete x[k]; return x; });
+            onSearch(listUrl({ ...st, cursor: '', filters: [...st.filters.filter((x) => x.field !== k), ...r.filters] }));
+          },
+        }}
+        selection={meta.bulk.length > 0 ? { ids: picked, onChange: setPicked, label: (id) => t('list.select_row', { id }) } : undefined}
+      />}
       {more !== 'idle' && more !== 'busy' && <div className="bz-state bz-error" role="alert">{more?.message ?? t('list.load_more_failed')}{t('list.load_more_hint')}{more?.code ? <code className="bz-code"> {more.code}</code> : null}</div>}
       {next && <button type="button" className="bz-more" disabled={more === 'busy'} aria-busy={more === 'busy'} onClick={loadMore}>{more === 'busy' ? t('list.loading_more') : t('list.load_more')}</button>}
     </section>

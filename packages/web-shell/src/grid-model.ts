@@ -315,3 +315,87 @@ export function exportSheet<T>(a: {
   const stamp = a.today ?? new Date().toISOString().slice(0, 10);
   return { fileName: `${a.fileName ?? 'bang'}-${stamp}.xlsx`, name: (title || 'Bang').slice(0, 31), rows, headerRows, merges, numFmt, widths };
 }
+
+/* ------------------------------------------------------------------ chế độ máy chủ (Q-UI-1): ô lọc ⇔ bộ lọc của lõi */
+// [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — ô lọc kiểu open-ketoan (`>1000`, `100..500`, `01/12/2026`, chữ, `x` / `không`)
+//   thành bộ lọc của lõi (bizcity_list@1: field · op · value) chỉ bằng các op mà lõi khai cho trường đó; ngược lại để ô lọc hiện đúng bộ lọc đang có trên URL.
+
+/** Bộ lọc lõi khai cho một trường (meta.list.filters[]). */
+export interface CoreFilterMeta { name: string; type: string; ops: string[]; values?: string[]; valueLabels?: Record<string, string> }
+export interface CoreFilter { field: string; op: string; value: string }
+/** Đọc chữ ô lọc thất bại: lý do để ô báo (không gửi bộ lọc sai lên máy chủ). */
+export type CellFilterResult = { ok: true; filters: CoreFilter[] } | { ok: false; reason: 'op' | 'value' };
+
+const NUMERIC_CORE = new Set(['number', 'money', 'integer', 'decimal', 'qty', 'price']);
+const OP_SIGN: Record<string, string> = { '>': 'gt', '>=': 'gte', '<': 'lt', '<=': 'lte', '=': 'eq', '<>': 'ne', '!=': 'ne' };
+const SIGN_OF: Record<string, string> = { gt: '>', gte: '>=', lt: '<', lte: '<=', ne: '<>' };
+/** "01/12/2026" hoặc "2026-12-01" ⇒ "2026-12-01"; khác ⇒ null. */
+export function isoDay(s: string): string | null {
+  const t = s.trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (m) return t;
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+  if (!m) return null;
+  const d = +m[1]!, mo = +m[2]!, y = +m[3]!;
+  const x = new Date(Date.UTC(y, mo - 1, d));
+  if (x.getUTCFullYear() !== y || x.getUTCMonth() !== mo - 1 || x.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+const dmy = (iso: string): string => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
+
+/** Chữ trong ô lọc ⇒ bộ lọc lõi. Rỗng ⇒ không lọc. Op lõi không khai ⇒ `op`; giá trị không đọc được ⇒ `value`. */
+export function cellToCoreFilters(text: string, f: CoreFilterMeta, parseNumber: (s: string) => number | null): CellFilterResult {
+  const q = text.trim();
+  if (!q) return { ok: true, filters: [] };
+  const has = (op: string) => f.ops.includes(op);
+  const one = (op: string, value: string): CellFilterResult => (has(op) ? { ok: true, filters: [{ field: f.name, op, value }] } : { ok: false, reason: 'op' });
+  const range = (a: string, b: string): CellFilterResult => {
+    if (has('between')) return { ok: true, filters: [{ field: f.name, op: 'between', value: `${a}..${b}` }] };
+    if (has('gte') && has('lte')) return { ok: true, filters: [{ field: f.name, op: 'gte', value: a }, { field: f.name, op: 'lte', value: b }] };
+    return { ok: false, reason: 'op' };
+  };
+  const isNum = NUMERIC_CORE.has(f.type);
+  const isDate = f.type === 'date' || f.type === 'datetime';
+  if (isNum || isDate) {
+    const read = (s: string): string | null => (isNum ? ((n) => (n === null ? null : String(n)))(parseNumber(s)) : isoDay(s));
+    const r = /^(.+?)\s*\.\.\s*(.+)$/.exec(q);
+    if (r) { const a = read(r[1]!), b = read(r[2]!); return a === null || b === null ? { ok: false, reason: 'value' } : range(a, b); }
+    const o = /^(>=|<=|<>|!=|>|<|=)\s*(.+)$/.exec(q);
+    const v = read(o ? o[2]! : q);
+    if (v === null) return { ok: false, reason: 'value' };
+    const op = o ? OP_SIGN[o[1]!]! : 'eq';
+    // ngày giờ: "= 01/12/2026" nghĩa là cả ngày đó
+    if (f.type === 'datetime' && op === 'eq') return range(v, v);
+    return one(op, v);
+  }
+  if (f.type === 'bool') {
+    const x = fold(q);
+    if (YES.has(x)) return one('eq', 'true');
+    if (NO.has(x)) return one('eq', 'false');
+    return { ok: false, reason: 'value' };
+  }
+  if (f.values?.length) {
+    const x = fold(q);
+    const hit = f.values.find((v) => fold(v) === x || fold(f.valueLabels?.[v] ?? '') === x)
+      ?? f.values.find((v) => fold(f.valueLabels?.[v] ?? v).startsWith(x));
+    if (!hit) return { ok: false, reason: 'value' };
+    return has('eq') ? one('eq', hit) : one('in', hit);
+  }
+  const op = ['like', 'prefix', 'eq'].find(has);
+  return op ? one(op, q) : { ok: false, reason: 'op' };
+}
+
+/** Bộ lọc lõi đang có cho một trường ⇒ chữ hiện trong ô lọc (ngược của cellToCoreFilters). */
+export function coreFiltersToCell(filters: CoreFilter[], f: CoreFilterMeta, words: GridWords = GRID_WORDS_VI): string {
+  const mine = filters.filter((x) => x.field === f.name);
+  if (!mine.length) return '';
+  const show = (v: string) => (f.type === 'date' || f.type === 'datetime' ? dmy(v) : v);
+  const lo = mine.find((x) => x.op === 'gte'), hi = mine.find((x) => x.op === 'lte');
+  if (lo && hi) return `${show(lo.value)}..${show(hi.value)}`;
+  const x = mine[0]!;
+  if (x.op === 'between') { const [a = '', b = ''] = x.value.split('..'); return a === b && f.type === 'datetime' ? show(a) : `${show(a)}..${show(b)}`; }
+  if (f.type === 'bool') return x.value === 'true' ? words.yes : words.no;
+  if (x.op in SIGN_OF) return `${SIGN_OF[x.op]}${show(x.value)}`;
+  if (f.values?.length) return f.valueLabels?.[x.value] ?? x.value;
+  return show(x.value);
+}

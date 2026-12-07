@@ -8,7 +8,7 @@ import type { ShellT } from './i18n-core.js';
 import { styleEl } from './style-el.js';
 import { money, qty, type FormatOptions } from './format.js';
 import {
-  applyView, bandCells, cellText, colWidth, columnSum, EMPTY_PREFS, exportSheet, fold, groupRows, hasFilter, hasFooter, headerTitle, hiddenKeys,
+  applyView, bandCells, cellText, colWidth, columnSum, EMPTY_GRID_STATE, EMPTY_PREFS, exportSheet, fold, groupRows, hasFilter, hasFooter, headerTitle, hiddenKeys,
   isBlankMark, isNumeric, loadPrefs, pickValues, pinOffsets, savePrefs, toggleHidden, valueOf,
   type Column, type ExportSheet, type GridPrefs, type GridState, type GridWords, type RowKind,
 } from './grid-model.js';
@@ -50,6 +50,22 @@ export interface DataGridProps<T> {
   onFilterChange?: (active: boolean) => void;
   /** Locale + múi giờ hiển thị (mặc định vi-VN, Asia/Ho_Chi_Minh). */
   format?: FormatOptions;
+  // [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — chế độ MÁY CHỦ (Q-UI-1): bảng chỉ có các dòng đã tải, nên lọc / sắp do lõi làm
+  //   (ô lọc gửi khi Enter hoặc rời ô; bấm tiêu đề sắp, Shift + bấm thêm cột), không lọc nhanh, không nhóm, không cộng trên trang đang tải (tổng do máy chủ đưa qua `footer`).
+  server?: {
+    sort: { key: string; dir: 'asc' | 'desc' }[];
+    onSort: (key: string, add: boolean) => void;
+    sortable?: (key: string) => boolean;
+    /** Chữ đang ở mỗi ô lọc (đọc từ URL). */
+    filters: Record<string, string>;
+    onFilter: (key: string, text: string) => void;
+    filterable?: (key: string) => boolean;
+    /** Ô lọc đang lỗi (chữ không đọc được): khoá ⇒ câu báo ngắn. */
+    filterErrors?: Record<string, string>;
+  };
+  /** Cột tích chọn đầu bảng (thao tác hàng loạt). */
+  selection?: { ids: string[]; onChange: (ids: string[]) => void; label: (id: string) => string };
+  footerRowClassName?: string;
 }
 
 /** Từ số dòng này trở lên chỉ vẽ phần đang thấy. */
@@ -92,6 +108,16 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const rootRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const chooserRef = useRef<HTMLDivElement>(null);
+  // [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — chế độ máy chủ: ô lọc là bản nháp, gửi khi Enter / rời ô (không gọi máy chủ mỗi phím)
+  const srv = p.server; const sel = p.selection;
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draftOf = (k: string) => drafts[k] ?? srv?.filters[k] ?? '';
+  const commit = (k: string) => {
+    if (!srv || drafts[k] === undefined) return;
+    const v = drafts[k]!;
+    setDrafts((d) => { const x = { ...d }; delete x[k]; return x; });
+    if (v !== (srv.filters[k] ?? '')) srv.onFilter(k, v);
+  };
 
   const filtering = hasFilter(state);
   const onFilterChange = p.onFilterChange;
@@ -133,9 +159,9 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const hidden = hiddenKeys(p.columns, prefs);
   const cols = p.columns.filter((c) => !hidden.has(c.key));
   const kindOf = (r: T): RowKind => p.rowKind?.(r) ?? 'data';
-  const { view, dataRows, dataTotal, active } = useMemo(() => applyView(p.rows, p.columns, state, p.rowKind, words, fmt),
+  const { view, dataRows, dataTotal, active } = useMemo(() => applyView(p.rows, p.columns, srv ? EMPTY_GRID_STATE : state, p.rowKind, words, fmt),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.rows, p.columns, state, words, fmt]);
+    [p.rows, p.columns, state, words, fmt, !!srv]);
   const display = useMemo(() => groupRows(view, p.columns, state.groups, closed, state.sort, words, fmt), [view, p.columns, state.groups, closed, state.sort, words, fmt]);
 
   const virtual = display.length > VIRTUAL_FROM && !printing;
@@ -195,30 +221,31 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const pickerCol = picker ? p.columns.find((c) => c.key === picker.key) : undefined;
   const setPick = (key: string, sel: Set<string> | null) => setState((s) => { const picks = { ...s.picks }; if (sel) picks[key] = sel; else delete picks[key]; return { ...s, picks }; });
   const resetAll = () => setState({ filters: {}, picks: {}, sort: null, groups: [] });
-  const span = cols.length || 1;
+  const span = cols.length + (sel ? 1 : 0) || 1;
+  const selTd = sel ? <td className="bz-grid-sel" /> : null;
 
   return (
     <div className={cx('bz-grid', p.compact && 'bz-grid-compact')} ref={rootRef}>
       {!p.compact && <div className="bz-grid-tools">
         <span className="bz-grid-count">
-          {active ? t('grid.rows_of', { shown: n(dataRows.length), total: n(dataTotal) }) : t('grid.rows', { count: n(dataRows.length) })}
+          {srv ? t('grid.loaded', { count: n(dataRows.length) }) : active ? t('grid.rows_of', { shown: n(dataRows.length), total: n(dataTotal) }) : t('grid.rows', { count: n(dataRows.length) })}
           {p.note ? <> · {p.note}</> : null}
         </span>
         <span className="bz-grid-sp" />
-        {active && <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={resetAll}>{t('grid.clear')}</button>}
+        {active && <button type="button" className="bz-grid-btn" onClick={resetAll}>{t('grid.clear')}</button>}
         {p.onExportAll ? <>
-          <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={() => p.onExportAll?.()} title={t('grid.export_all_title')}>{t('grid.export_all')}</button>
-          {p.onExport && <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={doExport} title={t('grid.export_page_title')}>{t('grid.export_page')}</button>}
-        </> : p.onExport && !p.exportRef ? <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={doExport} title={t('grid.export_title')}>{t('grid.export')}</button> : null}
+          <button type="button" className="bz-grid-btn" onClick={() => p.onExportAll?.()} title={t('grid.export_all_title')}>{t('grid.export_all')}</button>
+          {p.onExport && <button type="button" className="bz-grid-btn" onClick={doExport} title={t('grid.export_page_title')}>{t('grid.export_page')}</button>}
+        </> : p.onExport && !p.exportRef ? <button type="button" className="bz-grid-btn" onClick={doExport} title={t('grid.export_title')}>{t('grid.export')}</button> : null}
         <div className="bz-grid-chooser" ref={chooserRef}>
-          <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" aria-expanded={chooser} onClick={() => setChooser((v) => !v)} title={t('grid.columns_title')}>{t('grid.columns')}</button>
+          <button type="button" className="bz-grid-btn" aria-expanded={chooser} onClick={() => setChooser((v) => !v)} title={t('grid.columns_title')}>{t('grid.columns')}</button>
           {chooser && <div className="bz-grid-drop" role="dialog" aria-label={t('grid.columns_title')}>
-            <button type="button" className="bz-btn bz-btn-sm bz-grid-reset" onClick={() => setPrefs({ widths: {}, hidden: [] })}>{t('grid.reset')}</button>
+            <button type="button" className="bz-grid-btn bz-grid-reset" onClick={() => setPrefs({ widths: {}, hidden: [] })}>{t('grid.reset')}</button>
             {p.columns.map((c) => <label key={c.key} className="bz-grid-opt"><input type="checkbox" checked={!hidden.has(c.key)} onChange={() => setPrefs((s) => toggleHidden(p.columns, s, c.key))} /> {headerTitle(c)}{c.band ? <span className="bz-grid-muted"> ({c.band})</span> : null}</label>)}
           </div>}
         </div>
       </div>}
-      {p.groupable && <div className={cx('bz-grid-groupby', dropping && 'bz-over')}
+      {p.groupable && !srv && <div className={cx('bz-grid-groupby', dropping && 'bz-over')}
         onDragOver={(e) => { if (e.dataTransfer.types.includes('text/bz-grid-col')) { e.preventDefault(); setDropping(true); } }}
         onDragLeave={() => setDropping(false)}
         onDrop={(e) => { e.preventDefault(); setDropping(false); const k = e.dataTransfer.getData('text/bz-grid-col'); if (k && !state.groups.includes(k)) setState((s) => ({ ...s, groups: [...s.groups, k] })); }}>
@@ -229,30 +256,41 @@ export function DataGrid<T>(p: DataGridProps<T>) {
         })}
         {state.groups.length > 0 && <>
           <span className="bz-grid-sp" />
-          <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={() => setClosed(new Set())}>{t('grid.expand_all')}</button>
-          <button type="button" className="bz-btn bz-btn-sm bz-btn-ghost" onClick={() => setClosed(new Set(display.flatMap((d) => (d.kind === 'g' && d.level === 0 ? [d.key] : []))))}>{t('grid.collapse_all')}</button>
+          <button type="button" className="bz-grid-btn" onClick={() => setClosed(new Set())}>{t('grid.expand_all')}</button>
+          <button type="button" className="bz-grid-btn" onClick={() => setClosed(new Set(display.flatMap((d) => (d.kind === 'g' && d.level === 0 ? [d.key] : []))))}>{t('grid.collapse_all')}</button>
         </>}
       </div>}
       <div className="bz-grid-wrap" ref={wrapRef}
         onScroll={virtual ? (e) => { const el = e.currentTarget; setScroll({ top: el.scrollTop, height: el.clientHeight }); } : undefined}
         style={p.maxHeight ? { maxHeight: p.maxHeight } : fitHeight ? { maxHeight: fitHeight } : undefined}>
         <table className="bz-grid-table" style={fixedLayout ? { tableLayout: 'fixed', width: cols.reduce((s, c) => s + colWidth(c, prefs), 0), minWidth: 0 } : undefined}>
-          <colgroup>{cols.map((c) => <col key={c.key} style={{ width: prefs.widths[c.key] ?? c.width ?? (virtual || fixedLayout ? colWidth(c, prefs) : undefined) }} />)}</colgroup>
+          <colgroup>{sel && <col className="bz-grid-selcol" />}{cols.map((c) => <col key={c.key} style={{ width: prefs.widths[c.key] ?? c.width ?? (virtual || fixedLayout ? colWidth(c, prefs) : undefined) }} />)}</colgroup>
           <thead>
-            {bands.length > 0 && <tr className="bz-grid-bands">{bands.map((b) => (b.band ? <th key={b.key} colSpan={b.span} className="bz-band">{b.band}</th> : <th key={b.key} className="bz-band bz-band-empty" />))}</tr>}
-            <tr>{cols.map((c) => (
-              <th key={c.key} scope="col" draggable={!!p.groupable && !c.noFilter}
+            {bands.length > 0 && <tr className="bz-grid-bands">{sel && <th className="bz-band bz-band-empty" />}{bands.map((b) => (b.band ? <th key={b.key} colSpan={b.span} className="bz-band">{b.band}</th> : <th key={b.key} className="bz-band bz-band-empty" />))}</tr>}
+            <tr>{sel && <th scope="col" className="bz-grid-sel" />}{cols.map((c) => {
+              const sk = srv?.sort.find((x) => x.key === c.key);
+              const canSort = !!srv && (srv.sortable ? srv.sortable(c.key) : !c.noSort);
+              const mark = sk ? `${sk.dir === 'asc' ? ' ↑' : ' ↓'}${srv!.sort.length > 1 ? srv!.sort.indexOf(sk) + 1 : ''}` : '';
+              return (
+              <th key={c.key} scope="col" draggable={!!p.groupable && !srv && !c.noFilter} aria-sort={sk ? (sk.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                 onDragStart={(e) => { e.dataTransfer.setData('text/bz-grid-col', c.key); e.dataTransfer.effectAllowed = 'copy'; }}
                 className={cx(isNumeric(c.type) && 'bz-num', c.type === 'check' && 'bz-center', c.className, pinClass(c))} style={pinStyle(c)} title={c.title}>
-                {c.header}
-                {!c.noFilter && <button type="button" className={cx('bz-grid-funnel', state.picks[c.key] && 'bz-on')} title={t('grid.quick_filter')} aria-label={`${t('grid.quick_filter')}: ${headerTitle(c)}`}
+                {canSort ? <button type="button" className="bz-grid-sort" title={t('list.sort_hint')} onClick={(e) => srv!.onSort(c.key, e.shiftKey)}>{c.header}{mark}</button> : c.header}
+                {!c.noFilter && !srv && <button type="button" className={cx('bz-grid-funnel', state.picks[c.key] && 'bz-on')} title={t('grid.quick_filter')} aria-label={`${t('grid.quick_filter')}: ${headerTitle(c)}`}
                   onClick={(e) => { e.stopPropagation(); const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPicker(picker?.key === c.key ? null : { key: c.key, x: Math.min(b.left, window.innerWidth - 300), y: b.bottom + 4 }); }}>▾</button>}
                 <span className={cx('bz-grid-resize', c.ghim === 'phai' && 'bz-grid-resize-left')} title={t('grid.resize')} onMouseDown={(e) => startResize(c.key, e, c.ghim === 'phai' ? -1 : 1)} onClick={(e) => e.stopPropagation()} />
-              </th>))}
+              </th>);
+            })}
             </tr>
-            {!p.compact && <tr className="bz-grid-filter">{cols.map((c) => (
+            {!p.compact && <tr className="bz-grid-filter">{sel && <th className="bz-grid-sel" />}{cols.map((c) => (
               <th key={c.key} className={pinClass(c)} style={pinStyle(c)}>
-                {!c.noFilter && <input size={1} value={state.filters[c.key] ?? ''} aria-label={`${t('grid.filter')}: ${headerTitle(c)}`}
+                {srv ? ((srv.filterable ? srv.filterable(c.key) : !c.noFilter) && <input size={1} value={draftOf(c.key)} aria-label={`${t('grid.filter')}: ${headerTitle(c)}`}
+                  aria-invalid={srv.filterErrors?.[c.key] ? true : undefined} title={srv.filterErrors?.[c.key] ?? t('grid.filter_enter')}
+                  onChange={(e) => { const v = e.target.value; setDrafts((d) => ({ ...d, [c.key]: v })); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') commit(c.key); if (e.key === 'Escape') setDrafts((d) => { const x = { ...d }; delete x[c.key]; return x; }); }}
+                  onBlur={() => commit(c.key)}
+                  placeholder={isNumeric(c.type) ? t('grid.filter_num') : '⌕'} className={isNumeric(c.type) ? 'bz-num' : undefined} />)
+                : !c.noFilter && <input size={1} value={state.filters[c.key] ?? ''} aria-label={`${t('grid.filter')}: ${headerTitle(c)}`}
                   onChange={(e) => { const v = e.target.value; setState((s) => ({ ...s, filters: { ...s.filters, [c.key]: v } })); }}
                   placeholder={isNumeric(c.type) ? t('grid.filter_num') : '⌕'} className={isNumeric(c.type) ? 'bz-num' : undefined} />}
               </th>))}
@@ -260,7 +298,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
           </thead>
           <tbody>
             {!active && p.topRows?.map((x) => <tr key={x.key} className={x.className ?? 'bz-grid-grouped'}>
-              {cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
+              {selTd}{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
             {display.length === 0 && <tr><td colSpan={span} className="bz-grid-empty">{p.emptyText ?? t('grid.empty')}</td></tr>}
             {virtual && winStart > 0 && <tr className="bz-grid-spacer" style={{ height: winStart * rowH }}><td colSpan={span} /></tr>}
             {shown.map((d) => {
@@ -274,16 +312,18 @@ export function DataGrid<T>(p: DataGridProps<T>) {
               return <tr key={k} className={cls} aria-selected={selected === k || undefined}
                 onClick={() => { setSelected(k); p.onSelect?.(kind === 'data' ? r : null); if (kind === 'data') p.onRowClick?.(r); }}
                 onDoubleClick={() => { if (kind === 'data') p.onRowDoubleClick?.(r); }}>
-                {kind === 'group' && p.groupLabel ? <td colSpan={span}>{p.groupLabel(r)}</td>
-                  : cols.map((c) => <td key={c.key} data-col={c.key} className={cx(tdClass(c), (typeof c.bold === 'function' ? c.bold(r) : c.bold) && 'bz-strong')} style={pinStyle(c)}>{cell(c, r)}</td>)}
+                {sel && <td className="bz-grid-sel"><input type="checkbox" aria-label={sel.label(k)} checked={sel.ids.includes(k)} onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => sel.onChange(e.target.checked ? [...sel.ids, k] : sel.ids.filter((x) => x !== k))} /></td>}
+                {kind === 'group' && p.groupLabel ? <td colSpan={cols.length}>{p.groupLabel(r)}</td>
+                  : cols.map((c) => <td key={c.key} data-col={c.key} className={cx(tdClass(c), (typeof c.bold === 'function' ? c.bold(r) : c.bold) && 'bz-strong')} style={pinStyle(c)} data-l={headerTitle(c)}>{cell(c, r)}</td>)}
               </tr>;
             })}
             {virtual && winEnd < display.length && <tr className="bz-grid-spacer" style={{ height: (display.length - winEnd) * rowH }}><td colSpan={span} /></tr>}
           </tbody>
           {(showFooter || (!!p.bottomRows?.length && !active)) && <tfoot>
-            {showFooter && <tr>{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>
+            {showFooter && <tr className={p.footerRowClassName}>{selTd}{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)} data-l={c.sum || c.footerValue || c.footer !== undefined ? headerTitle(c) : undefined}>
               {i === 0 && c.footer === undefined && !c.sum && !c.footerValue ? `${p.footerLabel || words.total}${active ? t('grid.filtering') : ''}` : footerCell(c)}</td>)}</tr>}
-            {!active && p.bottomRows?.map((x) => <tr key={x.key}>{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
+            {!active && p.bottomRows?.map((x) => <tr key={x.key}>{selTd}{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
           </tfoot>}
         </table>
       </div>
@@ -321,10 +361,10 @@ export function ValuePicker({ x, y, values, selected, onApply, onClose }: {
       {values.length > shown.length && !q && <div className="bz-grid-muted">{t('grid.pick_more')}</div>}
     </div>
     <div className="bz-grid-picker-foot">
-      <button type="button" className="bz-btn bz-btn-sm" onClick={() => onApply(null)}>{t('grid.pick_clear')}</button>
+      <button type="button" className="bz-grid-btn" onClick={() => onApply(null)}>{t('grid.pick_clear')}</button>
       <span className="bz-grid-sp" />
-      <button type="button" className="bz-btn bz-btn-sm" onClick={onClose}>{t('common.cancel')}</button>
-      <button type="button" className="bz-btn bz-btn-sm bz-btn-primary" disabled={sel.size === 0} onClick={() => onApply(sel.size === values.length ? null : sel)}>{t('ui.confirm')}</button>
+      <button type="button" className="bz-grid-btn" onClick={onClose}>{t('common.cancel')}</button>
+      <button type="button" className="bz-grid-btn bz-grid-btn-primary" disabled={sel.size === 0} onClick={() => onApply(sel.size === values.length ? null : sel)}>{t('ui.confirm')}</button>
     </div>
   </div>;
 }
@@ -386,6 +426,15 @@ thead .bz-grid-pin{z-index:4}
 .bz-grid-picker-foot{display:flex;gap:var(--space-2);align-items:center;border-top:1px solid var(--border);padding-top:var(--space-2)}
 .bz-grid-compact .bz-grid-table{font-size:var(--fs-xs)}
 .bz-neg{color:var(--destructive)}
+.bz-grid-sel{width:36px;text-align:center}
+.bz-grid-btn{display:inline-flex;align-items:center;gap:var(--space-1);height:var(--control-sm);padding:0 var(--space-2);border:1px solid transparent;border-radius:var(--radius-sm);background:none;color:var(--foreground);font:inherit;font-size:var(--fs-sm);cursor:pointer}
+.bz-grid-btn:hover{background:var(--muted)}
+.bz-grid-btn:disabled{opacity:.5;cursor:not-allowed}
+.bz-grid-drop .bz-grid-btn,.bz-grid-picker-foot .bz-grid-btn{border-color:var(--border)}
+.bz-grid-btn.bz-grid-btn-primary{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.bz-grid-sort{height:auto;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.bz-grid-filter input[aria-invalid="true"]{border-color:var(--destructive)}
+@media (max-width:640px){.bz-grid-table thead{display:none}.bz-grid-table,.bz-grid-table tbody,.bz-grid-table tfoot,.bz-grid-table tr,.bz-grid-table td{display:block;width:auto;max-width:none}.bz-grid-table tr{border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-3)}.bz-grid-table td{border:0;padding:2px 0;text-align:left;white-space:normal}.bz-grid-table td[data-l]::before{content:attr(data-l) ": ";color:var(--muted-foreground);font-size:var(--fs-xs)}.bz-grid-table tfoot td:not([data-l]):empty,.bz-grid-table td.bz-grid-sel:empty{display:none}.bz-grid-pin{position:static}}
 @media print{.bz-grid-tools,.bz-grid-groupby,.bz-grid-filter,.bz-grid-resize,.bz-grid-funnel{display:none}.bz-grid-wrap{max-height:none!important;overflow:visible}.bz-grid-table{width:100%}.bz-grid-table td{white-space:normal;max-width:none}.bz-grid-table thead{position:static}}
 `;
 /** Gắn CSS bảng (một lần mỗi trang). */
