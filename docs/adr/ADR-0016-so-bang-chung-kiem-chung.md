@@ -72,11 +72,14 @@ Phép kiểm vẫn do `node --test`, Vitest, selfcheck, các máy kiểm và `do
 - **Lượt chạy lại là lượt mới** (`relations.retry_of`), không xoá lượt cũ.
 
 **D5. Ghi tự động ở lệnh chính thức** bằng reporter có sẵn của runner, không viết runner:
-- **`node --test`:** thêm `--test-reporter=junit --test-reporter-destination=<tệp tạm>` cạnh reporter đang dùng.
-- **Vitest (app):** reporter `json --outputFile`, như CI của open-ketoan đang làm.
-- **Các máy kiểm `kiem-*`:** giữ đầu ra và exit; bộ chuyển đổi ghi lượt.
+- **`node --test`:** ~~thêm `--test-reporter=junit --test-reporter-destination=<tệp tạm>` cạnh reporter đang dùng.~~ <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 L-199 — sửa D5 theo thử thật --> **Sửa ở P2 (L-199):** bọc **không** tiêm gì vào `NODE_OPTIONS`. Thử thật cho thấy reporter tiêm qua `NODE_OPTIONS` lan xuống mọi tiến trình node con, và công cụ con tự gọi `node --test --test-reporter=tap` (`kiem-uif` trong chính `pnpm test`) sập vì số reporter và số đích không khớp. Thay vào đó:
+  - số ca đọc từ **khối tổng kết** mà reporter mặc định của `node:test` vốn in ra (`ℹ tests …` của spec, `# tests …` của tap); nhiều runner trong một chuỗi thì cộng lại; khối cụt hoặc tổng sai ⇒ UNKNOWN;
+  - JUnit chỉ khi lệnh **tự** ghi ra một tệp và bọc được chỉ tệp đó (`--report-file`); JUnit lệch khối tổng kết ⇒ UNKNOWN;
+  - đầu ra đã lọc lưu thành artifact `output.log` (riêng tư).
+- **Vitest (app):** reporter `json --outputFile`, như CI của open-ketoan đang làm (P5).
+- **Các máy kiểm `kiem-*`:** giữ đầu ra và exit; bộ chuyển đổi ghi lượt. Quét "KHÔNG ĐẠT" (L-165) bỏ qua dòng kết quả của runner, vì tên test có thể chứa chữ đó.
 
-Lệnh `pnpm test` của open-silk đi qua một bọc mỏng `node tools/ghi-bang-chung.mjs --kind test -- <lệnh cũ>`. Bọc giữ nguyên mã thoát của lệnh cũ; nếu ghi bằng chứng hỏng thì báo riêng và thoát khác 0.
+Lệnh `pnpm test` của open-silk đi qua một bọc mỏng `node tools/ghi-bang-chung.mjs --kind test -- <lệnh cũ>`. Bọc giữ nguyên mã thoát của lệnh cũ; nếu ghi bằng chứng hỏng thì báo riêng và thoát khác 0. Lệnh cũ chuyển sang `test:chuoi`; `test` = dựng `@bizcity/testing/evidence` (`build:evidence`, vài giây) rồi bọc, để clone sạch (CI chỉ `pnpm install` rồi `pnpm test`) có `dist/evidence` trước khi bọc nạp.
 
 **D6. Trust.**
 - `trust-scoreboard --run` ghi thêm một lượt EL (`kind: trust`) và đặt `run_id` vào `trust-evidence.json`. Tệp `trust-evidence.json` giữ nguyên khuôn và vẫn là bản chiếu cho `--gate` / `--deploy`, nên không phá giao diện cổng.

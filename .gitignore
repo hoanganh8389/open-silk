@@ -10,3 +10,6 @@ dist-release/
 # [2026-12-08 11:55 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 — nhật ký lúc chạy của app mẫu trong test CLI (lỡ commit ở #439)
 packages/cli/test/fixtures/app/data/
 packages/cli/test/.tmp-*/
+
+# [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 (ADR-0016 D3) — Sổ bằng chứng kiểm chứng cục bộ: không commit
+.bizcity/evidence/
