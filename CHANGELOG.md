@@ -18,6 +18,21 @@
 - **From apps: open-ketoan** (`packages/cli` @ `d2311968`): flag style, exit codes 0 / 1 / 2, and the `BIZCITY_SERVER` / `BIZCITY_API_KEY` variables.
 - **Not yet:** `doctor`, `module new`, `dev link-core`, `template`. `@bizcity/cli` is not in the release tarballs yet. open-ketoan still has a local package named `@bizcity/cli`; it keeps working (its workspace resolves its own copy) until it renames per ADR-0014 D4.
 
+### Changed (ADR-0013 addendum A — the runtime role is granted once; rights an app revoked stay revoked; case `cll:0001`; lane R)
+- 2026-12-07 — <!-- [2026-12-07 08:57 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A --> `ensureRuntimeRole` (`@bizcity/platform/db/runtime-role`, called by `migrate({ runtimeRole })`) now grants data rights only once.
+  - **Marker.** `pg_default_acl` has a default-privilege entry on tables in `public`, set by the migrating user (`CURRENT_USER`) for the runtime role.
+  - **No marker yet** (new role, or an install from before this change): the core grants on all existing objects and runs `ALTER DEFAULT PRIVILEGES` for tables, sequences and functions, in one transaction.
+  - **Marker present:** the core grants nothing. Tables created by later migrations get their rights from the default privileges.
+  - **Why.** On 0.8.0-beta.8, every `migrate()` re-ran `GRANT … ON ALL TABLES / ALL FUNCTIONS`. That gave back rights an app had deliberately revoked. In open-ketoan this means `DELETE` on ledger tables, `UPDATE` on amount columns and `EXECUTE` on a `SECURITY DEFINER` cost-writing function. Because of this, open-ketoan could not adopt the core helper.
+  - **Defaults set by the app.** An app that sets default privileges for its runtime role in its own migrations (like open-ketoan 0032) is never granted anything by the core.
+  - **Warning only.** Tables the role has no right on at all are logged as `CẢNH BÁO …` and not granted. This happens when migrations ran under another account, or when the app revoked everything on purpose.
+  - **Return value.** The result gains `granted: boolean`.
+- **No change needed in apps.** open-cake and open-kiot get the same rights on their first `migrate()` with this core, because their installs have no default privileges yet.
+- Test `packages/server/test/cll0001-runtime-role.test.mjs` (real process, real Postgres): the 6 §4 cases plus 3 cases from addendum A.4, 9/9 pass. The new cases cover:
+  - revoked `DELETE` / column `UPDATE` / `EXECUTE` survive a second `migrate()`;
+  - an old install is granted once, then not again;
+  - app-set default privileges mean no grant at all, plus the warning.
+
 ### Added (UAR-AT-34 — performance budget: no regression in bootstrap, latency or memory; lane R)
 - 2026-12-08 — <!-- [2026-12-08 08:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-34 --> New `tools/do-hieu-nang.mjs` (`opensilk perf`) measures an installed app running in production from the outside. It records:
   - `bootstrapMs`: time to the READY line;

@@ -15,6 +15,10 @@ const APPFIX = fileURLToPath(new URL('./fixtures/at17-role.mjs', import.meta.url
 const ROLE = `cll1_${HAU_TO || 'x'}_app`;
 const ROLE2 = `cll1_${HAU_TO || 'x'}_env`;
 const SUPER = `cll1_${HAU_TO || 'x'}_su`;
+// [2026-12-07 08:57 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A — ba vai cho ca cấp một lần: app thu quyền (RA), bản cài cũ chưa có quyền mặc định (ROLD), app tự đặt quyền mặc định kiểu open-ketoan 0032 (RKT)
+const RA = `cll1_${HAU_TO || 'x'}_ra`;
+const ROLD = `cll1_${HAU_TO || 'x'}_old`;
+const RKT = `cll1_${HAU_TO || 'x'}_kt`;
 const children = new Set();
 
 async function q(text, values = []) {
@@ -26,14 +30,14 @@ const roleRow = async (r) => (await q('SELECT rolcanlogin, rolsuper, rolbypassrl
 
 before(async () => {
   if (skip) return;
-  for (const r of [ROLE, ROLE2, SUPER]) await dropRole(r);
+  for (const r of [ROLE, ROLE2, SUPER, RA, ROLD, RKT]) await dropRole(r);
   await q("INSERT INTO tenants (id, code, name) VALUES (9101, 'cll1', 'cll1') ON CONFLICT DO NOTHING");
   await q("INSERT INTO audit_logs (id, tenant_id, actor, action, object_type) VALUES (9101, 9101, 'cll1', 'thu', 'cll1') ON CONFLICT DO NOTHING");
 });
 after(async () => {
   for (const c of children) c.kill('SIGKILL');
   if (skip) return;
-  for (const r of [ROLE, ROLE2, SUPER]) await dropRole(r).catch(() => {});
+  for (const r of [ROLE, ROLE2, SUPER, RA, ROLD, RKT]) await dropRole(r).catch(() => {});
 });
 
 function spawnFix(file, env) {
@@ -110,4 +114,62 @@ test('ADR-0013 vai đã có mà là superuser ⇒ dừng RUNTIME_ROLE_PRIVILEGED
   const r = await migrate({ CLL1_ROLE: SUPER });
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /ERROR RUNTIME_ROLE_PRIVILEGED: role "\w+" is superuser/);
+});
+
+// [2026-12-07 08:57 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A (§5 A.4) — cấp quyền MỘT LẦN, dấu là quyền mặc định; lần sau không GRANT lại ⇒ quyền app đã thu (bảng sổ, cột tiền, hàm SECURITY DEFINER) giữ nguyên.
+const logs = (r) => r.out.split('\n').filter((l) => l.startsWith('LOG ')).map((l) => l.slice(4));
+const GRANTED = /đã cấp quyền dữ liệu \+ quyền mặc định \(một lần\)/;
+const SKIPPED = /đã có quyền mặc định — không cấp lại/;
+const defAcl = async (r) => (await q(`SELECT EXISTS (SELECT 1 FROM pg_default_acl d JOIN pg_namespace n ON n.oid = d.defaclnamespace, aclexplode(d.defaclacl) a
+    WHERE d.defaclrole = (SELECT oid FROM pg_roles WHERE rolname = current_user) AND d.defaclobjtype = 'r' AND n.nspname = 'public'
+      AND a.grantee = (SELECT oid FROM pg_roles WHERE rolname = $1)) AS ok`, [r]))[0].ok;
+const priv = async (r) => (await q(`SELECT has_table_privilege($1, 'cll1_ledger', 'DELETE') AS del, has_table_privilege($1, 'cll1_ledger', 'TRUNCATE') AS trunc,
+    has_column_privilege($1, 'cll1_ledger', 'debit', 'UPDATE') AS upd_debit, has_column_privilege($1, 'cll1_ledger', 'status', 'UPDATE') AS upd_status,
+    has_table_privilege($1, 'cll1_ledger', 'INSERT') AS ins, has_function_privilege($1, 'cll1_fill()', 'EXECUTE') AS exec`, [r]))[0];
+
+test('ADR-0013 A.4 vai mới ⇒ cấp một lần + đặt quyền mặc định; bảng / hàm migration sau tạo tự có quyền; app thu quyền ⇒ migrate() lại KHÔNG trả quyền', { skip, timeout: 90_000 }, async () => {
+  const first = await migrate({ CLL1_ROLE: RA });
+  assert.equal(first.code, 0, first.out);
+  assert.ok(logs(first).some((l) => GRANTED.test(l)), first.out);
+  assert.equal(await defAcl(RA), true, 'có mục pg_default_acl trên bảng cho vai');
+  // "migration sau" của app (cùng tài khoản): bảng sổ + hàm ghi giá vốn SECURITY DEFINER — quyền đến từ quyền mặc định, lõi không GRANT lại
+  await q("CREATE TABLE cll1_ledger (id int, debit numeric(18,2), status text)");
+  await q("CREATE FUNCTION cll1_fill() RETURNS int LANGUAGE sql SECURITY DEFINER AS 'SELECT 1'");
+  assert.deepEqual(await priv(RA), { del: true, trunc: false, upd_debit: true, upd_status: true, ins: true, exec: true }, 'bảng / hàm mới có quyền nhờ quyền mặc định');
+  // app thu quyền như open-ketoan 0086 / 0091
+  await q(`REVOKE DELETE, TRUNCATE ON cll1_ledger FROM ${RA}`);
+  await q(`REVOKE UPDATE ON cll1_ledger FROM ${RA}`);
+  await q(`GRANT UPDATE (status) ON cll1_ledger TO ${RA}`);
+  await q(`REVOKE ALL ON FUNCTION cll1_fill() FROM PUBLIC, ${RA}`);
+  const again = await migrate({ CLL1_ROLE: RA });
+  assert.equal(again.code, 0, again.out);
+  assert.ok(logs(again).some((l) => SKIPPED.test(l)), again.out);
+  assert.ok(!logs(again).some((l) => /CẢNH BÁO/.test(l)), `không bảng nào trống quyền: ${again.out}`);
+  assert.deepEqual(await priv(RA), { del: false, trunc: false, upd_debit: false, upd_status: true, ins: true, exec: false }, 'quyền app đã thu vẫn bị thu sau migrate() lần hai');
+});
+
+test('ADR-0013 A.4 bản cài cũ (vai có sẵn, chưa có quyền mặc định) ⇒ lần đầu cấp + đặt dấu, lần sau không cấp lại', { skip, timeout: 90_000 }, async () => {
+  await q(`CREATE ROLE ${ROLD} NOLOGIN`);
+  await q(`GRANT SELECT ON audit_logs TO ${ROLD}`);
+  assert.equal(await defAcl(ROLD), false);
+  const first = await migrate({ CLL1_ROLE: ROLD });
+  assert.equal(first.code, 0, first.out);
+  assert.ok(logs(first).some((l) => GRANTED.test(l)), first.out);
+  assert.equal(await defAcl(ROLD), true);
+  assert.equal((await q("SELECT has_table_privilege($1, 'audit_logs', 'DELETE') AS ok", [ROLD]))[0].ok, true, 'bản cài cũ vẫn được cấp đủ như trước');
+  const again = await migrate({ CLL1_ROLE: ROLD });
+  assert.equal(again.code, 0, again.out);
+  assert.ok(logs(again).some((l) => SKIPPED.test(l)), again.out);
+});
+
+test('ADR-0013 A.4 / A-D3 / A-D4 app tự đặt quyền mặc định trước (kiểu open-ketoan 0032) ⇒ lõi không cấp ngay lần đầu; bảng không có quyền nào ⇒ cảnh báo, không tự cấp', { skip, timeout: 90_000 }, async () => {
+  await q(`CREATE ROLE ${RKT} NOLOGIN`);
+  await q(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO ${RKT}`);
+  const r = await migrate({ CLL1_ROLE: RKT });
+  assert.equal(r.code, 0, r.out);
+  assert.ok(logs(r).some((l) => SKIPPED.test(l)), r.out);
+  assert.ok(!logs(r).some((l) => GRANTED.test(l)), r.out);
+  const warn = logs(r).find((l) => /^CẢNH BÁO vai chạy/.test(l));
+  assert.ok(warn && /audit_logs|tenants/.test(warn), `cảnh báo nêu bảng trống quyền: ${r.out}`);
+  assert.equal((await q("SELECT has_table_privilege($1, 'audit_logs', 'SELECT, INSERT, UPDATE, DELETE') AS ok", [RKT]))[0].ok, false, 'lõi không tự cấp');
 });
