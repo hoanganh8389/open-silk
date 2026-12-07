@@ -20,6 +20,7 @@ export function uiText(t: ShellT) {
     hint: t('ui.hint'), code: t('ui.code'), request: t('ui.request'), close: t('ui.close'), cancel: t('common.cancel'), confirm: t('ui.confirm'),
     typeToConfirm: (w: string) => t('ui.type_to_confirm', { word: w }), page: (p: number, n: number) => t('ui.page', { page: p, total: n }),
     prev: t('ui.prev'), next: t('ui.next'), search: t('common.search'),
+    refresh: t('ui.refresh'), refreshTitle: t('ui.refresh_title'), print: t('ui.print'), printTitle: t('ui.print_title'), help: t('ui.help'), about: t('ui.about'),
   };
 }
 /** Chữ hiển thị tiếng Việt; app vẫn đổi chữ được bằng cách truyền `text` (R-WEB-11). */
@@ -143,6 +144,36 @@ export function Empty({ text, desc, actions, labels }: { text?: string; desc?: R
     <circle className="bz-ea-dot" cx="56" cy="14" r="9" /><path className="bz-ea-plus" d="M56 10v8M52 14h8" /></svg>;
   return <div className="bz-state bz-state-empty">{art}<h4>{text ?? words.empty}</h4>{desc && <p>{desc}</p>}
     {actions && <div className="bz-empty-actions">{actions}</div>}</div>;
+}
+
+// [2026-12-08 12:12 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 2 — PageHeader của open-ketoan (155 tệp, title 182 · code 173 · helpKey 150 · subtitle 146)
+//   về lõi: cùng props vẽ; phần dính app (tải lại số liệu, in, mở hướng dẫn, nút riêng) thành chỗ cắm — lõi không kéo react-query / router (ADR-0005).
+/** Tiêu đề trang: tên + mã chức năng + mô tả rê chuột (i) + dòng ghi chú theo dữ liệu + nút. Làm mới / In / Hướng dẫn chỉ hiện khi app đưa hàm vào. */
+export function PageHeader({ title, code, subtitle, note, actions, extra, orgName, onRefresh, refreshing, onPrint, onHelp, labels }: {
+  title: string; code?: string; subtitle?: string; note?: ReactNode; actions?: ReactNode;
+  /** Nút đứng sau In / Hướng dẫn (vd "Khôi phục dữ liệu chuẩn" của open-ketoan). */ extra?: ReactNode;
+  /** Tên đơn vị — chỉ hiện khi in. */ orgName?: string;
+  onRefresh?: () => void; refreshing?: boolean; /** true ⇒ window.print(). */ onPrint?: true | (() => void); onHelp?: () => void; labels?: Text;
+}) {
+  const text = useText(labels);
+  const print = onPrint === true ? () => window.print() : onPrint;
+  return <header className="bz-page-head">
+    {orgName && <div className="bz-print-org">{orgName}</div>}
+    <div className="bz-page-title">
+      <h1>{title}</h1>
+      {code && <span className="bz-page-code">{code}</span>}
+      {subtitle && <span className="bz-page-info" role="img" title={subtitle} aria-label={`${text.about}: ${subtitle}`}>i</span>}
+      {note && <p className="bz-page-note">{note}</p>}
+    </div>
+    <div className="bz-page-actions">
+      {onRefresh && <Btn onClick={onRefresh} title={text.refreshTitle} data-refreshing={refreshing ? "" : undefined}>
+        <span className={cx('bz-page-ico', refreshing && 'bz-spin')} aria-hidden="true">⟳</span> {text.refresh}</Btn>}
+      {actions}
+      {print && <Btn onClick={print} title={text.printTitle}><span className="bz-page-ico" aria-hidden="true">⎙</span> {text.print}</Btn>}
+      {onHelp && <Btn onClick={onHelp}><span className="bz-page-ico" aria-hidden="true">?</span> {text.help}</Btn>}
+      {extra}
+    </div>
+  </header>;
 }
 
 export function Toast({ tone = 'ok', children }: { tone?: 'ok' | 'err'; children?: ReactNode }) {
