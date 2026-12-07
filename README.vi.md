@@ -16,15 +16,37 @@
 
 **Bắt đầu với 90% đã hoàn tất. Xây dựng với Dual Trust.**
 
-**Open Silk** là framework mã nguồn mở (TypeScript, GPL-2.0-or-later) giúp **con người và AI xây dựng phần mềm nghiệp vụ nhanh hơn**, trên nền tảng kỹ thuật và kế toán tin cậy, hướng tới giải quyết trước 90% công việc nền móng có thể tái sử dụng. Open Silk **không chỉ dành cho ERP**: kế toán, kho, bán lẻ, CRM, nhân sự, dịch vụ, công cụ nội bộ đều đi từ cùng một nền móng. Dùng được với **Claude Code, Cursor, Codex, Gemini CLI** và các coding agent khác. **AI không cần xây lại nền móng, con người không cần trở thành chuyên gia kỹ thuật:** cả hai tập trung vào nghiệp vụ, bằng các skill làm sẵn như [Clone Everything](https://github.com/hoanganh8389/clone-everything), [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) và [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything).
+<!-- [2026-12-07 04:30 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — chủ 2026-12-07: ngắn, ít kỹ thuật, không chỉ ERP; sau tuyên ngôn đi theo nỗi lo → giải pháp → số đo → link skill và dự án; khối pitch sinh từ opensilk-growth brand/messaging.json › pitch -->
+<!-- opensilk:pitch:start -->
+Open Silk là framework mã nguồn mở để con người và AI xây phần mềm nghiệp vụ. Mọi loại phần mềm doanh nghiệp (kế toán, cửa hàng, kho, CRM, nhân sự, dịch vụ, công cụ nội bộ), không chỉ ERP.
 
-Dùng Open Silk để **xây ERP bằng AI** (build ERP with AI), làm **framework dữ liệu gốc cho TypeScript** (master data framework), làm **bộ khởi đầu ERP nhiều tenant** (multi-tenant ERP starter kit), hoặc chạy **ứng dụng doanh nghiệp do AI tạo, tự host** mà bạn làm chủ mã nguồn và dữ liệu.
+### Những câu hỏi dự án nào cũng gặp
 
-Bạn mang đến nhu cầu và kiến thức nghiệp vụ. AI xây dựng ứng dụng. OpenSilk cung cấp nền móng dùng chung về tin cậy kỹ thuật và tin cậy nghiệp vụ, kế toán khi có áp dụng.
+- **Vận hành, sửa lỗi và cập nhật sau này thế nào?** Có sẵn kiểm tra sức khoẻ, mỗi lỗi được ghi lại để không lặp lại, nâng cấp được chạy thử trước khi làm thật.
+- **Ai được đăng nhập, ai được xem và sửa gì?** Đăng nhập, vai trò và tách dữ liệu theo từng công ty đã có sẵn. Bạn chỉ cần quyết ai làm việc gì.
+- **Thêm tính năng về sau thế nào cho khỏi vỡ?** Thêm module, plugin bằng một bộ công cụ chuẩn. Phần lõi giữ nguyên.
+- **Dữ liệu có bị rời rạc, càng làm càng phình không?** Một danh sách khách hàng, hàng hoá, chứng từ dùng chung cho mọi app, mọi thay đổi đều được ghi lại, cơ sở dữ liệu được kiểm tra dung lượng và tính toàn vẹn.
+- **Số tồn kho, doanh thu, lợi nhuận có tin được không?** Chứng từ nghiệp vụ được ghi vào sổ kép thật ở Open-Kế Toán.
+- **Các app có nói chuyện được với nhau không, có thuộc về mình không?** Các app trao đổi dữ liệu qua API, MCP và sự kiện, không dùng chung cơ sở dữ liệu. Mã nguồn mở, tự chạy trên máy chủ của bạn: mã và dữ liệu là của bạn.
 
-**Làm nhanh. Dùng an tâm. Tự sở hữu phần mềm.**
+**Open Silk trả lời những câu này một lần, trong một nền móng dùng chung, để cả bạn và AI không phải bắt đầu từ số không.**
 
-<sub>90% là mục tiêu thiết kế cho phần móng có thể tái sử dụng, chưa phải kết quả đo hay cam kết mức độ hoàn thành của mọi ứng dụng.</sub>
+### Bằng con số
+
+- **13 / 20** năng lực nền móng đã có (6 một phần, 1 ở repo riêng). [Xem danh sách](#nền-móng-có-sẵn-ai-không-cần-xây-lại).
+- **97 / 100** điểm kiểm tra tin cậy của lõi: đạt 26 / 27 phép kiểm (tạm tính, chưa phải chứng nhận). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).
+- **256** tệp kiểm thử tự động.
+- **10 phút** từ một tài liệu nghiệp vụ ra một ứng dụng đơn giản với [Clone Everything](https://github.com/hoanganh8389/clone-everything).
+
+<sub>Đo ngày 2026-12-07. 90% là mục tiêu thiết kế cho phần nền móng dùng lại được, chưa phải kết quả đo.</sub>
+
+### Bắt đầu từ thứ bạn đang có
+
+- Một tài liệu nghiệp vụ → [Clone Everything](https://github.com/hoanganh8389/clone-everything)
+- Một file Excel → [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything)
+- Ảnh chụp một phần mềm → [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything)
+- [Tất cả skill](https://github.com/hoanganh8389/opensilk-skills) · Dự án liên quan: [open-ketoan](https://github.com/hoanganh8389/open-ketoan) (kế toán) · [open-cake](https://github.com/hoanganh8389/open-cake) (CRM) · [open-kiot](https://github.com/hoanganh8389/open-kiot) (bán hàng) · [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) (bằng chứng)
+<!-- opensilk:pitch:end -->
 
 [Bắt đầu](#bắt-đầu) · [Mất bao lâu?](#mất-bao-lâu-để-có-một-phần-mềm-doanh-nghiệp) · [Dự án đã làm](#dự-án-xây-trên-open-silk) · [Skill soạn sẵn](#skill-soạn-sẵn-cho-ai-agent) · [Dành cho AI Agent](#dành-cho-ai-agent) · [Bản phát hành](https://github.com/hoanganh8389/open-silk/releases)
 
@@ -76,6 +98,9 @@ AI hiện nay có thể tạo ra một ứng dụng bán hàng rất nhanh. Như
 
 <sub>Niềm tin là bằng chứng, không phải huy hiệu: trạng thái sống của từng phép kiểm nằm ở Trust Scoreboard (tạm, không cấp chứng nhận). [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
 <!-- opensilk:capabilities:end -->
+
+<!-- [2026-12-07 04:30 PM Johnny Chu - Chu Hoàng Anh] README-PITCH — giữ từ khoá SEO chính, dời xuống dưới khối năng lực -->
+Dùng Open Silk để **xây ERP bằng AI** (build ERP with AI), làm **framework dữ liệu gốc cho TypeScript** (master data framework for TypeScript), làm **bộ khởi đầu ERP nhiều tenant** (multi-tenant ERP starter kit), hoặc chạy **ứng dụng doanh nghiệp do AI tạo, tự host** (self-hosted AI-generated business apps) mà bạn làm chủ mã nguồn và dữ liệu. Dùng được với **Claude Code, Cursor, Codex, Gemini CLI** và các coding agent khác.
 
 ## Mất bao lâu để có một phần mềm doanh nghiệp?
 
