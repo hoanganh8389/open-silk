@@ -293,9 +293,27 @@ Module khai khoảng nó chạy được (`requires.core`, `requires.modules`), 
 
 **Nâng một phần.** Đổi phụ thuộc → `pnpm install` → start với lock cũ: production từ chối `UAR_LOCK_DRIFT` và nêu đúng phần đã đổi → rà rồi `computeLock` lại (`opensilk plan`) → `migrate` → `installModules` → start. Nâng lõi tương thích không đụng tệp nào của extension. Phần nằm ngoài khoảng module khai thì bị chặn: lõi lệch `requires.core` thì module không nạp; Distribution lệch `requires.modules` thì không cài.
 
-Lưu ý L-188: bộ so semver chưa tính prerelease (`-beta.N`).
+Lưu ý L-188 (đã sửa, #434): prerelease so theo semver §11 và luật node-semver. `"^0.8.0"` KHÔNG nhận `0.8.0-beta.N`; dòng beta khai `">=0.8.0-beta.0 <0.9.0"`. <!-- [2026-12-08 07:00 PM Johnny Chu - Chu Hoàng Anh] L-188 -->
 
 Test: `node --test packages/server/test/at31-version-matrix.test.mjs packages/server/test/lock.test.mjs`.
+
+### 13h. Ngân sách hiệu năng: không suy giảm khởi động / độ trễ / bộ nhớ — `do-hieu-nang` <!-- [2026-12-08 08:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-34 -->
+
+Đo một app ĐÃ CÀI (đã `migrate` + cài module) chạy production, từ bên ngoài, không sửa lõi. Env của app (`DATABASE_URL`, `JWT_SECRET`…) lấy từ môi trường; `/metrics` phải đọc được (đặt `METRICS_TOKEN` thì công cụ gửi kèm).
+
+| Chỉ số | Cách đo | Giới hạn (= mốc × hệ số + sàn) |
+|---|---|---|
+| `bootstrapMs` | chạy `node <main>` tới dòng READY, trung vị các lần chạy | × 1,5 + 500 ms |
+| `p95Ms` (mỗi đường) | sau 30 yêu cầu làm nóng, `--requests` yêu cầu tuần tự; trung vị p95 của từng lần chạy | × 2 + 5 ms |
+| `rssMb` | `process_resident_memory_bytes` sau làm nóng, trung vị | × 1,3 + 20 MB |
+| `rssGrowthMb` | RSS sau loạt yêu cầu − RSS sau làm nóng, lớn nhất các lần (rò bộ nhớ) | × 2 + 20 MB |
+
+- **Trước khi phát hành:** cài cùng một app trên bản lõi đã phát hành gần nhất (A) và trên bộ mới đóng (B), cùng CSDL, rồi chạy `node tools/do-hieu-nang.mjs --app <B> --so-voi <A>`. Hai app chạy xen kẽ (A B A B …) nên máy bận thì cả hai cùng chịu. Thoát 1 = có chỉ số vượt; dòng lỗi nêu đúng tên chỉ số và mốc so.
+- **Ngân sách trong repo:** `docs/scoreboard/perf-budget.json`, kèm máy và bản lõi đã đo (`measuredOn`). Đo lại trên máy khác hoặc khi chủ ý đổi mốc: thêm `--write`, rồi rà diff trong PR. Không có `--so-voi` thì công cụ so với ngân sách này.
+- Trên Git Bash đặt `MSYS_NO_PATHCONV=1`, vì Git Bash tự đổi `--paths /api/...` thành đường dẫn Windows.
+- Khởi động dao động mạnh trên máy bận: lần đo đầu được 3,0 s, lần sau 4,5 s. Vì vậy ngân sách tuyệt đối chỉ là mốc tham khảo; cổng đáng tin là so xen kẽ với bản trước.
+
+Test: `node --test templates/tarball-app/test/perf.test.mjs`.
 
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 

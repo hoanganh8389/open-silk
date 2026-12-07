@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-AT-34 — performance budget: no regression in bootstrap, latency or memory; lane R)
+- 2026-12-08 — <!-- [2026-12-08 08:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-34 --> New `tools/do-hieu-nang.mjs` (`opensilk perf`) measures an installed app running in production from the outside. It records:
+  - `bootstrapMs`: time to the READY line;
+  - `p50Ms` / `p95Ms` for each path;
+  - `rssMb`: RSS after warm-up, read from `/metrics`;
+  - `rssGrowthMb`: RSS growth across the request batch.
+- `--so-voi <previous app>` runs the current app and the same app on the previous core alternately (A B A B …). It fails if any metric exceeds the previous value × factor + floor. `--write` records a budget in `docs/scoreboard/perf-budget.json` (`bizcity_perf_budget@1`). Exit codes: 0 = within budget, 1 = over budget (each problem names its metric), 2 = usage error or the app did not start.
+- `docs/scoreboard/perf-budget.json` holds a first baseline for `templates/tarball-app` on 0.8.0-beta.8. It was measured on one Windows machine; re-run `--write` on other machines.
+- Test `templates/tarball-app/test/perf.test.mjs` compares the current core with the published 0.8.0-beta.8 (downloaded and checked against `SHA256SUMS`). It then injects three fake regressions: a start slowed by the bootstrap limit itself (a fixed 2.5 s slipped through on a busy machine), +25 ms per request, and a 1 MB leak per request. Each must be reported under the right metric, and no other metric may be flagged.
+
 ### Changed (L-188 — module version ranges now honour prerelease tags; owner chose option a; lane R)
 - 2026-12-08 — <!-- [2026-12-08 05:30 PM Johnny Chu - Chu Hoàng Anh] L-188 --> `satisfies` (`@bizcity/module-sdk`, `@bizcity/platform/core/module-plan`) compares prerelease tags per semver §11: `beta.2 < beta.10 < 1.0.0`.
   - It follows node-semver: a prerelease version satisfies a range only if the same comparator set has a prerelease bound on the same major.minor.patch.
