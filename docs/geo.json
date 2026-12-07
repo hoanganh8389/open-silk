@@ -5,8 +5,8 @@
   "derived_from": null,
   "kind": "framework",
   "summary": {
-    "en": "OpenSilk is an open foundation for AI-assisted business software: master data, documents, sync, permissions and a module SDK in TypeScript, so coding agents build only the business-specific part.",
-    "vi": "OpenSilk là nền tảng mở cho phần mềm doanh nghiệp do AI hỗ trợ xây dựng: dữ liệu gốc, chứng từ, đồng bộ, phân quyền và SDK module bằng TypeScript, để agent chỉ xây phần nghiệp vụ riêng."
+    "en": "OpenSilk is the Trust-First AI-Native Business Application Framework: an open-source TypeScript foundation on which people and AI build business software faster, with technical and accounting trust built in. Not limited to ERP.",
+    "vi": "OpenSilk là framework ứng dụng nghiệp vụ AI-Native, đặt niềm tin lên trước (Trust-First): nền móng mã nguồn mở TypeScript để con người và AI xây phần mềm nghiệp vụ nhanh hơn, có sẵn tin cậy kỹ thuật và kế toán. Không chỉ ERP."
   },
   "domain": "business-software",
   "intents": [
