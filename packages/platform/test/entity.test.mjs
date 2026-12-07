@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { csdlMoi, themDonVi, nguoi, skip } from './_csdl.mjs';
 
 const url = await csdlMoi('oc_t_entity');
-const { defineEntity, field, entityMeta, listEntities, getEntity, entitiesMetaAction } = await import('../dist/entity/entity.js');
+const { defineEntity, field, entityMeta, listEntities, getEntity, entitiesMetaAction, tableOf } = await import('../dist/entity/entity.js');
 const { runAction } = await import('../dist/core/actions.js');
 const { db } = await import('../dist/db/client.js');
 after(async () => { await db.destroy(); });
@@ -20,6 +20,17 @@ test('khai sai bị chặn ngay lúc nạp', () => {
   assert.match(loi({ ...base, key: 'thu.c', class: 'config', fields: { tenant_id: field.text('x') }, permissions: { read: 'documents:read', write: 'documents:write' } }), /cột hệ thống/);
   assert.match(loi({ ...base, key: 'thu.d', class: 'config' }), /cần permissions.write/);
   assert.match(loi({ ...base, key: 'thu.e', class: 'config', fields: { loai: field.enum('Loại', []) }, permissions: { read: 'documents:read', write: 'documents:write' } }), /enum cần values/);
+});
+
+// [2026-12-07 06:49 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 — khoá module có "-" định nghĩa được thực thể; bảng ở mod_<khoá, "-" ⇒ "_">; khuôn vẫn chặn khoá sai
+test('khoá module có "-": thực thể của module, bảng mod_<khoá "_">', () => {
+  const rw = { read: 'documents:read', write: 'documents:write' };
+  const e = defineEntity({ ...base, key: 'kiem-ke.phieu', class: 'config', storage: { table: 'phieu', module: 'kiem-ke' }, permissions: rw });
+  assert.equal(tableOf(e), 'mod_kiem_ke.phieu');
+  assert.equal(e.actions.create.id, 'kiem-ke.phieu.create');
+  assert.match(loi({ ...base, key: '-kk.x', class: 'config' }), /<module>\.<thực-thể>/);
+  assert.match(loi({ ...base, key: 'kiem_ke.x', class: 'config' }), /<module>\.<thực-thể>/);
+  assert.match(loi({ ...base, key: 'kiem-ke.y', class: 'config', storage: { table: 'y', module: 'kiem-khac' }, permissions: rw }), /không thuộc module kiem-khac/);
 });
 
 test('SC-ENT-1: master / replica / document / ledger không sinh ghi; khai quyền ghi cho chúng là lỗi', () => {

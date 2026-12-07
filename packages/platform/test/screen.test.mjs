@@ -42,6 +42,19 @@ test('mẫu của chủ: views / searchable / filters / actions / import / expor
   assert.equal(JSON.stringify(m).includes('golden_nhom_khach'), false, 'không lộ bảng');
 });
 
+// [2026-12-07 06:49 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 — màn của thực thể trong module có khoá "-"
+test('màn của thực thể trong module có khoá "-"', () => {
+  defineEntity({
+    key: 'kiem-ke.the', label: 'Thẻ kiểm kê', class: 'config', storage: { table: 'the', module: 'kiem-ke' },
+    permissions: { read: 'documents:read', write: 'documents:write' }, fields: { code: field.code('Mã', { unique: true }) },
+  });
+  const s = defineScreen({ entity: 'kiem-ke.the', views: ['list', 'form'], actions: ['create'] });
+  const m = screenMeta(s, ALL);
+  assert.equal(m.list.action, 'kiem-ke.the.list');
+  assert.deepEqual(m.actions.map((a) => a.id), ['kiem-ke.the.create']);
+  assert.match(loi({ key: 'kiem_ke.the-2', entity: 'kiem-ke.the', views: ['list'] }), /<module>\.<màn>|khoá|key/i);
+});
+
 test('SC-ENT-4 chặn lúc nạp', () => {
   assert.match(loi({ entity: 'thu.khong-co', views: ['list'] }), /chưa khai/);
   assert.match(loi({ key: 'thu.mh-1', entity: 'thu.mat-hang', views: ['list', 'form'], actions: ['create'] }), /SC-ENT-4 .*lớp master không sinh ghi/);

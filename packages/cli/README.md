@@ -140,7 +140,7 @@ Creates `modules/<key>/`, a **drop-in** module that imports nothing from the cor
 - `module.mjs`: `export default (sdk) => defineModule(…)` with one entity `<key>.item` on the module's own schema `mod_<key>`, and one screen. `requires.core` is the minor line of the core you have installed.
 - `migrations/0001_items.sql`: a table with `tenant_id`, row level security, FORCE and a tenant policy, which the core requires of module tables.
 
-It writes nothing outside the new folder and refuses a folder that already exists. Keys take `[a-z0-9]` only for now: the core cannot yet define an entity in a module whose key has `-`.
+It writes nothing outside the new folder and refuses a folder that already exists. Keys may contain `-` (`stock-count`): the entity is `stock-count.item` and the schema `mod_stock_count`. <!-- [2026-12-07 06:51 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 -->
 
 ```bash
 bizcity module check stockcount        # or a folder: bizcity module check ./modules/stockcount

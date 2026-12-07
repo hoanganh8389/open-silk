@@ -91,6 +91,29 @@ test('module new: migration sinh ra chạy thật bằng runModuleMigrations; b�
   assert.deepEqual(await runModuleMigrations('fieldnotes', path.join(app, 'modules', 'fieldnotes', 'migrations'), { connectionString: url }), [], 'chạy lại không áp gì');
 });
 
+// [2026-12-07 06:49 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 — khoá có "-" (trước đây CLI từ chối vì lõi chưa cho thực thể trong module như vậy): sinh, nạp bằng SDK thả vào, migration tạo mod_stock_count.items đạt luật D4
+test('module new: khoá có "-" ⇒ thực thể stock-count.item, schema mod_stock_count', { timeout: 120_000 }, async () => {
+  const app = tempApp();
+  const r = cli(['module', 'new', 'stock-count', '--owner', '@x'], app);
+  assert.equal(r.status, 0, r.out + r.err);
+  const dir = path.join(app, 'modules', 'stock-count');
+  const rep = inspectModuleDir(dir, { root: path.join(app, 'modules') });
+  assert.equal(rep.ok, true, JSON.stringify(rep.errors));
+  const manifest = JSON.parse(readFileSync(path.join(dir, 'bizcity.module.json'), 'utf8'));
+  const def = (await import(pathToFileURL(path.join(dir, 'module.mjs')).href)).default(DROP_IN_SDK);
+  assert.deepEqual(def.actions.map((a) => a.id).sort(), [...manifest.actions].sort());
+  assert.ok(manifest.actions.includes('stock-count.item.create'));
+  assert.match(readFileSync(path.join(dir, 'migrations', '0001_items.sql'), 'utf8'), /schema mod_stock_count/);
+  if (skip) return;
+  const { runModuleMigrations, moduleTableProblems } = await import('@bizcity/platform/db/module-db');
+  assert.deepEqual(await runModuleMigrations('stock-count', path.join(dir, 'migrations'), { connectionString: url }), ['0001_items.sql']);
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  try {
+    assert.deepEqual(await moduleTableProblems(c, 'stock-count'), []);
+    assert.equal((await c.query("SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'mod_stock_count' AND tablename = 'items'")).rows[0].n, 1);
+  } finally { await c.end(); }
+});
+
 test('module new: dùng sai ⇒ thoát 2; thư mục đã có ⇒ thoát 1, không ghi đè', () => {
   const app = tempApp();
   for (const [args, re] of [
@@ -98,7 +121,6 @@ test('module new: dùng sai ⇒ thoát 2; thư mục đã có ⇒ thoát 1, khô
     [['module', 'new', 'notes'], /needs --owner/],
     [['module', 'new', 'notes', '--owner', 'team'], /must look like @name/],
     [['module', 'new', 'notes', '--owner', '@x', '--id', 'other.thing'], /must be <namespace>\.notes/],
-    [['module', 'new', 'stock-count', '--owner', '@x'], /cannot define an entity in a module whose key has "-"/],
   ]) {
     const r = cli(args, app);
     assert.equal(r.status, 2, `${args.join(' ')}: ${r.out}`);

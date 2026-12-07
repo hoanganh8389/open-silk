@@ -76,7 +76,8 @@ const readPermOf = (s: AnyScreenDef): Permission => (s.kind === 'document' ? s.p
 export function anyScreenMeta(s: AnyScreenDef, can: (p: Permission) => boolean): unknown {
   return s.kind === 'document' ? (documentMeta ? documentMeta(s, can) : null) : screenMeta(s, can);
 }
-const KEY_RE = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/;
+// [2026-12-07 06:47 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 — cùng khuôn với KEY_RE của entity.ts: khoá module có "-" (bizcity_module@1, moduleRoles đổi "-" ⇒ "_" cho schema / vai) nay định nghĩa được thực thể / màn; trước đây đoạn trước dấu chấm chỉ [a-z0-9] ⇒ `bizcity module new stock-count` phải từ chối. Cùng khuôn với id action, loại sự kiện, quyền (đều cho "-").
+const KEY_RE = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const GROUP_RE = /^[a-z][a-z0-9-]{0,40}$/;
 
 function refOf(e: EntityDef, a: string | AnyActionDef, who: string): ActionRef {

@@ -38,7 +38,7 @@ const titleOf = (key) => key.split('-').map((w) => w[0].toUpperCase() + w.slice(
  */
 export function moduleNew(o) {
   const { appDir, key } = o;
-  if (key && KEY_RE.test(key) && key.includes('-')) throw fail('CLI_USAGE', `module key "${key}": the core cannot define an entity in a module whose key has "-" yet (entity keys take [a-z0-9] before the dot)`, { remedy: `use "${key.replace(/-/g, '')}"`, exit: 2 }); // lõi: khoá module cho '-' nhưng khoá thực thể thì không (entity.ts KEY_RE) — báo chủ, chưa sửa lõi trong đợt này
+  // [2026-12-07 06:47 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 — bỏ lệnh từ chối khoá có "-": lõi đã cho thực thể / màn trong module như vậy (entity.ts, screen.ts KEY_RE); schema mod_<khoá, "-" ⇒ "_">
   if (!key || !KEY_RE.test(key)) throw fail('CLI_USAGE', `module key "${key ?? ''}" must match ${KEY_RE} (e.g. stock-count)`, { remedy: 'bizcity module new <key> --owner @team', exit: 2 });
   if (!o.owner) throw fail('CLI_USAGE', 'module new needs --owner @<team or person> (bizcity_module@1 "owners")', { remedy: `bizcity module new ${key} --owner @your-team`, exit: 2 });
   if (!OWNER_RE.test(o.owner)) throw fail('CLI_USAGE', `--owner "${o.owner}" must look like @name`, { exit: 2 });

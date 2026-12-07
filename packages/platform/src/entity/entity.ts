@@ -135,7 +135,8 @@ export interface EntityImporter {
   insert(tx: unknown, tenantId: string, actor: string, good: readonly Record<string, unknown>[], onBatch?: (written: number) => Promise<void>): Promise<void>;
 }
 
-const KEY_RE = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/;
+// [2026-12-07 06:47 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 — khoá module có "-" (bizcity_module@1, moduleRoles đổi "-" ⇒ "_" cho schema / vai) nay định nghĩa được thực thể / màn; trước đây đoạn trước dấu chấm chỉ [a-z0-9] ⇒ `bizcity module new stock-count` phải từ chối. Cùng khuôn với id action, loại sự kiện, quyền (đều cho "-").
+const KEY_RE = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const COL_RE = /^[a-z][a-z0-9_]{0,62}$/;
 const registry = new Map<string, EntityDef>();
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — tên bảng SQL + cách chạy SQL trên bảng của một thực thể (mọi chỗ đọc / ghi bảng thực thể đi qua đây)
