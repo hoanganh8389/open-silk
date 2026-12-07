@@ -20,7 +20,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:evidence": "tsc -p tsconfig.evidence.json"
   },
   "dependencies": {
     "@bizcity/platform": "workspace:*",
@@ -40,6 +41,10 @@
   },
   "files": [
     "dist",
-    "README.md"
-  ]
+    "README.md",
+    "bin"
+  ],
+  "bin": {
+    "bizcity-evidence": "./bin/bizcity-evidence.mjs"
+  }
 }
