@@ -315,6 +315,40 @@ Test: `node --test packages/server/test/at31-version-matrix.test.mjs packages/se
 
 Test: `node --test templates/tarball-app/test/perf.test.mjs`.
 
+### 13i. CLI của lõi — `bizcity` / `opensilk`: cùng thao tác với API và MCP <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 -->
+
+Gói `@bizcity/cli` (`packages/cli`). Đợt 1 của S005-ML-3 (ADR-0014).
+
+**Từ xa, không SSH, không CSDL.** Máy người vận hành chỉ cần địa chỉ app và khoá / vé:
+- `BIZCITY_SERVER` hoặc `--url`;
+- `BIZCITY_API_KEY` hoặc `--key`: khoá API, gửi `x-api-key`, đủ để đọc;
+- `BIZCITY_TOKEN` hoặc `--token`: vé phiên người vận hành, gửi `Authorization: Bearer`, cần để bật / tắt. Khoá API của lõi chỉ có phạm vi `documents:write` / `reports:read`, không mang được `settings:write`.
+
+| Lệnh | Action lõi | Đường |
+|---|---|---|
+| `bizcity status` | (readiness) | `GET /api/v1/system/health/ready` |
+| `bizcity module list` | `core.module.list` | `GET /api/v1/modules` |
+| `bizcity module enable <khoá> --reason "…"` | `core.module.enable` | `POST /api/v1/modules/:key/enable` |
+| `bizcity module disable <khoá> --reason "…"` | `core.module.disable` | `POST /api/v1/modules/:key/disable` |
+
+Lỗi do máy chủ trả giữ nguyên mã và trạng thái HTTP của máy chủ, giống hệt gọi REST hay MCP. `--dry-run` in yêu cầu mà không gửi.
+
+**Lúc triển khai, ở thư mục app, bằng vai migration** (`DATABASE_URL` chủ bảng):
+- `bizcity migrate plan`;
+- `bizcity migrate apply [--dry-run]`: đặt `APP_RUNTIME_ROLE` để tạo vai chạy, ADR-0013;
+- `bizcity module install [--dry-run]`;
+- `bizcity module uninstall <khoá…> [--dry-run]`.
+
+Module lấy từ `./modules.mjs` hoặc tệp khai ở `package.json` `bizcity.modules` (cùng khuôn `templates/tarball-app`). `--dry-run` của install / uninstall dùng CHÍNH quyết định của lõi, không ghi sổ, không chạy migration / hook.
+
+**Mã thoát và lỗi.** `0` đạt · `1` thao tác lỗi · `2` dùng sai. `--json` in một dòng `{ ok, data }` / `{ ok: false, error: { code, message, remedy?, details? } }`. CLI chỉ thêm mã riêng cho lỗi của chính nó: `CLI_USAGE`, `CLI_SERVER_UNREACHABLE`, `CLI_BAD_RESPONSE`, `CLI_NOT_READY`, `CLI_APP_NOT_FOUND`, `CLI_OPERATION_FAILED`, `CLI_CONFIG_INVALID`.
+
+**Lệnh của app (D3):** `package.json` `"bizcity": { "cli": "./bizcity.cli.mjs" }` xuất `commands`. Lệnh app trùng lệnh lõi thì bị từ chối.
+
+Chưa có trong đợt này: `doctor`, `doctor --tim`, `module new`, `dev link-core`, `template`, `validate / plan / build / start`; `@bizcity/cli` chưa vào bộ tgz phát hành (làn phát hành). open-ketoan còn gói cục bộ cùng tên `@bizcity/cli`: không vỡ vì workspace của open-ketoan dùng bản của nó; đổi tên theo ADR-0014 D4 sau khi lõi phát hành.
+
+Test: `node --test packages/cli/test/at35-cli.test.mjs`.
+
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
 
 Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.

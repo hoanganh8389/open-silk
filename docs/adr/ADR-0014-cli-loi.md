@@ -57,7 +57,9 @@ Lệnh kế toán **ở lại** open-ketoan. Lõi không chứa nghiệp vụ (R
 - [ ] `doctor --tim` cho cùng kết quả như `tools/tim-loi.mjs`;
 - [ ] `dev link-core` chỉ đổi máy dev;
 - [ ] `module new`;
-- [ ] một lệnh mở rộng giả của app chạy qua D3.
+- [x] một lệnh mở rộng giả của app chạy qua D3 — `packages/cli/test/at35-cli.test.mjs` ③: khai ở `package.json` `"bizcity": { "cli": "./bizcity.cli.mjs" }`, lệnh app trùng lệnh lõi bị từ chối. <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 -->
+
+Đợt 1 (AT-35) còn có, ngoài danh sách trên: `status`, `module list / enable / disable` (từ xa, cùng action REST / MCP), `migrate plan / apply`, `module install / uninstall` (`--dry-run`). Rút từ open-ketoan `packages/cli` @ `d2311968`: khuôn cờ, mã thoát, `BIZCITY_SERVER` / `BIZCITY_API_KEY`. Phần còn lại của bản gốc gắn với repo open-ketoan (selfcheck, vitest, starter-module) nên chưa rút.
 
 **`published`** — có trong bản phát hành lõi.
 

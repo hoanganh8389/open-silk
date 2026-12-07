@@ -204,4 +204,4 @@ opensilk doctor | selfcheck
 opensilk template list | check | create          # hấp thụ tools/opensilk-template.mjs (tự ghi là tạm)
 ```
 
-Mọi lệnh: `--json`, mã thoát khác 0 khi lỗi, `--dry-run` cho thao tác ghi. `purge` không mở ở MVP. <!-- [2026-12-07 04:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 L-180 --> `uninstall` gọi `uninstallModules` của lõi (đã có mã); CLI chưa có mã.
+Mọi lệnh: `--json`, mã thoát khác 0 khi lỗi, `--dry-run` cho thao tác ghi. `purge` không mở ở MVP. <!-- [2026-12-07 04:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 L-180 --> `uninstall` gọi `uninstallModules` của lõi (đã có mã). <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 --> Đợt 1 có mã (`packages/cli`, AT-35): `status`, `module list / enable / disable` (từ xa, gọi action `core.module.*`), `migrate plan / apply`, `module install / uninstall` (tại chỗ), `--json` + `--dry-run`, lệnh của app qua `package.json` `bizcity.cli`. Các lệnh còn lại chưa có mã.
