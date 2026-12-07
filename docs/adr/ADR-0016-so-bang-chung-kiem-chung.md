@@ -2,7 +2,7 @@
 
 <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P0 — ADR-0016 bản đề xuất, theo BIZCITY-EL-001 v0.1-draft (chủ giao 2026-12-07) -->
 
-**Trạng thái:** Đề xuất. Chờ chủ chốt 4 câu hỏi ở §5.
+**Trạng thái:** Chấp nhận. Chủ chốt 2026-12-07 cả bốn câu hỏi ở §5, chọn đúng bốn phương án đề xuất. <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P0 — chủ chốt Q-EL-1…4 (cả bốn phương án đề xuất) -->
 **Nguồn:** đặc tả BIZCITY-EL-001 v0.1-draft (07/12/2026).
 **Phase:** EL-P0 (kiểm kê + ADR); chưa có mã.
 **Lane:** R (lõi, công cụ Trust).
@@ -49,7 +49,7 @@ Kiểm kê đọc mã thật, không dựa vào lời đặc tả.
 
 Phép kiểm vẫn do `node --test`, Vitest, selfcheck, các máy kiểm và `do-hieu-nang` làm.
 
-**D2. Nơi đặt (xem Q-EL-2).** Đề xuất đặt bộ ghi và bộ kiểm ở subpath **`@bizcity/testing/evidence`**:
+**D2. Nơi đặt (Q-EL-2: đã chốt).** Bộ ghi và bộ kiểm đặt ở subpath **`@bizcity/testing/evidence`**:
 - `@bizcity/testing` đã là devDependency của app (ADR-0012, S005-ML-4), nên app không thêm phụ thuộc runtime nào;
 - subpath không nạp `pg`, platform hay server;
 - công cụ của open-silk (`tools/`) import cùng mã đó, nên không có bản thứ hai.
@@ -66,7 +66,7 @@ Phép kiểm vẫn do `node --test`, Vitest, selfcheck, các máy kiểm và `do
 - **`history.jsonl`:** dòng ghi thêm có khoá tệp (`wx` lockfile, có hạn chờ). Hỏng hoặc mất thì `rebuild` từ `runs/*/manifest.json`; lượt gốc không mất.
 - **Lượt dang dở:** ghi `RUNNING` vào `runs/<id>/running.json` lúc bắt đầu. Lần sau còn thấy mà không có manifest ⇒ báo `ABORTED` (suy ra; không đoán PASS). Không giết tiến trình nào.
 
-**D4. Khuôn lượt chạy (xem Q-EL-1 về tên).** Các trường như đặc tả §5.1, gọn lại, có ba điểm:
+**D4. Khuôn lượt chạy `bizcity_verification_run@1`** (Q-EL-1). Các trường như đặc tả §5.1, gọn lại, có ba điểm:
 - **Trạng thái cuối:** `PASS · FAIL · SKIPPED · BLOCKED · UNKNOWN · TIMEOUT · ABORTED · ERROR`. `RUNNING` chỉ là trạng thái tạm. Ánh xạ sang `STATUSES` của Trust (`TIMEOUT / ABORTED / ERROR` ⇒ FAIL ở cổng; không có điểm).
 - **Thoát 0 không đủ để PASS:** cũng phải đọc được báo cáo, không có ca fail, và công cụ không tự báo "KHÔNG ĐẠT" (cùng luật L-165 đã có ở `trust-scoreboard`).
 - **Lượt chạy lại là lượt mới** (`relations.retry_of`), không xoá lượt cũ.
@@ -160,7 +160,16 @@ Trạng thái hôm nay đều là **NOT_RUN**, vì chưa có mã. Mỗi ca khi c
 - tự nâng ngân sách;
 - bỏ lọc bí mật.
 
-## 5. Câu hỏi cho chủ
+## 5. Câu hỏi cho chủ — đã chốt 2026-12-07
+
+| Câu | Chốt |
+|---|---|
+| Q-EL-1 | Tên khuôn `bizcity_verification_run@1` |
+| Q-EL-2 | Bộ ghi + bộ kiểm ở `@bizcity/testing/evidence` |
+| Q-EL-3 | P5: lõi giao bộ ghi + hướng dẫn + bản vá mẫu; đội open-ketoan tự gắn vào repo của họ. Lane R không mở PR vào open-ketoan. |
+| Q-EL-4 | Chuẩn gốc ở bizcity-platform (`BIZCITY-VERIFICATION-RUN-v1`, `standards.json`, trụ T7); open-silk giữ bản ghim cùng băm + máy kiểm đồng bộ |
+
+Nội dung các câu hỏi lúc đề xuất:
 
 - **Q-EL-1 — tên khuôn.**
   - `bizcity_evidence@1` đã là bằng chứng kiểm toán nghiệp vụ, nên `bizcity_evidence_run@1` dễ nhầm.
