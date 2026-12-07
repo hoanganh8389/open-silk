@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Fixed (example module lock; lane R)
+- 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] L-194 --> `examples/personal-assets`: the insurance module was skipped at start-up because L-188 changed its code without updating `modules.lock.json`, so the DT-UI-2 test failed on main. The module is locked again with `run.mjs modules install insurance`. A new test without a database, `examples/personal-assets/test/modules-lock.test.mjs`, fails when committed module code and the committed lock disagree, and prints the command that fixes it (L-194).
+
 ### Added (LOI-DA-GAP L-03 — evidence without the input's personal data; lane R)
 - 2026-12-07 — <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 — nối lại PR #167 --> New optional member `defineAction({ evidenceInput })` decides what `audit_logs.after_data.input` keeps (STD-EVD-5):
   - `'full'` (default, unchanged): the input as today, with password and key fields masked.
