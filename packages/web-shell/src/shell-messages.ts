@@ -526,6 +526,8 @@ const vi = {
   'nav.search_all_title': 'Tìm màn theo mã / tên, hoặc bản ghi theo mã, tên, số chứng từ (Ctrl + K)',
   'nav.search_none_all': 'Không thấy màn hay bản ghi nào',
   'nav.search_screens': 'Màn',
+  // [2026-12-09 12:00 AM Johnny Chu - Chu Hoàng Anh] S003-20c — nhóm lệnh trong ô Ctrl K
+  'nav.search_commands': 'Thao tác',
   'nav.records_loading': 'Đang tìm bản ghi…',
   'nav.records_more': 'Còn nữa — mở danh sách của nhóm này để xem hết.',
   'nav.records_no_link': 'Chưa mở được bản ghi này từ ô tìm — vào màn danh sách của nó.',
@@ -1821,6 +1823,8 @@ const en: Record<ShellMessageKey, string> = {
   'nav.search_all_title': 'Find a screen by code / name, or a record by code, name, document number (Ctrl + K)',
   'nav.search_none_all': 'No screen or record found',
   'nav.search_screens': 'Screens',
+  // [2026-12-09 12:00 AM Johnny Chu - Chu Hoàng Anh] S003-20c — command group in the Ctrl K box
+  'nav.search_commands': 'Actions',
   'nav.records_loading': 'Searching records…',
   'nav.records_more': 'More — open the list of this group to see all.',
   'nav.records_no_link': 'This record cannot be opened from the search box yet — use its list screen.',
