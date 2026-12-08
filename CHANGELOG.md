@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (Ctrl K search finds records too; lane I, S003-20a)
+
+- `MenuSearch` (nav-kit) takes an optional `records: { call, hrefOf?, limit? }`: besides the screens of the menu it calls the core `core.search.query` (GET /api/v1/search) and lists matching records grouped by source (customers, items, document numbers…), below the screens. Calls only for 2–100 characters, 250 ms after typing stops; an older answer is dropped. ↑ ↓ / Enter go across screens and records; a record without a link shows dimmed and is not selectable; "more" note when a source has more. No read permission ⇒ screens only; ended session ⇒ "sign in again"; other errors ⇒ one line, screens still work.
+- `record-search-model.ts`: `recordGroups`, `hrefFromScreens` (a source = the `list.action` of a screen with a detail view ⇒ link to that detail), `navOrder`, `runRecordSearch`; `MenuSearchDrop` (the drop list, renders on the server).
+- Browser self-check `docs/tools/tim-ban-ghi.selfcheck.js` (one read-only call to /api/v1/search).
+
 ### Added (archive / restore on entity screens; lane I, S003-15a)
 
 - `DetailScreen`: an entity with `lifecycle: 'archive'` shows **Archive…** (asks in a centered `Confirm` and states the consequence: leaves the Active list, data and history stay, restorable) or **Restore** (one click) depending on the record; the raw "Archive / restore …" button that called the core without asking is gone. After either, the record and its Activities are read again. Core errors show a specific sentence and a fix (`archive.reason.*` / `archive.fix.*`).

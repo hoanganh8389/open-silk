@@ -521,6 +521,16 @@ const vi = {
   'nav.search': 'Tìm chức năng (Ctrl + K)',
   'nav.search_title': 'Tìm chức năng theo mã hoặc tên (Ctrl + K)',
   'nav.search_none': 'Không thấy chức năng nào',
+  // [2026-12-08 10:15 PM Johnny Chu - Chu Hoàng Anh] S003-20a — ô Ctrl K tìm cả bản ghi
+  'nav.search_all': 'Tìm màn, bản ghi, số chứng từ… (Ctrl + K)',
+  'nav.search_all_title': 'Tìm màn theo mã / tên, hoặc bản ghi theo mã, tên, số chứng từ (Ctrl + K)',
+  'nav.search_none_all': 'Không thấy màn hay bản ghi nào',
+  'nav.search_screens': 'Màn',
+  'nav.records_loading': 'Đang tìm bản ghi…',
+  'nav.records_more': 'Còn nữa — mở danh sách của nhóm này để xem hết.',
+  'nav.records_no_link': 'Chưa mở được bản ghi này từ ô tìm — vào màn danh sách của nó.',
+  'nav.records_session': 'Phiên đăng nhập đã hết — đăng nhập lại để tìm bản ghi.',
+  'nav.records_error': 'Chưa tìm được bản ghi: {message} Gõ thêm một ký tự để thử lại.',
   'nav.close': 'Đóng menu',
   'nav.open_menu': 'Mở menu',
   // [2026-12-08 01:21 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 6b — chữ của dock-kit (thẻ màn, thanh cửa sổ)
@@ -1806,6 +1816,16 @@ const en: Record<ShellMessageKey, string> = {
   'nav.search': 'Find a function (Ctrl + K)',
   'nav.search_title': 'Find a function by code or name (Ctrl + K)',
   'nav.search_none': 'No function found',
+  // [2026-12-08 10:15 PM Johnny Chu - Chu Hoàng Anh] S003-20a — Ctrl K box also finds records
+  'nav.search_all': 'Find screens, records, document numbers… (Ctrl + K)',
+  'nav.search_all_title': 'Find a screen by code / name, or a record by code, name, document number (Ctrl + K)',
+  'nav.search_none_all': 'No screen or record found',
+  'nav.search_screens': 'Screens',
+  'nav.records_loading': 'Searching records…',
+  'nav.records_more': 'More — open the list of this group to see all.',
+  'nav.records_no_link': 'This record cannot be opened from the search box yet — use its list screen.',
+  'nav.records_session': 'Your session has ended — sign in again to search records.',
+  'nav.records_error': 'Could not search records: {message} Type one more character to retry.',
   'nav.close': 'Close menu',
   'nav.open_menu': 'Open menu',
   // [2026-12-08 01:21 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 6b
