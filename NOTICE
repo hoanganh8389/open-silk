@@ -1,0 +1,77 @@
+OpenSilk (repository open-silk) — the Trust-First AI-Native Business
+Application Framework; runtime packages @bizcity/*
+
+Copyright (C) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity
+
+This program is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License, version 2 (GPL-2.0), as published
+by the Free Software Foundation, OR (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The full text of the GNU General Public License, version 2, is in the LICENSE
+file of this repository.
+
+SPDX-License-Identifier: GPL-2.0-or-later
+
+================================================================================
+
+WHAT THIS REPOSITORY IS
+
+OpenSilk is the foundation framework on which the BizCity business
+applications are built: tenants, users, roles and permissions, master data,
+documents, sync, module lifecycle and the operations surface, published as the
+@bizcity/* packages (contracts, platform, server, module-sdk, catalog, cli,
+web-shell, testing).
+
+OpenSilk does not own any business domain. Applications built on it, such as
+open-ketoan (the open accounting application that carries Business &
+Accounting Trust), live in their own repositories under their own license
+files.
+
+================================================================================
+
+ARCHITECTURE AUTHORSHIP
+
+The architecture of OpenSilk — the foundation that applications declare and
+run on (bizcity.app.json, the Universal App Runner contract), the module
+contract and the Dual Trust model (Technical Trust together with Business &
+Accounting Trust) — was designed by Johnny Chu (Chu Hoàng Anh).
+
+================================================================================
+
+NOTE ON SCOPE
+
+The GPL-2.0+ license above applies ONLY to the code and documentation shipped
+in this repository (`open-silk`). The following are NOT part of this
+distribution and are provided under separate terms:
+
+  • services operated by BizCity at bizcity.vn (hosted cloud, API keys, AI,
+    OCR, orchestration)
+  • applications and modules published in other repositories, each under the
+    license in its own repository
+
+OpenSilk runs on your own server without any of these services.
+
+Third-party dependencies remain under their own licenses (MIT, ISC, BSD,
+Apache-2.0 and similar); see each package's license file.
+
+================================================================================
+
+TRADEMARK NOTICE
+
+"BizCity", the BizCity logo, "Bizcity Core" and "Bizcity Cell" are trademarks
+of Johnny Chu (Chu Hoàng Anh) / BizCity. The GPL-2.0+ license does NOT grant
+trademark rights. See TRADEMARK.md for permitted usage, including use of the
+technical identifiers (`bizcity.module.json`, `bizcity_*@N`, `bizcity.*`
+events, `@bizcity/*` packages) for compatibility.
+
+================================================================================
+
+CONTACT
+
+Maintainer:   Johnny Chu (Chu Hoàng Anh)
+Website:      https://bizcity.vn
+Repository:   https://github.com/hoanganh8389/open-silk

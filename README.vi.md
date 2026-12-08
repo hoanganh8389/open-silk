@@ -378,6 +378,38 @@ Phiên bản: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.
 | [Progress](docs/PROGRESS.md) · [Roadmap](docs/ROADMAP.md) · [Scoreboard](docs/scoreboard/SCOREBOARD.md) | Bằng chứng, độ trưởng thành |
 | [Trust Scoreboard](docs/trust/TRUST-SCOREBOARD.md) · [Lỗi đã gặp](docs/LOI-DA-GAP.md) | Tin cậy, học từ thất bại |
 
+<!-- opensilk:faq:start -->
+## Câu hỏi thường gặp
+
+### OpenSilk là gì?
+
+OpenSilk là framework ứng dụng nghiệp vụ AI-Native, đặt niềm tin lên trước (Trust-First): nền móng mã nguồn mở TypeScript để con người và trợ lý AI xây phần mềm nghiệp vụ, có sẵn tin cậy kỹ thuật và kế toán. Không chỉ ERP.
+
+### Làm được phần mềm gì?
+
+Mọi phần mềm nghiệp vụ: kế toán, cửa hàng và POS, kho, CRM, nhân sự, dịch vụ, công cụ nội bộ. Đăng nhập, phân quyền, tách dữ liệu theo công ty, dữ liệu gốc, chứng từ và đồng bộ đã có sẵn, nên AI chỉ viết phần nghiệp vụ riêng của anh em.
+
+### Khác gì Odoo hay ERPNext?
+
+Odoo và ERPNext là sản phẩm ERP hoàn chỉnh viết bằng Python: cài về rồi cấu hình, mở rộng bên trong nền tảng của chúng. OpenSilk là nền móng TypeScript để anh em cùng AI xây ứng dụng của chính mình; mã của ứng dụng là của anh em. Kế toán nằm ở một lõi riêng là Open-Kế Toán, ứng dụng ghi sổ vào đó.
+
+### Sao không để AI tự viết cả ứng dụng từ đầu?
+
+AI viết một app bán hàng hay quản lý kho trong một buổi chiều. Cái khó đến sau khi app chạy: ai được xem, được sửa gì; tồn kho, công nợ, giá vốn, lãi lỗ có khớp không; lần nâng cấp sau có làm hỏng không. OpenSilk có sẵn những nền móng đó (Dual Trust: tin cậy kỹ thuật và tin cậy nghiệp vụ, kế toán), để AI dồn token vào phần nghiệp vụ riêng.
+
+### Có làm được kế toán Việt Nam không?
+
+Có, qua Open-Kế Toán: lõi kế toán Việt Nam mã nguồn mở (TT99), mọi nghiệp vụ bán hàng, mua hàng, xuất nhập kho đều ghi vào sổ kép.
+
+### Dùng được với trợ lý AI nào?
+
+Claude Code, Cursor, Codex và Gemini CLI, qua bộ OpenSilk Agent Skills. Clone Everything biến một tài liệu nghiệp vụ thành ứng dụng chạy được; Excel to Anything và Screenshot to Anything bắt đầu từ file Excel hoặc ảnh chụp màn hình.
+
+### Giá bao nhiêu, giấy phép gì?
+
+Phần mềm miễn phí, mã nguồn mở theo GPL-2.0-or-later. Anh em tự cài trên máy chủ của mình hoặc chạy trên đám mây Bizcity.
+<!-- opensilk:faq:end -->
+
 <!-- opensilk:scoreboard:start -->
 ## Tầm nhìn và bảng chỉ số cho ứng dụng doanh nghiệp do AI xây dựng
 
@@ -404,7 +436,8 @@ Phiên bản: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.
 
 ## Giấy phép và cộng đồng
 
-[GPL-2.0-or-later](LICENSE). Open Silk là sản phẩm của BizCity. [Nhãn hiệu](TRADEMARK.md) · [Thương hiệu](docs/BRAND.md). Mã nguồn mở không đồng nghĩa miễn phí hạ tầng, AI, triển khai và vận hành. Rà soát nghĩa vụ giấy phép khi phân phối phần mềm.
+<!-- [2026-12-08 07:59 PM Johnny Chu - Chu Hoàng Anh] GEO-2 — LICENSE holds only the GPL-2.0 text so GitHub detects it; scope, authorship and trademark notes moved to NOTICE -->
+[GPL-2.0-or-later](LICENSE) · [Thông báo giấy phép](NOTICE). Open Silk là sản phẩm của BizCity. [Nhãn hiệu](TRADEMARK.md) · [Thương hiệu](docs/BRAND.md). Mã nguồn mở không đồng nghĩa miễn phí hạ tầng, AI, triển khai và vận hành. Rà soát nghĩa vụ giấy phép khi phân phối phần mềm.
 
 **Làm chủ mã nguồn. Làm chủ dữ liệu. Làm chủ tương lai.**
 
