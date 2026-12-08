@@ -7,9 +7,45 @@
 
 > **Pre-release.** Contains every change merged into `main` after beta.11 (sections below).
 >
-> **For apps moving shared infrastructure to the core (open-ketoan PHASE-046 rounds A + B):** events / evidence / findings actions, browser-error and presence routes, library actions, MCP route, app-management actions, and required modules (`LifecycleModule.required`). Same action ids, paths and permissions as open-ketoan; the app mounts them, the core does not open routes by itself. `core.evidence.verify` now accepts real `YYYY-MM-DD` dates.
+> **For apps moving shared infrastructure to the core (open-ketoan PHASE-046 rounds A + B):** events / evidence / findings actions, browser-error and presence routes, library actions, MCP route, app-management actions, required modules (`LifecycleModule.required`), API key actions (S046-4 part 2), and round C: help cards, print settings, schema inspector with **core migration 0024** (tables `help_cards`, `help_places`, `print_profiles`, `print_template_settings`). Same action ids, paths and permissions as open-ketoan; the app mounts them, the core does not open routes by itself. `core.evidence.verify` now accepts real `YYYY-MM-DD` dates.
 >
 > Also: role screens and other web-shell kits (lane I). `kiem-tien`: three display-only lines (time text, number-input text, percentage) carry a skip note with the reason; no behaviour change. No API removed.
+
+### Changed (phone 390 px u8a — bottom sheet and 44 px touch targets; lane I, S003-21)
+
+- ui-kit `Sheet` on screens ≤ 640 px opens as a **bottom sheet** (anchored to the bottom, full width, up to 92% of the height, rounded top) for every app that uses it; footer buttons share the width at 44 px, the close button and the fields inside are 44 px. `Confirm` (centered dialog) is unchanged.
+- 44 px touch targets (token `--control`) on phones for the sign-in button and the buttons / fields of Users, User detail, Roles & permissions (including the Allow / Deny cells) and Role history; history filters one per row; the roles change bar wraps.
+- Browser self-check `docs/tools/dien-thoai-nguoi-dung.selfcheck.js` (read-only, 390 × 844): no horizontal overflow, touch targets ≥ 44 px, user list as cards, open sheet at the bottom, confirm dialog centered.
+
+### Added (role history u6b — CSV export and links; lane I, S003-21)
+
+- `RoleHistoryScreen`: "⬇ Export CSV" exports every row matching the filters (all pages, 200 per call, up to 5000 rows; above that it says the file was cut and to narrow the filters). Same text as on screen plus the full receipt and the row id; a UTF-8 BOM so Excel reads Vietnamese; cells starting with = + - @ get a leading ' so they never run as formulas. Locked, with its reason, when there are no rows. New prop `onDownload(name, text)` (default: browser download).
+- `RolesScreen`: new prop `historyHref(roleKey)` ⇒ a real "History" link to the history of the role in view.
+- `role-history-model.ts`: `csvCell`, `historyCsv`, `collectHistory`, `historyFileName`, `EXPORT_CAP`. Tested through real HTTP (all pages, the cap, the CSV rows).
+
+### Changed (license detection and FAQ — GEO) <!-- [2026-12-08 08:04 PM Johnny Chu - Chu Hoàng Anh] GEO-2 -->
+
+- `LICENSE` now holds only the verbatim GPL-2.0 text, so GitHub detects the license (it showed "Other / NOASSERTION"). The preamble moved to `NOTICE` and was rewritten for this repository (it had been copied from open-ketoan): what OpenSilk is (the foundation framework; business applications such as open-ketoan live in their own repositories), architecture authorship, scope, trademark notice, contact. <!-- [2026-12-08 08:13 PM Johnny Chu - Chu Hoàng Anh] GEO-2 — chủ 2026-12-08: viết lại NOTICE cho đúng open-silk --> The license terms are the same.
+- README.md / README.vi.md: generated `faq` block (opensilk-growth `brand/messaging.json › faq`): what OpenSilk is, what to build, how it differs from Odoo / ERPNext, why not vibe-code from scratch, Vietnamese accounting, supported agents, cost and license.
+
+### Added (API key actions — lane R, S046-4 part 2)
+
+- `@bizcity/platform/core/api-key-actions`: `API_KEY_ACTIONS` — `core.api-key.list` (GET /api/v1/api-keys, prefix only, never the key), `core.api-key.create` (POST /api/v1/api-keys, 201; full key returned once, only its hash stored), `core.api-key.delete` (DELETE /api/v1/api-keys/:id, sets `revoked_at`; already revoked ⇒ NOT_FOUND). Same action ids, paths and rules as open-ketoan, so the app can drop its copy (PHASE-046 wave 2). Scopes come from the `registerApiScopes` registry (no hard-coded list); the creator must hold every permission the scopes carry, implied ones included. `users:write`; not exposed to MCP / AI. Audit: `api_key.create`, `api_key.revoke`. Not mounted by the server: the app mounts it. Test: `packages/platform/test/s046-4-api-key.test.mjs`.
+
+### Added (help cards, print settings, schema inspector moved from open-ketoan — lane R, S046-14)
+
+- **Core migration 0024** (`0024_platform_huong_dan_mau_in.sql`): tables `help_cards`, `help_places`, `print_profiles`, `print_template_settings`, same structure as open-ketoan (0028, 0103, 0108, 0113), RLS FORCE, plus index `help_places_card_fk_idx` (foreign key needs a leading index, LEAN-3). open-ketoan already has the four tables: it records 0024 as "already present" and adds the one index in its own migration.
+- `@bizcity/platform/core/help`: `helpActions(o)` — 6 write actions `core.help.*` (card create / update / delete, place bind, import, package import) — and `mountHelpRoutes(app, o)` with the read routes (place, cards, card, export, package preview). Read and write permissions are options (default `documents:read` / `settings:write`).
+- `@bizcity/platform/core/print`: `printProfileActions(o)` (`core.print-profile.save`, `core.print-profile.delete`) and `mountPrintRoutes(app, o)` (print profile by tenant → parent branch → branch; template settings by tenant / branch / user, one default per screen, self-service for one's own user scope). The app passes the profile schema, merge and compact functions and a branch lookup; the core has no branch table. Also exports `PRINT_SCOPES`, `printTemplateCode`, `printOverridesSchema`, `printSettingInputSchema`, `printScreenOf`.
+- `@bizcity/platform/core/schema-inspector`: `readSchema(conn?)` (tables, columns, keys, constraints, indexes, triggers from `pg_catalog`) and `registerSchemaCatalog` for the app's table / column / trigger descriptions.
+- `CoreDatabase` gains `help_cards`, `help_places`, `print_profiles`, `print_template_settings`. Their row types are exactly the ones open-ketoan already declares in `AppDatabase` (`packages/ketoan-legacy/src/db-types.ts`), so the two declarations merge without a type error; an app that declares one of these names with a different type must align it. `docs/scoreboard/api-surface.json` rewritten with the same consumer refs (open-ketoan `3d81e1e7`, open-cake `89cf459`): these four members are the only breaking entries; the other new entries are additions already on `main`.
+- Same action ids, paths and permissions as open-ketoan. Tests: `packages/platform/test/s046-luot-c.test.mjs` (real HTTP, real Postgres); `nen-tang.test.mjs` lists 0024 and its four tables.
+
+### Added (role history u6a — read-only role history screen; lane I, S003-21)
+
+- `@bizcity/web-shell/role-history`: `RoleHistoryScreen`, the core's default "Role history" screen (mockup u6), from `core.roles.history`. One row per action — assigned, revoked, rule added / removed, role created / edited / archived, primary role changed — with At (Vietnam time), Action (colored label), Person / role, Scope · validity, By, Reason and the receipt (shortened, full value on hover). No edit / delete: history is append-only.
+- Filters live in the URL (`?from&to&user&role&kind`, dates in Vietnam time, "to" includes that day); "Load more" follows the core's cursor. Four states: loading, empty (with or without filters, with Clear filters), error with retry, no permission / session ended. Person and role names come from `core.users.list` (first 200) and `core.roles.list`; unknown ones show their id.
+- `role-history-model.ts` (pure): `parseHistoryUrl` / `historyUrl`, `historyInput`, `vnDayStart`, `atText`, `subjectOf`, `scopeOf`, `actorText`, `shortReceipt`. Text keys `hist.*` in Vietnamese and English. CSS `bz-rhist*` in `ScreenStyles`. Browser self-check `docs/tools/lich-su-vai.selfcheck.js`.
 
 ### Added (required modules — lane R, S046-4 part 1)
 

@@ -190,6 +190,8 @@ export const USER_DETAIL_CSS = `
 .bz-udetail-sessions li>span:first-child{display:flex;flex-direction:column;flex:1;min-width:180px}
 .bz-udetail-used{color:var(--muted-foreground);font-size:var(--fs-sm)}
 @media (max-width:640px){.bz-udetail-dl{grid-template-columns:1fr}.bz-udetail-table thead{display:none}.bz-udetail-table tr{display:flex;flex-direction:column}.bz-udetail-table td{border:0;padding:var(--space-1) 0}}
+/* [2026-12-08 08:50 PM Johnny Chu - Chu Hoàng Anh] S003-21 u8a — điện thoại: nút chạm 44 px */
+@media (max-width:640px){.bz-udetail .bz-btn{min-height:var(--control)}}
 `;
 /** CSS màn chi tiết người dùng: một lần mỗi trang (ScreenStyles đã kèm). */
 export function UserDetailStyles() { return styleEl('user-detail', USER_DETAIL_CSS); }

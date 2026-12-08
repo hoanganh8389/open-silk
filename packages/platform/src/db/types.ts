@@ -542,3 +542,53 @@ export interface CoreDatabase {
   user_tokens: UserTokensTable;
   auth_throttle: AuthThrottleTable;
 }
+
+// [2026-12-08 07:32 PM Johnny Chu - Chu Hoàng Anh] S046-14 — lượt C app mỏng: bảng 0024 (thẻ hướng dẫn, hồ sơ in, cấu hình mẫu in — rút từ open-ketoan). Gộp khai báo ở cuối tệp (SC-SIG-2).
+// Kiểu GIỐNG HỆT bản open-ketoan (packages/ketoan-legacy/src/db-types.ts): app đang khai cùng bốn bảng trong AppDatabase; hai khai báo
+//   trùng tên phải trùng kiểu thì Database (CoreDatabase + AppDatabase) mới hợp lệ. Đổi kiểu ở đây = phá app.
+export interface HelpCardsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  title: Generated<string>;
+  body: Generated<string>;
+  format: Generated<string>;
+  source_key: Generated<string>;
+  created_by: Generated<string>;
+  updated_by: Generated<string>;
+  created_at: TimestampDefault;
+  updated_at: TimestampDefault;
+}
+export interface HelpPlacesTable {
+  tenant_id: string;
+  place_key: string;
+  label: Generated<string>;
+  card_id: string | null;
+  updated_by: Generated<string>;
+  updated_at: TimestampDefault;
+}
+export interface PrintProfilesTable {
+  id: Generated<string>;
+  tenant_id: string;
+  branch_code: Generated<string>;
+  profile: ColumnType<Record<string, unknown>, string | undefined, string>;
+  updated_by: Generated<string>;
+  updated_at: TimestampDefault;
+}
+export interface PrintTemplateSettingsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  template_code: string;
+  scope: string;
+  scope_ref: Generated<string>;
+  is_enabled: Generated<boolean>;
+  is_default: Generated<boolean>;
+  overrides: ColumnType<Record<string, unknown>, string | undefined, string>;
+  updated_by: Generated<string>;
+  updated_at: TimestampDefault;
+}
+export interface CoreDatabase {
+  help_cards: HelpCardsTable;
+  help_places: HelpPlacesTable;
+  print_profiles: PrintProfilesTable;
+  print_template_settings: PrintTemplateSettingsTable;
+}
