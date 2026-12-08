@@ -45,6 +45,20 @@
         add('6. Số dòng ma trận = máy chủ sau lọc', shown === expect ? 'PASS' : 'FAIL', 'tr[data-perm]', `${view}${q ? ' + tìm' : ''}: màn ${shown} · máy chủ ${expect}`);
         const wrong = [...det.querySelectorAll('tr[data-perm]')].filter((tr) => tr.querySelector('.bz-roles-deny') && tr.dataset.granted);
         add('7. Cấm luôn thắng', wrong.length ? 'FAIL' : 'PASS', '[data-cell="deny"]', wrong.length ? `${wrong.length} quyền bị Cấm mà vẫn tính là có` : 'không quyền nào vừa Cấm vừa có');
+        // [2026-12-08 07:10 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5b — phần sửa (vẫn chỉ đọc): ô là nút đúng khi vai riêng còn dùng; ô khoá có lý do; số đánh dấu = thanh.
+        const btns = [...det.querySelectorAll('td[data-cell] button.bz-roles-tg')];
+        const editable = d.type === 'tenant' && d.isActive !== false;
+        add('9. Ô sửa được khớp loại vai', !btns.length && editable ? 'SKIP' : editable === btns.length > 0 ? 'PASS' : 'FAIL', 'button.bz-roles-tg',
+          !btns.length && editable ? 'vai riêng nhưng không có nút — có thể thiếu quyền ghi (canWrite)' : `${d.type}${d.isActive === false ? ' · ngừng dùng' : ''} · ${btns.length} nút`);
+        const noWhy = btns.filter((b) => b.disabled && !b.title);
+        add('10. Ô khoá có lý do', !btns.length ? 'SKIP' : noWhy.length ? 'FAIL' : 'PASS', 'button[disabled][title]', `${btns.filter((b) => b.disabled).length} ô khoá · ${noWhy.length} thiếu lý do`);
+        const marked = det.querySelectorAll('td[data-pending]').length;
+        const bar = root.querySelector('.bz-roles-bar');
+        add('11. Thanh thay đổi khớp ô đánh dấu', !btns.length ? 'SKIP' : (marked > 0) === !!bar ? 'PASS' : 'FAIL', '.bz-roles-bar · td[data-pending]', `${marked} ô đánh dấu · thanh ${bar ? 'có' : 'không'}`);
+        // [2026-12-08 07:27 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5c — nút "Ngừng dùng…" chỉ ở vai riêng còn dùng; khoá thì có lý do. Không bấm.
+        const arc = det.querySelector('[data-act="archive"]');
+        add('12. "Ngừng dùng…" đúng vai', !btns.length && !arc ? 'SKIP' : !!arc === editable && (!arc?.disabled || !!arc.title) ? 'PASS' : 'FAIL', '[data-act="archive"]',
+          `${d.type}${d.isActive === false ? ' · ngừng dùng' : ''} · nút ${arc ? (arc.disabled ? 'khoá' : 'mở') : 'không'}`);
       }
     }
     add('8. Không tràn ngang', root.scrollWidth <= root.clientWidth + 1 ? 'PASS' : 'FAIL', '.bz-roles', `${tier} · ${innerWidth}px`);
@@ -53,5 +67,5 @@
   console.log(`[vai-quyen.selfcheck] ${location.origin + location.pathname} · ${new Date().toISOString()}`);
   console.table(rows);
   const n = (s) => rows.filter((x) => x.status === s).length;
-  console.log(`[claude-handoff] phase=PHASE-003 task=S003-21-u5a surface=${location.pathname} tier=${tier} pass=${n('PASS')} failed=${n('FAIL')} skipped=${n('SKIP')}`);
+  console.log(`[claude-handoff] phase=PHASE-003 task=S003-21-u5 surface=${location.pathname} tier=${tier} pass=${n('PASS')} failed=${n('FAIL')} skipped=${n('SKIP')}`);
 })();

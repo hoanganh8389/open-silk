@@ -15,6 +15,20 @@
 - Same action ids, paths, permissions and MCP flags as open-ketoan, so the app swaps its own copy for these without a route change. The core opens no route by itself: the app mounts them.
 - Tests: `packages/platform/test/s046-luot-a.test.mjs`, `s046-luot-b-thu-vien.test.mjs`, `s046-luot-b-mcp.test.mjs`, `s046-luot-b-ung-dung.test.mjs` (contract tables, real HTTP, real Postgres).
 
+### Added (roles & permissions u5c — create and archive organization roles; lane I, S003-21)
+
+- `RolesScreen`: "＋ Create role…" at the top of the role list and "Archive…" on an active organization role (hidden without write permission; Archive is locked, with its reason, while matrix cells are marked).
+- `CreateRoleSheet` (`@bizcity/web-shell/roles-sheets`): name → suggested code `r-<slug>` (accents removed, editable, fixed after creation), type Job · Privilege · Restriction with a one-line explanation, base role limited to active non-admin system roles (Restriction has none), the consequence, and a reason. A code already in use is reported on the field before calling the core. After creation the new role opens (URL) so Allow / Deny can be marked right away.
+- `ArchiveRoleSheet`: states that the assignments stay for lookup but grant nothing and that nothing is deleted; reason required. Closing a sheet with input asks first.
+- `roles-create-model.ts` (pure): `slugCode`, `baseChoices`, `editCreate`, `isCreateDirty`, `createProblems`, `createInput`, `runCreate`, `archiveLock`, `runArchive`; core errors get their own sentence and fix (`rolecreate.*`). Tested through real HTTP: create ⇒ row in the database at version 1 with the base role; same code again ⇒ `DB_UNIQUE_VIOLATION` sentence; archive ⇒ `is_active = false`; archiving a system role ⇒ refused.
+
+### Added (roles & permissions u5b — edit an organization role's matrix; lane I, S003-21)
+
+- `RolesScreen` edits an organization role by R-CONFIG-MATRIX: pressing an Allow / Deny cell only marks it (pressing again un-marks it); a sticky bar shows "N unsaved changes" with Discard and Review & save; the save sheet lists every change before → after, warns about newly allowed high-risk permissions, states the consequence (version + 1, holders recomputed) and asks a reason; one save calls `core.roles.update` with the version in view. The role name is editable in place.
+- Locked cells always say why: Owner, system role, archived role, Restriction role (Deny only), already granted by the base role, denied by a pattern rule. Leaving the role or discarding with marked cells asks first (`Confirm`). New prop `canWrite` (default true) for people without role management.
+- Core errors get their own sentence and fix (`roleedit.reason.*` / `roleedit.fix.*`); `VERSION_STALE` offers "Reload role".
+- `roles-edit-model.ts` (pure): `roleLock`, `cellLock`, `toggleCell`, `changeCount`, `changeLines`, `saveProblems`, `updateInput`, `runSave`. Tested through real HTTP: save ⇒ version 2 and the Deny rule in the database; saving again with the old version ⇒ `VERSION_STALE`, nothing written.
+
 ### Added (roles & permissions u5a — read-only role list and permission matrix; lane I, S003-21)
 
 - `@bizcity/web-shell/roles-screen`: `RolesScreen`, the core's default "Roles & permissions" screen (mockup u5), read-only part. Left: every role as a real link (Owner, system roles, organization roles, archived), with holder count. Right: the permission matrix of the role in view from `core.roles.get`, grouped by module, with Risk · From base role · Allow · Deny (Deny shows the rule that denies; Deny always wins). Views "All · Differs from base · High risk" and a permission search; role, view and search live in the URL (`?role=…&view=…&q=…`).

@@ -81,7 +81,7 @@ test('vị trí trên URL: đọc / ghi role · view · q; giá trị lạ ⇒ m
 const view = (p = {}) => html(h(S.RolesScreen, { call: async () => ({}), search: '?role=r-ql-ch', onSearch: () => {}, hrefBase: '/vai', initialRoles: ROLES, initialDetail: DETAIL, ...p }));
 
 test('vẽ: danh sách vai là liên kết thật (vai đang xem đánh dấu), ma trận vai riêng nhóm theo module với Từ vai gốc / Cho / Cấm', () => {
-  const o = view();
+  const o = view({ canWrite: false });
   assert.match(o, /<h1>Vai &amp; quyền<\/h1>/);
   assert.match(o, /href="\/vai\?role=owner"/);
   assert.match(o, /href="\/vai\?role=r-ql-ch" aria-current="page"/);
@@ -95,7 +95,7 @@ test('vẽ: danh sách vai là liên kết thật (vai đang xem đánh dấu), 
   assert.match(o, />Cho<\/th><th>Cấm<\/th>/);
   assert.match(o, /data-module="cake"[\s\S]*data-module="core"/);
   assert.match(o, /data-perm="cake:all-inbox-xem"[^>]*>[\s\S]*?data-cell="allow"><span class="bz-roles-on"/);
-  assert.match(o, /data-perm="cake:contacts-gop"[\s\S]*?data-cell="from"><span class="bz-roles-off"[\s\S]*?data-cell="deny"><span class="bz-roles-deny" title="Bị Cấm bởi luật cake:contacts-\*"/);
+  assert.match(o, /data-perm="cake:contacts-gop"[\s\S]*?data-cell="from"><span class="bz-roles-off"[\s\S]*?data-cell="deny"><span class="bz-roles-deny" title="Bị Cấm theo mẫu cake:contacts-\*/);
   assert.match(o, /Cấm luôn thắng/);
 });
 
