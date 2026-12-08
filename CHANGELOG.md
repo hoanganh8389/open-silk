@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Added (API key actions — lane R, S046-4 part 2)
+
+- `@bizcity/platform/core/api-key-actions`: `API_KEY_ACTIONS` — `core.api-key.list` (GET /api/v1/api-keys, prefix only, never the key), `core.api-key.create` (POST /api/v1/api-keys, 201; full key returned once, only its hash stored), `core.api-key.delete` (DELETE /api/v1/api-keys/:id, sets `revoked_at`; already revoked ⇒ NOT_FOUND). Same action ids, paths and rules as open-ketoan, so the app can drop its copy (PHASE-046 wave 2). Scopes come from the `registerApiScopes` registry (no hard-coded list); the creator must hold every permission the scopes carry, implied ones included. `users:write`; not exposed to MCP / AI. Audit: `api_key.create`, `api_key.revoke`. Not mounted by the server: the app mounts it. Test: `packages/platform/test/s046-4-api-key.test.mjs`.
+
 ### Added (required modules — lane R, S046-4 part 1)
 
 - `LifecycleModule.required?: boolean` — a module the app cannot run without (e.g. the ledger). `setModuleEnabled` / `core.module.disable` refuse to disable it for a tenant (VALIDATION); `uninstallModules` refuses to uninstall it (`UAR_MODULE_REQUIRED` in `errors`, other modules in the same run still go). `core.module.list` rows gain `required` so the Modules screen can lock the switch. Lets open-ketoan drop its own `core.module.*` copy (PHASE-046 wave 2). Test: `packages/platform/test/s046-4-module-bat-buoc.test.mjs`.
