@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (role history u6b — CSV export and links; lane I, S003-21)
+
+- `RoleHistoryScreen`: "⬇ Export CSV" exports every row matching the filters (all pages, 200 per call, up to 5000 rows; above that it says the file was cut and to narrow the filters). Same text as on screen plus the full receipt and the row id; a UTF-8 BOM so Excel reads Vietnamese; cells starting with = + - @ get a leading ' so they never run as formulas. Locked, with its reason, when there are no rows. New prop `onDownload(name, text)` (default: browser download).
+- `RolesScreen`: new prop `historyHref(roleKey)` ⇒ a real "History" link to the history of the role in view.
+- `role-history-model.ts`: `csvCell`, `historyCsv`, `collectHistory`, `historyFileName`, `EXPORT_CAP`. Tested through real HTTP (all pages, the cap, the CSV rows).
+
 ### Added (role history u6a — read-only role history screen; lane I, S003-21)
 
 - `@bizcity/web-shell/role-history`: `RoleHistoryScreen`, the core's default "Role history" screen (mockup u6), from `core.roles.history`. One row per action — assigned, revoked, rule added / removed, role created / edited / archived, primary role changed — with At (Vietnam time), Action (colored label), Person / role, Scope · validity, By, Reason and the receipt (shortened, full value on hover). No edit / delete: history is append-only.

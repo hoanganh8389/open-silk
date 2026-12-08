@@ -36,11 +36,13 @@ export interface RolesScreenProps {
   /** Có sẵn (vẽ ở máy chủ / test). */ initialRoles?: RoleSummary[] | { error: Err }; initialDetail?: unknown | { error: Err };
   /** Thay đổi đã đánh dấu có sẵn (test). */ initialEdits?: MatrixEdits; initialSaveOpen?: boolean; initialProblem?: LockProblem & { reload?: boolean };
   /** Mở sẵn sheet tạo vai / ngừng dùng vai (test). */ initialCreateOpen?: boolean; initialArchiveOpen?: boolean;
+  // [2026-12-08 08:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6b — liên kết thật tới Lịch sử vai của vai đang xem (R-ROUTE)
+  /** Đường dẫn màn Lịch sử vai lọc theo một vai (vd `(k) => '/vai/lich-su?role=' + k`). Thiếu ⇒ không có nút. */ historyHref?: (roleKey: string) => string;
 }
 
 const isErr = (v: unknown): v is { error: Err } => !!v && typeof v === 'object' && 'error' in (v as object);
 
-export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, canWrite = true, initialRoles, initialDetail, initialEdits, initialSaveOpen, initialProblem, initialCreateOpen, initialArchiveOpen }: RolesScreenProps): ReactElement {
+export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, canWrite = true, initialRoles, initialDetail, initialEdits, initialSaveOpen, initialProblem, initialCreateOpen, initialArchiveOpen, historyHref }: RolesScreenProps): ReactElement {
   const { t } = useT();
   const url = parseRolesUrl(search);
   const [roles, setRoles] = useState<RoleSummary[] | null>(initialRoles && !isErr(initialRoles) ? initialRoles : null);
@@ -153,6 +155,7 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, c
         <h2>{labelChanged ? (name ?? '').trim() : detail.label}</h2>
         <small>{tenant ? t('roles.head_tenant', { key: detail.key, version: detail.version ?? 1 }) : roleTag(detail, t, labelOf)}</small>
         {!detail.isActive && <Badge tone="warning">{t('roles.archived')}</Badge>}
+        {historyHref && <a className="bz-btn bz-btn-sm" data-act="history" href={historyHref(detail.key)}>{t('roles.history')}</a>}
         {tenant && canWrite && !archiveLock(detail) && <Btn size="sm" tone="danger" data-act="archive" disabled={count > 0 || busy}
           title={count > 0 ? t('roles.archive_pending') : undefined} onClick={() => setArchiveOpen(true)}>{t('roles.archive')}</Btn>}
       </header>

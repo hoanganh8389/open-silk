@@ -51,6 +51,10 @@
     }
     const edit = root.querySelectorAll('[data-act="edit"],[data-act="delete"]').length;
     add('6. Không sửa / xoá dòng', edit ? 'FAIL' : 'PASS', '[data-act]', `${edit} nút sửa / xoá`);
+    // [2026-12-08 08:10 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6b — nút "⬇ Xuất CSV": có dòng ⇒ bấm được, không dòng ⇒ khoá kèm lý do (không bấm).
+    const ex = root.querySelector('[data-act="export"]');
+    const nRows = root.querySelectorAll('tbody tr[data-id]').length;
+    add('8. Nút xuất CSV khớp dòng', !ex ? 'FAIL' : (nRows > 0) === !ex.disabled && !!ex.title ? 'PASS' : 'FAIL', '[data-act="export"]', `${nRows} dòng · nút ${ex ? (ex.disabled ? 'khoá' : 'mở') : 'không có'}`);
     add('7. Không tràn ngang', root.scrollWidth <= root.clientWidth + 1 ? 'PASS' : 'FAIL', '.bz-rhist-screen', `${tier} · ${innerWidth}px`);
   }
 

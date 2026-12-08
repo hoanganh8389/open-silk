@@ -665,6 +665,16 @@ const vi = {
   'users.error_hint': 'thử lại; vẫn lỗi thì gửi mã cho quản trị.',
   'users.empty_desc': 'Đơn vị mới chỉ có chủ sở hữu. Mời đồng nghiệp để chia việc — mỗi người một tài khoản, không dùng chung mật khẩu.',
   'users.empty_filtered_desc': 'Bỏ bớt bộ lọc hoặc đổi chữ tìm.',
+  // [2026-12-08 08:06 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6b — chữ xuất CSV lịch sử vai + liên kết "Lịch sử" ở màn Vai & quyền
+  'hist.export': '⬇ Xuất CSV',
+  'hist.export_hint': 'Xuất mọi dòng khớp bộ lọc (tối đa 5000) ra tệp CSV mở được bằng Excel.',
+  'hist.export_empty': 'Chưa có dòng nào để xuất.',
+  'hist.export_done': 'Đã xuất {count} dòng ra {file}.',
+  'hist.export_capped': 'Đã xuất {count} dòng đầu ra {file} (giới hạn) — lọc hẹp hơn để xuất phần còn lại.',
+  'hist.export_failed': 'Không xuất được lịch sử vai',
+  'hist.col_detail': 'Chi tiết',
+  'hist.col_id': 'Mã dòng',
+  'roles.history': 'Lịch sử',
   // [2026-12-08 07:40 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6a — chữ màn Lịch sử vai (cột, loại việc, lọc, bốn trạng thái)
   'hist.title': 'Lịch sử vai',
   'hist.subtitle': 'Ai gán, thu hồi, đổi luật, tạo / ngừng vai, đổi vai chính — lúc nào, vì sao, kèm biên nhận. Chỉ đọc.',
@@ -1921,6 +1931,16 @@ const en: Record<ShellMessageKey, string> = {
   'users.error_hint': 'try again; if it still fails, send the code to an administrator.',
   'users.empty_desc': 'The organization only has its owner. Invite colleagues to share the work — one account per person, never a shared password.',
   'users.empty_filtered_desc': 'Remove some filters or change the search.',
+  // [2026-12-08 08:06 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6b — chữ xuất CSV lịch sử vai + liên kết "Lịch sử" ở màn Vai & quyền
+  'hist.export': '⬇ Export CSV',
+  'hist.export_hint': 'Export every row matching the filters (up to 5000) to a CSV file that opens in Excel.',
+  'hist.export_empty': 'There are no rows to export yet.',
+  'hist.export_done': 'Exported {count} rows to {file}.',
+  'hist.export_capped': 'Exported the first {count} rows to {file} (limit) — narrow the filters to export the rest.',
+  'hist.export_failed': 'Could not export role history',
+  'hist.col_detail': 'Detail',
+  'hist.col_id': 'Row id',
+  'roles.history': 'History',
   // [2026-12-08 07:40 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6a — chữ màn Lịch sử vai (cột, loại việc, lọc, bốn trạng thái)
   'hist.title': 'Role history',
   'hist.subtitle': 'Who assigned, revoked, changed rules, created / archived roles, changed primary roles — when, why, with a receipt. Read-only.',

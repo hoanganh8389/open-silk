@@ -8,11 +8,13 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import { Badge, Btn, Loading, PageHeader, State, toUiError } from './ui-kit.js';
 import { DateInput } from './filter-kit.js';
+import { todayIso } from './date-model.js';
 import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
 import { loadKind } from './lock-model.js';
 import {
   HISTORY_KINDS, KIND_TONE, actorText, atText, hasFilter, historyInput, historyUrl, parseHistoryUrl, scopeOf, shortReceipt, subjectOf,
+  collectHistory, historyCsv, historyFileName,
   type HistoryItem, type HistoryUrl,
 } from './role-history-model.js';
 
@@ -26,11 +28,13 @@ export interface RoleHistoryScreenProps {
   onSignIn?: () => void;
   /** Có sẵn (vẽ ở máy chủ / test). */ initial?: { data: HistoryItem[]; nextCursor?: string | null } | { error: Err };
   /** Vai (core.roles.list) / người (core.users.list) cho tên và ô lọc; thiếu ⇒ màn tự tải (lỗi ⇒ hiện mã). */ initialRoles?: Opt[]; initialUsers?: Opt[];
+  // [2026-12-08 08:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6b — xuất CSV đủ các trang theo bộ lọc; app thay cách tải tệp được (mặc định: tải về bằng trình duyệt)
+  /** Tải tệp CSV (tên, nội dung). Thiếu ⇒ trình duyệt tải về. */ onDownload?: (name: string, text: string) => void;
 }
 
 const isErr = (v: unknown): v is { error: Err } => !!v && typeof v === 'object' && 'error' in (v as object);
 
-export function RoleHistoryScreen({ call, search, onSearch, onSignIn, initial, initialRoles, initialUsers }: RoleHistoryScreenProps): ReactElement {
+export function RoleHistoryScreen({ call, search, onSearch, onSignIn, initial, initialRoles, initialUsers, onDownload = browserDownload }: RoleHistoryScreenProps): ReactElement {
   const { t } = useT();
   const url = parseHistoryUrl(search);
   const key = historyUrl(url);
@@ -42,6 +46,8 @@ export function RoleHistoryScreen({ call, search, onSearch, onSignIn, initial, i
   const [roles, setRoles] = useState<Opt[]>(initialRoles ?? []);
   const [users, setUsers] = useState<Opt[]>(initialUsers ?? []);
   const firstKey = useMemo(() => key, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState<{ text: string; bad?: boolean } | null>(null);
 
   useEffect(() => {
     if (!initialRoles) call('core.roles.list', {}).then((r) => setRoles(Array.isArray(r?.roles) ? r.roles.map((x: Opt) => ({ key: x.key, label: x.label })) : []), () => {});
@@ -64,11 +70,21 @@ export function RoleHistoryScreen({ call, search, onSearch, onSignIn, initial, i
       setItems((old) => [...(old ?? []), ...(Array.isArray(r?.data) ? r.data : [])]); setNext(r?.meta?.nextCursor ?? null); setMore('idle');
     }, (e) => setMore(e ?? { message: t('list.load_more_failed') }));
   };
-  const go = (p: Partial<HistoryUrl>) => onSearch(historyUrl({ ...url, ...p }));
+  const go = (p: Partial<HistoryUrl>) => { setExported(null); onSearch(historyUrl({ ...url, ...p })); };
   const userNames = useMemo(() => Object.fromEntries(users.map((u) => [u.key, u.label])), [users]);
   const roleNames = useMemo(() => Object.fromEntries(roles.map((r) => [r.key, r.label])), [roles]);
 
-  const head = <PageHeader title={t('hist.title')} subtitle={t('hist.subtitle')} />;
+  const exportCsv = () => {
+    if (exporting) return;
+    setExporting(true); setExported(null);
+    collectHistory(call, url).then(({ items: all, truncated }) => {
+      const name = historyFileName(todayIso());
+      onDownload(name, historyCsv(all, userNames, roleNames, t));
+      setExporting(false); setExported({ text: t(truncated ? 'hist.export_capped' : 'hist.export_done', { count: all.length, file: name }) });
+    }, (e) => { setExporting(false); setExported({ text: `${t('hist.export_failed')}: ${toUiError(e)?.message ?? ''}`.replace(/: $/, ''), bad: true }); });
+  };
+  const head = <PageHeader title={t('hist.title')} subtitle={t('hist.subtitle')}
+    actions={<Btn data-act="export" busy={exporting} disabled={!items?.length} title={items?.length ? t('hist.export_hint') : t('hist.export_empty')} onClick={exportCsv}>{t('hist.export')}</Btn>} />;
   const filters = <div className="bz-rhist-filters" role="group" aria-label={t('hist.filters')}>
     <label className="bz-field"><span>{t('period.from')}</span><DateInput value={url.from} onValueChange={(v) => go({ from: v })} /></label>
     <label className="bz-field"><span>{t('period.to')}</span><DateInput value={url.to} min={url.from || undefined} onValueChange={(v) => go({ to: v })} /></label>
@@ -122,6 +138,7 @@ export function RoleHistoryScreen({ call, search, onSearch, onSignIn, initial, i
   return <section className="bz-rhist-screen">
     {head}
     {filters}
+    {exported && <div className={exported.bad ? 'bz-state bz-err' : 'bz-state bz-ok'} role={exported.bad ? 'alert' : 'status'} data-note="export">{exported.text}</div>}
     {body}
     <p className="bz-rhist-note">{t('hist.note')}</p>
   </section>;
@@ -143,4 +160,12 @@ export const ROLE_HISTORY_CSS = `
 .bz-rhist-more{display:flex;gap:var(--space-2);align-items:center;justify-content:center}
 .bz-rhist-note{margin:0}
 `;
+/** Tải tệp bằng trình duyệt (Blob + liên kết tạm). Không có trình duyệt ⇒ không làm gì. */
+function browserDownload(name: string, text: string): void {
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return;
+  const href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 0);
+}
 export function RoleHistoryStyles() { return styleEl('role-history', ROLE_HISTORY_CSS); }
