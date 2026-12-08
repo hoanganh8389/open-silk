@@ -1,76 +1,8 @@
-open-core — Bizcity Open core runtime packages
-
-Copyright (C) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity
-
-This program is free software; you can redistribute it and/or modify it under
-the terms of the GNU General Public License, version 2 (GPL-2.0), as published
-by the Free Software Foundation, OR (at your option) any later version.
-
-This program is distributed in the hope that it will be useful, but WITHOUT
-ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
-FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
-
-The full text of the GNU General Public License, version 2, is reproduced at
-the end of this file.
-
-SPDX-License-Identifier: GPL-2.0-or-later
-
-================================================================================
-
-ARCHITECTURE AUTHORSHIP
-
-The architecture of open-ketoan — the Accounting Kernel, the seven
-architecture principles AP-1..AP-7, the three control layers (Domain, Event,
-Compliance contracts) and the Bizcity Framework Standard — was designed by
-Johnny Chu (Chu Hoàng Anh). See docs/CONG-BO-KIEN-TRUC.md.
-
-  "SQL minh bạch, Accounting Core ổn định, cộng đồng tự do vibe-code phần mở
-   rộng mà không làm mất tính toàn vẹn của dữ liệu kế toán. Cộng đồng được tự
-   do phát triển module, nhưng không được tự do thay đổi sự thật kế toán."
-
-================================================================================
-
-NOTE ON SCOPE
-
-The GPL-2.0+ license above applies ONLY to the code and documentation shipped
-in this repository (`open-ketoan`). The following are NOT part of this
-distribution and are provided by BizCity under separate terms:
-
-  • Bizcity Cell hosted services (API keys, AI, OCR, RAG, orchestration)
-    operated server-side at bizcity.vn
-  • Commercial vertical modules and posting packs distributed separately
-    under their own license
-
-open-ketoan runs core accounting without any of these services.
-
-Third-party dependencies remain under their own licenses (MIT, ISC, BSD,
-Apache-2.0 and similar); see each package's license file.
-
-================================================================================
-
-TRADEMARK NOTICE
-
-"BizCity", the BizCity logo, "Bizcity Core" and "Bizcity Cell" are trademarks
-of Johnny Chu (Chu Hoàng Anh) / BizCity. The GPL-2.0+ license does NOT grant
-trademark rights. See TRADEMARK.md for permitted usage, including use of the
-technical identifiers (`bizcity.module.json`, `bizcity_*@N`, `bizcity.*`
-events, `@bizcity/*` packages) for compatibility.
-
-================================================================================
-
-CONTACT
-
-Maintainer:   Johnny Chu (Chu Hoàng Anh)
-Website:      https://bizcity.vn
-Repository:   https://github.com/hoanganh8389/open-ketoan
-
-================================================================================
-
                     GNU GENERAL PUBLIC LICENSE
                        Version 2, June 1991
 
  Copyright (C) 1989, 1991 Free Software Foundation, Inc.,
- <https://fsf.org/>
+ 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  Everyone is permitted to copy and distribute verbatim copies
  of this license document, but changing it is not allowed.
 
@@ -372,7 +304,8 @@ the "copyright" line and a pointer to where the full notice is found.
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License along
-    with this program; if not, see <https://www.gnu.org/licenses/>.
+    with this program; if not, write to the Free Software Foundation, Inc.,
+    51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 Also add information on how to contact you by electronic and paper mail.
 
@@ -396,11 +329,12 @@ necessary.  Here is a sample; alter the names:
   Yoyodyne, Inc., hereby disclaims all copyright interest in the program
   `Gnomovision' (which makes passes at compilers) written by James Hacker.
 
-  <signature of Moe Ghoul>, 1 April 1989
-  Moe Ghoul, President of Vice
+  <signature of Ty Coon>, 1 April 1989
+  Ty Coon, President of Vice
 
 This General Public License does not permit incorporating your program into
 proprietary programs.  If your program is a subroutine library, you may
 consider it more useful to permit linking proprietary applications with the
 library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.
+

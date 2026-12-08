@@ -96,3 +96,33 @@ export function scopeOf(it: HistoryItem, t: ShellT): string {
 export const actorText = (it: HistoryItem, t: ShellT): string => it.actor.name ?? (it.actor.kind === 'system' ? t('hist.system') : `#${it.actor.id}`);
 /** Biên nhận rút gọn (10 ký tự + …); bản đủ để ở title. */
 export const shortReceipt = (r: string | undefined): string => (!r ? '' : r.length > 12 ? `${r.slice(0, 10)}…` : r);
+
+// [2026-12-08 08:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6b — xuất CSV: lấy ĐỦ các trang theo bộ lọc (200 dòng / lần, tối đa EXPORT_CAP), chữ giống trên màn,
+//   biên nhận đủ + mã dòng; ô bắt đầu bằng = + - @ được thêm ' (chặn công thức khi mở bằng Excel); BOM để Excel đọc đúng tiếng Việt.
+export const EXPORT_CAP = 5000;
+const CSV_FORMULA = /^[=+\-@\t\r]/;
+export function csvCell(v: string): string {
+  const s = CSV_FORMULA.test(v) ? `'${v}` : v;
+  return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+export function historyCsv(items: readonly HistoryItem[], users: Names, roles: Names, t: ShellT): string {
+  const head = ['hist.col_at', 'hist.col_kind', 'hist.col_subject', 'hist.col_detail', 'hist.col_scope', 'hist.col_actor', 'hist.col_reason', 'hist.col_receipt', 'hist.col_id'].map((k) => t(k));
+  const lines = items.map((it) => {
+    const s = subjectOf(it, users, roles, t);
+    return [atText(it.at), t(`hist.kind_${it.kind}`), s.title, s.sub, scopeOf(it, t), actorText(it, t), it.reason ?? '', it.receipt ?? '', it.id];
+  });
+  return `\uFEFF${[head, ...lines].map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
+}
+/** Lấy hết các trang theo bộ lọc (200 / lần) tới EXPORT_CAP dòng. Lỗi lõi ⇒ ném ra (màn hiện câu lỗi). */
+export async function collectHistory(call: (id: string, input: Record<string, unknown>) => Promise<any>, u: HistoryUrl, cap = EXPORT_CAP):
+  Promise<{ items: HistoryItem[]; truncated: boolean }> {
+  const items: HistoryItem[] = [];
+  let cursor: string | null = null;
+  do {
+    const r = await call('core.roles.history', { ...historyInput(u, cursor), limit: '200' });
+    items.push(...(Array.isArray(r?.data) ? r.data : []));
+    cursor = r?.meta?.nextCursor ?? null;
+  } while (cursor && items.length < cap);
+  return { items: items.slice(0, cap), truncated: !!cursor || items.length > cap };
+}
+export const historyFileName = (today: string): string => `lich-su-vai-${today}.csv`;

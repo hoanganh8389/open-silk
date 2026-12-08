@@ -6,6 +6,23 @@
 
 - `ActionDef.aliases?: readonly string[]` — former, already released ids of an action (e.g. `core.notification.read` → `core.notify.read`), for moving app actions into the core without breaking callers. `callAction` and the new `findAction(id)` resolve an old id; MCP `tools/call` accepts the old tool name while `tools/list` shows only the new one; an `Idempotency-Key` already used with an old id (within 7 days) is **replayed** under the new id (same response and receipt, the handler does not run twice), a different input or caller with that key ⇒ IDEMPOTENCY conflict. `defineAction` rejects a malformed alias or one equal to the id; `registerActions` rejects an alias that is another action's id or alias. Declare an alias only when the old contract is still compatible. Test: `packages/platform/test/s046-4-bi-danh.test.mjs`.
 
+### Changed (phone 390 px u8a — bottom sheet and 44 px touch targets; lane I, S003-21)
+
+- ui-kit `Sheet` on screens ≤ 640 px opens as a **bottom sheet** (anchored to the bottom, full width, up to 92% of the height, rounded top) for every app that uses it; footer buttons share the width at 44 px, the close button and the fields inside are 44 px. `Confirm` (centered dialog) is unchanged.
+- 44 px touch targets (token `--control`) on phones for the sign-in button and the buttons / fields of Users, User detail, Roles & permissions (including the Allow / Deny cells) and Role history; history filters one per row; the roles change bar wraps.
+- Browser self-check `docs/tools/dien-thoai-nguoi-dung.selfcheck.js` (read-only, 390 × 844): no horizontal overflow, touch targets ≥ 44 px, user list as cards, open sheet at the bottom, confirm dialog centered.
+
+### Added (role history u6b — CSV export and links; lane I, S003-21)
+
+- `RoleHistoryScreen`: "⬇ Export CSV" exports every row matching the filters (all pages, 200 per call, up to 5000 rows; above that it says the file was cut and to narrow the filters). Same text as on screen plus the full receipt and the row id; a UTF-8 BOM so Excel reads Vietnamese; cells starting with = + - @ get a leading ' so they never run as formulas. Locked, with its reason, when there are no rows. New prop `onDownload(name, text)` (default: browser download).
+- `RolesScreen`: new prop `historyHref(roleKey)` ⇒ a real "History" link to the history of the role in view.
+- `role-history-model.ts`: `csvCell`, `historyCsv`, `collectHistory`, `historyFileName`, `EXPORT_CAP`. Tested through real HTTP (all pages, the cap, the CSV rows).
+
+### Changed (license detection and FAQ — GEO) <!-- [2026-12-08 08:04 PM Johnny Chu - Chu Hoàng Anh] GEO-2 -->
+
+- `LICENSE` now holds only the verbatim GPL-2.0 text, so GitHub detects the license (it showed "Other / NOASSERTION"). The preamble moved to `NOTICE` and was rewritten for this repository (it had been copied from open-ketoan): what OpenSilk is (the foundation framework; business applications such as open-ketoan live in their own repositories), architecture authorship, scope, trademark notice, contact. <!-- [2026-12-08 08:13 PM Johnny Chu - Chu Hoàng Anh] GEO-2 — chủ 2026-12-08: viết lại NOTICE cho đúng open-silk --> The license terms are the same.
+- README.md / README.vi.md: generated `faq` block (opensilk-growth `brand/messaging.json › faq`): what OpenSilk is, what to build, how it differs from Odoo / ERPNext, why not vibe-code from scratch, Vietnamese accounting, supported agents, cost and license.
+
 ### Added (API key actions — lane R, S046-4 part 2)
 
 - `@bizcity/platform/core/api-key-actions`: `API_KEY_ACTIONS` — `core.api-key.list` (GET /api/v1/api-keys, prefix only, never the key), `core.api-key.create` (POST /api/v1/api-keys, 201; full key returned once, only its hash stored), `core.api-key.delete` (DELETE /api/v1/api-keys/:id, sets `revoked_at`; already revoked ⇒ NOT_FOUND). Same action ids, paths and rules as open-ketoan, so the app can drop its copy (PHASE-046 wave 2). Scopes come from the `registerApiScopes` registry (no hard-coded list); the creator must hold every permission the scopes carry, implied ones included. `users:write`; not exposed to MCP / AI. Audit: `api_key.create`, `api_key.revoke`. Not mounted by the server: the app mounts it. Test: `packages/platform/test/s046-4-api-key.test.mjs`.

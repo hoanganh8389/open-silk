@@ -408,6 +408,8 @@ export const AUTH_CSS = `
 .bz-signin-out{display:inline-flex;align-items:center;gap:var(--space-2)}
 .bz-signin-out-err{color:var(--destructive);font-size:var(--fs-sm)}
 @media (max-width:640px){.bz-signin{padding:var(--space-3)}.bz-signin-card{padding:var(--space-5)}}
+/* [2026-12-08 08:50 PM Johnny Chu - Chu Hoàng Anh] S003-21 u8a — điện thoại: nút đăng nhập 44 px */
+@media (max-width:640px){.bz-signin-wide,.bz-signin .bz-btn{min-height:var(--control)}}
 `;
 
 export function AuthStyles(): ReactElement {
