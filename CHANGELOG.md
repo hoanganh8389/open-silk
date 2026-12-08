@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (user management u4b — reset password, change primary role; lane I, S003-21)
+
+- `@bizcity/web-shell/account-sheets`: `ResetPasswordSheet` (send a 30-minute link by email — recommended — or create a temporary password shown once with a copy button; asks the admin's own password when the core requires re-authentication) and `ChangeRoleSheet` (system roles in use, not Owner, not the current role; states the consequence: the person is signed out of N devices now).
+- `UserDetail` opens these sheets itself when the app passes no `onResetPassword` / `onChangeRole`; "Change…" sits next to the primary role.
+- `account-model.ts` (pure): `runReset`, `resetInput`, `runRoleChange`, `roleChoices`. `lock-model.ts` gains `problemOf(e, t, ns)` (core error ⇒ own sentence + fix from `<ns>.reason.*` / `<ns>.fix.*`); `lockProblem` now uses it. Text keys `pw.*` and `role.*` in Vietnamese and English.
+- Tests: `test/dat-lai-doi-vai.test.mjs`, including real HTTP (`core.roles.list`, `core.users.reset-password`, `core.users.update`: refused with its own sentence, nothing changed).
+
 ### Added (user management u4a — user detail: profile, organization roles, open sessions; lane I, S003-21)
 
 - `@bizcity/web-shell/user-detail`: `UserDetail`, the core's default user detail screen (mockup u4), read from `core.users.get`. Header with name, status and the actions that fit the status (none for yourself); profile (email, primary role, created, last sign-in); organization roles with scope and validity; open sessions with device name, shortened IP and "used N minutes ago".

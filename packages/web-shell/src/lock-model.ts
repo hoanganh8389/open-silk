@@ -29,15 +29,18 @@ export const LOCK_ACTION: Record<LockAction, string> = { lock: 'core.users.lock'
 export type LockFix = 'step_up';
 export interface LockProblem { reason: string; message: string; hint?: string; code?: string; requestId?: string; fix?: LockFix; blockedBy?: string[] }
 /** Lỗi của lõi khi khoá / mở khoá ⇒ câu riêng (lý do đã biết) + cách sửa; hook của app chặn khoá ⇒ liệt kê việc còn dở. */
-export function lockProblem(e: unknown, t: ShellT): LockProblem {
+export const lockProblem = (e: unknown, t: ShellT): LockProblem => problemOf(e, t, 'lock');
+// [2026-12-08 06:32 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4b — tách phần đọc lỗi lõi theo vùng chữ để sheet đặt lại mật khẩu / đổi vai chính dùng chung (`<ns>.reason.*` · `<ns>.fix.*`)
+/** Lỗi lõi ⇒ câu riêng từ `<ns>.reason.<lý do>` (không có ⇒ câu của lõi, rồi `<ns>.reason.other`) + cách sửa `<ns>.fix.<lý do>`; cần xác thực lại ⇒ fix step_up. */
+export function problemOf(e: unknown, t: ShellT, ns: string): LockProblem {
   const x = (e ?? {}) as { code?: string; message?: string; details?: Record<string, unknown>; requestId?: string };
   const reason = String(x.details?.reason ?? (Array.isArray(x.details?.blockedBy) ? 'BLOCKED' : x.code ?? 'INTERNAL_ERROR'));
-  const k = `lock.reason.${reason.toLowerCase()}`;
+  const k = `${ns}.reason.${reason.toLowerCase()}`;
   const own = t(k);
-  const hk = `lock.fix.${reason.toLowerCase()}`;
+  const hk = `${ns}.fix.${reason.toLowerCase()}`;
   const hint = t(hk) !== hk ? t(hk) : undefined;
   const blockedBy = Array.isArray(x.details?.blockedBy) ? (x.details!.blockedBy as unknown[]).map(String).slice(0, 10) : undefined;
-  return { reason, message: own !== k ? own : (x.message || t('lock.reason.other')), ...(hint ? { hint } : {}), code: x.code, requestId: x.requestId,
+  return { reason, message: own !== k ? own : (x.message || t(`${ns}.reason.other`)), ...(hint ? { hint } : {}), code: x.code, requestId: x.requestId,
     ...(reason === 'AUTH_STEP_UP_REQUIRED' ? { fix: 'step_up' as const } : {}), ...(blockedBy?.length ? { blockedBy } : {}) };
 }
 

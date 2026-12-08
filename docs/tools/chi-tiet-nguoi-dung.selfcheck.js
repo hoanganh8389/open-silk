@@ -13,7 +13,7 @@
   const token = sessionStorage.getItem('bizcity.accessToken');
   const headers = token ? { authorization: `Bearer ${token}` } : key && !key.startsWith('__') ? { 'x-api-key': key } : {};
   const tier = innerWidth < 640 ? 'điện thoại' : innerWidth < 1024 ? 'máy tính bảng' : 'máy tính';
-  // Bộ nút đầu màn có thể có (reset_password chỉ khi app cắm sheet; logout_all chỉ khi có phiên).
+  // Bộ nút đầu màn có thể có (logout_all chỉ khi có phiên). [2026-12-08 06:40 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4b — reset_password luôn có (sheet của lõi)
   const ALLOWED = { active: 'reset_password,logout_all,lock', must_change_password: 'reset_password,logout_all,lock', temporarily_locked: 'clear_lockout,reset_password,logout_all,lock',
     invited: 'resend_invite,revoke_invite', locked: 'unlock', pending_approval: 'unlock' };
 
