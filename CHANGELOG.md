@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (user management screen u2 — the user list; lane I, S003-21)
+
+- `@bizcity/web-shell/users-screen`: `UsersScreen`, the core's default "Users" screen (mockup u2, approved 2026-12-07), built on DataGrid in server mode (Q-UI-5). Columns: user + email ("you" on your own row), primary role, organization roles with scope / purpose / end date, last sign-in + open sessions, status derived by the core, actions. Filters, sort and search live in the URL (R-ROUTE); saved views and CSV export (`core.users.export`) work as on other lists.
+- Actions follow the status: active ⇒ Open / Lock…; invited ⇒ Resend / Revoke invite; temporarily locked ⇒ Open / Clear lockout; locked ⇒ Open / Unlock…; your own row has no edit buttons. The screen itself calls resend invite, revoke invite and clear lockout (the last two ask first through the core `Confirm`); lock / unlock (need a reason and re-authentication), invite, create and open are slots for the app (`onLock`, `onUnlock`, `onInvite`, `onCreate`, `onOpen`) until u3 / u4 / u7 land. Without `users:write` (`canWrite={false}`) write buttons are disabled with the reason.
+- `users-model.ts` (pure, tested): `rowVerbs`, `toUserRow`, `sessionCount`, `extraAssignments`, `scopeText`, `usersMeta`, status tones. `USERS_CSS` (tokens only) is included by `ScreenStyles`; text keys `users.*` in Vietnamese and English.
+- Not shown yet: invite expiry, end of a temporary lock, lock reason — the core list does not return them (request to lane T in LANES §6).
+- Read-only browser self-check `docs/tools/nguoi-dung.selfcheck.js`. Tests: `test/nguoi-dung.test.mjs`, including real HTTP on `core.users.list` / `core.roles.list`.
+
 ### Added (UI standardization slice 6b — screen tabs and the window bar from open-ketoan; lane I)
 
 - `@bizcity/web-shell/dock-kit` (Q-UI-3, no react-router). `TabWorkspace`: one tab per screen (pathname); every opened screen stays mounted and hidden when not shown, so filters and scroll survive switching. Click to switch, × or middle-click to close, right-click to close others / all, drag to reorder; remembered for the session (`store` / `storeKey`, command parameters such as "open a new voucher" dropped on restore via `dropOnRestore`). The app passes the current address, `onNavigate` and `render(tab)`.
