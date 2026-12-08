@@ -378,6 +378,38 @@ Releases: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8)
 | [Progress](docs/PROGRESS.md) · [Roadmap](docs/ROADMAP.md) · [Scoreboard](docs/scoreboard/SCOREBOARD.md) | Evidence and maturity |
 | [Trust Scoreboard](docs/trust/TRUST-SCOREBOARD.md) · [Known failures](docs/LOI-DA-GAP.md) | Trust and learning from failures |
 
+<!-- opensilk:faq:start -->
+## Frequently asked questions
+
+### What is OpenSilk?
+
+OpenSilk is the Trust-First AI-Native Business Application Framework: an open source TypeScript foundation on which people and AI agents build business software, with technical and accounting trust built in. It is not limited to ERP.
+
+### What can I build with it?
+
+Any business software: accounting, stores and POS, inventory, CRM, HR, services and internal tools. Sign-in, roles, per-company data separation, master data, documents and sync are already there, so your agent writes only your business logic.
+
+### How is it different from Odoo or ERPNext?
+
+Odoo and ERPNext are complete ERP products written in Python: you install them, then configure and extend them inside their own platform. OpenSilk is a TypeScript foundation you build your own app on, together with an AI agent; you own the code of the app you ship. Accounting lives in a separate engine, Open-Kế Toán, that your app posts to.
+
+### Why not just let an AI agent write the whole app from scratch?
+
+An agent can write a sales or inventory app in an afternoon. The hard part comes after it runs: who may see and change what, whether stock, debt, cost of goods and profit add up, and whether the next upgrade breaks it. OpenSilk ships those foundations ready (Dual Trust: Technical Trust plus Business & Accounting Trust), so the agent spends its tokens on what is unique to your business.
+
+### Does it handle Vietnamese accounting?
+
+Yes, through Open-Kế Toán, an open source Vietnamese accounting engine (TT99): every sale, purchase and stock move posts to a double-entry ledger.
+
+### Which AI coding agents work with it?
+
+Claude Code, Cursor, Codex and Gemini CLI, through the OpenSilk Agent Skills. Clone Everything turns one business document into a working app; Excel to Anything and Screenshot to Anything start from a spreadsheet or from screenshots.
+
+### What does it cost, and what is the license?
+
+The software is free and open source under GPL-2.0-or-later. You can self-host it on your own server or run it on the Bizcity cloud.
+<!-- opensilk:faq:end -->
+
 <!-- opensilk:scoreboard:start -->
 ## Vision and scoreboard for AI-built business applications
 
@@ -404,7 +436,8 @@ Releases: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8)
 
 ## License and community
 
-[GPL-2.0-or-later](LICENSE). Open Silk is a BizCity product. [Trademarks](TRADEMARK.md) · [Brand](docs/BRAND.md). Open source does not mean zero hosting, AI, implementation or operating cost. Review licensing obligations when distributing software.
+<!-- [2026-12-08 07:59 PM Johnny Chu - Chu Hoàng Anh] GEO-2 — LICENSE holds only the GPL-2.0 text so GitHub detects it; scope, authorship and trademark notes moved to NOTICE -->
+[GPL-2.0-or-later](LICENSE) · [Notice](NOTICE). Open Silk is a BizCity product. [Trademarks](TRADEMARK.md) · [Brand](docs/BRAND.md). Open source does not mean zero hosting, AI, implementation or operating cost. Review licensing obligations when distributing software.
 
 **Own your code. Own your data. Own your future.**
 
