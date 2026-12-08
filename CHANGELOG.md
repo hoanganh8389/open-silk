@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+### Added (operations surface moved from open-ketoan — lane R, S046-12, S046-13)
+
+- `@bizcity/platform/core/events-actions`: `EVENTS_ACTIONS` — `core.events.status` (GET /api/v1/system/events) and `core.events.replay` (POST /api/v1/system/events/replay, evidence, not for MCP / assistant).
+- `@bizcity/platform/core/evidence-actions`: `EVIDENCE_ACTIONS` — `core.evidence.verify` (GET /api/v1/evidence/verify) and `core.evidence.get` (GET /api/v1/evidence/:id). Fix: the date pattern of `from` / `to` now uses `\d`; the open-ketoan copy rejected every valid date.
+- `@bizcity/platform/core/findings-actions`: `findingsActions(permission)` — `core.findings.list` and `core.findings.explain`, read with the permission the app chooses (default `documents:read`; open-ketoan passes its own `catalog:read`),  over `FINDINGS_LIBRARY` (codes registered by the app's content package with `registerFindingsData`) plus library rule codes.
+- `@bizcity/platform/core/presence`: `mountPresenceRoutes` — who is online per (site, tenant), counted by device; in process memory only, no IP stored.
+- `@bizcity/platform/core/client-errors`: `mountClientErrorRoutes` — public POST /api/v1/system/client-errors, strict shape, server-side redaction, per-session and global rate limits, one line in `logs/web-client/<date>.log`.
+- `@bizcity/platform/core/library-actions`: `libraryActions(o)` — the 13 `core.library.*` actions (list, get, items, validate, usage, modules, attest, attestations, config, configure, propose, proposals, proposal.update) and `mountLibraryRoutes`, which also flushes usage counts on shutdown. The app passes its read / write permissions, the modules that declare `libraries[]`, and the library that lists valid basis keys; `moduleVerdict` is exported.
+- `@bizcity/platform/core/mcp`: `mountMcpRoutes(app, o)` — POST /mcp (JSON-RPC 2.0: initialize, ping, tools/list, tools/call). Tools come from the action registry, filtered by the caller's permissions; writes always preview first and need a one-time `confirm_token`. The app passes server name, title, instructions, mode labels and the alias prefix. `zodToJson` is exported.
+- `@bizcity/platform/core/apps-actions`: `APP_ACTIONS` (`core.app.install`, `enable`, `disable`, `scope`, `rotate`) and `mountAppRoutes(app, o)` with the list, iframe ticket and ticket exchange routes. `o.reportedPermissions` chooses which permissions a ticket exchange reports to the external app (default: core permissions plus registered module permissions).
+- Same action ids, paths, permissions and MCP flags as open-ketoan, so the app swaps its own copy for these without a route change. The core opens no route by itself: the app mounts them.
+- Tests: `packages/platform/test/s046-luot-a.test.mjs`, `s046-luot-b-thu-vien.test.mjs`, `s046-luot-b-mcp.test.mjs`, `s046-luot-b-ung-dung.test.mjs` (contract tables, real HTTP, real Postgres).
+
 ### Added (roles & permissions u5a — read-only role list and permission matrix; lane I, S003-21)
 
 - `@bizcity/web-shell/roles-screen`: `RolesScreen`, the core's default "Roles & permissions" screen (mockup u5), read-only part. Left: every role as a real link (Owner, system roles, organization roles, archived), with holder count. Right: the permission matrix of the role in view from `core.roles.get`, grouped by module, with Risk · From base role · Allow · Deny (Deny shows the rule that denies; Deny always wins). Views "All · Differs from base · High risk" and a permission search; role, view and search live in the URL (`?role=…&view=…&q=…`).
