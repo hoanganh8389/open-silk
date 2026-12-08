@@ -41,7 +41,7 @@ Open Silk là framework mã nguồn mở để con người và AI xây phần m
 - **256** tệp kiểm thử tự động.
 - **10 phút** từ một tài liệu nghiệp vụ ra một ứng dụng đơn giản với [Clone Everything](https://github.com/hoanganh8389/clone-everything).
 
-<sub>Đo ngày 2026-12-07. 90% là mục tiêu thiết kế cho phần nền móng dùng lại được, chưa phải kết quả đo.</sub>
+<sub>Đo ngày 2026-12-07. 90% là mục tiêu thiết kế cho phần nền móng dùng lại được.</sub>
 
 ### Bắt đầu từ thứ bạn đang có
 
@@ -399,7 +399,7 @@ Phiên bản: [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.
 | AP01 · Repeat adoption | ≥ 35 % | ≥ 60 % |
 | AP03 · Verified cross-app agent task rate | ≥ 90 % | ≥ 98 % |
 
-<sub>Đây là mục tiêu R&D, chưa phải kết quả đo; baseline đang được đo. Trạng thái sống, bằng chứng và cả 59 chỉ số: [Bảng chỉ số áp dụng OpenSilk](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.vi.md) · chiến lược: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
+<sub>Mục tiêu D90 và D365. Trạng thái sống, bằng chứng và cả 59 chỉ số: [Bảng chỉ số áp dụng OpenSilk](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.vi.md) · chiến lược: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
 <!-- opensilk:scoreboard:end -->
 
 ## Giấy phép và cộng đồng
@@ -425,7 +425,7 @@ Phát triển nhanh. Tin cậy. Kết nối xuyên suốt.
 
 ⭐ [Star OpenSilk trên GitHub](https://github.com/hoanganh8389/open-silk) · [Báo lỗi](https://github.com/hoanganh8389/open-silk/issues) — Được xây dựng công khai bởi nhóm OpenSilk.
 
-<sub>Con số 90% là mục tiêu thiết kế, chưa phải kết quả đo.</sub>
+<sub>90% là mục tiêu thiết kế cho phần nền móng dùng lại được.</sub>
 <!-- opensilk:footer:end -->
 
 <!-- opensilk:contact:start -->
