@@ -27,6 +27,9 @@ export interface LifecycleModule {
   lifecycle?: ModuleLifecycle;
   /** Thư mục mã của module — băm bằng hashModuleDir (cùng phép băm decideLoad dùng lúc khởi động). */
   dir?: string;
+  // [2026-12-08 07:42 PM Johnny Chu - Chu Hoàng Anh] S046-4 — module bắt buộc (open-ketoan PHASE-046: app giữ core.module.* riêng chỉ vì lõi chưa có cờ này)
+  /** Module bắt buộc của app (vd sổ kế toán, hệ thống): không tắt được ở đơn vị (`core.module.disable`), không gỡ được khỏi bản cài. */
+  required?: boolean;
 }
 
 const registered = new Map<string, LifecycleModule>();
@@ -176,6 +179,7 @@ export async function uninstallModules(mods: readonly LifecycleModule[], keys: r
     if (!row) { rep.errors.push(`${key}: chưa cài — không có gì để gỡ`); continue; }
     if (row.status === 'disabled') { rep.unchanged.push(key); continue; }
     const by = dependentsOf(key, mods.filter((x) => active(x.manifest.key))); // module gỡ trước trong lượt này đã thành 'disabled' ⇒ không còn chặn
+    if (m.required) { rep.errors.push(`${key}: module bắt buộc của app — không gỡ được (UAR_MODULE_REQUIRED)`); continue; } // [2026-12-08 07:42 PM Johnny Chu - Chu Hoàng Anh] S046-4 — module bắt buộc
     if (by.length) { rep.blocked.push({ key, by }); rep.errors.push(`${key}: ${by.join(', ')} đang cài và cần nó — gỡ các module đó trước hoặc cùng lượt (UAR_MODULE_BLOCKED)`); continue; }
     if (opts.dryRun) { rows.set(key, { ...row, status: 'disabled' }); (rep.planned ??= []).push(key); continue; } // [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — như gỡ thật (module sau không còn bị nó chặn), không ghi
     try {
@@ -207,6 +211,7 @@ export async function setModuleEnabled(trx: Db, input: { tenantId: string; key: 
     const thieu = Object.keys(m.requires?.modules ?? {}).filter((k) => off.has(k) || !mods.some((x) => x.manifest.key === k));
     if (thieu.length) throw Errors.validation(`Không bật được ${input.key}: cần bật trước ${thieu.join(', ')}`);
   } else {
+    if (m.required) throw Errors.validation(`Không tắt được ${input.key}: module bắt buộc của app`); // [2026-12-08 07:42 PM Johnny Chu - Chu Hoàng Anh] S046-4 — module bắt buộc
     const can = dependentsOf(input.key, mods.filter((x) => !off.has(x.manifest.key)));
     if (can.length) throw Errors.validation(`Không tắt được ${input.key}: ${can.join(', ')} đang bật và cần nó — tắt các module đó trước`);
   }
@@ -233,9 +238,10 @@ export async function moduleHealth(mods: readonly LifecycleModule[] = registered
 }
 
 // ── Màn Phân hệ (đặc tả 50 §6): đọc trạng thái + bật / tắt theo đơn vị ─────────────────
+// [2026-12-08 07:42 PM Johnny Chu - Chu Hoàng Anh] S046-4 — `required`: màn Phân hệ khoá công tắc của module bắt buộc
 const ModuleRow = z.object({
   key: z.string(), label: z.string(), version: z.string(), installed: z.string().nullable(), registryStatus: z.string().nullable(),
-  enabled: z.boolean(), requires: z.record(z.string(), z.string()), requiredBy: z.array(z.string()), health: z.object({ ok: z.boolean(), detail: z.string().optional() }).nullable(),
+  enabled: z.boolean(), required: z.boolean(), requires: z.record(z.string(), z.string()), requiredBy: z.array(z.string()), health: z.object({ ok: z.boolean(), detail: z.string().optional() }).nullable(),
 });
 export const moduleListAction = defineAction({
   id: 'core.module.list', title: 'Phân hệ', permission: 'conformance:read', effect: 'read', idempotency: 'natural',
@@ -249,7 +255,7 @@ export const moduleListAction = defineAction({
     return { modules: mods.map((m) => ({
       key: m.manifest.key, label: m.manifest.label ?? m.manifest.key, version: m.manifest.version,
       installed: reg.get(m.manifest.key)?.version ?? null, registryStatus: reg.get(m.manifest.key)?.status ?? null,
-      enabled: !off.has(m.manifest.key), requires: m.requires?.modules ?? {}, requiredBy: dependentsOf(m.manifest.key, on), health: health[m.manifest.key] ?? null,
+      enabled: !off.has(m.manifest.key), required: m.required === true, requires: m.requires?.modules ?? {}, requiredBy: dependentsOf(m.manifest.key, on), health: health[m.manifest.key] ?? null,
     })).sort((a, b) => a.key.localeCompare(b.key)) };
   },
 });
