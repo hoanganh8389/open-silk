@@ -1,4 +1,5 @@
-open-core — Bizcity Open core runtime packages
+OpenSilk (repository open-silk) — the Trust-First AI-Native Business
+Application Framework; runtime packages @bizcity/*
 
 Copyright (C) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity
 
@@ -17,31 +18,42 @@ SPDX-License-Identifier: GPL-2.0-or-later
 
 ================================================================================
 
+WHAT THIS REPOSITORY IS
+
+OpenSilk is the foundation framework on which the BizCity business
+applications are built: tenants, users, roles and permissions, master data,
+documents, sync, module lifecycle and the operations surface, published as the
+@bizcity/* packages (contracts, platform, server, module-sdk, catalog, cli,
+web-shell, testing).
+
+OpenSilk does not own any business domain. Applications built on it, such as
+open-ketoan (the open accounting application that carries Business &
+Accounting Trust), live in their own repositories under their own license
+files.
+
+================================================================================
+
 ARCHITECTURE AUTHORSHIP
 
-The architecture of open-ketoan — the Accounting Kernel, the seven
-architecture principles AP-1..AP-7, the three control layers (Domain, Event,
-Compliance contracts) and the Bizcity Framework Standard — was designed by
-Johnny Chu (Chu Hoàng Anh). See docs/CONG-BO-KIEN-TRUC.md.
-
-  "SQL minh bạch, Accounting Core ổn định, cộng đồng tự do vibe-code phần mở
-   rộng mà không làm mất tính toàn vẹn của dữ liệu kế toán. Cộng đồng được tự
-   do phát triển module, nhưng không được tự do thay đổi sự thật kế toán."
+The architecture of OpenSilk — the foundation that applications declare and
+run on (bizcity.app.json, the Universal App Runner contract), the module
+contract and the Dual Trust model (Technical Trust together with Business &
+Accounting Trust) — was designed by Johnny Chu (Chu Hoàng Anh).
 
 ================================================================================
 
 NOTE ON SCOPE
 
 The GPL-2.0+ license above applies ONLY to the code and documentation shipped
-in this repository (`open-ketoan`). The following are NOT part of this
-distribution and are provided by BizCity under separate terms:
+in this repository (`open-silk`). The following are NOT part of this
+distribution and are provided under separate terms:
 
-  • Bizcity Cell hosted services (API keys, AI, OCR, RAG, orchestration)
-    operated server-side at bizcity.vn
-  • Commercial vertical modules and posting packs distributed separately
-    under their own license
+  • services operated by BizCity at bizcity.vn (hosted cloud, API keys, AI,
+    OCR, orchestration)
+  • applications and modules published in other repositories, each under the
+    license in its own repository
 
-open-ketoan runs core accounting without any of these services.
+OpenSilk runs on your own server without any of these services.
 
 Third-party dependencies remain under their own licenses (MIT, ISC, BSD,
 Apache-2.0 and similar); see each package's license file.
@@ -62,5 +74,4 @@ CONTACT
 
 Maintainer:   Johnny Chu (Chu Hoàng Anh)
 Website:      https://bizcity.vn
-Repository:   https://github.com/hoanganh8389/open-ketoan
-
+Repository:   https://github.com/hoanganh8389/open-silk

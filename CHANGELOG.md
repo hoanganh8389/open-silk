@@ -4,7 +4,7 @@
 
 ### Changed (license detection and FAQ — GEO) <!-- [2026-12-08 08:04 PM Johnny Chu - Chu Hoàng Anh] GEO-2 -->
 
-- `LICENSE` now holds only the verbatim GPL-2.0 text, so GitHub detects the license (it showed "Other / NOASSERTION"). The preamble (SPDX GPL-2.0-or-later, authorship, scope, trademark notice, contact) moved unchanged to `NOTICE`; the license terms are the same.
+- `LICENSE` now holds only the verbatim GPL-2.0 text, so GitHub detects the license (it showed "Other / NOASSERTION"). The preamble moved to `NOTICE` and was rewritten for this repository (it had been copied from open-ketoan): what OpenSilk is (the foundation framework; business applications such as open-ketoan live in their own repositories), architecture authorship, scope, trademark notice, contact. <!-- [2026-12-08 08:13 PM Johnny Chu - Chu Hoàng Anh] GEO-2 — chủ 2026-12-08: viết lại NOTICE cho đúng open-silk --> The license terms are the same.
 - README.md / README.vi.md: generated `faq` block (opensilk-growth `brand/messaging.json › faq`): what OpenSilk is, what to build, how it differs from Odoo / ERPNext, why not vibe-code from scratch, Vietnamese accounting, supported agents, cost and license.
 
 
