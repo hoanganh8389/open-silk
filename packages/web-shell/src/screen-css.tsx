@@ -28,6 +28,8 @@ import { USERS_CSS } from './users-screen.js';
 import { INVITE_CSS } from './invite-sheet.js';
 // [2026-12-08 06:24 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4a — CSS màn Chi tiết người dùng (L-99)
 import { USER_DETAIL_CSS } from './user-detail.js';
+// [2026-12-08 06:54 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5a — CSS màn Vai & quyền (L-99)
+import { ROLES_CSS } from './roles-screen.js';
 
 const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
 const card = v('card'), border = v('border'), muted = v('muted'), fg = v('foreground'), mfg = v('muted-foreground');
@@ -244,5 +246,5 @@ export const SCREEN_CSS = `
 /** Chèn SCREEN_CSS một lần. */
 export function ScreenStyles(): ReactElement {
   // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
-  return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS), styleEl('form-kit', FORM_KIT_CSS), styleEl('filter-kit', FILTER_KIT_CSS), styleEl('picker-kit', PICKER_KIT_CSS), styleEl('nav-kit', NAV_KIT_CSS), styleEl('dock-kit', DOCK_KIT_CSS), styleEl('users', USERS_CSS), styleEl('invite', INVITE_CSS), styleEl('user-detail', USER_DETAIL_CSS));
+  return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS), styleEl('form-kit', FORM_KIT_CSS), styleEl('filter-kit', FILTER_KIT_CSS), styleEl('picker-kit', PICKER_KIT_CSS), styleEl('nav-kit', NAV_KIT_CSS), styleEl('dock-kit', DOCK_KIT_CSS), styleEl('users', USERS_CSS), styleEl('invite', INVITE_CSS), styleEl('user-detail', USER_DETAIL_CSS), styleEl('roles', ROLES_CSS));
 }

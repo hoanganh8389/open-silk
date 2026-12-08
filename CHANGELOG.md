@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (roles & permissions u5a — read-only role list and permission matrix; lane I, S003-21)
+
+- `@bizcity/web-shell/roles-screen`: `RolesScreen`, the core's default "Roles & permissions" screen (mockup u5), read-only part. Left: every role as a real link (Owner, system roles, organization roles, archived), with holder count. Right: the permission matrix of the role in view from `core.roles.get`, grouped by module, with Risk · From base role · Allow · Deny (Deny shows the rule that denies; Deny always wins). Views "All · Differs from base · High risk" and a permission search; role, view and search live in the URL (`?role=…&view=…&q=…`).
+- Four states: no permission, session ended, error with retry, role not found.
+- `roles-model.ts` (pure): `sortRoles`, `roleGroup`, `roleTag`, `matrixCells`, `isDiff`, `filterMatrix` (accent-insensitive), `groupByModule`, `parseRolesUrl` / `rolesUrl`, `toRoleDetail`. Text keys `roles.*` in Vietnamese and English. CSS `bz-roles*` in `ScreenStyles`.
+- Tests: `test/vai-quyen.test.mjs`, including real HTTP on `core.roles.list` / `core.roles.get`. Read-only browser self-check: `docs/tools/vai-quyen.selfcheck.js`.
+
 ### Added (user management u4c — assign / revoke organization roles; lane I, S003-21)
 
 - `@bizcity/web-shell/assign-sheets`: `AssignRoleSheet` (role — every role in use except Owner, organization roles labelled — × scope from the app's branches / warehouses × purpose × from / to dates × reason; asks the admin's own password when the role has high-risk permissions; closing with input asks first) and `RevokeRoleSheet` (which assignment, consequence, required reason).

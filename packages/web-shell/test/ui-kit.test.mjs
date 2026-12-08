@@ -90,6 +90,7 @@ test('L-99: không lớp bz-* nào có định nghĩa trần ở hai tệp CSS',
     users: (await import('../dist/users-screen.js')).USERS_CSS, // [2026-12-08 05:51 PM Johnny Chu - Chu Hoàng Anh] S003-21 u2
     invite: (await import('../dist/invite-sheet.js')).INVITE_CSS, // [2026-12-08 06:02 PM Johnny Chu - Chu Hoàng Anh] S003-21 u3
     'user-detail': (await import('../dist/user-detail.js')).USER_DETAIL_CSS, // [2026-12-08 06:24 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4a
+    roles: (await import('../dist/roles-screen.js')).ROLES_CSS, // [2026-12-08 06:54 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5a
   };
   const tran = (css) => {
     const out = new Set();
