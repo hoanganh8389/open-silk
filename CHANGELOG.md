@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (developer console + tools & monitoring settings — lane R, S046-15 round D1) <!-- [2026-12-08 10:00 PM Johnny Chu - Chu Hoàng Anh] S046-15 -->
+
+- `core/devtools/actions.ts`: the developer console moves from open-ketoan into the core with the same 10 action ids, paths and response shapes (`core.devtools.status / trace / request / evidence / logs / traces / summary / module-errors / ops.health / ops.alerts`, all `GET /api/v1/system/devtools/*`, `devtools:read`, no MCP, AI denied). It is a read-only proxy to Tempo, Loki, Prometheus and Alertmanager. The server attaches the tenant filter, and queries are closed templates with escaped values. A trace from another tenant returns the same 404 as a missing one. Log fields and span attributes come from allow-lists, and each user can make 30 queries per minute. Ops mode requires `DEVTOOLS_OPS=true`, the tenant owner and a single-tenant install. Mount it with `mountDevtoolsRoutes(app, o)` or `app.register(devtoolsPlugin(o))`; the plugin writes one access-log line per call.
+- `DevtoolsOptions` holds what depends on the app: `text` (playbook codes from the app's runbook, the layer-K sentence, where source addresses are configured, the runbook link), `probes` (default `CORE_PROBES`: API, database, event delivery) and `dashboards` (default `CORE_DASHBOARDS`). The core defaults name no app runbook and include no ledger probes. `devtoolsActions(o)` does not touch process state, so listing actions (registry, API snapshot) never changes the wording an app mounted.
+- `core/devtools/cong-cu.ts`: tools & monitoring settings move with them (`core.system.cong-cu.save`, `PUT /api/v1/system/cong-cu`, plus `GET /api/v1/system/cong-cu` and `/links`; originally contributed by Nguyễn Văn Thủy to open-ketoan). Loki and Tempo addresses saved there apply to the console immediately, without a restart.
+- `CongCuConfig.ketNoiIps` (allowed IPs for the connection key), matching open-ketoan.
+
 ### Added (Ctrl K search finds records too; lane I, S003-20a)
 
 - `MenuSearch` (nav-kit) takes an optional `records: { call, hrefOf?, limit? }`: besides the screens of the menu it calls the core `core.search.query` (GET /api/v1/search) and lists matching records grouped by source (customers, items, document numbers…), below the screens. Calls only for 2–100 characters, 250 ms after typing stops; an older answer is dropped. ↑ ↓ / Enter go across screens and records; a record without a link shows dimmed and is not selectable; "more" note when a source has more. No read permission ⇒ screens only; ended session ⇒ "sign in again"; other errors ⇒ one line, screens still work.
