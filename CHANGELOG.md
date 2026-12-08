@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Added (Ctrl K search: "Actions" group; lane I, S003-20c)
+
+- `MenuSearch` takes an optional `commands`: typing "add employee" shows **Add employee** under an "Actions" group (between screens and records); ↑ ↓ / Enter go across screens, actions and records. `commandsFromScreens(screens, toCreate)` builds one command per screen that has a form view and a `create` action — the core sends only actions the viewer may run, so a person without the write permission gets no command. `searchCommands` matches label and screen name, accent-insensitive, every word required, 5 at most.
+
 ### Changed (Ctrl K search: exact matches first; lane I, S003-20b)
 
 - Record results of the Ctrl K box are ranked on screen: a record whose name, code or document number equals what was typed comes first, then those that start with it, then the rest in the core's order; a source with an exact match moves above the others. Comparison ignores accents, case, spaces, dashes, dots and slashes ("pt 0012" matches "PT-0012"), so Enter right after typing a document number opens that document. Nothing is dropped. New `matchRank` / `rankGroups` in `record-search-model.ts`.

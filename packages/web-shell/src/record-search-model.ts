@@ -60,7 +60,25 @@ export function rankGroups(groups: readonly RecordGroup[], q: string): RecordGro
   return stable(ranked, (g) => Math.max(1, ...g.hits.map((h) => matchRank(h, q))));
 }
 
-/** Các đường đi được bằng phím ↑ ↓ Enter, đúng thứ tự vẽ: màn của menu trước, rồi bản ghi có đường. */
+// [2026-12-08 11:57 PM Johnny Chu - Chu Hoàng Anh] S003-20c — mục "Thao tác" trong ô Ctrl K (PHASE-005 · 80 §2 "có cả màn và action: đi tới màn, tạo đơn"): mỗi màn có form và
+//   action create (lõi chỉ gửi action người xem được làm ⇒ không có quyền thì không có mục) thành một lệnh "Thêm …" (nhãn của chính action). Tìm theo nhãn + tên màn,
+//   không dấu, mọi từ phải có; Enter mở form thêm mới của màn (app dựng đường).
+export interface NavCommand { key: string; label: string; href: string; hint?: string }
+export function commandsFromScreens(screens: readonly Pick<ScreenMeta, 'key' | 'label' | 'views' | 'actions'>[], toCreate: (screenKey: string) => string): NavCommand[] {
+  const out: NavCommand[] = [];
+  for (const s of screens) {
+    const c = s.views.includes('form') ? s.actions.find((a) => a.verb === 'create') : undefined;
+    if (c) out.push({ key: `create:${s.key}`, label: c.label, href: toCreate(s.key), hint: s.label });
+  }
+  return out;
+}
+export function searchCommands(commands: readonly NavCommand[], text: string, limit = 5): NavCommand[] {
+  const words = fold(text).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return commands.filter((c) => { const hay = fold(`${c.label} ${c.hint ?? ''}`); return words.every((w) => hay.includes(w)); }).slice(0, limit);
+}
+
+/** Các đường đi được bằng phím ↑ ↓ Enter, đúng thứ tự vẽ: màn của menu (và lệnh, gộp sẵn vào `menuHrefs`) trước, rồi bản ghi có đường. */
 export const navOrder = (menuHrefs: readonly string[], groups: readonly RecordGroup[]): string[] =>
   [...menuHrefs, ...groups.flatMap((g) => g.hits.filter((h) => h.href).map((h) => h.href!))];
 
