@@ -75,12 +75,14 @@ const envSchema = z.object({
   OTEL_SERVICE_NAME: z.string().default('bizcity-core-api'),
   // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi (ADR-0006): mặc định tắt; 'dev' bị cấm ở bản thật
   /**
-   * Bàn soi (PHASE-006): soi yêu cầu trong tiến trình — cây span + câu SQL theo nơi gọi. Trống / 'off' = tắt (mặc định).
+   * Bàn soi (PHASE-006): soi yêu cầu trong tiến trình — cây span + câu SQL theo nơi gọi. 'off' = tắt. Trống / không đặt = tự: 'dev' khi NODE_ENV=development, tắt khi test / production.
    * 'dev' = thu mọi yêu cầu, giữ câu SQL đã chuẩn hoá (không giá trị) + nơi gọi, chỉ trong bộ nhớ. Cấm khi NODE_ENV=production.
    * 'sampled' = cho bản thật: không thu gì cho tới khi người vận hành đặt cờ có hạn giờ (core.inspect.sample); khi có cờ thì thu
    * theo tỷ lệ, KHÔNG giữ câu, KHÔNG lấy nơi gọi (chỉ dấu vân + loại + bảng + thời gian).
    */
   // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — thêm 'sampled' (ADR-0006 sửa đổi 1)
+  // [2026-12-08 11:47 PM Johnny Chu - Chu Hoàng Anh] S006-I5-4 — chủ chốt: Bàn soi BẬT MẶC ĐỊNH cho mọi app trên máy phát triển. Trống / không đặt = tự:
+  //   NODE_ENV=development ⇒ 'dev'; test / production ⇒ tắt. Muốn tắt trên máy dev: INSPECTOR=off. Giải ở resolveInspectorMode (loadEnv).
   INSPECTOR: z.enum(['', 'off', 'dev', 'sampled']).default(''),
   // [2026-12-01 08:50 PM Johnny Chu - Chu Hoàng Anh] S006-I5 Q-I5-3 — ngưỡng tô "câu trùng" của Bàn soi: cùng dấu câu từ bấy nhiêu lần trong một lượt (chủ chốt 2026-11-30: mặc định 3, chỉnh được)
   /** Bàn soi: số lần cùng một câu (cùng dấu vân) trong một lượt thì tô "trùng". 2…50, mặc định 3. */
@@ -207,6 +209,16 @@ export function envInput(source: NodeJS.ProcessEnv): Record<string, string | und
 /** Kiểm một nguồn biến môi trường bằng lược đồ của bản cài (ca kiểm dùng; ứng dụng đọc `env`). */
 export const checkEnv = (source: NodeJS.ProcessEnv) => envSchema.safeParse(envInput(source));
 
+// [2026-12-08 11:47 PM Johnny Chu - Chu Hoàng Anh] S006-I5-4 — Bàn soi mặc định bật trên máy phát triển (hàm thuần, có test)
+/**
+ * Chế độ Bàn soi thật sự dùng. Đặt rõ ('off' / 'dev' / 'sampled') ⇒ giữ nguyên. Trống / không đặt ⇒ 'dev' khi NODE_ENV=development
+ * (open-silk phục vụ dev viết code: Bàn soi là tính năng mặc định), còn test / production ⇒ '' (tắt; bản thật bật bằng 'sampled').
+ */
+export function resolveInspectorMode(mode: '' | 'off' | 'dev' | 'sampled', nodeEnv: string): '' | 'off' | 'dev' | 'sampled' {
+  if (mode !== '') return mode;
+  return nodeEnv === 'development' ? 'dev' : '';
+}
+
 function loadEnv(): Env {
   const parsed = envSchema.safeParse(envInput(process.env));
   if (!parsed.success) {
@@ -227,6 +239,7 @@ function loadEnv(): Env {
   }
   // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi: chế độ dev giữ câu SQL + nơi gọi ⇒ không bao giờ chạy ở bản thật (Q-P6-4)
   // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — câu báo chỉ sang INSPECTOR=sampled (đã có)
+  parsed.data.INSPECTOR = resolveInspectorMode(parsed.data.INSPECTOR, parsed.data.NODE_ENV);
   if (parsed.data.NODE_ENV === 'production' && parsed.data.INSPECTOR === 'dev') {
     throw new EnvError('Cấu hình môi trường không hợp lệ: INSPECTOR=dev bị cấm ở bản thật (giữ câu SQL và nơi gọi trong bộ nhớ). Dùng INSPECTOR=sampled (lấy mẫu, không câu, không nơi gọi) hoặc bỏ biến này.');
   }
