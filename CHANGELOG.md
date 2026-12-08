@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Changed (phone 390 px u8a — bottom sheet and 44 px touch targets; lane I, S003-21)
+
+- ui-kit `Sheet` on screens ≤ 640 px opens as a **bottom sheet** (anchored to the bottom, full width, up to 92% of the height, rounded top) for every app that uses it; footer buttons share the width at 44 px, the close button and the fields inside are 44 px. `Confirm` (centered dialog) is unchanged.
+- 44 px touch targets (token `--control`) on phones for the sign-in button and the buttons / fields of Users, User detail, Roles & permissions (including the Allow / Deny cells) and Role history; history filters one per row; the roles change bar wraps.
+- Browser self-check `docs/tools/dien-thoai-nguoi-dung.selfcheck.js` (read-only, 390 × 844): no horizontal overflow, touch targets ≥ 44 px, user list as cards, open sheet at the bottom, confirm dialog centered.
+
 ### Added (role history u6b — CSV export and links; lane I, S003-21)
 
 - `RoleHistoryScreen`: "⬇ Export CSV" exports every row matching the filters (all pages, 200 per call, up to 5000 rows; above that it says the file was cut and to narrow the filters). Same text as on screen plus the full receipt and the row id; a UTF-8 BOM so Excel reads Vietnamese; cells starting with = + - @ get a leading ' so they never run as formulas. Locked, with its reason, when there are no rows. New prop `onDownload(name, text)` (default: browser download).

@@ -218,6 +218,8 @@ export const USERS_CSS = `
 .bz-user-dim td{color:var(--muted-foreground)}
 .bz-user-me td:first-child b::after{content:"";display:inline-block;width:6px;height:6px;margin-left:var(--space-1);border-radius:50%;background:var(--primary);vertical-align:middle}
 .bz-users-foot{margin:0;color:var(--muted-foreground);font-size:var(--fs-sm)}
+/* [2026-12-08 08:50 PM Johnny Chu - Chu Hoàng Anh] S003-21 u8a — điện thoại: nút chạm 44 px (danh sách đã thành thẻ ở DataGrid) */
+@media (max-width:640px){.bz-users .bz-btn{min-height:var(--control)}}
 `;
 /** CSS màn Người dùng: một lần mỗi trang (ScreenStyles đã kèm). */
 export function UsersStyles() { return styleEl('users', USERS_CSS); }
