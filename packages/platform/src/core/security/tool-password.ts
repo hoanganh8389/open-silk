@@ -53,6 +53,8 @@ export interface CongCuConfig {
   lokiUrl?: string; tempoUrl?: string;
   /** Khoá kết nối cho máy ngoài (lịch tự sửa, cron dựng lại) — docs/ops/TU-DONG-SUA-LOI.md. tuSua: công tắc lịch tự sửa (HT20). */
   ketNoiKey?: string; tuSua?: boolean;
+  // [2026-12-08 10:00 PM Johnny Chu - Chu Hoàng Anh] S046-15 — khớp open-ketoan (đóng góp Nguyễn Văn Thủy 2026-12-05): IP được dùng khoá kết nối, cách nhau dấu phẩy; trống = mọi IP
+  ketNoiIps?: string;
 }
 type Q = { selectFrom: (t: 'tenants') => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 /** Đọc cấu hình công cụ của đơn vị (rỗng nếu chưa khai). */
