@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (user management u4a — user detail: profile, organization roles, open sessions; lane I, S003-21)
+
+- `@bizcity/web-shell/user-detail`: `UserDetail`, the core's default user detail screen (mockup u4), read from `core.users.get`. Header with name, status and the actions that fit the status (none for yourself); profile (email, primary role, created, last sign-in); organization roles with scope and validity; open sessions with device name, shortened IP and "used N minutes ago".
+- Writes from the screen: revoke one session or sign out everywhere (`core.users.sessions.revoke`), clear a lockout, resend or revoke an invite — each asks first with its consequence (`Confirm`); lock / unlock opens `LockUserSheet`. Reset password, change primary role and assign / revoke organization roles are slots (`onResetPassword`, `onChangeRole`, `onAssign`, `onRevokeAssignment`) filled in u4b.
+- Four states: session ended, no permission, user not found (`NOT_FOUND`), error with retry.
+- `user-detail-model.ts` (pure): `toDetail`, `detailVerbs`, `deviceName`, `ago`, `validity`, `detailAssignments`. Text keys `detail.*` in Vietnamese and English.
+- Tests: `test/chi-tiet-nguoi-dung.test.mjs`, including real HTTP on `core.users.get`. Read-only browser self-check: `docs/tools/chi-tiet-nguoi-dung.selfcheck.js`.
+
 ### Added (user management u7 — lock / unlock with a reason, four states; lane I, S003-21)
 
 - `@bizcity/web-shell/lock-sheet`: `LockUserSheet`, the core's default lock / unlock sheet (mockup u7). It states the consequence first, asks a reason (3–200 characters, written to the evidence), and for locking asks the locker's own password when the core requires re-authentication. Core or app refusals show inside the sheet with sentence, fix and code — last administrator, locking yourself, a role you do not hold, or the app's `user.beforeDeactivate` hook listing the person's open work.
