@@ -2,6 +2,21 @@
 
 ## [Chưa phát hành]
 
+### Added (help cards, print settings, schema inspector moved from open-ketoan — lane R, S046-14)
+
+- **Core migration 0024** (`0024_platform_huong_dan_mau_in.sql`): tables `help_cards`, `help_places`, `print_profiles`, `print_template_settings`, same structure as open-ketoan (0028, 0103, 0108, 0113), RLS FORCE, plus index `help_places_card_fk_idx` (foreign key needs a leading index, LEAN-3). open-ketoan already has the four tables: it records 0024 as "already present" and adds the one index in its own migration.
+- `@bizcity/platform/core/help`: `helpActions(o)` — 6 write actions `core.help.*` (card create / update / delete, place bind, import, package import) — and `mountHelpRoutes(app, o)` with the read routes (place, cards, card, export, package preview). Read and write permissions are options (default `documents:read` / `settings:write`).
+- `@bizcity/platform/core/print`: `printProfileActions(o)` (`core.print-profile.save`, `core.print-profile.delete`) and `mountPrintRoutes(app, o)` (print profile by tenant → parent branch → branch; template settings by tenant / branch / user, one default per screen, self-service for one's own user scope). The app passes the profile schema, merge and compact functions and a branch lookup; the core has no branch table. Also exports `PRINT_SCOPES`, `printTemplateCode`, `printOverridesSchema`, `printSettingInputSchema`, `printScreenOf`.
+- `@bizcity/platform/core/schema-inspector`: `readSchema(conn?)` (tables, columns, keys, constraints, indexes, triggers from `pg_catalog`) and `registerSchemaCatalog` for the app's table / column / trigger descriptions.
+- `CoreDatabase` gains `help_cards`, `help_places`, `print_profiles`, `print_template_settings`. Their row types are exactly the ones open-ketoan already declares in `AppDatabase` (`packages/ketoan-legacy/src/db-types.ts`), so the two declarations merge without a type error; an app that declares one of these names with a different type must align it. `docs/scoreboard/api-surface.json` rewritten with the same consumer refs (open-ketoan `3d81e1e7`, open-cake `89cf459`): these four members are the only breaking entries; the other new entries are additions already on `main`.
+- Same action ids, paths and permissions as open-ketoan. Tests: `packages/platform/test/s046-luot-c.test.mjs` (real HTTP, real Postgres); `nen-tang.test.mjs` lists 0024 and its four tables.
+
+### Added (role history u6a — read-only role history screen; lane I, S003-21)
+
+- `@bizcity/web-shell/role-history`: `RoleHistoryScreen`, the core's default "Role history" screen (mockup u6), from `core.roles.history`. One row per action — assigned, revoked, rule added / removed, role created / edited / archived, primary role changed — with At (Vietnam time), Action (colored label), Person / role, Scope · validity, By, Reason and the receipt (shortened, full value on hover). No edit / delete: history is append-only.
+- Filters live in the URL (`?from&to&user&role&kind`, dates in Vietnam time, "to" includes that day); "Load more" follows the core's cursor. Four states: loading, empty (with or without filters, with Clear filters), error with retry, no permission / session ended. Person and role names come from `core.users.list` (first 200) and `core.roles.list`; unknown ones show their id.
+- `role-history-model.ts` (pure): `parseHistoryUrl` / `historyUrl`, `historyInput`, `vnDayStart`, `atText`, `subjectOf`, `scopeOf`, `actorText`, `shortReceipt`. Text keys `hist.*` in Vietnamese and English. CSS `bz-rhist*` in `ScreenStyles`. Browser self-check `docs/tools/lich-su-vai.selfcheck.js`.
+
 ### Added (required modules — lane R, S046-4 part 1)
 
 - `LifecycleModule.required?: boolean` — a module the app cannot run without (e.g. the ledger). `setModuleEnabled` / `core.module.disable` refuse to disable it for a tenant (VALIDATION); `uninstallModules` refuses to uninstall it (`UAR_MODULE_REQUIRED` in `errors`, other modules in the same run still go). `core.module.list` rows gain `required` so the Modules screen can lock the switch. Lets open-ketoan drop its own `core.module.*` copy (PHASE-046 wave 2). Test: `packages/platform/test/s046-4-module-bat-buoc.test.mjs`.
