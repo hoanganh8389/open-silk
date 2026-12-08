@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Changed (Ctrl K search: exact matches first; lane I, S003-20b)
+
+- Record results of the Ctrl K box are ranked on screen: a record whose name, code or document number equals what was typed comes first, then those that start with it, then the rest in the core's order; a source with an exact match moves above the others. Comparison ignores accents, case, spaces, dashes, dots and slashes ("pt 0012" matches "PT-0012"), so Enter right after typing a document number opens that document. Nothing is dropped. New `matchRank` / `rankGroups` in `record-search-model.ts`.
+
 ### Fixed (S046-14 — mount help / print actions once; lane R)
 
 - `mountHelpRoutes(app, o, actions?)` and `mountPrintRoutes(app, o, actions?)` take the action set built once (`helpActions(o)`, `printProfileActions(o)`), like `mountLibraryRoutes(app, actions)`. Before, each call built new action objects, so building the app a second time in one process (an app's test suite, or the Runner path running beside the old path) threw "Trùng mã action". Without the third argument the behaviour is unchanged. Tests: `packages/platform/test/gan-action-mot-lan.test.mjs`.
