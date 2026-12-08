@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (role history u6a — read-only role history screen; lane I, S003-21)
+
+- `@bizcity/web-shell/role-history`: `RoleHistoryScreen`, the core's default "Role history" screen (mockup u6), from `core.roles.history`. One row per action — assigned, revoked, rule added / removed, role created / edited / archived, primary role changed — with At (Vietnam time), Action (colored label), Person / role, Scope · validity, By, Reason and the receipt (shortened, full value on hover). No edit / delete: history is append-only.
+- Filters live in the URL (`?from&to&user&role&kind`, dates in Vietnam time, "to" includes that day); "Load more" follows the core's cursor. Four states: loading, empty (with or without filters, with Clear filters), error with retry, no permission / session ended. Person and role names come from `core.users.list` (first 200) and `core.roles.list`; unknown ones show their id.
+- `role-history-model.ts` (pure): `parseHistoryUrl` / `historyUrl`, `historyInput`, `vnDayStart`, `atText`, `subjectOf`, `scopeOf`, `actorText`, `shortReceipt`. Text keys `hist.*` in Vietnamese and English. CSS `bz-rhist*` in `ScreenStyles`. Browser self-check `docs/tools/lich-su-vai.selfcheck.js`.
+
 ### Added (required modules — lane R, S046-4 part 1)
 
 - `LifecycleModule.required?: boolean` — a module the app cannot run without (e.g. the ledger). `setModuleEnabled` / `core.module.disable` refuse to disable it for a tenant (VALIDATION); `uninstallModules` refuses to uninstall it (`UAR_MODULE_REQUIRED` in `errors`, other modules in the same run still go). `core.module.list` rows gain `required` so the Modules screen can lock the switch. Lets open-ketoan drop its own `core.module.*` copy (PHASE-046 wave 2). Test: `packages/platform/test/s046-4-module-bat-buoc.test.mjs`.
