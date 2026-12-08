@@ -98,7 +98,7 @@ test('vẽ: đầu màn (tên, trạng thái, nút) · hồ sơ · vai theo đơ
   assert.match(o, /data-verb="logout_all"[^>]*>Đăng xuất mọi máy</);
   assert.match(o, /data-verb="lock"[^>]*>Khoá…</);
   assert.match(o, /hoa@hoamai\.vn/);
-  assert.match(o, /<dd>Nhân viên<\/dd>/, 'vai chính có tên');
+  assert.match(o, /<dd>Nhân viên<button/, 'vai chính có tên, kèm nút Đổi… (sheet của lõi)');
   assert.match(o, /qua lời mời/);
   assert.match(o, /data-assignment="a2"/);
   assert.doesNotMatch(o, /data-assignment="a1"/);
@@ -116,12 +116,15 @@ test('vẽ: đầu màn (tên, trạng thái, nút) · hồ sơ · vai theo đơ
   assert.match(o, /Safari · iPhone/);
   assert.match(o, /dùng 2 ngày trước/);
   assert.equal((o.match(/data-act="revoke-session"/g) ?? []).length, 2);
-  assert.doesNotMatch(o, /data-act="change-role"|data-act="assign"|data-act="revoke-role"/, 'u4b chưa cắm ⇒ không nút');
+  assert.match(o, /data-act="change-role"/, 'u4b: đổi vai chính mặc định dùng sheet của lõi');
+  assert.doesNotMatch(o, /data-act="assign"|data-act="revoke-role"/, 'u4c chưa cắm ⇒ không nút');
 });
 
-test('nút theo chỗ cắm và quyền: thiếu onResetPassword ⇒ ẩn; không quyền ghi ⇒ nút khoá kèm lý do; chính mình ⇒ không nút ghi', () => {
+// [2026-12-08 06:37 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4b — đặt lại mật khẩu / đổi vai chính luôn có nút (thiếu hàm của app ⇒ sheet của lõi)
+test('nút theo chỗ cắm và quyền: đặt lại / đổi vai luôn có (sheet lõi); không quyền ghi ⇒ nút khoá kèm lý do; chính mình ⇒ không nút ghi', () => {
   const a = view();
-  assert.doesNotMatch(a, /data-verb="reset_password"/);
+  assert.match(a, /data-verb="reset_password"/);
+  assert.match(a, /data-act="change-role"/);
   assert.doesNotMatch(a, /Lịch sử vai/);
   const b = view({ canWrite: false, onChangeRole: noop });
   assert.match(b, /data-verb="lock" title="Cần quyền quản lý người dùng \(users:write\)" disabled=""/);

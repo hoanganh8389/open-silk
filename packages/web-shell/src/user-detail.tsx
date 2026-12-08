@@ -2,7 +2,7 @@
 // [2026-12-08 06:20 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4a — màn "Chi tiết người dùng" mặc định của lõi (mockup u4, chủ duyệt 2026-12-07), đọc core.users.get:
 //   đầu màn (tên, trạng thái, nút theo trạng thái) · hồ sơ (email, vai chính, tạo lúc, đăng nhập gần nhất) · vai theo đơn vị (phạm vi, mục đích, hiệu lực) · phiên đang mở
 //   (tên máy, IP rút gọn, dùng lúc nào; thu hồi từng phiên / đăng xuất mọi máy). Khoá / mở khoá dùng LockUserSheet; việc ghi khác hỏi lại bằng Confirm.
-//   Đặt lại mật khẩu, đổi vai chính, gán / thu hồi vai theo đơn vị: chỗ cắm (onResetPassword, onChangeRole, onAssign, onRevokeAssignment) — lát u4b.
+//   Đặt lại mật khẩu, đổi vai chính: sheet của lõi (u4b) hoặc của app (onResetPassword, onChangeRole); gán / thu hồi vai theo đơn vị: chỗ cắm (onAssign, onRevokeAssignment) — lát u4c.
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import type { Call } from './components.js';
 import { Badge, Btn, Confirm, ErrorBox, Loading, PageHeader, State, toUiError } from './ui-kit.js';
@@ -10,6 +10,8 @@ import { dateTime, type FormatOptions } from './format.js';
 import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
 import { LockUserSheet } from './lock-sheet.js';
+// [2026-12-08 06:34 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4b — sheet đặt lại mật khẩu / đổi vai chính mặc định của lõi (app không cắm hàm riêng ⇒ dùng sheet này)
+import { ChangeRoleSheet, ResetPasswordSheet } from './account-sheets.js';
 import { loadKind, type LockAction } from './lock-model.js';
 import { isUserStatus, scopeText, statusTone, type UserAssignment } from './users-model.js';
 import {
@@ -29,9 +31,10 @@ export interface UserDetailProps {
   onSignIn?: () => void;
   /** Lịch sử vai của người này (u6). */ onHistory?: (id: string) => void;
   /** Quyền hiệu lực ("xem như …"). */ onPermissions?: (id: string) => void;
-  /** Lát u4b — sheet của app. Thiếu ⇒ không hiện nút. */
+  /** Sheet riêng của app; thiếu ⇒ ResetPasswordSheet / ChangeRoleSheet của lõi (u4b). */
   onResetPassword?: (u: UserDetailData['user']) => void;
   onChangeRole?: (u: UserDetailData['user']) => void;
+  /** Lát u4c — sheet của app. Thiếu ⇒ không hiện nút. */
   onAssign?: (u: UserDetailData['user']) => void;
   onRevokeAssignment?: (u: UserDetailData['user'], a: UserAssignment) => void;
   /** Tên vai (core.roles.list) cho vai chính; thiếu ⇒ hiện mã. */ roleLabels?: Record<string, string>;
@@ -51,6 +54,7 @@ export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, 
   const [note, setNote] = useState<{ text: string; bad?: Err } | null>(null);
   const [ask, setAsk] = useState<{ verb: DetailVerb; session?: DetailSession } | null>(null);
   const [lockFor, setLockFor] = useState<LockAction | null>(null);
+  const [sheet, setSheet] = useState<'reset' | 'role' | null>(null);
   useEffect(() => {
     if (initial && tick === 0 && reloadKey === undefined) return;
     let live = true;
@@ -86,11 +90,10 @@ export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, 
   };
   const press = (v: DetailVerb) => {
     if (v === 'lock' || v === 'unlock') setLockFor(v);
-    else if (v === 'reset_password') onResetPassword?.(u);
+    else if (v === 'reset_password') { if (onResetPassword) onResetPassword(u); else setSheet('reset'); }
     else if (DETAIL_CONFIRM.has(v)) setAsk({ verb: v });
     else run(v);
   };
-  const shown = verbs.filter((v) => v !== 'reset_password' || !!onResetPassword);
   const label = (v: DetailVerb) => t(v === 'unlock' && u.status === 'pending_approval' ? 'users.verb_approve' : v === 'lock' || v === 'unlock' || v === 'clear_lockout' || v === 'resend_invite' || v === 'revoke_invite' ? `users.verb_${v}` : `detail.verb_${v}`);
   const writeBtn = (key: string, text: ReactNode, onClick: () => void, extra: Record<string, unknown> = {}) =>
     <Btn key={key} size="sm" disabled={!canWrite || busy} title={canWrite ? undefined : noWrite} onClick={onClick} {...extra}>{text}</Btn>;
@@ -103,13 +106,13 @@ export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, 
     <section className="bz-udetail" aria-label={name} data-status={u.status}>
       <PageHeader title={name} note={<span className="bz-udetail-status"><Badge tone={statusTone(u.status)}>{isUserStatus(u.status) ? t(`users.status_${u.status}`) : u.status}</Badge>{self && <small>{t('detail.self_note')}</small>}</span>}
         actions={<>{onBack && <Btn data-act="back" onClick={onBack}>{t('detail.back')}</Btn>}
-          {shown.map((v) => <Btn key={v} data-verb={v} tone={v === 'lock' || v === 'revoke_invite' ? 'danger' : 'default'} disabled={!canWrite || busy} title={canWrite ? undefined : noWrite} onClick={() => press(v)}>{label(v)}</Btn>)}</>} />
+          {verbs.map((v) => <Btn key={v} data-verb={v} tone={v === 'lock' || v === 'revoke_invite' ? 'danger' : 'default'} disabled={!canWrite || busy} title={canWrite ? undefined : noWrite} onClick={() => press(v)}>{label(v)}</Btn>)}</>} />
       {note && (note.bad ? <ErrorBox error={{ ...note.bad, message: note.bad.message ? `${note.text} ${note.bad.message}` : note.text }} /> : <div className="bz-state bz-ok" role="status">{note.text}</div>)}
 
       <section className="bz-udetail-card" aria-label={t('detail.profile')}>
         <dl className="bz-udetail-dl">
           <dt>{t('detail.email')}</dt><dd>{u.email}</dd>
-          <dt>{t('users.col_role')}</dt><dd>{roleLabels[u.role] ?? u.role}{onChangeRole && !self && writeBtn('role', t('detail.change_role'), () => onChangeRole(u), { 'data-act': 'change-role' })}</dd>
+          <dt>{t('users.col_role')}</dt><dd>{roleLabels[u.role] ?? u.role}{!self && writeBtn('role', t('detail.change_role'), () => (onChangeRole ? onChangeRole(u) : setSheet('role')), { 'data-act': 'change-role' })}</dd>
           <dt>{t('detail.created')}</dt><dd>{fmt(u.createdAt)}{u.invitedAt ? ` · ${t('detail.via_invite')}` : ''}</dd>
           <dt>{t('users.col_last_login')}</dt><dd>{fmt(u.lastLoginAt)}</dd>
         </dl>
@@ -143,6 +146,9 @@ export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, 
 
       {lockFor && <LockUserSheet open call={call} action={lockFor} user={{ id: u.id, full_name: u.fullName, email: u.email, status: u.status }} onClose={() => setLockFor(null)}
         onDone={(r) => { setNote({ text: t(`users.done_${r.action === 'unlock' && u.status === 'pending_approval' ? 'approve' : r.action}`, { name }) }); setTick((n) => n + 1); }} />}
+      <ResetPasswordSheet open={sheet === 'reset'} call={call} user={u} format={format} onClose={() => setSheet(null)} onDone={() => setTick((n) => n + 1)} />
+      <ChangeRoleSheet open={sheet === 'role'} call={call} user={u} sessions={d.sessions.length} onClose={() => setSheet(null)}
+        onDone={() => { setNote({ text: t('role.done', { name }) }); setTick((n) => n + 1); }} />
       <Confirm open={!!ask} danger={ask?.verb !== 'clear_lockout'} title={askTitle} consequence={askBody} busy={busy}
         confirmLabel={ask ? (ask.session ? t('detail.revoke_session') : label(ask.verb)) : undefined}
         onConfirm={() => ask && run(ask.verb, ask.session)} onCancel={() => setAsk(null)} />
