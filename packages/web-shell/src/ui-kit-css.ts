@@ -61,6 +61,8 @@ const BASE_CSS = `
 .bz-dialog{width:min(460px,calc(100% - 32px));border:1px solid var(--border);border-radius:var(--radius)}
 .bz-dialog .bz-body input{width:100%;height:var(--control-sm);margin-top:var(--space-2);padding:0 var(--space-3);border:1px solid var(--input);border-radius:var(--radius-sm);font:inherit}
 @media (max-width:640px){.bz-panel{width:100%;border-left:0}}
+/* [2026-12-08 08:50 PM Johnny Chu - Chu Hoàng Anh] S003-21 u8a — điện thoại: Sheet thành sheet đáy (hộp xác nhận giữa màn giữ nguyên), nút / ô 44 px, nút ở chân chia đều */
+@media (max-width:640px){.bz-overlay:not(.bz-overlay-center){align-items:flex-end}.bz-overlay:not(.bz-overlay-center)>.bz-panel{max-height:92vh;border-top:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0}.bz-panel footer{flex-wrap:wrap}.bz-panel footer .bz-btn{flex:1 1 0;min-height:var(--control)}.bz-panel header .bz-btn{min-width:var(--control);min-height:var(--control)}.bz-panel .bz-body input,.bz-panel .bz-body select,.bz-panel .bz-body textarea{min-height:var(--control)}}
 `;
 // [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số (PinDisplay / PinInput); chỉ var(--tên)
 export const PIN_CSS = `

@@ -159,6 +159,8 @@ export const ROLE_HISTORY_CSS = `
 .bz-rhist code{font-family:var(--font-mono);font-size:var(--fs-xs)}
 .bz-rhist-more{display:flex;gap:var(--space-2);align-items:center;justify-content:center}
 .bz-rhist-note{margin:0}
+/* [2026-12-08 08:50 PM Johnny Chu - Chu Hoàng Anh] S003-21 u8a — điện thoại: ô lọc một hàng mỗi ô, nút / ô 44 px (bảng cuộn ngang trong khung) */
+@media (max-width:640px){.bz-rhist-filters .bz-field{flex:1 1 100%}.bz-rhist-screen .bz-btn,.bz-rhist-filters select,.bz-rhist-filters input{min-height:var(--control)}}
 `;
 /** Tải tệp bằng trình duyệt (Blob + liên kết tạm). Không có trình duyệt ⇒ không làm gì. */
 function browserDownload(name: string, text: string): void {

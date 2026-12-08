@@ -298,6 +298,8 @@ export const ROLES_CSS = `
 .bz-roles-changes{margin:0;padding-left:var(--space-4);display:flex;flex-direction:column;gap:var(--space-1)}
 .bz-roles-changes code{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted-foreground)}
 @media (max-width:768px){.bz-roles-body{grid-template-columns:1fr}}
+/* [2026-12-08 08:50 PM Johnny Chu - Chu Hoàng Anh] S003-21 u8a — điện thoại: nút, liên kết dạng nút, ô Cho / Cấm và ô nhập 44 px; thanh thay đổi xuống dòng */
+@media (max-width:640px){.bz-roles .bz-btn,.bz-roles-facts input,.bz-roles .bz-search input{min-height:var(--control)}.bz-roles-tg{min-width:var(--control);min-height:var(--control)}.bz-roles-bar{flex-wrap:wrap}.bz-roles-bar>span{flex-basis:100%}}
 `;
 /** CSS màn Vai & quyền: một lần mỗi trang (ScreenStyles đã kèm). */
 export function RolesStyles() { return styleEl('roles', ROLES_CSS); }
