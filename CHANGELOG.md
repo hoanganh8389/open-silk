@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Added (user management sheet u3 — invite / create a user; lane I, S003-21)
+
+- `@bizcity/web-shell/invite-sheet`: `InviteUserSheet`, the core's default "Invite / create user" sheet (mockup u3, approved 2026-12-07). Two ways: send an invite (`core.users.invite` — 72 hours, one use, the person sets their own password) or create now (`core.users.create` — the temporary password is shown once with a Copy button; the core asks for re-authentication, so the sheet asks for the creator's own password and sends again).
+- Primary role list leaves out "Owner" and inactive roles (the core still refuses roles the inviter lacks). An optional organization role (scope from the app's `scopeOptions`, purpose, end date, reason) is assigned after the user is added through `core.roles.assign`; if that fails the user is still added and the sheet says so — it never sends the add again.
+- Core errors show inside the sheet with sentence, fix and code: email taken ⇒ "Open the existing account" (`onOpenExisting`), no email channel ⇒ "Switch to temporary password". Closing with typed data asks first (core `Confirm`).
+- Wire it to the u2 list: `<UsersScreen onInvite={…} onCreate={…} reloadKey={n} />` + `<InviteUserSheet open mode call onClose onDone />`.
+- `invite-model.ts` (pure, tested with a fake `call`): `runAdd`, `addProblems`, `addInput`, `assignInput`, `addProblem`, `primaryRoles`, `extraRoles`, `scopeKey` / `scopeOf`. `INVITE_CSS` (tokens only) is in `ScreenStyles`; text keys `invite.*` in Vietnamese and English.
+- Not yet: a reason for the invite / create itself — the core actions do not take one (request to lane T in LANES §6).
+- Tests: `test/moi-nguoi-dung.test.mjs`, including real HTTP on `core.roles.list` / `core.users.invite` / `core.users.create`.
+
 ### Added (user management screen u2 — the user list; lane I, S003-21)
 
 - `@bizcity/web-shell/users-screen`: `UsersScreen`, the core's default "Users" screen (mockup u2, approved 2026-12-07), built on DataGrid in server mode (Q-UI-5). Columns: user + email ("you" on your own row), primary role, organization roles with scope / purpose / end date, last sign-in + open sessions, status derived by the core, actions. Filters, sort and search live in the URL (R-ROUTE); saved views and CSV export (`core.users.export`) work as on other lists.
