@@ -53,6 +53,10 @@
     add('6. Dòng không đường không chọn được', off ? 'FAIL' : 'PASS', '.bz-msearch-off', off ? `${off} dòng mờ lại nhận chọn` : `${drop.querySelectorAll('.bz-msearch-off').length} dòng mờ, không nhận chọn`);
     const sel = drop.querySelectorAll('[aria-selected=true]').length;
     add('7. Đúng một mục đang chọn', opts.length === 0 || sel === 1 ? 'PASS' : 'FAIL', '[aria-selected=true]', `${sel} / ${opts.length}`);
+    // [2026-12-09 12:02 AM Johnny Chu - Chu Hoàng Anh] S003-20c — nhóm "Thao tác" (gõ vd "them" để hiện): mỗi lệnh có nhãn và chọn được
+    const cmds = [...drop.querySelectorAll('.bz-msearch-cmd [data-cmd]')];
+    if (!cmds.length) add('8. Nhóm Thao tác', 'SKIP', '.bz-msearch-cmd', 'không có lệnh nào khớp (gõ "them" / "thêm") hoặc app chưa truyền commands');
+    else add('8. Nhóm Thao tác', cmds.every((b) => b.getAttribute('role') === 'option' && (b.textContent ?? '').replace('＋', '').trim()) ? 'PASS' : 'FAIL', '.bz-msearch-cmd [data-cmd]', `${cmds.length} lệnh`);
   }
 
   console.log(`[tim-ban-ghi.selfcheck] ${location.origin + location.pathname} · ${new Date().toISOString()}`);
