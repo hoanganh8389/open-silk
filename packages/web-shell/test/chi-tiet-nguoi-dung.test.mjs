@@ -117,7 +117,8 @@ test('vẽ: đầu màn (tên, trạng thái, nút) · hồ sơ · vai theo đơ
   assert.match(o, /dùng 2 ngày trước/);
   assert.equal((o.match(/data-act="revoke-session"/g) ?? []).length, 2);
   assert.match(o, /data-act="change-role"/, 'u4b: đổi vai chính mặc định dùng sheet của lõi');
-  assert.doesNotMatch(o, /data-act="assign"|data-act="revoke-role"/, 'u4c chưa cắm ⇒ không nút');
+  assert.match(o, /data-act="assign"/, 'u4c: gán vai mặc định dùng sheet của lõi');
+  assert.equal((o.match(/data-act="revoke-role"/g) ?? []).length, 1, 'u4c: một nút thu hồi cho mỗi lần gán hiện ra');
 });
 
 // [2026-12-08 06:37 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4b — đặt lại mật khẩu / đổi vai chính luôn có nút (thiếu hàm của app ⇒ sheet của lõi)
