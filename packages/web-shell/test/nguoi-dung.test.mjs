@@ -36,7 +36,7 @@ test('nút theo trạng thái: hoạt động ⇒ Mở / Khoá; đã mời ⇒ g
   assert.deepEqual(v('invited'), ['resend_invite', 'revoke_invite']);
   assert.deepEqual(v('temporarily_locked'), ['open', 'clear_lockout']);
   assert.deepEqual(v('locked'), ['open', 'unlock']);
-  assert.deepEqual(v('pending_approval'), ['open']);
+  assert.deepEqual(v('pending_approval'), ['open', 'unlock'], 'u7: chờ duyệt ⇒ "Duyệt…" = mở khoá');
   assert.deepEqual(v('lạ'), ['open']);
   assert.deepEqual(v('active', '9'), ['open'], 'chính mình');
   assert.deepEqual(v('invited', '8'), ['resend_invite', 'revoke_invite'], 'người khác');
@@ -115,9 +115,10 @@ test('vẽ ở máy chủ (mockup u2): cột, email + "bạn", vai theo đơn v�
   assert.doesNotMatch(out, /bz-more/);
 });
 
-test('không có sheet của app ⇒ không vẽ nút khoá / mở khoá / mời / tạo; thiếu quyền ⇒ nút ghi khoá kèm lý do; còn trang sau ⇒ "Tải thêm"', () => {
+test('không có sheet của app ⇒ khoá / mở khoá dùng sheet của lõi (u7), không vẽ Mở / mời / tạo; thiếu quyền ⇒ nút ghi khoá kèm lý do; còn trang sau ⇒ "Tải thêm"', () => {
   const bare = html(h(S.UsersScreen, { call: noop, search: '', onSearch: noop, initial: { rows: ROWS, next: 'c1' }, initialRoles: ROLES, viewsKey: false }));
-  assert.doesNotMatch(bare, /data-verb="(open|lock|unlock)"/);
+  assert.doesNotMatch(bare, /data-verb="open"/, 'không có onOpen ⇒ không "Mở"');
+  assert.match(bare, /data-verb="lock"/); assert.match(bare, /data-verb="unlock"/);
   assert.match(bare, /data-verb="clear_lockout"/, 'màn tự gọi ⇒ vẫn có');
   assert.doesNotMatch(bare, /data-act="(invite|create)"/);
   assert.match(bare, /6 người đầu ·/);
@@ -131,8 +132,8 @@ test('không có sheet của app ⇒ không vẽ nút khoá / mở khoá / mời
 test('trạng thái: đang tải, lỗi có mã + nút thử lại, rỗng (mời ngay) / rỗng theo bộ lọc; tiếng Anh', () => {
   const one = (p) => html(h(S.UsersScreen, { call: () => new Promise(noop), search: '', onSearch: noop, initialRoles: ROLES, viewsKey: false, ...p }));
   assert.match(one({}), /Đang tải người dùng…/);
-  const err = one({ initial: { error: { code: 'FORBIDDEN', message: 'Thiếu quyền users:write' } } });
-  assert.match(err, /Thiếu quyền users:write/); assert.match(err, /FORBIDDEN/); assert.match(err, />Thử lại</);
+  const err = one({ initial: { error: { code: 'INTERNAL_ERROR', message: 'Máy chủ không trả lời trong 10 giây', requestId: 'req-a1f4' } } });
+  assert.match(err, /Không tải được danh sách người dùng/); assert.match(err, /Máy chủ không trả lời/); assert.match(err, /thử lại; vẫn lỗi thì gửi mã/); assert.match(err, /INTERNAL_ERROR/); assert.match(err, />Thử lại</);
   const empty = one({ initial: { rows: [] }, onInvite: noop });
   assert.match(empty, /Chưa có người dùng nào ngoài bạn/); assert.match(empty, /✉ Mời người dùng/);
   const filtered = one({ initial: { rows: [] }, onInvite: noop, search: '?f.status.eq=locked' });

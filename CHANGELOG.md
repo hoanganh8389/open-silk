@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (user management u7 — lock / unlock with a reason, four states; lane I, S003-21)
+
+- `@bizcity/web-shell/lock-sheet`: `LockUserSheet`, the core's default lock / unlock sheet (mockup u7). It states the consequence first, asks a reason (3–200 characters, written to the evidence), and for locking asks the locker's own password when the core requires re-authentication. Core or app refusals show inside the sheet with sentence, fix and code — last administrator, locking yourself, a role you do not hold, or the app's `user.beforeDeactivate` hook listing the person's open work.
+- `UsersScreen` now opens this sheet itself when the app passes no `onLock` / `onUnlock`; a user waiting for approval gets "Approve…" (core `core.users.unlock`).
+- Four states of the users screen: no permission (no retry button), session ended (`onSignIn` ⇒ "Sign in again"), error with a fix, code and retry, empty with an invite.
+- `lock-model.ts` (pure, tested with a fake `call`): `runLock`, `lockInput`, `lockProblem`, `reasonProblem`, `loadKind`. Text keys `lock.*` and new `users.*` keys in Vietnamese and English.
+- Tests: `test/khoa-nguoi-dung.test.mjs`, including real HTTP on `core.users.lock` / `core.users.unlock`.
+
 ### Added (user management sheet u3 — invite / create a user; lane I, S003-21)
 
 - `@bizcity/web-shell/invite-sheet`: `InviteUserSheet`, the core's default "Invite / create user" sheet (mockup u3, approved 2026-12-07). Two ways: send an invite (`core.users.invite` — 72 hours, one use, the person sets their own password) or create now (`core.users.create` — the temporary password is shown once with a Copy button; the core asks for re-authentication, so the sheet asks for the creator's own password and sends again).

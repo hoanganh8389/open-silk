@@ -11,12 +11,15 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { DataGrid, type Column } from './data-grid.js';
 import { FilterSheet, SavedViews, downloadExport, type Call } from './components.js';
-import { Badge, Btn, Confirm, Empty, ErrorBox, Loading, PageHeader } from './ui-kit.js';
+import { Badge, Btn, Confirm, Empty, ErrorBox, Loading, PageHeader, State, toUiError } from './ui-kit.js';
 import { filterChips, listInput, listUrl, parseListUrl } from './model.js';
 import { cellToCoreFilters, coreFiltersToCell } from './grid-model.js';
 import { dateTime, parseNum, type FormatOptions } from './format.js';
 import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
+// [2026-12-08 06:12 PM Johnny Chu - Chu Hoàng Anh] S003-21 u7 — sheet khoá / mở khoá có lý do dùng sẵn; bốn trạng thái (không có quyền · phiên hết · lỗi có cách sửa · rỗng có việc làm tiếp)
+import { LockUserSheet } from './lock-sheet.js';
+import { loadKind, type LockAction } from './lock-model.js';
 import {
   CONFIRM_VERBS, VERB_ACTION, extraAssignments, isUserStatus, isWriteVerb, rowVerbs, scopeText, sessionCount, statusTone, toUserRow, usersMeta,
   type UserRow, type UserVerb,
@@ -36,8 +39,11 @@ export interface UsersScreenProps {
   onOpen?: (id: string) => void;
   onInvite?: () => void;
   onCreate?: () => void;
+  /** Sheet khoá / mở khoá riêng của app; thiếu ⇒ dùng LockUserSheet của lõi. */
   onLock?: (u: UserRow) => void;
   onUnlock?: (u: UserRow) => void;
+  /** Phiên hết / bị thu hồi khi tải ⇒ nút "Đăng nhập lại" gọi hàm này. */
+  onSignIn?: () => void;
   /** Tệp xuất đã về; thiếu ⇒ tự tải xuống. */
   onExported?: (file: { filename?: string; content?: string; contentType?: string; encoding?: string; format: string }) => void;
   /** Khoá bộ lọc đã lưu (tuỳ chọn cá nhân). `false` ⇒ tắt. */
@@ -50,7 +56,7 @@ export interface UsersScreenProps {
   format?: FormatOptions;
 }
 
-export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onOpen, onInvite, onCreate, onLock, onUnlock, onExported, viewsKey = 'core.users', initial, initialRoles, reloadKey, format }: UsersScreenProps): ReactElement {
+export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onOpen, onInvite, onCreate, onLock, onUnlock, onSignIn, onExported, viewsKey = 'core.users', initial, initialRoles, reloadKey, format }: UsersScreenProps): ReactElement {
   const { t } = useT();
   const [roles, setRoles] = useState(initialRoles ?? null);
   useEffect(() => {
@@ -74,6 +80,7 @@ export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onO
   const [busy, setBusy] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ verb: UserVerb; row: UserRow } | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: Err } | null>(null);
+  const [lockFor, setLockFor] = useState<{ action: LockAction; row: UserRow } | null>(null);
   const firstKey = useMemo(() => key, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (initial && tick === 0 && key === firstKey && reloadKey === undefined) return;
@@ -101,13 +108,13 @@ export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onO
   };
   const press = (verb: UserVerb, row: UserRow) => {
     if (verb === 'open') onOpen?.(row.id);
-    else if (verb === 'lock') onLock?.(row);
-    else if (verb === 'unlock') onUnlock?.(row);
+    else if (verb === 'lock') (onLock ? onLock(row) : setLockFor({ action: 'lock', row }));
+    else if (verb === 'unlock') (onUnlock ? onUnlock(row) : setLockFor({ action: 'unlock', row }));
     else if (CONFIRM_VERBS.has(verb)) setAsk({ verb, row });
     else run(verb, row);
   };
   /** Nút có người xử lý: "Mở" cần onOpen, khoá / mở khoá cần sheet của app; nút màn tự gọi luôn có. */
-  const handled = (v: UserVerb) => (v === 'open' ? !!onOpen : v === 'lock' ? !!onLock : v === 'unlock' ? !!onUnlock : !!VERB_ACTION[v]);
+  const handled = (v: UserVerb) => (v === 'open' ? !!onOpen : true);
   const noWrite = t('users.need_write');
   const gridWords = { yes: t('grid.yes'), no: t('grid.no'), blank: t('grid.blank'), total: t('grid.total') };
   const fmt = (v: string | null) => (v ? dateTime(v, format) : '');
@@ -128,7 +135,7 @@ export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onO
       return <span className="bz-user-acts" onClick={(e) => e.stopPropagation()}>{rowVerbs(r, meId).filter(handled).map((v) => {
         const locked = isWriteVerb(v) && !canWrite;
         return <Btn key={v} size="sm" tone={v === 'lock' || v === 'revoke_invite' ? 'ghost' : 'default'} data-verb={v} disabled={locked || busy === r.id} busy={busy === r.id && !!VERB_ACTION[v]}
-          title={locked ? noWrite : undefined} onClick={() => press(v, r)}>{t(`users.verb_${v}`)}</Btn>;
+          title={locked ? noWrite : undefined} onClick={() => press(v, r)}>{t(v === 'unlock' && r.status === 'pending_approval' ? 'users.verb_approve' : `users.verb_${v}`)}</Btn>;
       })}</span>;
     } },
   ];
@@ -153,9 +160,14 @@ export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onO
       </div>
       {filterOpen && <FilterSheet meta={meta} st={st} onClose={() => setFilterOpen(false)} onApply={(n) => { setFilterOpen(false); onSearch(listUrl(n)); }} />}
       {note && (note.bad ? <ErrorBox error={{ ...note.bad, message: note.bad.message ? `${note.text} ${note.bad.message}` : note.text }} /> : <div className="bz-state bz-ok" role="status">{note.text}</div>)}
-      {error ? <ErrorBox error={error} action={<Btn onClick={() => setTick((n) => n + 1)}>{t('users.retry')}</Btn>} />
+      {error ? (() => {
+        const k = loadKind(error); const ue = toUiError(error) ?? { message: t('users.load_failed') };
+        if (k === 'denied') return <State kind="denied" title={t('users.denied_title')} desc={t('users.denied_desc')} error={{ message: ue.message, code: [ue.code, (error as { details?: { reason?: string } })?.details?.reason].filter(Boolean).join(' · ') || undefined, requestId: ue.requestId }} />;
+        if (k === 'session') return <State kind="error" title={t('users.session_title')} desc={t('users.session_desc')} error={{ ...ue, message: ue.message }} action={onSignIn ? <Btn tone="primary" data-act="sign-in" onClick={onSignIn}>{t('users.sign_in_again')}</Btn> : undefined} />;
+        return <State kind="error" title={t('users.load_failed')} desc={ue.message} error={{ ...ue, hint: ue.hint ?? t('users.error_hint') }} action={<Btn onClick={() => setTick((n) => n + 1)}>{t('users.retry')}</Btn>} />;
+      })()
         : rows === null ? <Loading text={t('users.loading')} />
-        : rows.length === 0 ? <Empty text={st.q || st.filters.length ? t('users.empty_filtered') : t('users.empty')} actions={onInvite && canWrite && !st.q && !st.filters.length ? <Btn tone="primary" onClick={onInvite}>{t('users.invite')}</Btn> : undefined} />
+        : rows.length === 0 ? <Empty text={st.q || st.filters.length ? t('users.empty_filtered') : t('users.empty')} desc={st.q || st.filters.length ? t('users.empty_filtered_desc') : t('users.empty_desc')} actions={onInvite && canWrite && !st.q && !st.filters.length ? <Btn tone="primary" onClick={onInvite}>{t('users.invite')}</Btn> : undefined} />
         : <DataGrid<UserRow>
           rows={rows} rowKey={(r) => r.id} storageKey="core.users" columns={columns} format={format}
           onRowClick={onOpen ? (r) => onOpen(r.id) : undefined}
@@ -185,6 +197,8 @@ export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onO
       {rows !== null && rows.length > 0 && <p className="bz-users-foot">{t(next ? 'users.count_more' : 'users.count', { count: rows.length })} {t('users.no_delete')}</p>}
       {more !== 'idle' && more !== 'busy' && <ErrorBox error={more ?? { message: t('list.load_more_failed') }} />}
       {next && <button type="button" className="bz-more" disabled={more === 'busy'} aria-busy={more === 'busy'} onClick={loadMore}>{more === 'busy' ? t('list.loading_more') : t('list.load_more')}</button>}
+      {lockFor && <LockUserSheet open call={call} action={lockFor.action} user={lockFor.row} onClose={() => setLockFor(null)}
+        onDone={(r) => { setNote({ text: t(`users.done_${r.action === 'unlock' && lockFor.row.status === 'pending_approval' ? 'approve' : r.action}`, { name: lockFor.row.full_name || lockFor.row.email }) }); setTick((n) => n + 1); }} />}
       <Confirm open={!!ask} danger={ask?.verb === 'revoke_invite'} title={ask ? t(`users.confirm_${ask.verb}_title`, { name: ask.row.full_name || ask.row.email }) : ''}
         consequence={ask ? t(`users.confirm_${ask.verb}_body`) : ''} confirmLabel={ask ? t(`users.verb_${ask.verb}`) : undefined}
         busy={!!ask && busy === ask.row.id} onConfirm={() => ask && run(ask.verb, ask.row)} onCancel={() => setAsk(null)} />
