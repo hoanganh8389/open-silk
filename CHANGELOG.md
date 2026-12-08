@@ -11,6 +11,12 @@
 - `CoreDatabase` gains `help_cards`, `help_places`, `print_profiles`, `print_template_settings`. Their row types are exactly the ones open-ketoan already declares in `AppDatabase` (`packages/ketoan-legacy/src/db-types.ts`), so the two declarations merge without a type error; an app that declares one of these names with a different type must align it. `docs/scoreboard/api-surface.json` rewritten with the same consumer refs (open-ketoan `3d81e1e7`, open-cake `89cf459`): these four members are the only breaking entries; the other new entries are additions already on `main`.
 - Same action ids, paths and permissions as open-ketoan. Tests: `packages/platform/test/s046-luot-c.test.mjs` (real HTTP, real Postgres); `nen-tang.test.mjs` lists 0024 and its four tables.
 
+### Added (role history u6a — read-only role history screen; lane I, S003-21)
+
+- `@bizcity/web-shell/role-history`: `RoleHistoryScreen`, the core's default "Role history" screen (mockup u6), from `core.roles.history`. One row per action — assigned, revoked, rule added / removed, role created / edited / archived, primary role changed — with At (Vietnam time), Action (colored label), Person / role, Scope · validity, By, Reason and the receipt (shortened, full value on hover). No edit / delete: history is append-only.
+- Filters live in the URL (`?from&to&user&role&kind`, dates in Vietnam time, "to" includes that day); "Load more" follows the core's cursor. Four states: loading, empty (with or without filters, with Clear filters), error with retry, no permission / session ended. Person and role names come from `core.users.list` (first 200) and `core.roles.list`; unknown ones show their id.
+- `role-history-model.ts` (pure): `parseHistoryUrl` / `historyUrl`, `historyInput`, `vnDayStart`, `atText`, `subjectOf`, `scopeOf`, `actorText`, `shortReceipt`. Text keys `hist.*` in Vietnamese and English. CSS `bz-rhist*` in `ScreenStyles`. Browser self-check `docs/tools/lich-su-vai.selfcheck.js`.
+
 ### Added (required modules — lane R, S046-4 part 1)
 
 - `LifecycleModule.required?: boolean` — a module the app cannot run without (e.g. the ledger). `setModuleEnabled` / `core.module.disable` refuse to disable it for a tenant (VALIDATION); `uninstallModules` refuses to uninstall it (`UAR_MODULE_REQUIRED` in `errors`, other modules in the same run still go). `core.module.list` rows gain `required` so the Modules screen can lock the switch. Lets open-ketoan drop its own `core.module.*` copy (PHASE-046 wave 2). Test: `packages/platform/test/s046-4-module-bat-buoc.test.mjs`.
