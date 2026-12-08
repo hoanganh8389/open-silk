@@ -1,7 +1,7 @@
 {
  "schema": "bizcity_api_surface@1",
  "$comment": "UAR-AT-10 — sinh bằng tools/api-surface.mjs --write; KHÔNG sửa tay. Phá vỡ ⇒ --check thoát 1.",
- "coreVersion": "0.8.0-beta.11",
+ "coreVersion": "0.8.0-beta.12",
  "consumers": {
   "open-ketoan": {
    "ref": "3d81e1e7@3d81e1e7",
@@ -1723,7 +1723,7 @@
    "applyJourneyFilter": {"kind":"function","sig":"a2894ca633d766b1","params":["!4446c1a14f6fd852","!abd9443a03b787cd","?0f8133413404e4d6"]},
    "AppTrustEntry": {"kind":"function","sig":"107c6d56badd5d7c","params":["!a4e25727c7022115"]},
    "atLabel": {"kind":"const","sig":"547d1852bdb26d96","params":["!473287f8298dba71"]},
-   "AUTH_CSS": {"kind":"const","sig":"23263c4f637cab7c"},
+   "AUTH_CSS": {"kind":"const","sig":"0b006b721db8556c"},
    "AuthLink": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"kind":"!1ff887841885062e","token":"!473287f8298dba71"}},
    "AuthLinkInvalid": {"kind":"function","sig":"107c6d56badd5d7c","params":["!bab4254c6ad2c916"]},
    "AuthLinkInvalidProps": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"logo":"?25348bf5d0a1f30a","onBackToLogin":"!bb294253172c4007","onRequestReset":"?bb294253172c4007","problem":"?62d6ba7183e2b068"}},

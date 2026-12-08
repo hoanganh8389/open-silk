@@ -6,6 +6,15 @@
 
 - `ActionDef.aliases?: readonly string[]` — former, already released ids of an action (e.g. `core.notification.read` → `core.notify.read`), for moving app actions into the core without breaking callers. `callAction` and the new `findAction(id)` resolve an old id; MCP `tools/call` accepts the old tool name while `tools/list` shows only the new one; an `Idempotency-Key` already used with an old id (within 7 days) is **replayed** under the new id (same response and receipt, the handler does not run twice), a different input or caller with that key ⇒ IDEMPOTENCY conflict. `defineAction` rejects a malformed alias or one equal to the id; `registerActions` rejects an alias that is another action's id or alias. Declare an alias only when the old contract is still compatible. Test: `packages/platform/test/s046-4-bi-danh.test.mjs`.
 
+## [0.8.0-beta.12] — 2026-12-08
+<!-- [2026-12-08 08:05 PM Johnny Chu - Chu Hoàng Anh] S046-12 — PHÁT HÀNH 0.8.0-beta.12 — lane R (chủ duyệt "duyệt phát hành", 2026-12-08) -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.11 (sections below).
+>
+> **For apps moving shared infrastructure to the core (open-ketoan PHASE-046 rounds A + B):** events / evidence / findings actions, browser-error and presence routes, library actions, MCP route, app-management actions, required modules (`LifecycleModule.required`), API key actions (S046-4 part 2), and round C: help cards, print settings, schema inspector with **core migration 0024** (tables `help_cards`, `help_places`, `print_profiles`, `print_template_settings`). Same action ids, paths and permissions as open-ketoan; the app mounts them, the core does not open routes by itself. `core.evidence.verify` now accepts real `YYYY-MM-DD` dates.
+>
+> Also: role screens and other web-shell kits (lane I). `kiem-tien`: three display-only lines (time text, number-input text, percentage) carry a skip note with the reason; no behaviour change. No API removed.
+
 ### Changed (phone 390 px u8a — bottom sheet and 44 px touch targets; lane I, S003-21)
 
 - ui-kit `Sheet` on screens ≤ 640 px opens as a **bottom sheet** (anchored to the bottom, full width, up to 92% of the height, rounded top) for every app that uses it; footer buttons share the width at 44 px, the close button and the fields inside are 44 px. `Confirm` (centered dialog) is unchanged.

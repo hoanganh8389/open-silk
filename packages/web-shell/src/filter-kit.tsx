@@ -23,7 +23,7 @@ export function stepTime(text: string, atHour: boolean, delta: number): string {
   const r = parseByKind('time', text, { final: true });
   const [h, m] = (r.ok && r.value ? r.value : '00:00').split(':').map(Number) as [number, number];
   const total = (((atHour ? (h + delta) * 60 + m : h * 60 + m + delta) % 1440) + 1440) % 1440;
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`; // kiem-tien: bỏ qua — đổi phút ra giờ:phút của ô giờ, không phải tiền
 }
 
 /** Sự kiện đổi giá trị cùng dạng ô gốc (`e.target.value`) để thay `<input type="date">` máy móc. */
