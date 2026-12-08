@@ -20,6 +20,9 @@ import { ProblemBox } from './account-sheets.js';
 import {
   cellLock, changeCount, changeLines, roleLock, runSave, saveProblems, toggleCell, updateInput, type EditCol, type MatrixEdits,
 } from './roles-edit-model.js';
+// [2026-12-08 07:17 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5c — "＋ Tạo vai…" ở đầu danh sách, "Ngừng dùng…" ở đầu vai riêng; tạo xong mở ngay vai mới (URL) để Cho / Cấm
+import { archiveLock } from './roles-create-model.js';
+import { ArchiveRoleSheet, CreateRoleSheet } from './roles-sheets.js';
 
 type Err = { code?: string; message?: string; details?: Record<string, unknown>; requestId?: string } | null;
 
@@ -32,11 +35,12 @@ export interface RolesScreenProps {
   /** Có quyền users:write? Không ⇒ ma trận chỉ xem. Mặc định có (lõi vẫn kiểm). */ canWrite?: boolean;
   /** Có sẵn (vẽ ở máy chủ / test). */ initialRoles?: RoleSummary[] | { error: Err }; initialDetail?: unknown | { error: Err };
   /** Thay đổi đã đánh dấu có sẵn (test). */ initialEdits?: MatrixEdits; initialSaveOpen?: boolean; initialProblem?: LockProblem & { reload?: boolean };
+  /** Mở sẵn sheet tạo vai / ngừng dùng vai (test). */ initialCreateOpen?: boolean; initialArchiveOpen?: boolean;
 }
 
 const isErr = (v: unknown): v is { error: Err } => !!v && typeof v === 'object' && 'error' in (v as object);
 
-export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, canWrite = true, initialRoles, initialDetail, initialEdits, initialSaveOpen, initialProblem }: RolesScreenProps): ReactElement {
+export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, canWrite = true, initialRoles, initialDetail, initialEdits, initialSaveOpen, initialProblem, initialCreateOpen, initialArchiveOpen }: RolesScreenProps): ReactElement {
   const { t } = useT();
   const url = parseRolesUrl(search);
   const [roles, setRoles] = useState<RoleSummary[] | null>(initialRoles && !isErr(initialRoles) ? initialRoles : null);
@@ -54,11 +58,13 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, c
   const [shown, setShown] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<(LockProblem & { reload?: boolean }) | null>(initialProblem ?? null);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<{ key: string; text: string } | null>(null);
+  const [createOpen, setCreateOpen] = useState(!!initialCreateOpen);
+  const [archiveOpen, setArchiveOpen] = useState(!!initialArchiveOpen);
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [drop, setDrop] = useState(false);
   const reset = () => { setEdits({}); setName(null); setSaveOpen(false); setReason(''); setShown({}); setProblem(null); };
-  useEffect(() => { if (!initialEdits) reset(); setNote(null); }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!initialEdits) reset(); setNote((n) => (n && n.key === current ? n : null)); }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (initialRoles && tick === 0) return;
@@ -103,7 +109,21 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, c
     const d = toRoleDetail(r.role);
     setDetail(d); reset();
     setRoles((xs) => xs?.map((x) => (x.key === d.key ? { ...x, label: d.label, version: d.version } : x)) ?? xs);
-    setNote(t('roles.saved', { version: d.version ?? '' }));
+    setNote({ key: d.key, text: t('roles.saved', { version: d.version ?? '' }) });
+  };
+  const created = (role: unknown) => {
+    const d = toRoleDetail(role);
+    const { rules: _r, permissions: _p, ...sum } = d;
+    setRoles((xs) => [...(xs ?? []).filter((x) => x.key !== d.key), sum]);
+    setDetail(d); setDetailErr(null);
+    setNote({ key: d.key, text: t('rolecreate.done') });
+    go({ role: d.key, view: 'all', q: '' }, 'push');
+  };
+  const archived = (role: unknown) => {
+    const d = toRoleDetail(role);
+    setDetail(d); reset();
+    setRoles((xs) => xs?.map((x) => (x.key === d.key ? { ...x, isActive: false, version: d.version } : x)) ?? xs);
+    setNote({ key: d.key, text: t('rolearchive.done', { version: d.version ?? '' }) });
   };
   const cell = (d: RoleDetail, r: MatrixRow, col: EditCol, denyOn: boolean) => {
     const lock = cellLock(d, r, col);
@@ -133,6 +153,8 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, c
         <h2>{labelChanged ? (name ?? '').trim() : detail.label}</h2>
         <small>{tenant ? t('roles.head_tenant', { key: detail.key, version: detail.version ?? 1 }) : roleTag(detail, t, labelOf)}</small>
         {!detail.isActive && <Badge tone="warning">{t('roles.archived')}</Badge>}
+        {tenant && canWrite && !archiveLock(detail) && <Btn size="sm" tone="danger" data-act="archive" disabled={count > 0 || busy}
+          title={count > 0 ? t('roles.archive_pending') : undefined} onClick={() => setArchiveOpen(true)}>{t('roles.archive')}</Btn>}
       </header>
       {tenant ? <dl className="bz-roles-facts">
         {editable && <><dt><label htmlFor="bz-roles-name">{t('roles.name')}</label></dt><dd><input id="bz-roles-name" value={name ?? detail.label} maxLength={120} onChange={(e) => { setName(e.target.value); setNote(null); }} /></dd></>}
@@ -142,7 +164,7 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, c
       </dl> : <p className="bz-roles-note">{t(detail.key === 'owner' ? 'roles.note_owner' : 'roles.note_system')}</p>}
       {tenant && !detail.isActive && <p className="bz-roles-note">{t('roles.lock_archived')}</p>}
       {tenant && detail.isActive && !canWrite && <p className="bz-roles-note">{t('users.need_write')}</p>}
-      {note && <div className="bz-state bz-ok" role="status">{note}</div>}
+      {note && note.key === detail.key && <div className="bz-state bz-ok" role="status">{note.text}</div>}
       <div className="bz-roles-tools">
         <Tabs value={url.view} onChange={(v) => go({ view: v as RolesUrl['view'] }, 'replace')}
           items={MATRIX_VIEWS.map((v) => ({ id: v, label: t(`roles.view_${v}`), ...(v === 'diff' ? { count: diff } : v === 'high' ? { count: high } : {}) }))} />
@@ -173,6 +195,7 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, c
       {saveOpen && <SaveSheet d={detail} edits={edits} name={name ?? detail.label} labelChanged={labelChanged} reason={reason} shown={shown} problem={problem} busy={busy}
         onReason={(v) => { setReason(v); setShown({}); }} onClose={() => setSaveOpen(false)} onSave={save}
         onReload={() => { reset(); setTick((n) => n + 1); }} />}
+      <ArchiveRoleSheet open={archiveOpen} call={call} role={detail} onClose={() => setArchiveOpen(false)} onDone={archived} />
     </section>;
   }
 
@@ -181,6 +204,7 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, c
       <PageHeader title={t('roles.title')} subtitle={t('roles.subtitle')} />
       <div className="bz-roles-body">
         <nav className="bz-roles-list" aria-label={t('roles.list')}>
+          {canWrite && <Btn size="sm" data-act="create-role" onClick={() => setCreateOpen(true)}>{t('roles.create')}</Btn>}
           {sorted.length === 0 ? <p className="bz-roles-note">{t('roles.none')}</p> : <ul>{sorted.map((r) => (
             <li key={r.key} data-group={roleGroup(r)}>
               <a href={`${hrefBase}${rolesUrl({ ...url, role: r.key })}`} aria-current={r.key === current ? 'page' : undefined}
@@ -195,6 +219,7 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, c
       </div>
       <Confirm open={!!leaveTo || drop} danger={false} title={t('roles.leave_title', { count })} consequence={t('roles.leave_body')} confirmLabel={t('roles.discard')}
         onConfirm={() => { const to = leaveTo; setLeaveTo(null); setDrop(false); reset(); if (to) go({ role: to }, 'push'); }} onCancel={() => { setLeaveTo(null); setDrop(false); }} />
+      <CreateRoleSheet open={createOpen} call={call} roles={roles} onClose={() => setCreateOpen(false)} onDone={created} />
     </section>
   );
 }
