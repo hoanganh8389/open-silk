@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (role history u6b — CSV export and links; lane I, S003-21)
+
+- `RoleHistoryScreen`: "⬇ Export CSV" exports every row matching the filters (all pages, 200 per call, up to 5000 rows; above that it says the file was cut and to narrow the filters). Same text as on screen plus the full receipt and the row id; a UTF-8 BOM so Excel reads Vietnamese; cells starting with = + - @ get a leading ' so they never run as formulas. Locked, with its reason, when there are no rows. New prop `onDownload(name, text)` (default: browser download).
+- `RolesScreen`: new prop `historyHref(roleKey)` ⇒ a real "History" link to the history of the role in view.
+- `role-history-model.ts`: `csvCell`, `historyCsv`, `collectHistory`, `historyFileName`, `EXPORT_CAP`. Tested through real HTTP (all pages, the cap, the CSV rows).
+
 ### Changed (license detection and FAQ — GEO) <!-- [2026-12-08 08:04 PM Johnny Chu - Chu Hoàng Anh] GEO-2 -->
 
 - `LICENSE` now holds only the verbatim GPL-2.0 text, so GitHub detects the license (it showed "Other / NOASSERTION"). The preamble moved to `NOTICE` and was rewritten for this repository (it had been copied from open-ketoan): what OpenSilk is (the foundation framework; business applications such as open-ketoan live in their own repositories), architecture authorship, scope, trademark notice, contact. <!-- [2026-12-08 08:13 PM Johnny Chu - Chu Hoàng Anh] GEO-2 — chủ 2026-12-08: viết lại NOTICE cho đúng open-silk --> The license terms are the same.
