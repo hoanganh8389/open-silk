@@ -6,14 +6,20 @@
 //   <RolesScreen call={call} search={location.search} onSearch={(s) => navigate(`/vai${s}`)} hrefBase="/vai" />
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
-import { Badge, Btn, Loading, PageHeader, Search, State, Tabs, toUiError } from './ui-kit.js';
+import { Badge, Btn, Confirm, Loading, PageHeader, Search, Sheet, State, Tabs, toUiError } from './ui-kit.js';
+import { Field } from './form-kit.js';
 import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
-import { loadKind } from './lock-model.js';
+import { loadKind, type LockProblem } from './lock-model.js';
 import {
   MATRIX_VIEWS, filterMatrix, groupByModule, isDiff, matrixCells, parseRolesUrl, roleGroup, roleTag, rolesUrl, sortRoles, toRoleDetail,
-  type RoleDetail, type RoleSummary, type RolesUrl,
+  type MatrixRow, type RoleDetail, type RoleSummary, type RolesUrl,
 } from './roles-model.js';
+// [2026-12-08 07:03 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5b — sửa vai riêng theo R-CONFIG-MATRIX: bấm ô chỉ đánh dấu, ô khoá có lý do, thanh "N thay đổi", sheet trước → sau rồi lưu một lần
+import { ProblemBox } from './account-sheets.js';
+import {
+  cellLock, changeCount, changeLines, roleLock, runSave, saveProblems, toggleCell, updateInput, type EditCol, type MatrixEdits,
+} from './roles-edit-model.js';
 
 type Err = { code?: string; message?: string; details?: Record<string, unknown>; requestId?: string } | null;
 
@@ -23,12 +29,14 @@ export interface RolesScreenProps {
   /** Đổi vị trí ⇒ app điều hướng (đổi vai: push; đổi lọc / chữ tìm: replace). */ onSearch: (next: string, how: 'push' | 'replace') => void;
   /** Đường dẫn của màn để dựng liên kết thật cho từng vai (mặc định chỉ chuỗi tìm). */ hrefBase?: string;
   onSignIn?: () => void;
+  /** Có quyền users:write? Không ⇒ ma trận chỉ xem. Mặc định có (lõi vẫn kiểm). */ canWrite?: boolean;
   /** Có sẵn (vẽ ở máy chủ / test). */ initialRoles?: RoleSummary[] | { error: Err }; initialDetail?: unknown | { error: Err };
+  /** Thay đổi đã đánh dấu có sẵn (test). */ initialEdits?: MatrixEdits; initialSaveOpen?: boolean; initialProblem?: LockProblem & { reload?: boolean };
 }
 
 const isErr = (v: unknown): v is { error: Err } => !!v && typeof v === 'object' && 'error' in (v as object);
 
-export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, initialRoles, initialDetail }: RolesScreenProps): ReactElement {
+export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, canWrite = true, initialRoles, initialDetail, initialEdits, initialSaveOpen, initialProblem }: RolesScreenProps): ReactElement {
   const { t } = useT();
   const url = parseRolesUrl(search);
   const [roles, setRoles] = useState<RoleSummary[] | null>(initialRoles && !isErr(initialRoles) ? initialRoles : null);
@@ -39,6 +47,18 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, i
   const sorted = useMemo(() => sortRoles(roles ?? []), [roles]);
   const current = url.role ?? sorted[0]?.key ?? null;
   const labelOf = (k: string) => roles?.find((r) => r.key === k)?.label ?? k;
+  const [edits, setEdits] = useState<MatrixEdits>(initialEdits ?? {});
+  const [name, setName] = useState<string | null>(null);
+  const [saveOpen, setSaveOpen] = useState(!!initialSaveOpen);
+  const [reason, setReason] = useState('');
+  const [shown, setShown] = useState<Record<string, string>>({});
+  const [problem, setProblem] = useState<(LockProblem & { reload?: boolean }) | null>(initialProblem ?? null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  const [drop, setDrop] = useState(false);
+  const reset = () => { setEdits({}); setName(null); setSaveOpen(false); setReason(''); setShown({}); setProblem(null); };
+  useEffect(() => { if (!initialEdits) reset(); setNote(null); }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (initialRoles && tick === 0) return;
@@ -50,7 +70,7 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, i
   useEffect(() => {
     if (!current || (initialDetail && tick === 0 && (isErr(initialDetail) || toRoleDetail(initialDetail).key === current))) return;
     let live = true;
-    setDetailErr(null); setDetail(null);
+    setDetailErr(null); if (detail?.key !== current) setDetail(null);
     call('core.roles.get', { key: current }).then((r) => { if (live) setDetail(toRoleDetail(r)); }, (e) => { if (live) setDetailErr(e ?? { message: t('roles.load_failed') }); });
     return () => { live = false; };
   }, [current, tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,6 +87,38 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, i
   if (error) return <section className="bz-roles"><PageHeader title={t('roles.title')} />{failed(error)}</section>;
   if (!roles) return <section className="bz-roles"><PageHeader title={t('roles.title')} /><Loading text={t('roles.loading')} /></section>;
 
+  const labelChanged = !!detail && name !== null && name.trim() !== detail.label;
+  const count = changeCount(edits, labelChanged);
+  const editable = !!detail && canWrite && !roleLock(detail);
+  const pick = (key: string) => { if (count > 0) setLeaveTo(key); else go({ role: key }, 'push'); };
+  const save = async () => {
+    if (!detail) return;
+    const label = name ?? detail.label;
+    const p = saveProblems(label, reason);
+    if (Object.keys(p).length) { setShown(p); return; }
+    setBusy(true); setProblem(null);
+    const r = await runSave(call, updateInput(detail, edits, label, reason), t);
+    setBusy(false);
+    if (!r.ok) { setProblem(r.problem); return; }
+    const d = toRoleDetail(r.role);
+    setDetail(d); reset();
+    setRoles((xs) => xs?.map((x) => (x.key === d.key ? { ...x, label: d.label, version: d.version } : x)) ?? xs);
+    setNote(t('roles.saved', { version: d.version ?? '' }));
+  };
+  const cell = (d: RoleDetail, r: MatrixRow, col: EditCol, denyOn: boolean) => {
+    const lock = cellLock(d, r, col);
+    const on = col === 'allow' ? edits[r.key]?.allow ?? r.from === 'allow' : denyOn;
+    const pending = edits[r.key]?.[col] !== undefined;
+    const cls = !on ? 'bz-roles-none' : col === 'deny' ? 'bz-roles-deny' : denyOn ? 'bz-roles-off' : 'bz-roles-on';
+    const mark = on ? (col === 'deny' ? '✕' : '✔') : '—';
+    const why = lock ? t(lock.why, { rule: lock.rule ?? '' }) : col === 'deny' && r.deniedBy && !pending ? t('roles.denied_by', { rule: r.deniedBy }) : undefined;
+    return <td data-cell={col} data-pending={pending || undefined}>
+      {editable ? <button type="button" className={`bz-roles-tg ${cls}`} aria-pressed={on} disabled={!!lock || busy} title={why ?? t(`roles.toggle_${col}`, { perm: r.label })}
+        aria-label={`${t(`roles.col_${col}`)} · ${r.label}`} onClick={() => { setEdits((e) => toggleCell(e, d.rules, r.key, col)); setNote(null); }}>{mark}</button>
+        : <span className={cls} title={why} aria-label={why ?? t(on ? 'roles.yes' : 'roles.no')}>{mark}</span>}
+    </td>;
+  };
+
   let right: ReactElement;
   if (detailErr) right = failed(detailErr);
   else if (!current) right = <State kind="empty" title={t('roles.none')} />;
@@ -78,15 +130,19 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, i
     const tenant = detail.type === 'tenant';
     right = <section className="bz-roles-detail" aria-label={detail.label} data-role={detail.key} data-type={detail.type}>
       <header className="bz-roles-head">
-        <h2>{detail.label}</h2>
+        <h2>{labelChanged ? (name ?? '').trim() : detail.label}</h2>
         <small>{tenant ? t('roles.head_tenant', { key: detail.key, version: detail.version ?? 1 }) : roleTag(detail, t, labelOf)}</small>
         {!detail.isActive && <Badge tone="warning">{t('roles.archived')}</Badge>}
       </header>
       {tenant ? <dl className="bz-roles-facts">
+        {editable && <><dt><label htmlFor="bz-roles-name">{t('roles.name')}</label></dt><dd><input id="bz-roles-name" value={name ?? detail.label} maxLength={120} onChange={(e) => { setName(e.target.value); setNote(null); }} /></dd></>}
         <dt>{t('roles.base')}</dt><dd>{detail.baseRole ? labelOf(detail.baseRole) : t('roles.no_base')}</dd>
         <dt>{t('roles.kind')}</dt><dd>{t(`roles.kind_${detail.kind}`)}</dd>
         <dt>{t('roles.holders')}</dt><dd>{t('roles.holders_n', { count: detail.holders, assignments: detail.assignments })}</dd>
       </dl> : <p className="bz-roles-note">{t(detail.key === 'owner' ? 'roles.note_owner' : 'roles.note_system')}</p>}
+      {tenant && !detail.isActive && <p className="bz-roles-note">{t('roles.lock_archived')}</p>}
+      {tenant && detail.isActive && !canWrite && <p className="bz-roles-note">{t('users.need_write')}</p>}
+      {note && <div className="bz-state bz-ok" role="status">{note}</div>}
       <div className="bz-roles-tools">
         <Tabs value={url.view} onChange={(v) => go({ view: v as RolesUrl['view'] }, 'replace')}
           items={MATRIX_VIEWS.map((v) => ({ id: v, label: t(`roles.view_${v}`), ...(v === 'diff' ? { count: diff } : v === 'high' ? { count: high } : {}) }))} />
@@ -97,16 +153,26 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, i
           <thead><tr><th>{t('roles.col_perm')}</th><th>{t('roles.col_risk')}</th><th>{t(tenant ? 'roles.col_from_base' : 'roles.col_from_role')}</th>{tenant && <><th>{t('roles.col_allow')}</th><th>{t('roles.col_deny')}</th></>}</tr></thead>
           {groupByModule(rows).map((g) => <tbody key={g.module} data-module={g.module}>
             <tr className="bz-roles-mod"><th colSpan={tenant ? 5 : 3} scope="colgroup">{t(`roles.module.${g.module}`) === `roles.module.${g.module}` ? g.module : t(`roles.module.${g.module}`)}</th></tr>
-            {g.rows.map((r) => { const c = matrixCells(r); return <tr key={r.key} data-perm={r.key} data-granted={r.granted || undefined}>
+            {g.rows.map((r) => {
+              const c = matrixCells(r);
+              const denyOn = edits[r.key]?.deny ?? !!c.deny;
+              return <tr key={r.key} data-perm={r.key} data-granted={r.granted || undefined} data-pending={edits[r.key] ? true : undefined}>
               <td><b>{r.label}</b><code>{r.key}</code></td>
               <td>{r.risk === 'high' ? <Badge tone="danger">{t('roles.risk_high')}</Badge> : <span className="bz-roles-low">{t('roles.risk_low')}</span>}</td>
-              <td data-cell="from">{c.fromRole ? <span className={c.deny ? 'bz-roles-off' : 'bz-roles-on'} aria-label={t('roles.yes')}>✔</span> : <span aria-label={t('roles.no')}>—</span>}</td>
-              {tenant && <><td data-cell="allow">{c.allow ? <span className={c.deny ? 'bz-roles-off' : 'bz-roles-on'} aria-label={t('roles.yes')}>✔</span> : <span aria-label={t('roles.no')}>—</span>}</td>
-                <td data-cell="deny">{c.deny ? <span className="bz-roles-deny" title={t('roles.denied_by', { rule: c.deny })} aria-label={t('roles.denied_by', { rule: c.deny })}>✕</span> : <span aria-label={t('roles.no')}>—</span>}</td></>}
+              <td data-cell="from">{c.fromRole ? <span className={denyOn ? 'bz-roles-off' : 'bz-roles-on'} aria-label={t('roles.yes')}>✔</span> : <span aria-label={t('roles.no')}>—</span>}</td>
+              {tenant && <>{cell(detail, r, 'allow', denyOn)}{cell(detail, r, 'deny', denyOn)}</>}
             </tr>; })}
           </tbody>)}
         </table>}
       <p className="bz-roles-note">{t('roles.rules_note')}</p>
+      {count > 0 && <div className="bz-roles-bar" role="region" aria-label={t('roles.pending', { count })}>
+        <span>{t('roles.pending', { count })}</span>
+        <Btn data-act="discard" onClick={() => setDrop(true)}>{t('roles.discard')}</Btn>
+        <Btn tone="primary" data-act="review" onClick={() => { setSaveOpen(true); setProblem(null); }}>{t('roles.review')}</Btn>
+      </div>}
+      {saveOpen && <SaveSheet d={detail} edits={edits} name={name ?? detail.label} labelChanged={labelChanged} reason={reason} shown={shown} problem={problem} busy={busy}
+        onReason={(v) => { setReason(v); setShown({}); }} onClose={() => setSaveOpen(false)} onSave={save}
+        onReload={() => { reset(); setTick((n) => n + 1); }} />}
     </section>;
   }
 
@@ -118,7 +184,7 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, i
           {sorted.length === 0 ? <p className="bz-roles-note">{t('roles.none')}</p> : <ul>{sorted.map((r) => (
             <li key={r.key} data-group={roleGroup(r)}>
               <a href={`${hrefBase}${rolesUrl({ ...url, role: r.key })}`} aria-current={r.key === current ? 'page' : undefined}
-                onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go({ role: r.key }, 'push'); }}>
+                onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); pick(r.key); }}>
                 <span><b>{r.label}</b><small>{roleTag(r, t, labelOf)}</small></span>
                 <span className="bz-roles-n" title={t('roles.holders_title')}>{r.holders}</span>
               </a>
@@ -127,8 +193,39 @@ export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, i
         </nav>
         {right}
       </div>
+      <Confirm open={!!leaveTo || drop} danger={false} title={t('roles.leave_title', { count })} consequence={t('roles.leave_body')} confirmLabel={t('roles.discard')}
+        onConfirm={() => { const to = leaveTo; setLeaveTo(null); setDrop(false); reset(); if (to) go({ role: to }, 'push'); }} onCancel={() => { setLeaveTo(null); setDrop(false); }} />
     </section>
   );
+}
+
+/** Hộp "Xem & lưu": trước → sau từng ô (rủi ro cao cảnh báo), đổi tên, lý do, hậu quả (phiên bản mới, người giữ tính lại quyền). */
+function SaveSheet({ d, edits, name, labelChanged, reason, shown, problem, busy, onReason, onClose, onSave, onReload }: {
+  d: RoleDetail; edits: MatrixEdits; name: string; labelChanged: boolean; reason: string; shown: Record<string, string>; problem: (LockProblem & { reload?: boolean }) | null; busy: boolean;
+  onReason: (v: string) => void; onClose: () => void; onSave: () => void; onReload: () => void;
+}) {
+  const { t } = useT();
+  const lines = changeLines(d, edits);
+  const high = lines.filter((l) => l.risk === 'high' && l.col === 'allow' && l.to).length;
+  return <Sheet open title={t('roles.save_title', { role: d.label })} onClose={onClose} busy={busy}
+    footer={<><Btn onClick={onClose} disabled={busy}>{t('lock.cancel')}</Btn><Btn tone="primary" data-act="save" busy={busy} onClick={onSave}>{t('roles.save', { count: lines.length + (labelChanged ? 1 : 0) })}</Btn></>}>
+    <div className="bz-inv">
+      <ul className="bz-roles-changes">
+        {labelChanged && <li data-change="label">{t('roles.change_label', { from: d.label, to: name.trim() })}</li>}
+        {lines.map((l) => <li key={`${l.key}:${l.col}`} data-change={`${l.col}:${l.to ? 'on' : 'off'}`}>
+          <b>{t(`roles.col_${l.col}`)}</b> · {l.label} <code>{l.key}</code> — {t(l.to ? 'roles.change_on' : 'roles.change_off')}
+          {l.risk === 'high' && <> <Badge tone="danger">{t('roles.risk_high')}</Badge></>}
+        </li>)}
+      </ul>
+      {high > 0 && <p className="bz-inv-bad" role="note">{t('roles.high_warn', { count: high })}</p>}
+      <p className="bz-lock-what">{t('roles.save_consequence', { version: (d.version ?? 1) + 1, count: d.holders })}</p>
+      <Field label={t('lock.reason')} required name="reason" htmlFor="bz-roles-reason" hint={t('lock.reason_hint')} error={shown.reason ? t(shown.reason) : null}>
+        <input id="bz-roles-reason" value={reason} maxLength={200} disabled={busy} onChange={(e) => onReason(e.target.value)} />
+      </Field>
+      {shown.label && <p className="bz-err" role="alert">{t(shown.label)}</p>}
+      {problem && <><ProblemBox p={problem} />{problem.reload && <Btn size="sm" data-fix="reload" onClick={onReload}>{t('roles.reload')}</Btn>}</>}
+    </div>
+  </Sheet>;
 }
 
 // [2026-12-08 06:55 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5a — CSS chỉ token, lớp `bz-roles*` riêng (L-99); điện thoại: danh sách trên, ma trận dưới, cuộn ngang trong khung
@@ -161,6 +258,17 @@ export const ROLES_CSS = `
 .bz-roles-on{color:var(--success)}
 .bz-roles-off{color:var(--subtle-foreground);text-decoration:line-through}
 .bz-roles-deny{color:var(--destructive);font-weight:600}
+.bz-roles-none{color:var(--subtle-foreground)}
+.bz-roles-tg{min-width:36px;min-height:32px;border:1px solid transparent;border-radius:var(--radius-sm);background:none;cursor:pointer;font:inherit}
+.bz-roles-tg:hover:not(:disabled){border-color:var(--border-strong);background:var(--muted)}
+.bz-roles-tg:disabled{cursor:not-allowed;opacity:.7}
+.bz-roles-matrix td[data-pending]{background:var(--warning-soft)}
+.bz-roles-matrix td[data-pending] .bz-roles-tg{border-color:var(--warning)}
+.bz-roles-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:var(--space-2);justify-content:flex-end;padding:var(--space-2) var(--space-3);background:var(--popover);border:1px solid var(--warning);border-radius:var(--radius);box-shadow:var(--shadow)}
+.bz-roles-bar>span{flex:1;font-weight:600}
+.bz-roles-facts input{width:100%;max-width:360px}
+.bz-roles-changes{margin:0;padding-left:var(--space-4);display:flex;flex-direction:column;gap:var(--space-1)}
+.bz-roles-changes code{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted-foreground)}
 @media (max-width:768px){.bz-roles-body{grid-template-columns:1fr}}
 `;
 /** CSS màn Vai & quyền: một lần mỗi trang (ScreenStyles đã kèm). */
