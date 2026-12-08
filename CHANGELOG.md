@@ -6,6 +6,10 @@
 
 - Record results of the Ctrl K box are ranked on screen: a record whose name, code or document number equals what was typed comes first, then those that start with it, then the rest in the core's order; a source with an exact match moves above the others. Comparison ignores accents, case, spaces, dashes, dots and slashes ("pt 0012" matches "PT-0012"), so Enter right after typing a document number opens that document. Nothing is dropped. New `matchRank` / `rankGroups` in `record-search-model.ts`.
 
+### Fixed (S046-14 — mount help / print actions once; lane R)
+
+- `mountHelpRoutes(app, o, actions?)` and `mountPrintRoutes(app, o, actions?)` take the action set built once (`helpActions(o)`, `printProfileActions(o)`), like `mountLibraryRoutes(app, actions)`. Before, each call built new action objects, so building the app a second time in one process (an app's test suite, or the Runner path running beside the old path) threw "Trùng mã action". Without the third argument the behaviour is unchanged. Tests: `packages/platform/test/gan-action-mot-lan.test.mjs`.
+
 ### Added (developer console + tools & monitoring settings — lane R, S046-15 round D1) <!-- [2026-12-08 10:00 PM Johnny Chu - Chu Hoàng Anh] S046-15 -->
 
 - `core/devtools/actions.ts`: the developer console moves from open-ketoan into the core with the same 10 action ids, paths and response shapes (`core.devtools.status / trace / request / evidence / logs / traces / summary / module-errors / ops.health / ops.alerts`, all `GET /api/v1/system/devtools/*`, `devtools:read`, no MCP, AI denied). It is a read-only proxy to Tempo, Loki, Prometheus and Alertmanager. The server attaches the tenant filter, and queries are closed templates with escaped values. A trace from another tenant returns the same 404 as a missing one. Log fields and span attributes come from allow-lists, and each user can make 30 queries per minute. Ops mode requires `DEVTOOLS_OPS=true`, the tenant owner and a single-tenant install. Mount it with `mountDevtoolsRoutes(app, o)` or `app.register(devtoolsPlugin(o))`; the plugin writes one access-log line per call.
