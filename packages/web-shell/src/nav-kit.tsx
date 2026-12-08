@@ -7,6 +7,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
 import { fold } from './grid-model.js';
+// [2026-12-08 10:13 PM Johnny Chu - Chu Hoàng Anh] S003-20a — tìm bản ghi trong ô Ctrl K
+import { navOrder, RECORD_DEBOUNCE_MS, runRecordSearch, wantsRecords, type HrefOf, type RecordState } from './record-search-model.js';
 
 const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ') || undefined;
 
@@ -153,14 +155,34 @@ export function SideNav({ groups, current, onNavigate, collapsed = false, onColl
   );
 }
 
-/** Ô tìm chức năng (Ctrl + K): gõ mã ("65", "ACC65") hoặc một phần tên ("thuế ra"); ↑ ↓ chọn, Enter mở, Esc xoá. */
-export function MenuSearch({ groups, onNavigate, hotkey = true }: Nav & { groups: NavGroup[]; hotkey?: boolean }) {
+/** Ô tìm chức năng (Ctrl + K): gõ mã ("65", "ACC65") hoặc một phần tên ("thuế ra"); ↑ ↓ chọn, Enter mở, Esc xoá.
+ *  `records` (tuỳ chọn): tìm thêm BẢN GHI qua `core.search.query` của lõi (khách, mặt hàng, số chứng từ…) — gộp theo nguồn dưới các màn. */
+// [2026-12-08 10:13 PM Johnny Chu - Chu Hoàng Anh] S003-20a — bảng lệnh Ctrl K tìm cả bản ghi (PHASE-005 · 80 §2): ≥ 2 ký tự, ngừng gõ 250 ms mới gọi, kết quả cũ (gõ tiếp) bị bỏ;
+//   kết quả có đường ⇒ bấm / Enter mở; không đường ⇒ hiện mờ; không quyền đọc ⇒ chỉ tìm màn; lỗi ⇒ câu trong danh sách thả, ô vẫn tìm màn.
+export interface RecordSearchOpts { call: (id: string, input: Record<string, unknown>) => Promise<any>; hrefOf?: HrefOf; limit?: number }
+export function MenuSearch({ groups, onNavigate, hotkey = true, records }: Nav & { groups: NavGroup[]; hotkey?: boolean; records?: RecordSearchOpts }) {
   const { t } = useT();
   const [text, setText] = useState('');
   const [focus, setFocus] = useState(false);
   const [index, setIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const hits = useMemo(() => searchMenu(groups, text), [groups, text]);
+  const menuHits = useMemo(() => searchMenu(groups, text), [groups, text]);
+  const [rec, setRec] = useState<RecordState>({ kind: 'idle' });
+  const seq = useRef(0);
+  useEffect(() => {
+    if (!records) return undefined;
+    const q = text.trim();
+    const my = ++seq.current;
+    if (!wantsRecords(q)) { setRec({ kind: 'idle' }); return undefined; }
+    setRec({ kind: 'loading' });
+    const h = window.setTimeout(() => {
+      void runRecordSearch(records.call, q, t, records.hrefOf, records.limit).then((r) => { if (seq.current === my) setRec(r); });
+    }, RECORD_DEBOUNCE_MS);
+    return () => window.clearTimeout(h);
+  }, [text, records?.call]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recGroups = rec.kind === 'done' ? rec.groups : [];
+  const order = navOrder(menuHits.map((x) => x.href), recGroups);
+  const hits = order;
   useEffect(() => {
     if (!hotkey) return;
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); input.current?.focus(); input.current?.select(); } };
@@ -169,30 +191,58 @@ export function MenuSearch({ groups, onNavigate, hotkey = true }: Nav & { groups
   }, [hotkey]);
   const go = (href: string) => { onNavigate(href); setText(''); input.current?.blur(); };
   return (
-    <label className="bz-msearch" title={t('nav.search_title')}>
+    <label className="bz-msearch" title={t(records ? 'nav.search_all_title' : 'nav.search_title')}>
       <span aria-hidden="true">⌕</span>
       {/* trình duyệt hay tự điền tên đăng nhập vào ô đầu trang ⇒ tắt tự điền; chỉ mở danh sách khi người dùng đang đứng trong ô */}
-      <input ref={input} value={text} placeholder={t('nav.search')} aria-label={t('nav.search_title')} type="search" name="bz-menu-search"
+      <input ref={input} value={text} placeholder={t(records ? 'nav.search_all' : 'nav.search')} aria-label={t(records ? 'nav.search_all_title' : 'nav.search_title')} type="search" name="bz-menu-search"
         autoComplete="off" autoCorrect="off" spellCheck={false} data-lpignore="true" data-form-type="other" role="combobox" aria-expanded={focus && !!text.trim()}
         onChange={(e) => { setText(e.target.value); setIndex(0); }} onFocus={() => setFocus(true)} onBlur={() => window.setTimeout(() => setFocus(false), 150)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setIndex((i) => Math.min(i + 1, hits.length - 1)); }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setIndex((i) => Math.max(i - 1, 0)); }
-          else if (e.key === 'Enter' && hits[index]) { e.preventDefault(); go(hits[index]!.href); }
+          else if (e.key === 'Enter' && hits[index]) { e.preventDefault(); go(hits[index]!); }
           else if (e.key === 'Escape') setText('');
         }} />
-      {focus && text.trim() && (
-        <div className="bz-msearch-drop" role="listbox">
-          {hits.length === 0 && <div className="bz-msearch-none">{t('nav.search_none')}</div>}
-          {hits.map((x, i) => (
-            <button key={x.href} type="button" role="option" aria-selected={i === index} className={cx(i === index && 'bz-msearch-active')}
-              onMouseDown={(e) => { e.preventDefault(); go(x.href); }} onMouseEnter={() => setIndex(i)}>
-              <span className="bz-msearch-code">{x.code}</span><span>{x.label}</span><span className="bz-msearch-group">{x.groupLabel}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {focus && text.trim() && <MenuSearchDrop menu={menuHits} rec={records ? rec : { kind: 'idle' }} index={index} onGo={go} onHover={setIndex} />}
     </label>
+  );
+}
+
+/** Danh sách thả của ô tìm (tách ra để vẽ ở máy chủ / test): màn của menu, rồi từng nhóm bản ghi; `index` đánh theo `navOrder` (chỉ mục có đường). */
+// [2026-12-08 10:13 PM Johnny Chu - Chu Hoàng Anh] S003-20a — nhóm bản ghi có tiêu đề nguồn, dòng phụ, "còn nữa"; đang tìm / lỗi là một dòng chữ, không chặn phần màn
+export function MenuSearchDrop({ menu, rec, index, onGo, onHover }: { menu: FoundItem[]; rec: RecordState; index: number; onGo: (href: string) => void; onHover: (i: number) => void }) {
+  const { t } = useT();
+  const groups = rec.kind === 'done' ? rec.groups : [];
+  const noRecords = rec.kind === 'idle' || (rec.kind === 'done' && groups.length === 0);
+  let n = menu.length;
+  return (
+    <div className="bz-msearch-drop" role="listbox">
+      {menu.length === 0 && noRecords && <div className="bz-msearch-none">{t(rec.kind === 'done' ? 'nav.search_none_all' : 'nav.search_none')}</div>}
+      {menu.length > 0 && groups.length > 0 && <div className="bz-msearch-head">{t('nav.search_screens')}</div>}
+      {menu.map((x, i) => (
+        <button key={x.href} type="button" role="option" aria-selected={i === index} className={cx(i === index && 'bz-msearch-active')}
+          onMouseDown={(e) => { e.preventDefault(); onGo(x.href); }} onMouseEnter={() => onHover(i)}>
+          <span className="bz-msearch-code">{x.code}</span><span>{x.label}</span><span className="bz-msearch-group">{x.groupLabel}</span>
+        </button>
+      ))}
+      {rec.kind === 'loading' && <div className="bz-msearch-note" role="status">{t('nav.records_loading')}</div>}
+      {rec.kind === 'error' && <div className="bz-msearch-note bz-msearch-err" role="alert">{rec.text}</div>}
+      {groups.map((g) => (
+        <div key={g.source} className="bz-msearch-rec" data-source={g.source}>
+          <div className="bz-msearch-head">{g.label}</div>
+          {g.hits.map((x) => {
+            if (!x.href) return <div key={x.key} className="bz-msearch-off" title={t('nav.records_no_link')}><span>{x.title}</span>{x.subtitle && <span className="bz-msearch-group">{x.subtitle}</span>}</div>;
+            const i = n++;
+            const href = x.href;
+            return <button key={x.key} type="button" role="option" aria-selected={i === index} className={cx(i === index && 'bz-msearch-active')}
+              onMouseDown={(e) => { e.preventDefault(); onGo(href); }} onMouseEnter={() => onHover(i)}>
+              <span className="bz-msearch-title">{x.title}</span><span className="bz-msearch-group">{x.subtitle ?? ''}</span>
+            </button>;
+          })}
+          {g.more && <div className="bz-msearch-note">{t('nav.records_more')}</div>}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -292,6 +342,14 @@ a.bz-nav-item:hover{background:var(--accent)}
 .bz-msearch-code{font-family:var(--font-mono);color:var(--muted-foreground)}
 .bz-msearch-group{color:var(--subtle-foreground);font-size:var(--fs-xs)}
 .bz-msearch-none{padding:var(--space-2);color:var(--muted-foreground)}
+/* [2026-12-08 10:13 PM Johnny Chu - Chu Hoàng Anh] S003-20a — nhóm bản ghi: tiêu đề nguồn, dòng hai cột, dòng không mở được (mờ), câu đang tìm / lỗi / còn nữa */
+.bz-msearch-drop{max-height:70vh;overflow:auto}
+.bz-msearch-head{padding:var(--space-1) var(--space-2) 0;color:var(--subtle-foreground);font-size:var(--fs-xs);font-weight:600;text-transform:uppercase}
+.bz-msearch-rec button{grid-template-columns:1fr auto}
+.bz-msearch-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bz-msearch-off{display:grid;grid-template-columns:1fr auto;gap:var(--space-2);padding:var(--space-1) var(--space-2);color:var(--muted-foreground);cursor:default}
+.bz-msearch-note{padding:var(--space-1) var(--space-2);color:var(--muted-foreground);font-size:var(--fs-xs)}
+.bz-msearch-err{color:var(--destructive)}
 .bz-mnav-mask{position:fixed;inset:0;z-index:68;background:var(--overlay)}
 .bz-mnav{position:fixed;top:0;left:0;bottom:0;z-index:69;display:flex;flex-direction:column;width:min(320px,86vw);background:var(--card);box-shadow:var(--shadow)}
 .bz-mnav-head{display:flex;align-items:center;justify-content:space-between;padding:var(--space-3);border-bottom:1px solid var(--border)}

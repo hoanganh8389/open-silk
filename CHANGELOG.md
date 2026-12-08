@@ -9,6 +9,20 @@
 - `core/devtools/cong-cu.ts`: tools & monitoring settings move with them (`core.system.cong-cu.save`, `PUT /api/v1/system/cong-cu`, plus `GET /api/v1/system/cong-cu` and `/links`; originally contributed by Nguyễn Văn Thủy to open-ketoan). Loki and Tempo addresses saved there apply to the console immediately, without a restart.
 - `CongCuConfig.ketNoiIps` (allowed IPs for the connection key), matching open-ketoan.
 
+### Added (Ctrl K search finds records too; lane I, S003-20a)
+
+- `MenuSearch` (nav-kit) takes an optional `records: { call, hrefOf?, limit? }`: besides the screens of the menu it calls the core `core.search.query` (GET /api/v1/search) and lists matching records grouped by source (customers, items, document numbers…), below the screens. Calls only for 2–100 characters, 250 ms after typing stops; an older answer is dropped. ↑ ↓ / Enter go across screens and records; a record without a link shows dimmed and is not selectable; "more" note when a source has more. No read permission ⇒ screens only; ended session ⇒ "sign in again"; other errors ⇒ one line, screens still work.
+- `record-search-model.ts`: `recordGroups`, `hrefFromScreens` (a source = the `list.action` of a screen with a detail view ⇒ link to that detail), `navOrder`, `runRecordSearch`; `MenuSearchDrop` (the drop list, renders on the server).
+- Browser self-check `docs/tools/tim-ban-ghi.selfcheck.js` (one read-only call to /api/v1/search).
+
+### Added (archive / restore on entity screens; lane I, S003-15a)
+
+- `DetailScreen`: an entity with `lifecycle: 'archive'` shows **Archive…** (asks in a centered `Confirm` and states the consequence: leaves the Active list, data and history stay, restorable) or **Restore** (one click) depending on the record; the raw "Archive / restore …" button that called the core without asking is gone. After either, the record and its Activities are read again. Core errors show a specific sentence and a fix (`archive.reason.*` / `archive.fix.*`).
+- `ListScreen`: an **Active / Archived** scope next to the filter chips for entities the core marks `list.archived`. It lives on the URL as the core parameter `f.archived_at.null=false` (F5 and shared links land on the same scope), is not a chip, and is kept by the All-filters sheet, column filters, chip removal and saved views. Empty Archived scope has its own sentence.
+- `ListState.archived` (optional), `archive-model.ts` (`withScope`, `archiveVerbFor`, `runArchive`, …), `archive.*` texts in Vietnamese and English.
+- Browser self-check `docs/tools/luu-tru.selfcheck.js` (read-only).
+- Not yet: purge (no core action), toolbar / org-unit tree of S003-15.
+
 ### Added (action id aliases — lane R, S046-4 part 3)
 
 - `ActionDef.aliases?: readonly string[]` — former, already released ids of an action (e.g. `core.notification.read` → `core.notify.read`), for moving app actions into the core without breaking callers. `callAction` and the new `findAction(id)` resolve an old id; MCP `tools/call` accepts the old tool name while `tools/list` shows only the new one; an `Idempotency-Key` already used with an old id (within 7 days) is **replayed** under the new id (same response and receipt, the handler does not run twice), a different input or caller with that key ⇒ IDEMPOTENCY conflict. `defineAction` rejects a malformed alias or one equal to the id; `registerActions` rejects an alias that is another action's id or alias. Declare an alias only when the old contract is still compatible. Test: `packages/platform/test/s046-4-bi-danh.test.mjs`.
