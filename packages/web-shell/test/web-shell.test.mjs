@@ -73,10 +73,13 @@ test('FormSheet: ô theo kiểu, bắt buộc *, mặc định, enum; không quy
 test('DetailScreen: thông tin, nút sửa / lưu trữ theo quyền, nhãn lưu trữ, khối hoạt động', () => {
   const row = { id: '1', code: 'VIP', name: 'Khách VIP', discount: 10, kenh: 'zalo', archived: false };
   const out = html(h(W.DetailScreen, { meta: full, call, id: '1', initial: row }));
-  for (const s of ['<h1>VIP</h1>', 'Tên nhóm', 'Khách VIP', 'Sửa nhóm khách', 'Lưu trữ / khôi phục nhóm khách', 'aria-label="Hoạt động"']) assert.ok(out.includes(s), s);
+  // [2026-12-08 10:04 PM Johnny Chu - Chu Hoàng Anh] S003-15a — nút thô "Lưu trữ / khôi phục …" (gọi thẳng, không hỏi) thay bằng "Lưu trữ…" có hộp xác nhận (test/luu-tru.test.mjs)
+  for (const s of ['<h1>VIP</h1>', 'Tên nhóm', 'Khách VIP', 'Sửa nhóm khách', 'data-act="archive">Lưu trữ…', 'aria-label="Hoạt động"']) assert.ok(out.includes(s), s);
+  assert.equal(out.includes('Lưu trữ / khôi phục nhóm khách'), false);
   const ro = html(h(W.DetailScreen, { meta: readOnly, call, id: '1', initial: { ...row, archived: true } }));
   assert.equal(ro.includes('Sửa nhóm khách'), false);
   assert.match(ro, /Đã lưu trữ/);
+  assert.equal(/data-act="(archive|restore)"/.test(ro), false, 'không quyền ghi ⇒ không có nút lưu trữ / khôi phục');
 });
 
 test('ScreenRenderer chọn màn theo tuyến (view + id + lọc trên URL)', () => {

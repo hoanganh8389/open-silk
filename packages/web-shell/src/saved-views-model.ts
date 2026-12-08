@@ -23,7 +23,8 @@ export function savedViewsOf(value: unknown, screen: string): SavedView[] {
 /** Chuỗi so sánh: bỏ "?", bỏ con trỏ trang, sắp khoá theo chuẩn listUrl (cùng bộ lọc khác thứ tự ⇒ bằng nhau). */
 export function normSearch(search: string, meta: ScreenMeta): string {
   const st = parseListUrl(search, meta);
-  return listUrl({ q: st.q, filters: st.filters, sort: st.sort, cursor: '' }).replace(/^\?/, '');
+  // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — bộ lọc đã lưu giữ cả phạm vi "Đã lưu trữ"
+  return listUrl({ q: st.q, filters: st.filters, sort: st.sort, cursor: '', ...(st.archived ? { archived: true as const } : {}) }).replace(/^\?/, '');
 }
 
 /** Lỗi tên (rỗng, quá dài) hoặc null. */

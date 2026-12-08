@@ -15,6 +15,9 @@ import { shellT, useT, type ShellT } from './i18n.js';
 import { DataGrid } from './data-grid.js';
 import { cellToCoreFilters, coreFiltersToCell, type Column } from './grid-model.js';
 import { parseNum } from './format.js';
+// [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — lưu trữ / khôi phục + phạm vi danh sách; hộp xác nhận của ui-kit (không window.confirm)
+import { archiveActionOf, archiveVerbFor, hasArchiveScope, recordName, runArchive, scopeOf, withScope, type ArchiveVerb } from './archive-model.js';
+import { Confirm } from './ui-kit.js';
 import { applyFilterDraft, filterDraft, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
@@ -142,6 +145,11 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
         <Slot name={slotId('list', meta.key, 'toolbar-trailing')} ctx={{ call, screen: meta }} />
       </header>
       <div className="bz-chips">
+        {/* [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi "Đang dùng / Đã lưu trữ" (thực thể lưu trữ được): đổi URL, về trang đầu, giữ tìm / lọc / sắp */}
+        {hasArchiveScope(meta) && <span className="bz-scope" role="group" aria-label={t('archive.scope_label')}>
+          {(['active', 'archived'] as const).map((s) => <button key={s} type="button" data-scope={s} aria-pressed={scopeOf(st) === s}
+            onClick={() => { if (scopeOf(st) !== s) onSearch(listUrl(withScope(st, s))); }}>{t(`archive.scope_${s}`)}</button>)}
+        </span>}
         {filterChips(meta, st, t).map((c) => (
           <span key={`${c.field}.${c.op}`} className="bz-chip">{c.text}<button type="button" aria-label={t('list.remove_filter', { filter: c.text })} onClick={() => onSearch(listUrl(c.without))}>✕</button></span>
         ))}
@@ -168,7 +176,8 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       )}
       {bulkNote && <div className={`bz-state ${bulkNote.bad ? 'bz-error' : 'bz-ok'}`} role={bulkNote.bad ? 'alert' : 'status'}>{bulkNote.text}</div>}
       <Slot name={slotId('list', meta.key, 'before-table')} ctx={{ call, screen: meta }} />
-      <StateBox state={state} error={error} empty={t('list.empty', { label: meta.label.toLowerCase() })} />
+      {/* [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi Đã lưu trữ rỗng ⇒ câu riêng */}
+      <StateBox state={state} error={error} empty={t(st.archived ? 'archive.empty' : 'list.empty', { label: meta.label.toLowerCase() })} />
       {/* [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c (Q-UI-1) — bảng danh sách vẽ bằng DataGrid chế độ MÁY CHỦ: sắp (Shift thêm cột) và ô lọc theo cột
           thành bộ lọc lõi trên URL; tích chọn hàng loạt; dòng tổng theo bộ lọc do CSDL cộng (Q-DT-4); điện thoại thành thẻ theo nhãn cột (L-30). */}
       {state === 'ready' && <DataGrid<Record<string, unknown>>
@@ -354,14 +363,31 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
   );
 }
 
-export interface DetailProps { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown> | { error: Err }; initialActivities?: EntityActivity[]; onEdit?: () => void }
-export function DetailScreen({ meta, call, id, initial, initialActivities, onEdit }: DetailProps): ReactElement {
+// [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — initialArchiveConfirm: mở sẵn hộp xác nhận lưu trữ (render máy chủ / test)
+export interface DetailProps { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown> | { error: Err }; initialActivities?: EntityActivity[]; onEdit?: () => void; initialArchiveConfirm?: boolean }
+export function DetailScreen({ meta, call, id, initial, initialActivities, onEdit, initialArchiveConfirm }: DetailProps): ReactElement {
   const { t } = useT();
   const [row, setRow] = useState<Record<string, unknown> | null>(initial && !('error' in initial) ? initial : null);
   const [error, setError] = useState<Err>(initial && 'error' in initial ? (initial.error as Err) : null);
   // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-27 / L-34 — khoá nút khi đang chạy; chạy xong ĐỌC LẠI bản ghi (đầu ra action không phải bản ghi, vd Duyệt trả { id, trang_thai })
   const [busy, setBusy] = useState<string | null>(null);
   const [actErr, setActErr] = useState<Err>(null);
+  // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — Lưu trữ (hỏi xác nhận, nói hệ quả) / Khôi phục (một bấm): gửi { id, restore }, xong ĐỌC LẠI bản ghi + tải lại Hoạt động;
+  //   lỗi ⇒ câu riêng + cách sửa (vùng chữ archive), không mất bản ghi đang xem. Trước đây nút archive chạy thẳng không hỏi và không có Khôi phục.
+  const [archAsk, setArchAsk] = useState(!!initialArchiveConfirm);
+  const [archNote, setArchNote] = useState<{ text: string; hint?: string; bad: boolean } | null>(null);
+  const [actTick, setActTick] = useState(0);
+  const archive = (verb: ArchiveVerb) => {
+    const a = archiveActionOf(meta);
+    if (!a || busy) return;
+    setBusy(a.id); setArchNote(null); setActErr(null);
+    runArchive(call, a.id, id, verb, t).then(async (r) => {
+      if (!r.ok) { setArchNote({ text: r.problem.message, ...(r.problem.hint ? { hint: r.problem.hint } : {}), bad: true }); setBusy(null); return; }
+      try { setRow(await call(meta.detail!.action, { id })); } catch { setRow((old) => (old ? { ...old, archived: r.archived } : old)); }
+      setArchAsk(false); setBusy(null); setActTick((n) => n + 1);
+      setArchNote({ text: t(r.archived ? 'archive.done_archived' : 'archive.done_restored'), bad: false });
+    });
+  };
   const act = (actionId: string) => {
     setBusy(actionId); setActErr(null);
     call(actionId, { id }).then(() => call(meta.detail!.action, { id })).then((r) => { setRow(r); setBusy(null); }, (e) => { setActErr(e); setBusy(null); });
@@ -375,20 +401,27 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
   const state = viewState({ rows: row ? [row] : null, error });
   if (state !== 'ready') return <StateBox state={state} error={error} />;
   const edit = meta.actions.find((a) => a.verb === 'update');
+  const archVerb = archiveVerbFor(meta, row);
   const fields = meta.form?.fields ?? meta.list?.columns.map((c) => ({ name: c.name, label: c.label, kind: c.type as FieldMeta['kind'], required: false })) ?? [];
   return (
     <section className="bz-detail" aria-label={`${meta.label} ${id}`}>
       <header><h1>{String(row!.code ?? row!.name ?? id)}</h1>{row!.archived ? <span className="bz-badge">{t('detail.archived')}</span> : null}
         {edit && !row!.archived && <button type="button" onClick={() => onEdit?.()}>{edit.label}</button>}
-        {meta.actions.filter((a) => !['create', 'update'].includes(a.verb)).map((a) => <button key={a.id} type="button" disabled={busy !== null} aria-busy={busy === a.id} onClick={() => act(a.id)}>{a.label}</button>)}
+        {meta.actions.filter((a) => !['create', 'update', 'archive'].includes(a.verb)).map((a) => <button key={a.id} type="button" disabled={busy !== null} aria-busy={busy === a.id} onClick={() => act(a.id)}>{a.label}</button>)}
+        {archVerb === 'archive' && <button type="button" data-act="archive" disabled={busy !== null} onClick={() => { setArchNote(null); setArchAsk(true); }}>{t('archive.archive')}</button>}
+        {archVerb === 'restore' && <button type="button" data-act="restore" disabled={busy !== null} aria-busy={busy !== null} onClick={() => archive('restore')}>{t('archive.restore')}</button>}
         <Slot name={slotId('detail', meta.key, 'header-trailing')} ctx={{ call, screen: meta, record: row! }} />
       </header>
+      {archNote && <div className={`bz-state ${archNote.bad ? 'bz-error' : 'bz-ok'}`} role={archNote.bad ? 'alert' : 'status'} data-note="archive">{archNote.text}{archNote.hint ? ` ${archNote.hint}` : ''}</div>}
+      <Confirm open={archAsk && archVerb === 'archive'} title={t('archive.confirm_title', { label: meta.label.toLowerCase(), name: recordName(row, id) })}
+        consequence={t('archive.consequence', { label: meta.label.toLowerCase() })} confirmLabel={t('archive.archive_now')} busy={busy !== null}
+        onConfirm={() => archive('archive')} onCancel={() => setArchAsk(false)} />
       {actErr && <StateBox state="error" error={actErr} />}
       <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{(f as FieldMeta).ref && row![f.name] ? <RefLabel target={(f as FieldMeta).ref!} id={String(row![f.name])} call={call} /> : (f as FieldMeta).valueLabels ? labelOf(row![f.name], (f as FieldMeta).valueLabels) : show(row![f.name], f.kind, (f as FieldMeta).scale, t)}</dd></div>)}</dl>
       {/* [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — mục "Thông tin thêm" (e2 / e3); màn không có phần mở rộng ⇒ không có mục */}
       {extInfo(meta) && <ExtensionSection meta={meta} call={call} id={id} />}
       <Slot name={slotId('detail', meta.key, 'after-info')} ctx={{ call, screen: meta, record: row! }} />
-      {meta.detail?.activities && meta.detail.activityList && <EntityActivities meta={meta} call={call} id={id} initial={initialActivities} />}
+      {meta.detail?.activities && meta.detail.activityList && <EntityActivities key={actTick} meta={meta} call={call} id={id} initial={actTick === 0 ? initialActivities : undefined} />}
     </section>
   );
 }
