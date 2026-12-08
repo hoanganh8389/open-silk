@@ -43,6 +43,8 @@ export function rowVerbs(r: Pick<UserRow, 'id' | 'status'>, meId?: string): User
     case 'temporarily_locked': return ['open', 'clear_lockout'];
     case 'locked': return ['open', 'unlock'];
     case 'active': case 'must_change_password': return ['open', 'lock'];
+    // [2026-12-08 06:12 PM Johnny Chu - Chu Hoàng Anh] S003-21 u7 — người tự đăng ký chờ duyệt: "Duyệt…" = core.users.unlock (lõi gọi đó là bước duyệt)
+    case 'pending_approval': return ['open', 'unlock'];
     default: return ['open'];
   }
 }
