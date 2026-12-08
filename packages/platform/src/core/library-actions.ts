@@ -61,7 +61,7 @@ export function moduleVerdict(m: {
     else if (d.calls === 0) cond.push(`${d.id}: chưa có lượt dùng trong 30 ngày`);
   }
   for (const u of m.undeclaredUse) cond.push(`dùng ${u} mà chưa khai libraries[]`);
-  if (m.total > 0 && m.block / m.total >= 0.01) cond.push(`tỉ lệ chặn ${((m.block / m.total) * 100).toFixed(1)} % (≥ 1 %)`);
+  if (m.total > 0 && m.block / m.total >= 0.01) cond.push(`tỉ lệ chặn ${((m.block / m.total) * 100).toFixed(1)} % (≥ 1 %)`); // kiem-tien: bỏ qua — tỉ lệ phần trăm để hiện cho người đọc, không phải tiền
   if (m.deprecated > 0) cond.push(`${m.deprecated} lượt dùng mã ngừng`);
   return { status: bad.length ? 'khong-dat' : cond.length ? 'co-dieu-kien' : 'dat', reasons: [...bad, ...cond] };
 }

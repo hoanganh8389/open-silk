@@ -52,7 +52,7 @@ export function Field({ label, children, full, hint, tip, error, name, required,
 /** Chữ hiện trong ô số khi KHÔNG gõ: trống nếu null / 0 (blankZero), làm tròn `decimals` chữ số lẻ, dấu theo ngôn ngữ. */
 export function numText(value: number | null | undefined, decimals = 4, blankZero = true, format?: FormatOptions): string {
   if (value === null || value === undefined || (value === 0 && blankZero)) return '';
-  return price(Math.round(value * 10 ** decimals) / 10 ** decimals, format);
+  return price(Math.round(value * 10 ** decimals) / 10 ** decimals, format); // kiem-tien: bỏ qua — chữ hiện trong ô số khi không gõ (hiển thị, cùng cách làm tròn của open-ketoan), không phải phép tính tiền ghi sổ
 }
 /** Bấm ▲▼ (hoặc Ctrl + ↑ ↓): cộng `delta`, làm tròn, không âm trừ khi allowNegative. */
 export function numStep(value: number | null | undefined, delta: number, decimals = 4, allowNegative?: boolean): number {

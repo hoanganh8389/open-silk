@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.12] — 2026-12-08
+<!-- [2026-12-08 08:05 PM Johnny Chu - Chu Hoàng Anh] S046-12 — PHÁT HÀNH 0.8.0-beta.12 — lane R (chủ duyệt "duyệt phát hành", 2026-12-08) -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.11 (sections below).
+>
+> **For apps moving shared infrastructure to the core (open-ketoan PHASE-046 rounds A + B):** events / evidence / findings actions, browser-error and presence routes, library actions, MCP route, app-management actions, and required modules (`LifecycleModule.required`). Same action ids, paths and permissions as open-ketoan; the app mounts them, the core does not open routes by itself. `core.evidence.verify` now accepts real `YYYY-MM-DD` dates.
+>
+> Also: role screens and other web-shell kits (lane I). `kiem-tien`: three display-only lines (time text, number-input text, percentage) carry a skip note with the reason; no behaviour change. No API removed.
+
 ### Added (required modules — lane R, S046-4 part 1)
 
 - `LifecycleModule.required?: boolean` — a module the app cannot run without (e.g. the ledger). `setModuleEnabled` / `core.module.disable` refuse to disable it for a tenant (VALIDATION); `uninstallModules` refuses to uninstall it (`UAR_MODULE_REQUIRED` in `errors`, other modules in the same run still go). `core.module.list` rows gain `required` so the Modules screen can lock the switch. Lets open-ketoan drop its own `core.module.*` copy (PHASE-046 wave 2). Test: `packages/platform/test/s046-4-module-bat-buoc.test.mjs`.
