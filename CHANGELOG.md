@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Added (API key actions — lane R, S046-4 part 2)
+
+- `@bizcity/platform/core/api-key-actions`: `API_KEY_ACTIONS` — `core.api-key.list` (GET /api/v1/api-keys, prefix only, never the key), `core.api-key.create` (POST /api/v1/api-keys, 201; full key returned once, only its hash stored), `core.api-key.delete` (DELETE /api/v1/api-keys/:id, sets `revoked_at`; already revoked ⇒ NOT_FOUND). Same action ids, paths and rules as open-ketoan, so the app can drop its copy (PHASE-046 wave 2). Scopes come from the `registerApiScopes` registry (no hard-coded list); the creator must hold every permission the scopes carry, implied ones included. `users:write`; not exposed to MCP / AI. Audit: `api_key.create`, `api_key.revoke`. Not mounted by the server: the app mounts it. Test: `packages/platform/test/s046-4-api-key.test.mjs`.
+
 ### Added (help cards, print settings, schema inspector moved from open-ketoan — lane R, S046-14)
 
 - **Core migration 0024** (`0024_platform_huong_dan_mau_in.sql`): tables `help_cards`, `help_places`, `print_profiles`, `print_template_settings`, same structure as open-ketoan (0028, 0103, 0108, 0113), RLS FORCE, plus index `help_places_card_fk_idx` (foreign key needs a leading index, LEAN-3). open-ketoan already has the four tables: it records 0024 as "already present" and adds the one index in its own migration.
