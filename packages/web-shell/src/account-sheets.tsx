@@ -16,7 +16,9 @@ import { RESET_MODES, roleChoices, runReset, runRoleChange, type ResetDone, type
 export interface AccountUser { id: string; fullName?: string; email: string; role?: string }
 const nameOf = (u: AccountUser) => u.fullName || u.email;
 
-function ProblemBox({ p }: { p: LockProblem }) {
+// [2026-12-08 06:48 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4c — xuất để sheet gán / thu hồi vai dùng chung
+/** Lỗi lõi trong sheet: câu + cách sửa + mã · lý do · mã yêu cầu (dùng chung cho các sheet người dùng). */
+export function ProblemBox({ p }: { p: LockProblem }) {
   return <div className="bz-inv-bad" role="alert" data-reason={p.reason}>
     <b>{p.message}</b>{p.hint ? <> {p.hint}</> : null}
     <span className="bz-inv-ref">{[p.code, p.reason !== p.code ? p.reason : null, p.requestId].filter(Boolean).join(' · ')}</span>

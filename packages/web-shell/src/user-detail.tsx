@@ -2,7 +2,7 @@
 // [2026-12-08 06:20 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4a — màn "Chi tiết người dùng" mặc định của lõi (mockup u4, chủ duyệt 2026-12-07), đọc core.users.get:
 //   đầu màn (tên, trạng thái, nút theo trạng thái) · hồ sơ (email, vai chính, tạo lúc, đăng nhập gần nhất) · vai theo đơn vị (phạm vi, mục đích, hiệu lực) · phiên đang mở
 //   (tên máy, IP rút gọn, dùng lúc nào; thu hồi từng phiên / đăng xuất mọi máy). Khoá / mở khoá dùng LockUserSheet; việc ghi khác hỏi lại bằng Confirm.
-//   Đặt lại mật khẩu, đổi vai chính: sheet của lõi (u4b) hoặc của app (onResetPassword, onChangeRole); gán / thu hồi vai theo đơn vị: chỗ cắm (onAssign, onRevokeAssignment) — lát u4c.
+//   Đặt lại mật khẩu, đổi vai chính: sheet của lõi (u4b) hoặc của app (onResetPassword, onChangeRole); gán / thu hồi vai theo đơn vị: sheet của lõi (u4c) hoặc của app (onAssign, onRevokeAssignment).
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import type { Call } from './components.js';
 import { Badge, Btn, Confirm, ErrorBox, Loading, PageHeader, State, toUiError } from './ui-kit.js';
@@ -12,6 +12,9 @@ import { styleEl } from './style-el.js';
 import { LockUserSheet } from './lock-sheet.js';
 // [2026-12-08 06:34 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4b — sheet đặt lại mật khẩu / đổi vai chính mặc định của lõi (app không cắm hàm riêng ⇒ dùng sheet này)
 import { ChangeRoleSheet, ResetPasswordSheet } from './account-sheets.js';
+// [2026-12-08 06:46 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4c — sheet gán / thu hồi vai theo đơn vị mặc định của lõi
+import { AssignRoleSheet, RevokeRoleSheet } from './assign-sheets.js';
+import type { ScopeOption } from './invite-model.js';
 import { loadKind, type LockAction } from './lock-model.js';
 import { isUserStatus, scopeText, statusTone, type UserAssignment } from './users-model.js';
 import {
@@ -34,9 +37,10 @@ export interface UserDetailProps {
   /** Sheet riêng của app; thiếu ⇒ ResetPasswordSheet / ChangeRoleSheet của lõi (u4b). */
   onResetPassword?: (u: UserDetailData['user']) => void;
   onChangeRole?: (u: UserDetailData['user']) => void;
-  /** Lát u4c — sheet của app. Thiếu ⇒ không hiện nút. */
+  /** Sheet riêng của app; thiếu ⇒ AssignRoleSheet / RevokeRoleSheet của lõi (u4c). */
   onAssign?: (u: UserDetailData['user']) => void;
   onRevokeAssignment?: (u: UserDetailData['user'], a: UserAssignment) => void;
+  /** Phạm vi chọn được khi gán vai (chi nhánh / kho của app). Thiếu ⇒ chỉ "Cả đơn vị". */ scopeOptions?: ScopeOption[];
   /** Tên vai (core.roles.list) cho vai chính; thiếu ⇒ hiện mã. */ roleLabels?: Record<string, string>;
   /** Đổi để tải lại (sheet của app vừa ghi). */ reloadKey?: unknown;
   initial?: unknown | { error: Err };
@@ -44,7 +48,7 @@ export interface UserDetailProps {
   format?: FormatOptions;
 }
 
-export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, onHistory, onPermissions, onResetPassword, onChangeRole, onAssign, onRevokeAssignment, roleLabels = {}, reloadKey, initial, now: now0, format }: UserDetailProps): ReactElement {
+export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, onHistory, onPermissions, onResetPassword, onChangeRole, onAssign, onRevokeAssignment, scopeOptions, roleLabels = {}, reloadKey, initial, now: now0, format }: UserDetailProps): ReactElement {
   const { t } = useT();
   const first = initial && !(typeof initial === 'object' && 'error' in (initial as object)) ? toDetail(initial) : null;
   const [d, setD] = useState<UserDetailData | null>(first);
@@ -54,7 +58,8 @@ export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, 
   const [note, setNote] = useState<{ text: string; bad?: Err } | null>(null);
   const [ask, setAsk] = useState<{ verb: DetailVerb; session?: DetailSession } | null>(null);
   const [lockFor, setLockFor] = useState<LockAction | null>(null);
-  const [sheet, setSheet] = useState<'reset' | 'role' | null>(null);
+  const [sheet, setSheet] = useState<'reset' | 'role' | 'assign' | null>(null);
+  const [revoking, setRevoking] = useState<UserAssignment | null>(null);
   useEffect(() => {
     if (initial && tick === 0 && reloadKey === undefined) return;
     let live = true;
@@ -119,14 +124,14 @@ export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, 
       </section>
 
       <section className="bz-udetail-card" aria-label={t('users.col_assignments')}>
-        <header className="bz-udetail-head"><h2>{t('users.col_assignments')}</h2>{onAssign && !self && writeBtn('assign', t('detail.assign'), () => onAssign(u), { 'data-act': 'assign' })}</header>
+        <header className="bz-udetail-head"><h2>{t('users.col_assignments')}</h2>{!self && writeBtn('assign', t('detail.assign'), () => (onAssign ? onAssign(u) : setSheet('assign')), { 'data-act': 'assign' })}</header>
         {rows.length === 0 ? <p className="bz-udetail-none">{t('detail.no_assignments')}</p> : <table className="bz-udetail-table">
-          <thead><tr><th>{t('detail.col_role')}</th><th>{t('detail.col_scope')}</th><th>{t('detail.col_validity')}</th>{onRevokeAssignment && !self && <th><span className="bz-udetail-sr">{t('users.col_actions')}</span></th>}</tr></thead>
+          <thead><tr><th>{t('detail.col_role')}</th><th>{t('detail.col_scope')}</th><th>{t('detail.col_validity')}</th>{!self && <th><span className="bz-udetail-sr">{t('users.col_actions')}</span></th>}</tr></thead>
           <tbody>{rows.map((a) => <tr key={a.id} data-assignment={a.id}>
             <td><b>{a.label}</b><small>{t(a.kind === 'tenant' ? 'detail.kind_tenant' : 'detail.kind_system')}</small></td>
             <td>{scopeText({ ...a, validTo: null }, t)}</td>
             <td>{validity(a, t)}</td>
-            {onRevokeAssignment && !self && <td>{writeBtn(`r${a.id}`, t('detail.revoke_role'), () => onRevokeAssignment(u, a), { 'data-act': 'revoke-role' })}</td>}
+            {!self && <td>{writeBtn(`r${a.id}`, t('detail.revoke_role'), () => (onRevokeAssignment ? onRevokeAssignment(u, a) : setRevoking(a)), { 'data-act': 'revoke-role' })}</td>}
           </tr>)}</tbody></table>}
         {(onHistory || onPermissions) && <p className="bz-udetail-links">
           {onHistory && <button type="button" className="bz-udetail-link" onClick={() => onHistory(u.id)}>{t('detail.history', { name })}</button>}
@@ -149,6 +154,10 @@ export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, 
       <ResetPasswordSheet open={sheet === 'reset'} call={call} user={u} format={format} onClose={() => setSheet(null)} onDone={() => setTick((n) => n + 1)} />
       <ChangeRoleSheet open={sheet === 'role'} call={call} user={u} sessions={d.sessions.length} onClose={() => setSheet(null)}
         onDone={() => { setNote({ text: t('role.done', { name }) }); setTick((n) => n + 1); }} />
+      <AssignRoleSheet open={sheet === 'assign'} call={call} user={u} scopeOptions={scopeOptions} today={now0 ? new Date(now0).toISOString().slice(0, 10) : undefined} onClose={() => setSheet(null)}
+        onDone={(r) => { setNote({ text: t(r.created ? 'assign.done' : 'assign.done_existing', { name }) }); setTick((n) => n + 1); }} />
+      {revoking && <RevokeRoleSheet open call={call} user={u} assignment={revoking} onClose={() => setRevoking(null)}
+        onDone={() => { setNote({ text: t('revoke.done', { name, role: revoking.label }) }); setTick((n) => n + 1); }} />}
       <Confirm open={!!ask} danger={ask?.verb !== 'clear_lockout'} title={askTitle} consequence={askBody} busy={busy}
         confirmLabel={ask ? (ask.session ? t('detail.revoke_session') : label(ask.verb)) : undefined}
         onConfirm={() => ask && run(ask.verb, ask.session)} onCancel={() => setAsk(null)} />

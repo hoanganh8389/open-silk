@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (user management u4c — assign / revoke organization roles; lane I, S003-21)
+
+- `@bizcity/web-shell/assign-sheets`: `AssignRoleSheet` (role — every role in use except Owner, organization roles labelled — × scope from the app's branches / warehouses × purpose × from / to dates × reason; asks the admin's own password when the role has high-risk permissions; closing with input asks first) and `RevokeRoleSheet` (which assignment, consequence, required reason).
+- `UserDetail` opens these sheets itself when the app passes no `onAssign` / `onRevokeAssignment`; new prop `scopeOptions`. Assigning the exact same assignment again says so instead of adding a row (core `created: false`).
+- `assign-model.ts` (pure): `assignProblems`, `assignFormInput` (reuses the invite sheet's `assignInput`), `runAssign`, `runRevoke`, `isAssignDirty`. `ProblemBox` is shared from `account-sheets`. Text keys `assign.*` and `revoke.*` in Vietnamese and English.
+- Tests: `test/gan-thu-hoi-vai.test.mjs`, including real HTTP on `core.roles.assign` / `core.roles.revoke` (input shape accepted, refusal with its own sentence, no row written).
+
 ### Added (user management u4b — reset password, change primary role; lane I, S003-21)
 
 - `@bizcity/web-shell/account-sheets`: `ResetPasswordSheet` (send a 30-minute link by email — recommended — or create a temporary password shown once with a copy button; asks the admin's own password when the core requires re-authentication) and `ChangeRoleSheet` (system roles in use, not Owner, not the current role; states the consequence: the person is signed out of N devices now).
