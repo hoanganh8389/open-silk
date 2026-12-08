@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Added (action id aliases — lane R, S046-4 part 3)
+
+- `ActionDef.aliases?: readonly string[]` — former, already released ids of an action (e.g. `core.notification.read` → `core.notify.read`), for moving app actions into the core without breaking callers. `callAction` and the new `findAction(id)` resolve an old id; MCP `tools/call` accepts the old tool name while `tools/list` shows only the new one; an `Idempotency-Key` already used with an old id (within 7 days) is **replayed** under the new id (same response and receipt, the handler does not run twice), a different input or caller with that key ⇒ IDEMPOTENCY conflict. `defineAction` rejects a malformed alias or one equal to the id; `registerActions` rejects an alias that is another action's id or alias. Declare an alias only when the old contract is still compatible. Test: `packages/platform/test/s046-4-bi-danh.test.mjs`.
+
 ### Added (API key actions — lane R, S046-4 part 2)
 
 - `@bizcity/platform/core/api-key-actions`: `API_KEY_ACTIONS` — `core.api-key.list` (GET /api/v1/api-keys, prefix only, never the key), `core.api-key.create` (POST /api/v1/api-keys, 201; full key returned once, only its hash stored), `core.api-key.delete` (DELETE /api/v1/api-keys/:id, sets `revoked_at`; already revoked ⇒ NOT_FOUND). Same action ids, paths and rules as open-ketoan, so the app can drop its copy (PHASE-046 wave 2). Scopes come from the `registerApiScopes` registry (no hard-coded list); the creator must hold every permission the scopes carry, implied ones included. `users:write`; not exposed to MCP / AI. Audit: `api_key.create`, `api_key.revoke`. Not mounted by the server: the app mounts it. Test: `packages/platform/test/s046-4-api-key.test.mjs`.

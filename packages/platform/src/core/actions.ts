@@ -193,6 +193,13 @@ export interface ActionContext {
 export interface ActionDef<I extends z.ZodObject = z.ZodObject, O extends z.ZodTypeAny = z.ZodTypeAny> {
   /** `<module>.<thực thể>.<động từ>` (STD-ACT-6), không đổi sau khi phát hành. */
   id: string;
+  // [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action (open-ketoan PHASE-046 điểm chặn 2: đổi mã khi chuyển về lõi làm vỡ idempotency, bằng chứng, tên công cụ MCP)
+  /**
+   * Mã cũ ĐÃ PHÁT HÀNH của action này (vd `core.notification.read` → `core.notify.read`). Gọi theo mã cũ (callAction, tên công cụ MCP cũ) vẫn
+   * chạy action này; gửi lặp cùng Idempotency-Key đã dùng với mã cũ được PHÁT LẠI, không chạy lần hai. tools/list chỉ liệt kê tên mới.
+   * Chỉ khai khi đầu vào / đầu ra của mã cũ còn tương thích; khác hợp đồng thì giữ action cũ, không dùng bí danh.
+   */
+  aliases?: readonly string[];
   title: string;
   description?: string;
   tags?: string[];
@@ -375,6 +382,12 @@ function withAuditNotes(notes: Record<string, unknown>, scope: ActionScope): Rec
 }
 
 const registry = new Map<string, AnyActionDef>();
+/** Mã cũ → mã chính (ActionDef.aliases). [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action */
+const aliasOf = new Map<string, string>();
+/** Action theo mã chính HOẶC mã cũ (bí danh); không có ⇒ undefined. */
+export function findAction(id: string): AnyActionDef | undefined {
+  return registry.get(id) ?? registry.get(aliasOf.get(id) ?? '');
+}
 
 /** Khai báo action; kiểm các luật đọc được từ khai báo (STD-ACT-2, -4, -6) ngay lúc nạp. */
 export function defineAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>): ActionDef<I, O> {
@@ -388,6 +401,7 @@ export function defineAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def:
   if (def.effect === 'write' && def.expose.ai === 'execute') throw new Error(`Action ghi ${def.id} không được expose.ai = 'execute' trong v1 (ACTION §6)`);
   if (def.effect === 'write' && !def.sideEffects?.length) throw new Error(`Action ghi ${def.id} phải khai sideEffects (Capability Contract)`);
   if (def.effect === 'read' && def.sideEffects?.length) throw new Error(`Action đọc ${def.id} không được có sideEffects`);
+  for (const a of def.aliases ?? []) if (!ID_RE.test(a) || a === def.id) throw new Error(`Action ${def.id}: bí danh "${a}" sai dạng hoặc trùng mã chính`); // [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action
   return def;
 }
 
@@ -520,14 +534,20 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
     const res = await db.transaction().execute(async (trx) => {
       if (key) {
         // Khoá quá hạn giữ (7 ngày) thì coi như khoá mới.
-        await trx.deleteFrom('action_requests').where('tenant_id', '=', tenantId).where('action_id', '=', def.id).where('idem_key', '=', key)
+        // [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action: khoá đã dùng với MÃ CŨ (trong 7 ngày) ⇒ phát lại như gửi lặp, không chạy lần hai
+        const ids = [def.id, ...(def.aliases ?? [])];
+        await trx.deleteFrom('action_requests').where('tenant_id', '=', tenantId).where('action_id', 'in', ids).where('idem_key', '=', key)
           .where('created_at', '<', sql<Date>`now() - interval '7 days'`).execute();
-        const inserted = await trx.insertInto('action_requests')
+        const prevAlias = def.aliases?.length
+          ? await trx.selectFrom('action_requests').select(['request_hash', 'status_code', 'response', 'actor'])
+            .where('tenant_id', '=', tenantId).where('action_id', 'in', def.aliases).where('idem_key', '=', key).orderBy('id', 'desc').executeTakeFirst()
+          : undefined;
+        const inserted = prevAlias ? undefined : await trx.insertInto('action_requests')
           .values({ tenant_id: tenantId, action_id: def.id, idem_key: key, request_hash: inputHash, actor: auth?.actor ?? 'public' })
           .onConflict((oc) => oc.columns(['tenant_id', 'action_id', 'idem_key']).doNothing())
           .returning('id').executeTakeFirst();
         if (!inserted) {
-          const prev = await trx.selectFrom('action_requests').select(['request_hash', 'status_code', 'response', 'actor'])
+          const prev = prevAlias ?? await trx.selectFrom('action_requests').select(['request_hash', 'status_code', 'response', 'actor'])
             .where('tenant_id', '=', tenantId).where('action_id', '=', def.id).where('idem_key', '=', key).executeTakeFirstOrThrow();
           if (prev.request_hash !== inputHash) throw Errors.idempotencyConflict();
           // [2026-11-30 05:12 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — chủ chốt: khoá vẫn theo (đơn vị, action, khoá) như chuẩn §8, nhưng người gọi khác người lần đầu ⇒ xung đột,
@@ -535,7 +555,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
           if (prev.actor !== (auth?.actor ?? 'public')) throw Errors.idempotencyConflict('Idempotency-Key này đã được người khác dùng cho thao tác này — tạo khoá mới cho lần gửi của bạn');
           // Gửi lặp không ghi bằng chứng mới: trả lại biên nhận của lần đầu.
           const ev = await trx.selectFrom('audit_logs').select(['id', 'hash', 'created_at'])
-            .where('tenant_id', '=', tenantId).where('action', '=', def.id).where('idempotency_key', '=', key).where('result_ok', '=', true)
+            .where('tenant_id', '=', tenantId).where('action', 'in', ids).where('idempotency_key', '=', key).where('result_ok', '=', true) // [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action
             .orderBy('id', 'desc').executeTakeFirst();
           const receipt = ev ? { evidenceId: ev.id, hash: ev.hash ?? '', at: new Date(ev.created_at).toISOString() } : undefined;
           return { data: prev.response as z.infer<O>, status: prev.status_code, meta: { ...meta, idempotency: 'replayed' as const, ...(receipt ? { receipt } : {}) } };
@@ -688,7 +708,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
  * v1 chỉ action đọc: action ghi cần khoá idempotency của lời gọi gốc, chưa có cách truyền.
  */
 export async function callAction<T = unknown>(id: string, input: unknown, auth: AuthContext): Promise<T> {
-  const def = registry.get(id);
+  const def = findAction(id); // [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action
   if (!def) throw Errors.notFound(`action ${id} (module cung cấp chưa bật)`);
   if (def.effect !== 'read') throw Errors.validation(`callAction chỉ gọi action đọc; ${id} là action ghi`);
   return (await runAction(def, input, { auth, requestId: currentRequest()?.requestId ?? `call:${id}` })).data as T;
@@ -704,6 +724,12 @@ const pathParams = (path: string) =>[...path.matchAll(/:([A-Za-z_][A-Za-z0-9_]*)
 export function registerActions(defs: AnyActionDef[]): void {
   for (const def of defs) {
     if (registry.has(def.id) && registry.get(def.id) !== def) throw new Error(`Trùng mã action: ${def.id}`);
+    // [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action: mã cũ không được trùng mã chính / bí danh của action khác
+    if (aliasOf.has(def.id) && aliasOf.get(def.id) !== def.id) throw new Error(`Mã action ${def.id} đang là bí danh của ${aliasOf.get(def.id)}`);
+    for (const a of def.aliases ?? []) {
+      if (registry.has(a) || (aliasOf.has(a) && aliasOf.get(a) !== def.id)) throw new Error(`Bí danh ${a} của ${def.id} trùng action khác`);
+      aliasOf.set(a, def.id);
+    }
     registry.set(def.id, def);
   }
 }
