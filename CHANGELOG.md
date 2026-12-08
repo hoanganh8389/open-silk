@@ -10,6 +10,10 @@
 - Browser self-check `docs/tools/luu-tru.selfcheck.js` (read-only).
 - Not yet: purge (no core action), toolbar / org-unit tree of S003-15.
 
+### Added (action id aliases — lane R, S046-4 part 3)
+
+- `ActionDef.aliases?: readonly string[]` — former, already released ids of an action (e.g. `core.notification.read` → `core.notify.read`), for moving app actions into the core without breaking callers. `callAction` and the new `findAction(id)` resolve an old id; MCP `tools/call` accepts the old tool name while `tools/list` shows only the new one; an `Idempotency-Key` already used with an old id (within 7 days) is **replayed** under the new id (same response and receipt, the handler does not run twice), a different input or caller with that key ⇒ IDEMPOTENCY conflict. `defineAction` rejects a malformed alias or one equal to the id; `registerActions` rejects an alias that is another action's id or alias. Declare an alias only when the old contract is still compatible. Test: `packages/platform/test/s046-4-bi-danh.test.mjs`.
+
 ## [0.8.0-beta.12] — 2026-12-08
 <!-- [2026-12-08 08:05 PM Johnny Chu - Chu Hoàng Anh] S046-12 — PHÁT HÀNH 0.8.0-beta.12 — lane R (chủ duyệt "duyệt phát hành", 2026-12-08) -->
 

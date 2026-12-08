@@ -124,7 +124,8 @@ interface CallParams { name?: unknown; arguments?: unknown; _meta?: Record<strin
 
 async function callTool(req: FastifyRequest, auth: AuthContext, params: CallParams) {
   const name = String(params.name ?? '');
-  const def = visibleTools(auth).find((a) => toolName(a) === name);
+  // [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action: tên công cụ cũ (từ ActionDef.aliases) vẫn gọi được; tools/list chỉ liệt kê tên mới
+  const def = visibleTools(auth).find((a) => toolName(a) === name || (a.aliases ?? []).some((x) => x.replace(/-/g, '_') === name));
   if (!def) return toolError('NOT_FOUND', `Không có công cụ ${name}, hoặc tài khoản đang dùng không có quyền gọi`);
   const meta = params._meta ?? {};
   const args = { ...((params.arguments ?? {}) as Record<string, unknown>) };
@@ -210,7 +211,7 @@ export async function mountMcpRoutes(app: FastifyInstance, opts: McpOptions = {}
         case 'tools/call': {
           const r = await callTool(req, auth, params as CallParams);
           // Nhãn tool chỉ nhận tên công cụ có thật (R-OBS-4: client gửi tên lạ không làm nổ số chuỗi số đo).
-          const known = listActions().some((a) => isTool(a) && toolName(a) === params.name);
+          const known = listActions().some((a) => isTool(a) && (toolName(a) === params.name || (a.aliases ?? []).some((x) => x.replace(/-/g, '_') === params.name)));
           const result = 'isError' in r ? 'error' : r.structuredContent.complete === false ? 'needs_confirmation' : 'ok';
           metrics.mcpCalls.inc({ tool: known ? String(params.name) : 'unknown', result });
           return done(r);
