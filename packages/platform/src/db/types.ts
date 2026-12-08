@@ -542,3 +542,52 @@ export interface CoreDatabase {
   user_tokens: UserTokensTable;
   auth_throttle: AuthThrottleTable;
 }
+
+// [2026-12-08 07:32 PM Johnny Chu - Chu Hoàng Anh] S046-14 — lượt C app mỏng: bảng 0024 (thẻ hướng dẫn, hồ sơ in, cấu hình mẫu in — rút từ open-ketoan). Gộp khai báo ở cuối tệp (SC-SIG-2).
+type Str = ColumnType<string, string | undefined, string>;
+export interface HelpCardsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  title: Str;
+  body: Str;
+  format: ColumnType<'md' | 'html', 'md' | 'html' | undefined, 'md' | 'html'>;
+  source_key: Str;
+  created_by: Str;
+  updated_by: Str;
+  created_at: Ts;
+  updated_at: Ts;
+}
+export interface HelpPlacesTable {
+  tenant_id: string;
+  place_key: string;
+  label: Str;
+  card_id: ColumnType<string | null, string | null | undefined, string | null>;
+  updated_by: Str;
+  updated_at: Ts;
+}
+export interface PrintProfilesTable {
+  id: Generated<string>;
+  tenant_id: string;
+  branch_code: Str;
+  profile: ColumnType<unknown, string | undefined, string>;
+  updated_by: Str;
+  updated_at: Ts;
+}
+export interface PrintTemplateSettingsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  template_code: string;
+  scope: 'tenant' | 'branch' | 'user';
+  scope_ref: Str;
+  is_enabled: ColumnType<boolean, boolean | undefined, boolean>;
+  is_default: ColumnType<boolean, boolean | undefined, boolean>;
+  overrides: ColumnType<unknown, string | undefined, string>;
+  updated_by: Str;
+  updated_at: Ts;
+}
+export interface CoreDatabase {
+  help_cards: HelpCardsTable;
+  help_places: HelpPlacesTable;
+  print_profiles: PrintProfilesTable;
+  print_template_settings: PrintTemplateSettingsTable;
+}

@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (help cards, print settings, schema inspector moved from open-ketoan — lane R, S046-14)
+
+- **Core migration 0024** (`0024_platform_huong_dan_mau_in.sql`): tables `help_cards`, `help_places`, `print_profiles`, `print_template_settings`, same structure as open-ketoan (0028, 0103, 0108, 0113), RLS FORCE, plus index `help_places_card_fk_idx` (foreign key needs a leading index, LEAN-3). open-ketoan already has the four tables: it records 0024 as "already present" and adds the one index in its own migration.
+- `@bizcity/platform/core/help`: `helpActions(o)` — 6 write actions `core.help.*` (card create / update / delete, place bind, import, package import) — and `mountHelpRoutes(app, o)` with the read routes (place, cards, card, export, package preview). Read and write permissions are options (default `documents:read` / `settings:write`).
+- `@bizcity/platform/core/print`: `printProfileActions(o)` (`core.print-profile.save`, `core.print-profile.delete`) and `mountPrintRoutes(app, o)` (print profile by tenant → parent branch → branch; template settings by tenant / branch / user, one default per screen, self-service for one's own user scope). The app passes the profile schema, merge and compact functions and a branch lookup; the core has no branch table. Also exports `PRINT_SCOPES`, `printTemplateCode`, `printOverridesSchema`, `printSettingInputSchema`, `printScreenOf`.
+- `@bizcity/platform/core/schema-inspector`: `readSchema(conn?)` (tables, columns, keys, constraints, indexes, triggers from `pg_catalog`) and `registerSchemaCatalog` for the app's table / column / trigger descriptions.
+- Same action ids, paths and permissions as open-ketoan. Tests: `packages/platform/test/s046-luot-c.test.mjs` (real HTTP, real Postgres); `nen-tang.test.mjs` lists 0024 and its four tables.
+
 ### Added (operations surface moved from open-ketoan — lane R, S046-12, S046-13)
 
 - `@bizcity/platform/core/events-actions`: `EVENTS_ACTIONS` — `core.events.status` (GET /api/v1/system/events) and `core.events.replay` (POST /api/v1/system/events/replay, evidence, not for MCP / assistant).
