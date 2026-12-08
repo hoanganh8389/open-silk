@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (roles & permissions u5c — create and archive organization roles; lane I, S003-21)
+
+- `RolesScreen`: "＋ Create role…" at the top of the role list and "Archive…" on an active organization role (hidden without write permission; Archive is locked, with its reason, while matrix cells are marked).
+- `CreateRoleSheet` (`@bizcity/web-shell/roles-sheets`): name → suggested code `r-<slug>` (accents removed, editable, fixed after creation), type Job · Privilege · Restriction with a one-line explanation, base role limited to active non-admin system roles (Restriction has none), the consequence, and a reason. A code already in use is reported on the field before calling the core. After creation the new role opens (URL) so Allow / Deny can be marked right away.
+- `ArchiveRoleSheet`: states that the assignments stay for lookup but grant nothing and that nothing is deleted; reason required. Closing a sheet with input asks first.
+- `roles-create-model.ts` (pure): `slugCode`, `baseChoices`, `editCreate`, `isCreateDirty`, `createProblems`, `createInput`, `runCreate`, `archiveLock`, `runArchive`; core errors get their own sentence and fix (`rolecreate.*`). Tested through real HTTP: create ⇒ row in the database at version 1 with the base role; same code again ⇒ `DB_UNIQUE_VIOLATION` sentence; archive ⇒ `is_active = false`; archiving a system role ⇒ refused.
+
 ### Added (roles & permissions u5b — edit an organization role's matrix; lane I, S003-21)
 
 - `RolesScreen` edits an organization role by R-CONFIG-MATRIX: pressing an Allow / Deny cell only marks it (pressing again un-marks it); a sticky bar shows "N unsaved changes" with Discard and Review & save; the save sheet lists every change before → after, warns about newly allowed high-risk permissions, states the consequence (version + 1, holders recomputed) and asks a reason; one save calls `core.roles.update` with the version in view. The role name is editable in place.

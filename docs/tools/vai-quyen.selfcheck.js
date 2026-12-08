@@ -55,6 +55,10 @@
         const marked = det.querySelectorAll('td[data-pending]').length;
         const bar = root.querySelector('.bz-roles-bar');
         add('11. Thanh thay đổi khớp ô đánh dấu', !btns.length ? 'SKIP' : (marked > 0) === !!bar ? 'PASS' : 'FAIL', '.bz-roles-bar · td[data-pending]', `${marked} ô đánh dấu · thanh ${bar ? 'có' : 'không'}`);
+        // [2026-12-08 07:27 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5c — nút "Ngừng dùng…" chỉ ở vai riêng còn dùng; khoá thì có lý do. Không bấm.
+        const arc = det.querySelector('[data-act="archive"]');
+        add('12. "Ngừng dùng…" đúng vai', !btns.length && !arc ? 'SKIP' : !!arc === editable && (!arc?.disabled || !!arc.title) ? 'PASS' : 'FAIL', '[data-act="archive"]',
+          `${d.type}${d.isActive === false ? ' · ngừng dùng' : ''} · nút ${arc ? (arc.disabled ? 'khoá' : 'mở') : 'không'}`);
       }
     }
     add('8. Không tràn ngang', root.scrollWidth <= root.clientWidth + 1 ? 'PASS' : 'FAIL', '.bz-roles', `${tier} · ${innerWidth}px`);
