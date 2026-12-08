@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (archive / restore on entity screens; lane I, S003-15a)
+
+- `DetailScreen`: an entity with `lifecycle: 'archive'` shows **Archive…** (asks in a centered `Confirm` and states the consequence: leaves the Active list, data and history stay, restorable) or **Restore** (one click) depending on the record; the raw "Archive / restore …" button that called the core without asking is gone. After either, the record and its Activities are read again. Core errors show a specific sentence and a fix (`archive.reason.*` / `archive.fix.*`).
+- `ListScreen`: an **Active / Archived** scope next to the filter chips for entities the core marks `list.archived`. It lives on the URL as the core parameter `f.archived_at.null=false` (F5 and shared links land on the same scope), is not a chip, and is kept by the All-filters sheet, column filters, chip removal and saved views. Empty Archived scope has its own sentence.
+- `ListState.archived` (optional), `archive-model.ts` (`withScope`, `archiveVerbFor`, `runArchive`, …), `archive.*` texts in Vietnamese and English.
+- Browser self-check `docs/tools/luu-tru.selfcheck.js` (read-only).
+- Not yet: purge (no core action), toolbar / org-unit tree of S003-15.
+
 ## [0.8.0-beta.12] — 2026-12-08
 <!-- [2026-12-08 08:05 PM Johnny Chu - Chu Hoàng Anh] S046-12 — PHÁT HÀNH 0.8.0-beta.12 — lane R (chủ duyệt "duyệt phát hành", 2026-12-08) -->
 

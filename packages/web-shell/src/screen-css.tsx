@@ -60,6 +60,11 @@ export const SCREEN_CSS = `
 .bz-chips .bz-chip button{height:22px;padding:0 6px;border:0;background:none;color:inherit}
 /* [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — chip "＋ Thêm lọc" (viền đứt như f1) + hàng trong sheet Tất cả bộ lọc */
 .bz-chips .bz-chip-add{height:26px;padding:0 10px;border:1px dashed ${primary};background:none;color:${primary};cursor:pointer;font-size:13px}
+/* [2026-12-08 09:52 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi "Đang dùng / Đã lưu trữ" (hai nút dính nhau, nút đang chọn tô màu chính); điện thoại 44 px */
+.bz-chips .bz-scope{display:inline-flex;border:1px solid ${border};border-radius:14px;overflow:hidden}
+.bz-chips .bz-scope button{height:26px;padding:0 12px;border:0;border-radius:0;background:${card};color:${mfg};font-size:13px}
+.bz-chips .bz-scope button[aria-pressed=true]{background:${primarySoft};color:${primary};font-weight:600}
+@media (max-width:640px){.bz-chips .bz-scope button{min-height:var(--control)}}
 .bz-flt .bz-flt-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bz-flt .bz-flt-range{display:inline-flex;gap:6px;align-items:center}
 .bz-flt .bz-flt-checks{display:flex;gap:6px 14px;flex-wrap:wrap}.bz-flt .bz-flt-checks label{display:inline-flex;gap:6px;align-items:center;font-weight:400}

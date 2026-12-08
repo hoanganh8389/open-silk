@@ -45,7 +45,8 @@ export interface ScreenMeta {
 }
 
 export interface ListFilter { field: string; op: string; value: string }
-export interface ListState { q: string; filters: ListFilter[]; sort: { field: string; dir: 'asc' | 'desc' }[]; cursor: string }
+// [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — `archived`: phạm vi "Đã lưu trữ" (URL f.archived_at.null=false) tách khỏi filters ⇒ không thành chip; sheet lọc / ô lọc cột giữ nguyên nó
+export interface ListState { q: string; filters: ListFilter[]; sort: { field: string; dir: 'asc' | 'desc' }[]; cursor: string; archived?: true }
 
 /** Đọc trạng thái danh sách từ chuỗi query (`?q=&f.<trường>.<phép>=&sort=-a,b&cursor=`). Trường / phép lạ bị bỏ, trả trong `dropped`. */
 export function parseListUrl(search: string, meta: ScreenMeta): ListState & { dropped: string[] } {
@@ -54,6 +55,8 @@ export function parseListUrl(search: string, meta: ScreenMeta): ListState & { dr
   const dropped: string[] = [];
   const st: ListState = { q: p.get('q') ?? '', filters: [], sort: [], cursor: p.get('cursor') ?? '' };
   for (const [k, v] of p) {
+    // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi Đã lưu trữ chỉ nhận khi thực thể lưu trữ được (list.archived), đúng giá trị false, và app không tự khai archived_at làm bộ lọc
+    if (k === 'f.archived_at.null' && list?.archived && v === 'false' && !list.filters.some((x) => x.name === 'archived_at')) { st.archived = true; continue; }
     const m = /^f\.([a-z][a-z0-9_]*)\.([a-z]+)$/.exec(k);
     if (!m) { if (!['q', 'sort', 'cursor'].includes(k)) dropped.push(k); continue; }
     const f = list?.filters.find((x) => x.name === m[1]);
@@ -72,7 +75,8 @@ export function parseListUrl(search: string, meta: ScreenMeta): ListState & { dr
 export function listUrl(st: ListState): string {
   const p = new URLSearchParams();
   if (st.q) p.set('q', st.q);
-  for (const f of [...st.filters].sort((a, b) => `${a.field}.${a.op}`.localeCompare(`${b.field}.${b.op}`))) p.set(`f.${f.field}.${f.op}`, f.value);
+  // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi Đã lưu trữ đi cùng bộ lọc (cùng thứ tự cố định) ⇒ action danh sách nhận đúng tham số lõi
+  for (const f of [...st.filters, ...(st.archived ? [{ field: 'archived_at', op: 'null', value: 'false' }] : [])].sort((a, b) => `${a.field}.${a.op}`.localeCompare(`${b.field}.${b.op}`))) p.set(`f.${f.field}.${f.op}`, f.value);
   if (st.sort.length) p.set('sort', st.sort.map((s) => (s.dir === 'desc' ? '-' : '') + s.field).join(','));
   if (st.cursor) p.set('cursor', st.cursor);
   const s = p.toString();
