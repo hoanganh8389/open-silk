@@ -6,6 +6,7 @@
 import type { ShellT } from './i18n-core.js';
 import { loadKind } from './lock-model.js';
 import type { ScreenMeta } from './model.js';
+import { fold } from './grid-model.js';
 
 export const RECORD_SEARCH_ACTION = 'core.search.query';
 /** Lõi đòi q 2–100 ký tự (sau trim). */
@@ -40,6 +41,25 @@ export function hrefFromScreens(screens: readonly Pick<ScreenMeta, 'key' | 'list
   return (source, item) => { const k = by.get(source); return k && item.id ? toDetail(k, item.id) : null; };
 }
 
+// [2026-12-08 11:34 PM Johnny Chu - Chu Hoàng Anh] S003-20b — xếp hạng phía màn (lõi trả theo thứ tự mặc định của từng danh sách): so không dấu, không hoa / thường,
+//   bỏ khoảng trắng và gạch / chấm (gõ "pt 0012" khớp "PT-0012"). 3 = tên / dòng phụ khớp đúng, 2 = bắt đầu bằng, 1 = còn lại. Trong nhóm: cao trước, bằng nhau giữ thứ tự lõi;
+//   nhóm: điểm cao nhất của nhóm trước, bằng nhau giữ thứ tự lõi. Không bỏ kết quả nào.
+const squash = (s: string): string => fold(s).replace(/[\s._\-/]+/g, '');
+export function matchRank(hit: Pick<RecordHit, 'title' | 'subtitle'>, q: string): 1 | 2 | 3 {
+  const k = squash(q);
+  if (!k) return 1;
+  const fields = [hit.title, hit.subtitle ?? ''].map(squash).filter(Boolean);
+  if (fields.some((f) => f === k)) return 3;
+  if (fields.some((f) => f.startsWith(k))) return 2;
+  return 1;
+}
+// Array.prototype.sort ổn định (ES2019) ⇒ bằng điểm giữ thứ tự lõi, không cần so chỉ số
+const stable = <T>(xs: readonly T[], score: (x: T) => number): T[] => xs.map((x) => ({ x, s: score(x) })).sort((a, b) => b.s - a.s).map((v) => v.x);
+export function rankGroups(groups: readonly RecordGroup[], q: string): RecordGroup[] {
+  const ranked = groups.map((g) => ({ ...g, hits: stable(g.hits, (h) => matchRank(h, q)) }));
+  return stable(ranked, (g) => Math.max(1, ...g.hits.map((h) => matchRank(h, q))));
+}
+
 /** Các đường đi được bằng phím ↑ ↓ Enter, đúng thứ tự vẽ: màn của menu trước, rồi bản ghi có đường. */
 export const navOrder = (menuHrefs: readonly string[], groups: readonly RecordGroup[]): string[] =>
   [...menuHrefs, ...groups.flatMap((g) => g.hits.filter((h) => h.href).map((h) => h.href!))];
@@ -50,7 +70,8 @@ export type RecordState = { kind: 'idle' } | { kind: 'loading' } | { kind: 'done
 export async function runRecordSearch(call: (id: string, input: Record<string, unknown>) => Promise<any>, q: string, t: ShellT, hrefOf?: HrefOf, limit = RECORD_LIMIT): Promise<RecordState> {
   try {
     const r = await call(RECORD_SEARCH_ACTION, { q: q.trim(), limit });
-    return { kind: 'done', groups: recordGroups(r?.groups, hrefOf) };
+    // [2026-12-08 11:34 PM Johnny Chu - Chu Hoàng Anh] S003-20b — khớp đúng mã / số chứng từ lên đầu (PHASE-005 · 80 §2 "nhận dạng số chứng từ / mã trước")
+    return { kind: 'done', groups: rankGroups(recordGroups(r?.groups, hrefOf), q) };
   } catch (e) {
     const k = loadKind(e);
     if (k === 'denied') return { kind: 'done', groups: [] };
