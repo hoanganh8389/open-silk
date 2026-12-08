@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Added (required modules — lane R, S046-4 part 1)
+
+- `LifecycleModule.required?: boolean` — a module the app cannot run without (e.g. the ledger). `setModuleEnabled` / `core.module.disable` refuse to disable it for a tenant (VALIDATION); `uninstallModules` refuses to uninstall it (`UAR_MODULE_REQUIRED` in `errors`, other modules in the same run still go). `core.module.list` rows gain `required` so the Modules screen can lock the switch. Lets open-ketoan drop its own `core.module.*` copy (PHASE-046 wave 2). Test: `packages/platform/test/s046-4-module-bat-buoc.test.mjs`.
+
 ### Added (operations surface moved from open-ketoan — lane R, S046-12, S046-13)
 
 - `@bizcity/platform/core/events-actions`: `EVENTS_ACTIONS` — `core.events.status` (GET /api/v1/system/events) and `core.events.replay` (POST /api/v1/system/events/replay, evidence, not for MCP / assistant).
