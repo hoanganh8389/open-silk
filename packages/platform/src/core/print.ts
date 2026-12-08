@@ -149,7 +149,8 @@ const COLS = ['id', 'template_code', 'scope', 'scope_ref', 'is_enabled', 'is_def
 const scopeKey = z.object({ templateCode: printTemplateCode, scope: z.enum(PRINT_SCOPES), scopeRef: z.string().trim().max(64).default('') });
 
 /** Gắn hồ sơ in + cấu hình mẫu in (route đọc, 2 action ghi hồ sơ, 2 route ghi mẫu in tự phục vụ). */
-export async function mountPrintRoutes(app: FastifyInstance, o: PrintOptions = {}): Promise<void> {
+// [2026-12-08 11:45 PM Johnny Chu - Chu Hoàng Anh] S046-14 — nhận bộ action tạo sẵn (cùng lý do mountHelpRoutes): const P = printProfileActions(o); mountPrintRoutes(app, o, P).
+export async function mountPrintRoutes(app: FastifyInstance, o: PrintOptions = {}, actions: readonly AnyActionDef[] = printProfileActions(o)): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const branch = o.branch ?? noBranch;
   const merge = o.profile?.merge ?? shallowMerge;
@@ -178,7 +179,7 @@ export async function mountPrintRoutes(app: FastifyInstance, o: PrintOptions = {
       });
     },
   });
-  mountActions(app, printProfileActions(o));
+  mountActions(app, [...actions]);
 
   r.get('/api/v1/print-templates/effective', {
     preHandler: requireAuthenticated(),

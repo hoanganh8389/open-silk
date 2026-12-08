@@ -205,7 +205,9 @@ export const helpService = {
 };
 
 /** Gắn 5 route đọc + 6 action ghi `core.help.*`. */
-export async function mountHelpRoutes(app: FastifyInstance, o: HelpOptions = {}): Promise<void> {
+// [2026-12-08 11:45 PM Johnny Chu - Chu Hoàng Anh] S046-14 — nhận bộ action tạo sẵn (như mountLibraryRoutes): sổ action là của TIẾN TRÌNH, gọi helpActions(o) mỗi lần gắn ⇒ dựng app lần hai
+//   (test, đường UAR cạnh đường cũ) ném "Trùng mã action". App tạo một lần: const H = helpActions(o); mountHelpRoutes(app, o, H).
+export async function mountHelpRoutes(app: FastifyInstance, o: HelpOptions = {}, actions: readonly AnyActionDef[] = helpActions(o)): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const read = requirePermission(o.read ?? 'documents:read');
   r.get('/api/v1/help/place', { preHandler: read, schema: { tags, summary: 'Thẻ hướng dẫn đang gắn ở một màn / hộp thoại', querystring: z.object({ key: keySchema }) }, handler: async (req) => ok(await helpService.place(authOf(req), req.query.key)) });
@@ -215,7 +217,7 @@ export async function mountHelpRoutes(app: FastifyInstance, o: HelpOptions = {})
   r.post('/api/v1/help/package/preview', { preHandler: read, bodyLimit: 100 * 1024 * 1024, schema: { tags, summary: 'Xem trước nhập gói thẻ hướng dẫn: thêm / ghi đè / không đổi, nơi gắn đổi', body: z.object({ package: pkgSchema }) },
     handler: async (req) => ok(await helpService.previewPackage(authOf(req), req.body.package)) });
   r.get('/api/v1/help/cards/:id', { preHandler: read, schema: { tags, summary: 'Một thẻ hướng dẫn', params: idParam }, handler: async (req) => ok(await helpService.card(authOf(req), req.params.id)) });
-  mountActions(app, helpActions(o));
+  mountActions(app, [...actions]);
 }
 
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
