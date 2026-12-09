@@ -88,7 +88,8 @@ Mỗi bước: một hay nhiều PR nhỏ, có dòng CLAIMS trước; bằng ch�
 
 | Ngày | PR / SHA | Lệnh | Kết quả |
 |---|---|---|---|
-| 2026-12-10 | DU-I5 lõi (`feat/du-i5-item-serials`) | `TEST_DATABASE_URL=… node --test packages/platform/test/item-serials.test.mjs` | 7 pass · 0 fail · 0 skip (PostgreSQL 16, `oc-test-pg`) |
+| 2026-12-10 | DU-I5 lõi (`feat/du-i5-item-serials`, `0e9314d6`) | `TEST_DATABASE_URL=… node tools/ghi-bang-chung.mjs --kind test --name du-i5-item-serials -- node --test packages/platform/test/item-serials.test.mjs` | EL `20261209T172749161Z-e7a296fd72c47a84` **PASS** · 7 / 7 · 0 bỏ qua (PostgreSQL 16, `oc-test-pg`) |
+| 2026-12-10 | như trên | `node --test packages/platform/test/{api-surface,at33-release-check}.test.mjs` (sau commit, sau `api-surface --write` cùng ref consumer) | 7 / 7 |
 | 2026-12-10 | như trên | đột biến: bỏ chặn `SERIAL_STATE_MISMATCH` trong `dist/core/item-serials.js` | ca I5.5-6 **trượt** (đúng: test bắt được) — đã hoàn nguyên |
 | 2026-12-10 | như trên | `pnpm run test:chuoi` | ghi ở mô tả PR |
 | 2026-12-10 | audit | `kiem-uif-ung-dung.mjs --app open-ketoan@396d04ab` | 9 vi phạm · mới 1 · 3 chặn — KHÔNG ĐẠT (mốc) |
