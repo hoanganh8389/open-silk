@@ -46,6 +46,17 @@ export { Errors, AppError } from '@bizcity/platform/core/errors';
 export { loadWorkflow, parseWorkflow, Workflow, STATUS_GROUPS } from '@bizcity/platform/core/workflow';
 export type { WorkflowDoc, WorkflowActor, WorkflowStep, StatusGroup } from '@bizcity/platform/core/workflow';
 export type { ErrorCode } from '@bizcity/contracts';
+// [2026-12-10 12:12 AM Johnny Chu - Chu Hoàng Anh] DU-I5 / DU-I2 — Universal Item Framework qua mặt tiền SDK (module không import @bizcity/platform/core/*):
+//   khai loại vật phẩm, cổng năng lực / chuyển, cổng ghi bước, sự kiện bước, Item Serial (định danh từng đơn vị, ADR-0017).
+export { defineItemType, getItemType, listItemTypes, assertItemCapability, availableItemTransitions, itemTransition } from '@bizcity/platform/core/item-types';
+export type { RegisteredItemType } from '@bizcity/platform/core/item-types';
+export { recordItemSteps, ITEM_STATE } from '@bizcity/platform/core/item-record';
+export type { ItemStatePort, ItemStateQuery, ItemStepResult } from '@bizcity/platform/core/item-record';
+export { registerItemStepEvent } from '@bizcity/platform/core/item-events';
+export { itemSerials, recordSerialSteps, registerSerialsTx, ITEM_MASTER } from '@bizcity/platform/core/item-serials';
+export type { ItemMasterPort, RegisterOptions, RegisteredSerial, SerialStepEntry, SerialStepResult } from '@bizcity/platform/core/item-serials';
+export { validateUnitTracking, normalizeSerialNo, tracksUnits, ITEM_TRACKING_MODES } from '@bizcity/contracts';
+export type { ItemSerial, ItemSerialLine, ItemTrackingMode, RegisterSerialInput, SerialSource, UnitTrackingIssue, ItemStepInput, ItemTypeDef } from '@bizcity/contracts';
 // [2026-11-25 08:55 PM Võ Hoàng] FLOW — platform.secrets: kiểu ctx.secrets + khai secrets[] trong manifest (BIZCITY-SECRETS-v1 §3) — module không nhận hàm mã hoá / khoá (đóng góp)
 export type { SecretsApi, SecretScope, SecretScopeType, SecretDecl, SecretInfo } from '@bizcity/platform/core/secrets';
 

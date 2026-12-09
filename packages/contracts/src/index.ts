@@ -48,3 +48,5 @@ export * from './item-lifecycle.js';
 export * from './item-lifecycle-golden.js';
 // [2026-12-05 10:50 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4a — một bước vòng đời vật phẩm: kiểu, số thập phân chính xác, lô sự kiện (PHASE-005 · 32)
 export * from './item-step.js';
+// [2026-12-10 12:12 AM Johnny Chu - Chu Hoàng Anh] DU-I5 — Item Serial: định danh từng đơn vị vật lý (seri_item_id), chính sách theo dõi, kiểm đủ mã (ADR-0017)
+export * from './item-serial.js';

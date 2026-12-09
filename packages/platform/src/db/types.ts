@@ -592,3 +592,37 @@ export interface CoreDatabase {
   print_profiles: PrintProfilesTable;
   print_template_settings: PrintTemplateSettingsTable;
 }
+// [2026-12-10 12:12 AM Johnny Chu - Chu Hoàng Anh] DU-I5 — Item Serial (lõi 0025, ADR-0017): định danh từng đơn vị + truy vết đơn vị ↔ dòng chứng từ
+export interface ItemSerialsTable {
+  seri_item_id: string;
+  tenant_id: string;
+  item_id: string | null;
+  serial_no: string | null;
+  serial_norm: string | null;
+  serial_ns: Generated<string>;
+  code: string | null;
+  source_doc_ref: string | null;
+  source_line_key: string | null;
+  source_ordinal: number | null;
+  created_by: string;
+  created_at: TimestampDefault;
+}
+export interface ItemSerialLinesTable {
+  id: Generated<string>;
+  tenant_id: string;
+  seri_item_id: string;
+  item_id: string;
+  doc_ref: string;
+  line_key: string;
+  transition: string;
+  from_state: string;
+  to_state: string;
+  type_key: string;
+  type_version: number;
+  created_by: string;
+  created_at: TimestampDefault;
+}
+export interface CoreDatabase {
+  item_serials: ItemSerialsTable;
+  item_serial_lines: ItemSerialLinesTable;
+}
