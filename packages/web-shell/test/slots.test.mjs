@@ -95,7 +95,8 @@ test('màn có khe ở đúng chỗ; khối nhận call + màn + bản ghi; khô
   S.slots.register({ id: 'thu.detail-info', slot: 'detail:don-nghi:after-info', render: ({ record, call: c }) => h('i', null, `INFO ${record.code} ${typeof c}`) });
   S.slots.register({ id: 'thu.form', slot: 'form:don-nghi:after-fields', render: ({ record }) => h('i', null, `FORM ${record.code ?? ''}`) });
   const list = renderToStaticMarkup(h(ListScreen, { meta, call, search: '', onSearch() {}, initial: { rows: [{ id: '1', code: 'DN-1' }] } }));
-  assert.match(list, /\+ Tạo đơn<\/button><div class="bz-slot" data-slot="list:don-nghi:toolbar-trailing"><i>TB Đơn nghỉ<\/i>/);
+  // [2026-12-09 08:04 PM Johnny Chu - Chu Hoàng Anh] S003-15b — thanh công cụ f15: khe "toolbar-trailing" vẫn đứng CUỐI nhóm nút (sau Thêm | Nạp · Xuất · Nhập), không còn liền sau nút Thêm
+  assert.match(list, /\+ Tạo đơn<\/button>.*<div class="bz-slot" data-slot="list:don-nghi:toolbar-trailing"><i>TB Đơn nghỉ<\/i><\/div><\/div><\/header>/);
   const det = renderToStaticMarkup(h(DetailScreen, { meta, call, id: '1', initial: { id: '1', code: 'DN-1' } }));
   assert.match(det, /<\/dl><div class="bz-slot" data-slot="detail:don-nghi:after-info"><i>INFO DN-1 function<\/i>/);
   assert.ok(det.includes('>Sửa</button>'), 'nút có sẵn vẫn còn');
