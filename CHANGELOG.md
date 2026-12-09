@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Fixed (`bizcity status` after the health envelope change) <!-- [2026-12-09 09:20 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 -->
+
+- `bizcity status` unwraps the BIZCITY-API-v1 envelope of `/api/v1/system/health/ready` (beta.13), so it prints and returns `{ ok, state, checks }` again instead of an empty state. Apps that still answer with the flat body keep working. Caught by AT-35 ② on the full chain.
+
 ## [0.8.0-beta.13] — 2026-12-09
 <!-- [2026-12-09 07:57 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.13 — lane R (chủ duyệt "Duyệt phát hành beta.13", 2026-12-09) -->
 
