@@ -48,8 +48,8 @@ test('danh sách đã ghim: ngăn bộ lọc đứng đầu, không phải hộp
   assert.match(html, /^<section class="bz-list bz-has-pin" aria-label="Tài sản"><aside class="bz-sheet bz-flt bz-flt-pinned" role="region" aria-label="Tất cả bộ lọc">/);
   const pane = html.slice(0, html.indexOf('</aside>'));
   assert.ok(!/aria-modal|bz-sheet-overlay|bz-hint/.test(pane), 'không lớp phủ, không câu Esc');
-  assert.match(pane, /<button type="button" class="bz-flt-pin" data-act="unpin" aria-pressed="true">Bỏ ghim<\/button>/);
-  assert.match(pane, /<footer><button type="button">Bỏ hết lọc<\/button><button type="button" class="bz-primary">Áp dụng<\/button><\/footer>/, 'không có Huỷ');
+  assert.match(pane, /<button type="button" data-act="unpin" aria-pressed="true" class="bz-btn bz-btn-sm bz-flt-pin">Bỏ ghim<\/button>/);
+  assert.match(pane, /<footer><button type="button" class="bz-btn">Bỏ hết lọc<\/button><button type="button" class="bz-btn bz-btn-primary bz-primary">Áp dụng<\/button><\/footer>/, 'không có Huỷ');
   assert.match(pane, /<input type="checkbox"\/>Máy tính<\/label><label><input type="checkbox" checked=""\/>Xe/, 'nháp theo bộ lọc trên URL');
 });
 
@@ -63,8 +63,8 @@ test('chưa ghim / máy chủ không biết kho / màn không có bộ lọc ⇒
 test('sheet thường: có onPin ⇒ nút "📌 Ghim bên trái" sau câu Esc; không onPin ⇒ không nút; vẫn là hộp thoại', () => {
   const st = { q: '', filters: [], sort: [], cursor: '' };
   const html = strip(renderToStaticMarkup(h(FilterSheet, { meta, st, onApply: () => {}, onClose: () => {}, onPin: () => {} })));
-  assert.match(html, /role="dialog" aria-modal="true" aria-label="Tất cả bộ lọc"><header><h2>Tất cả bộ lọc<\/h2><span class="bz-hint">[^<]+<\/span><button type="button" class="bz-flt-pin" data-act="pin" aria-pressed="false">📌 Ghim bên trái<\/button><\/header>/);
-  assert.match(html, /<button type="button">Huỷ<\/button>/);
+  assert.match(html, /role="dialog" aria-modal="true" aria-label="Tất cả bộ lọc"><header><h2>Tất cả bộ lọc<\/h2><span class="bz-hint">[^<]+<\/span><button type="button" data-act="pin" aria-pressed="false" class="bz-btn bz-btn-sm bz-flt-pin">📌 Ghim bên trái<\/button><\/header>/);
+  assert.match(html, /<button type="button" class="bz-btn">Huỷ<\/button>/);
   assert.ok(!/bz-flt-pin/.test(strip(renderToStaticMarkup(h(FilterSheet, { meta, st, onApply: () => {}, onClose: () => {} })))));
 });
 
