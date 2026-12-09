@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (hidden list columns saved per user; lane I, DX-UI Q-DT-6) <!-- [2026-12-09 10:35 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 -->
+
+- `ListScreen` / `ScreenRenderer` take `columnsKey`: a personal-preference key (type `json`) the app registers with `registerUserMetaKeys`, like `viewsKey`. The columns a user hides with "Columns" are then stored through `core.me.meta` and follow the user to any browser or device. Column widths stay per device. Without `columnsKey`, nothing changes.
+- The value is a map by screen key (`{ "<screen>": ["<hidden>", "!<shown default-hidden>"] }`); "Reset" removes the screen's entry. If the read fails the list uses the device's choice; if a save fails the change is undone and the list says why (`list.columns_save_failed`).
+- Model `column-prefs-model.ts`: `hiddenColumnsOf`, `withHiddenColumns`, `withoutHiddenColumns`, `nextColumnsValue`. DataGrid gains `hiddenColumns` (controlled hidden columns).
+- The sample app registers `vidu.cot_an` and passes it. Test `test/cot-theo-nguoi.test.mjs` (includes HTTP); browser self-check `docs/tools/cot-theo-nguoi.selfcheck.js` (read-only).
+- Not yet: export by the visible columns (doc 42 row 6, needs the `bizcity_list@1` proposal first).
+
 ### Added (filter from the column header; lane I, DX-UI Q-DT-2) <!-- [2026-12-09 10:24 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 -->
 
 - In `ListScreen` every column listed in `filters` has a ▾ button in its header (`.bz-grid-funnel[data-col]`, lit while the URL filters that column). It opens a popover (`ColumnFilterPop`) with the same operators and inputs as the "All filters" sheet and writes the same URL keys `f.<column>.<op>`; other columns' filters, search and sort are kept, paging restarts.

@@ -35,7 +35,9 @@ const { KT_ACTIONS } = await import('./ke-toan-mau/module.mjs');
 const { registerUserMetaKeys } = await import(P('core/user-meta.js'));
 const { USER_META_ACTIONS } = await import(P('core/user-meta-actions.js'));
 export const VIEWS_KEY = 'vidu.bo_loc';
-registerUserMetaKeys('vidu', [{ key: VIEWS_KEY, label: 'Bộ lọc đã lưu', type: 'json' }]);
+// [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — cột ẩn của danh sách theo người (trang truyền columnsKey)
+export const COLUMNS_KEY = 'vidu.cot_an';
+registerUserMetaKeys('vidu', [{ key: VIEWS_KEY, label: 'Bộ lọc đã lưu', type: 'json' }, { key: COLUMNS_KEY, label: 'Cột ẩn của danh sách', type: 'json' }]);
 
 // [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — nhập nền (n7): việc của lõi + action core.imports.* (theo dõi / huỷ / ghi / tải lỗi)
 const { IMPORT_ACTIONS, IMPORT_JOBS } = await import(P('entity/import-jobs.js'));
