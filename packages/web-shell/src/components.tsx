@@ -22,7 +22,7 @@ import { Btn, Confirm, useSheetBehavior } from './ui-kit.js';
 import { PERIOD_KEYS } from './date-model.js';
 // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ghim ngăn bộ lọc bên trái
 import { canPin, readFilterPinned, saveFilterPinned } from './filter-pin-model.js';
-import { hiddenColumnsOf, nextColumnsValue } from './column-prefs-model.js';
+import { exportColumns, hiddenColumnsOf, runExport, nextColumnsValue } from './column-prefs-model.js';
 import { applyColumnDraft, applyFilterDraft, clearColumnFilter, countTotal, draftOfPreset, draftPreset, filterDraft, hasPeriod, opLabel, pageSizeOf, PAGE_SIZES, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
@@ -110,6 +110,9 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
     call('core.me.meta.list', { prefix: columnsKey }).then((r) => { if (live) { setColVal((r as { values?: Record<string, unknown> } | null)?.values?.[columnsKey]); setColReady(true); } }, () => undefined);
     return () => { live = false; };
   }, [call, columnsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // [2026-12-09 10:54 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột (doc 43 §4) — cột bảng đang ẩn (DataGrid báo sau khi gắn; trước đó lấy từ giá trị theo người đã đọc sẵn) ⇒ xuất đúng cột đang hiện
+  const [gridHidden, setGridHidden] = useState<string[]>(() => (columnsKey && initialColumns !== undefined ? hiddenColumnsOf(initialColumns, meta.key) ?? [] : []));
+  const [expNote, setExpNote] = useState<string | null>(null);
   const saveCols = (next: string[] | null) => {
     if (!columnsKey) return;
     const before = colVal;
@@ -186,10 +189,17 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
           {/* [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 (bàn giao #288) — app không xử lý ⇒ tự tải tệp về; xlsx là base64 ⇒ giải đúng (trước: kết quả xuất bị bỏ) */}
           {meta.export && (() => {
             const exp = meta.export;
-            const run = (f: string) => call(exp.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => (onExported ?? downloadExport)({ ...r, format: f }), setError);
+            // [2026-12-09 10:54 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột (doc 43 §4) — gửi columns khi đang ẩn cột; lõi chưa làm theo (kết quả không có đúng columns) ⇒ vẫn giao tệp + câu báo
+            const declared = meta.list?.columns.map((c) => c.name) ?? [];
+            const cols = exportColumns(declared, gridHidden);
+            const run = (f: string) => { setExpNote(null); return runExport(call, exp.action, { ...meta.list?.fixed, ...listInput(st), format: f }, cols).then(({ result, allColumns }) => {
+              if (allColumns) setExpNote(t('list.export_cols_unsupported', { total: declared.length }));
+              (onExported ?? downloadExport)({ ...(result as Record<string, unknown>), format: f });
+            }, setError); };
+            const colsHint = cols ? <small className="bz-export-cols" data-cols={cols.length}>{t('list.export_cols', { shown: cols.length, total: declared.length })}</small> : null;
             const btn = (f: string, close?: boolean) => <button key={f} type="button" className="bz-export" onClick={(e) => { if (close) (e.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open'); void run(f); }}>{t('list.export', { format: f.toUpperCase() })}</button>;
-            if (exp.formats.length <= 1) return exp.formats.map((f) => btn(f));
-            return <details className="bz-tb-menu"><summary>{t('list.export_menu')}</summary><div className="bz-tb-pop" role="menu">{exp.formats.map((f) => btn(f, true))}</div></details>;
+            if (exp.formats.length <= 1) return <>{exp.formats.map((f) => btn(f))}{colsHint}</>;
+            return <details className="bz-tb-menu"><summary>{t('list.export_menu')}</summary><div className="bz-tb-pop" role="menu">{colsHint}{exp.formats.map((f) => btn(f, true))}</div></details>;
           })()}
           {meta.import && <button type="button" className="bz-import" onClick={() => { setImported(null); setImportOpen(true); }}>{t('import.open')}</button>}
           <Slot name={slotId('list', meta.key, 'toolbar-trailing')} ctx={{ call, screen: meta }} />
@@ -237,6 +247,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       <Slot name={slotId('list', meta.key, 'before-table')} ctx={{ call, screen: meta }} />
       {/* [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi Đã lưu trữ rỗng ⇒ câu riêng */}
       {colErr && <div className="bz-state bz-error bz-col-err" role="alert">{colErr}</div>}
+      {expNote && <div className="bz-state bz-warn bz-export-note" role="status">{expNote}</div>}
       <StateBox state={state} error={error} empty={t(st.archived ? 'archive.empty' : 'list.empty', { label: meta.label.toLowerCase() })} />
       {/* [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c (Q-UI-1) — bảng danh sách vẽ bằng DataGrid chế độ MÁY CHỦ: sắp (Shift thêm cột) và ô lọc theo cột
           thành bộ lọc lõi trên URL; tích chọn hàng loạt; dòng tổng theo bộ lọc do CSDL cộng (Q-DT-4); điện thoại thành thẻ theo nhãn cột (L-30). */}
@@ -276,6 +287,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
             onSearch(listUrl({ ...st, cursor: '', filters: [...st.filters.filter((x) => x.field !== k), ...r.filters] }));
           },
         }}
+        onHiddenChange={setGridHidden}
         {...(colReady ? { hiddenColumns: { value: hiddenColumnsOf(colVal, meta.key), onChange: saveCols } } : {})}
         selection={meta.bulk.length > 0 ? { ids: picked, onChange: setPicked, label: (id) => t('list.select_row', { id }) } : undefined}
       />}

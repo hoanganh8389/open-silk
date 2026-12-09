@@ -48,6 +48,8 @@ export interface DataGridProps<T> {
   viewRef?: { current: T[] };
   compact?: boolean;
   onFilterChange?: (active: boolean) => void;
+  // [2026-12-09 10:54 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột (doc 43 §4) — báo các cột đang ẩn (mỗi lần đổi) cho màn, vd để xuất đúng cột đang hiện
+  onHiddenChange?: (hidden: string[]) => void;
   /** Locale + múi giờ hiển thị (mặc định vi-VN, Asia/Ho_Chi_Minh). */
   format?: FormatOptions;
   // [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — chế độ MÁY CHỦ (Q-UI-1): bảng chỉ có các dòng đã tải, nên lọc / sắp do lõi làm
@@ -167,6 +169,9 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   }, [p.maxHeight, p.minFitHeight, p.fitWithin]);
 
   const hidden = hiddenKeys(p.columns, prefs);
+  const hiddenSig = [...hidden].sort().join('\u0000');
+  const onHiddenChange = p.onHiddenChange;
+  useEffect(() => { onHiddenChange?.(hiddenSig ? hiddenSig.split('\u0000') : []); }, [hiddenSig, onHiddenChange]);
   const cols = p.columns.filter((c) => !hidden.has(c.key));
   const kindOf = (r: T): RowKind => p.rowKind?.(r) ?? 'data';
   const { view, dataRows, dataTotal, active } = useMemo(() => applyView(p.rows, p.columns, srv ? EMPTY_GRID_STATE : state, p.rowKind, words, fmt),

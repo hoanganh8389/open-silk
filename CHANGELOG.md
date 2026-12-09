@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (export the visible columns; lane I, doc 43 §4, owner approved Q-XC-1…3) <!-- [2026-12-09 11:00 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột — chủ duyệt Q-XC-1…3, phần web-shell -->
+
+- When the user hides list columns, `ListScreen`'s Export sends `columns=<visible>,…` in table order, and the Export menu says "Export N / M visible columns". With no hidden column nothing is sent, so the file is the same as before.
+- Today's core rejects the unknown `columns` key (`VALIDATION_ERROR`, `details.field: "columns"`, measured over HTTP). Export then retries once without it, delivers the full file and says "This core cannot export chosen columns yet". Any other error is reported as before, with no retry. Once the core supports `columns` and echoes it in the result (doc 43 A1, A9), the notice disappears with no web-shell change.
+- Model: `exportColumns`, `withExportColumns`, `runExport`, `isColumnsRejected`, `exportColumnsHonored`. DataGrid gains `onHiddenChange`. CSS `.bz-state.bz-warn`, `.bz-export-cols`. i18n `list.export_cols`, `list.export_cols_unsupported` (vi, en).
+- Test `test/xuat-theo-cot.test.mjs` (includes HTTP); browser self-check `docs/tools/xuat-theo-cot.selfcheck.js` (read-only).
+- Doc 43 corrected: `parseListQuery` rejects unknown keys; it does not ignore them.
+
 ### Added (hidden list columns saved per user; lane I, DX-UI Q-DT-6) <!-- [2026-12-09 10:35 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 -->
 
 - `ListScreen` / `ScreenRenderer` take `columnsKey`: a personal-preference key (type `json`) the app registers with `registerUserMetaKeys`, like `viewsKey`. The columns a user hides with "Columns" are then stored through `core.me.meta` and follow the user to any browser or device. Column widths stay per device. Without `columnsKey`, nothing changes.

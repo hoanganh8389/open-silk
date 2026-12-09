@@ -157,6 +157,9 @@ export const SCREEN_CSS = `
 .bz-state:is(.bz-loading,.bz-empty,.bz-forbidden):not(.bz-dash-card *){color:${mfg}}
 .bz-state.bz-error:not(.bz-dash-card *){color:${bad}}
 .bz-state.bz-ok:not(.bz-dash-card *){color:${ok}}
+/* [2026-12-09 10:54 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột (doc 43 §4) — câu báo vàng sau khi xuất; gợi ý "N / M cột đang hiện" trong menu Xuất */
+.bz-state.bz-warn:not(.bz-dash-card *){display:block;padding:10px 14px;border-radius:10px;margin:8px 0;background:${v('warning-soft')};color:${v('warning')}}
+.bz-export-cols{display:block;padding:2px 8px 4px;color:${mfg};font-size:12px}
 .bz-hint{color:${mfg};font-size:13px}
 .bz-detail .bz-badge,.bz-bell .bz-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:${muted};color:${mfg};font-size:12px;font-weight:600}
 .bz-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 20px;background:${card};border:1px solid ${border};border-radius:10px;padding:16px 18px;margin:0}

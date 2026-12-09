@@ -2,7 +2,7 @@
 
 <!-- [2026-12-09 10:51 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 / doc 42 dòng 6 — đề xuất chuẩn trước khi làm, theo thứ tự đã chốt ở doc 42 §4 -->
 
-> **Trạng thái:** **ĐỀ XUẤT — chờ chủ duyệt.** Chưa có mã. Tài liệu này mở dòng 6 của [doc 42](42-BANG-DU-LIEU-CHUAN.md) ("Xuất theo cột đang hiện — đề xuất chuẩn `bizcity_list@1` trước").
+> **Trạng thái:** <!-- [2026-12-09 11:00 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột — chủ duyệt Q-XC-1…3, phần web-shell --> **ĐÃ DUYỆT** — chủ đồng ý cả ba đề xuất Q-XC-1…3 (2026-12-09: "đồng ý theo đề xuất, và làm"). Phần web-shell (§4) **xong** (PR này); phần chuẩn + lõi (§6) đã chuyển cho người giữ chuẩn và lane T (LANES §6). Tài liệu này mở dòng 6 của [doc 42](42-BANG-DU-LIEU-CHUAN.md) ("Xuất theo cột đang hiện — đề xuất chuẩn `bizcity_list@1` trước").
 > **Lane:** I viết đề xuất và phần web-shell. Thay đổi chuẩn ở repo `bizcity-platform` (`docs/standard/BIZCITY-LIST-v1.md` + `schema/list/`) và lõi xuất (`packages/platform/src/core/list*.ts`) thuộc người giữ chuẩn và lane T; lane I không sửa các tệp đó.
 
 ## 1. Vì sao
@@ -23,7 +23,7 @@ Lõi hiện không có cách nói "chỉ những cột này": `ListExport` có t
 | A6 | Băm bộ lọc trong `audit_logs` (`<id>.export`) **không đổi** (chỉ băm bộ lọc). Bản ghi audit thêm số cột (hoặc danh sách cột) đã xuất. | Bằng chứng "ai xuất gì" đủ mà không đổi nghĩa băm cũ. Cần chủ chốt (§5, Q-XC-2). |
 | A7 | `columns` **chỉ dùng cho xuất**. Trang danh sách (`GET` list) vẫn trả mọi cột đã khai. `ListQuery` thêm khoá tuỳ chọn `columns: string[]` (đứng sau `sums` trong thứ tự khoá cố định) để URL ⇄ JSON vẫn hai chiều một nghĩa. | Giữ phạm vi nhỏ. Thu gọn cột trả về của trang là việc khác. |
 | A8 | Vector mới trong `schema/list/vectors`: có / không có `columns`; đổi thứ tự; cột lạ; cột trùng; rỗng; cột che. | Mọi bản hiện thực (open-core, app khác) kiểm cùng một bộ. |
-| A9 | Kết quả của action xuất (mọi định dạng, kể cả csv / xlsx) có thêm `columns: string[]` = cột thật sự có trong tệp. | Hôm nay `parseListQuery` **bỏ qua im lặng** tham số lạ, nên bản lõi chưa có A1 sẽ xuất đủ cột mà không báo. Có A9 thì web-shell biết lõi đã làm theo hay chưa. |
+| A9 | Kết quả của action xuất (mọi định dạng, kể cả csv / xlsx) có thêm `columns: string[]` = cột thật sự có trong tệp; **khai trong schema `output`** của action (hôm nay `z.object` không passthrough ⇒ trường không khai bị lọc mất). | Tệp tự nói mình có cột nào; web-shell xác nhận được lõi đã làm theo. *(Sửa 2026-12-09: bản đầu ghi `parseListQuery` bỏ qua im lặng khoá lạ — **sai**: nó từ chối, `VALIDATION_ERROR` `field: "columns"`, đo qua HTTP; xem §4 bước 5.)* |
 
 ## 3. Đề xuất B — sửa R-STD-LIST-6 cho khớp cách đang làm
 
@@ -41,13 +41,15 @@ Lý do làm khác: `registerUserMetaKeys` buộc khai **từng khoá** lúc nạ
 
 **Đề xuất:** sửa R-STD-LIST-6 thành "một khoá json theo app cho mỗi loại tuỳ chọn, giá trị là bản đồ theo mã danh sách; độ rộng cột có thể theo máy". Phương án còn lại là đổi mã cho khớp chuẩn hiện tại. Cách đó tốn hơn: phải chuyển dữ liệu đã lưu, và mỗi danh sách phải khai khoá riêng. Cần chủ chọn (§5, Q-XC-3).
 
-## 4. Phần web-shell (lane I) — làm sau khi lõi có A1–A5
+## 4. Phần web-shell (lane I) — **xong** <!-- [2026-12-09 11:00 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột — chủ duyệt Q-XC-1…3, phần web-shell -->
+
+Đã làm trước khi lõi có A1 (bước 5 giữ cho việc xuất chạy được với lõi hôm nay): `exportColumns`, `withExportColumns`, `runExport`, `isColumnsRejected` trong `column-prefs-model.ts`; `DataGrid.onHiddenChange`; câu `.bz-export-cols` và `.bz-export-note`; test `test/xuat-theo-cot.test.mjs`, self-check `docs/tools/xuat-theo-cot.selfcheck.js`. Khi lõi có A1 + A9, không cần sửa web-shell: câu báo tự hết.
 
 1. Nút Xuất của `ListScreen` gửi `columns` = các cột **đang hiện** (cột đã khai trừ cột ẩn theo người, hoặc theo máy khi app không truyền `columnsKey`), theo thứ tự trên bảng.
 2. Không ẩn cột nào ⇒ **không gửi** `columns` (A2), để tệp giống hệt hôm nay.
 3. Menu Xuất có câu ngắn "Xuất N / M cột đang hiện" khi đang ẩn cột, để người dùng không ngạc nhiên.
 4. Test qua HTTP trên app mẫu (ẩn cột ⇒ tệp CSV / JSON đúng cột, đúng thứ tự; cột che vẫn che). Self-check trình duyệt chỉ đọc kiểm câu "N / M cột".
-5. Lõi chưa có A1 sẽ **bỏ qua** `columns` (đã đọc `parseListQuery` 2026-12-09: khoá lạ không bị từ chối) và xuất đủ cột. Web-shell so `columns` trong kết quả (A9) với cột đã gửi; thiếu `columns` hoặc lệch ⇒ vẫn giao tệp, kèm câu "Bản lõi này chưa xuất theo cột — tệp có đủ cột". Không chặn việc xuất.
+5. Lõi chưa có A1 **từ chối** `columns` (`VALIDATION_ERROR`, `details.field: "columns"` — đo qua HTTP trên app mẫu 2026-12-09). Web-shell thử lại **một lần** không có `columns` và giao tệp đủ cột, kèm câu "Bản lõi này chưa xuất theo cột — tệp có đủ N cột". Lõi nhận mà không trả `columns` đúng (A9) ⇒ cùng câu báo. Lỗi khác ⇒ báo lỗi như cũ, không thử lại. Không chặn việc xuất.
 
 ## 5. Câu hỏi cho chủ
 
@@ -63,5 +65,5 @@ Lý do làm khác: `registerUserMetaKeys` buộc khai **từng khoá** lúc nạ
 |---|---|---|
 | Sửa `BIZCITY-LIST-v1.md` (A1–A8, R-STD-LIST-6) + vector | người giữ chuẩn | repo `bizcity-platform` |
 | `columns` ở lõi xuất (đồng bộ + nền), `columns` trong kết quả (A9), audit, che cột | lane T | `packages/platform/src/core/list*.ts` |
-| §4 bước 1–5 (sau A1–A5, A9) | lane I | `packages/web-shell` |
+| §4 bước 1–5 — **xong** (chạy được cả trước lẫn sau khi lõi có A1, A9) | lane I | `packages/web-shell` |
 | Đóng dòng 6 doc 42 | lane I | doc 42 |
