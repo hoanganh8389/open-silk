@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Added (load item types from the app declaration in core; lane R, DU-I1) <!-- [2026-12-10 12:28 AM Johnny Chu - Chu Hoàng Anh] DU-I1 -->
+
+- `loadItemTypes(declaration, { module })` and `loadItemTypesFile(file, { module })` in `core/item-types.ts`, exported by `@bizcity/module-sdk`: register every type of `bizcity.item-lifecycle.json` (parents first, in any order), then the module's `<module>.item.stepped` event. Reloading the same declaration is harmless (restart, module reload); same key and version with different content ⇒ CONFLICT (raise `version`, R-STD-UIF-8); an inheritance cycle or missing parent ⇒ VALIDATION.
+- The two identical loader copies in `templates/item-business-app` and `templates/item-lifecycle-app` now call the core loader (no third copy in each new app). Test `test/item-types-load.test.mjs`.
+
 ### Added (Item Serial — one identity per physical unit; lane R, DU-I5, ADR-0017) <!-- [2026-12-10 12:12 AM Johnny Chu - Chu Hoàng Anh] DU-I5 -->
 
 - Core migration **0025** adds `item_serials` (one `item_id` → many `seri_item_id`; manufacturer serial with a normalized copy and a uniqueness scope `serial_ns`, internal tag `code`, issuing source doc / line / ordinal) and `item_serial_lines` (append-only unit ↔ document-line trace). No money, account or depreciation columns. RLS per tenant; units are never deleted; the item of a unit changes only inside an approved adjustment (`bizcity.serial_reassign = on`).
