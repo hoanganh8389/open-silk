@@ -129,7 +129,7 @@ test('AT-31 lõi · Distribution · extension: ba phiên bản độc lập tron
     try {
       const get = async (p) => (await (await fetch(`http://127.0.0.1:${port}${p}`)).json());
       const unwrap = (b) => b.data ?? b;
-      return { dist: unwrap(await get('/api/v1/demo-sales/info')), ext: unwrap(await get('/api/v1/shop-ext/status')), ready: await get('/api/v1/system/health/ready'), out };
+      return { dist: unwrap(await get('/api/v1/demo-sales/info')), ext: unwrap(await get('/api/v1/shop-ext/status')), ready: ((b) => b.data ?? b.error?.details)(await get('/api/v1/system/health/ready')), out };
     } finally { child.kill(); await done; }
   };
   /** Khối nào của lock đổi (bỏ digest / generatedAt). */

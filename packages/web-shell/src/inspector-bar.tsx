@@ -15,13 +15,17 @@
  *   - không hiện giá trị khách: lõi đã chuẩn hoá câu SQL, đệm chỉ có số đếm.
  * Khe: gọi `registerInspectorBar()` để thanh cắm vào khe công khai `shell:footer:before` (S007-V-6, slots.tsx); app chỉ đặt `<Slot name="shell:footer:before" ctx={{ call }} />`.
  */
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import { slots, type SlotRegistry } from './slots.js';
 import {
   barItems, COLLAPSE_KEY, dupInfo, errorSpans, errorView, fmtMs, httpStatus, panelState, shortTrace, spanTree, sqlRows, stepTrace, tabBadges, TABS,
   type InspectorError, type LinksLike, type TabKey, type TraceDetailLike, type TraceSummaryLike,
+  SOI_EVENT, readSoi, soiHref, autoTab,
 } from './inspector-model.js';
+// [2026-12-08 11:48 PM Johnny Chu - Chu Hoàng Anh] S006-I5-4 — thanh tự mang CSS (chân trang chung gắn sẵn, app không phải nhớ InspectorStyles)
+import { INSPECTOR_CSS } from './inspector-css.js';
+import { styleEl } from './style-el.js';
 
 // [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — ô Môi trường (#i1) từ core.inspect.traces.env
 export interface EnvLike { openSilk: string; app: string | null; modules: { key: string; version: string }[]; lastMigration: string | null; tenant: string }
@@ -50,10 +54,35 @@ export function registerInspectorBar(reg: SlotRegistry = slots): void {
   reg.register({ id: 'core.inspector-bar', slot: 'shell:footer:before', priority: 0, render: ({ call }) => (call ? <InspectorBar call={call} /> : null) });
 }
 
+// [2026-12-08 11:48 PM Johnny Chu - Chu Hoàng Anh] S006-I5-4 — mở Bàn soi ở đúng một lượt từ ngoài (nút "trace lỗi", khay mã tra cứu…)
+/**
+ * Mở Bàn soi ở lượt `traceId`, thẻ `tab` (bỏ trống: Lỗi nếu lượt có lỗi, không thì Tổng quan).
+ * Vị trí đi vào URL (`?soi=…&soi_the=…`, R-ROUTE: mở một chỗ = đẩy lịch sử) ⇒ F5 vẫn ở đúng lượt; Back đóng bảng.
+ * Bàn soi tắt / người dùng không có devtools:read ⇒ không có thanh, lời gọi không làm gì thấy được.
+ */
+export function openInspector(traceId: string, tab?: TabKey): void {
+  const loc = globalThis.location, hist = globalThis.history;
+  if (!loc || !hist) return;
+  hist.pushState(hist.state, '', soiHref(loc.href, traceId, tab));
+  globalThis.dispatchEvent?.(new Event(SOI_EVENT));
+}
+
+/** Đường dẫn (tương đối) mở Bàn soi ở lượt `traceId` trên trang hiện tại — cho thẻ `<a href>`, menu, thư báo lỗi. */
+export function inspectorHref(traceId: string, tab?: TabKey): string {
+  return soiHref(globalThis.location?.href ?? '/', traceId, tab);
+}
+
+/** Một trang chỉ một thanh: chân trang chung gắn sẵn, app cũ còn cắm vào khe ⇒ thanh gắn trước giữ quyền vẽ. */
+let owner: symbol | null = null;
+
 const readCollapsed = (): boolean => { try { return globalThis.localStorage?.getItem(COLLAPSE_KEY) === '1'; } catch { return false; } };
 const saveCollapsed = (v: boolean): void => { try { globalThis.localStorage?.setItem(COLLAPSE_KEY, v ? '1' : '0'); } catch { /* kho bị chặn: chỉ nhớ trong trang */ } };
 
-export function InspectorBar({ call, initial, limit = 20 }: { call: Call; initial?: InspectorInitial; limit?: number }): ReactElement | null {
+/**
+ * `auto` (chân trang chung đặt): lỗi khi đọc danh sách (chưa gắn `core.inspect.*`, không quyền…) ⇒ ẩn hẳn thay vì hiện khung lỗi —
+ * người dùng thường không thấy gì; app chủ động gắn thanh (không `auto`) thì vẫn thấy bốn trạng thái.
+ */
+export function InspectorBar({ call, initial, limit = 20, auto = false }: { call: Call; initial?: InspectorInitial; limit?: number; auto?: boolean }): ReactElement | null {
   const [traces, setTraces] = useState<TraceSummaryLike[] | undefined>(initial?.traces);
   const [enabled, setEnabled] = useState<boolean>(initial?.enabled ?? true);
   const [mode, setMode] = useState<string | undefined>(initial?.mode);
@@ -68,6 +97,12 @@ export function InspectorBar({ call, initial, limit = 20 }: { call: Call; initia
   const [tab, setTab] = useState<TabKey>(initial?.tab ?? 'overview');
   const [collapsed, setCollapsed] = useState<boolean>(initial?.collapsed ?? false);
   const [onlyDup, setOnlyDup] = useState(false);
+  // [2026-12-08 11:48 PM Johnny Chu - Chu Hoàng Anh] S006-I5-4 — giữ quyền vẽ (một thanh / trang) · lượt ghim từ URL · thẻ chờ chọn theo lượt
+  const [me] = useState(() => Symbol('bz-ins'));
+  const [isOwner, setIsOwner] = useState(false);
+  const pinned = useRef<string | undefined>(undefined);
+  const [wantAutoTab, setWantAutoTab] = useState(false);
+  const wasOpen = useRef(false);
 
   const load = useCallback(() => {
     setError(undefined); setTraces(undefined);
@@ -75,7 +110,7 @@ export function InspectorBar({ call, initial, limit = 20 }: { call: Call; initia
       const d = unwrap(r) ?? {};
       setEnabled(d.enabled !== false); setMode(d.mode); setEnv(d.env);
       const ts: TraceSummaryLike[] = Array.isArray(d.traces) ? d.traces : [];
-      setTraces(ts); setCurrent((c) => (c && ts.some((t) => t.traceId === c) ? c : ts[0]?.traceId));
+      setTraces(ts); setCurrent((c) => (c && (c === pinned.current || ts.some((t) => t.traceId === c)) ? c : ts[0]?.traceId));
     }).catch((e) => setError(errOf(e)));
   }, [call, limit]);
 
@@ -112,7 +147,42 @@ export function InspectorBar({ call, initial, limit = 20 }: { call: Call; initia
     return () => globalThis.removeEventListener?.('keydown', on);
   }, []);
 
+  // [2026-12-08 11:48 PM Johnny Chu - Chu Hoàng Anh] S006-I5-4 — giữ quyền vẽ; đọc ?soi= lúc mở trang, khi Back / Forward và khi openInspector() gọi
+  useEffect(() => {
+    if (initial) return;
+    if (!owner) { owner = me; setIsOwner(true); }
+    return () => { if (owner === me) owner = null; };
+  }, [initial, me]);
+  const readUrl = useCallback(() => {
+    const s = readSoi(globalThis.location?.search ?? '');
+    if (!s.traceId) { if (pinned.current) { pinned.current = undefined; setOpen(false); } return; }
+    pinned.current = s.traceId;
+    setCurrent(s.traceId); setCollapsed(false); setOpen(true);
+    if (s.tab) { setTab(s.tab); setWantAutoTab(false); } else setWantAutoTab(true);
+  }, []);
+  useEffect(() => {
+    if (initial || !isOwner) return;
+    readUrl();
+    const on = () => readUrl();
+    globalThis.addEventListener?.('popstate', on);
+    globalThis.addEventListener?.(SOI_EVENT, on);
+    return () => { globalThis.removeEventListener?.('popstate', on); globalThis.removeEventListener?.(SOI_EVENT, on); };
+  }, [initial, isOwner, readUrl]);
+  useEffect(() => { if (wantAutoTab && detail) { setTab(autoTab(detail)); setWantAutoTab(false); } }, [wantAutoTab, detail]);
+  // URL theo bảng: đổi lượt khi đang soi ⇒ thay tham số (không đẩy lịch sử); đóng bảng ⇒ gỡ tham số
+  useEffect(() => {
+    if (initial || !isOwner) return;
+    const loc = globalThis.location, hist = globalThis.history;
+    if (!loc || !hist) return;
+    const inUrl = readSoi(loc.search).traceId;
+    if (open && current && inUrl && inUrl !== current) { pinned.current = current; hist.replaceState(hist.state, '', soiHref(loc.href, current, tab)); }
+    else if (wasOpen.current && !open && inUrl) { pinned.current = undefined; hist.replaceState(hist.state, '', soiHref(loc.href)); }
+    wasOpen.current = open;
+  }, [open, current, tab, initial, isOwner]);
+
   const state = panelState({ loading: !traces && !error, error, traces });
+  if (!initial && !isOwner) return null;
+  if (auto && error) return null;
   if (!enabled || state === 'off') return null;
 
   const toggleCollapsed = () => { const v = !collapsed; setCollapsed(v); saveCollapsed(v); if (v) setOpen(false); };
@@ -121,6 +191,7 @@ export function InspectorBar({ call, initial, limit = 20 }: { call: Call; initia
 
   return (
     <div className={`bz-ins${collapsed ? ' bz-ins-collapsed' : ''}`} role="region" aria-label="Bàn soi">
+      {!initial ? styleEl('inspector', INSPECTOR_CSS) : null}
       {open && !collapsed ? (
         <div className="bz-ins-panel" role="dialog" aria-label="Bàn soi — chi tiết lượt">
           <div className="bz-ins-grab" aria-hidden="true" />
