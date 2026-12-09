@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import type { ScreenMeta } from './model.js';
 import { useT } from './i18n.js';
+import { Btn } from './ui-kit.js';
 import {
   AUTO_PICK, IMPORT_LIMITS, buildMapping, chooseColumn, decodeDownload, encodeFile, errorsCsv, headersOf, importActions, jobView, loadRemembered, mapRows, mappingBlocked, precheckFile,
   runImport, startBackground, unusedHeaders, type ImportErrorView, type ImportJob, type ImportResult, type MapChoice, type MapRow, type PickedFile,
@@ -153,8 +154,9 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
       {errBox}
       <p className="bz-hint">{t('import.note')}</p>
     </>;
-    foot = <footer><button type="button" className="bz-imp-tpl" onClick={template}>{t('import.template')}</button>
-      {s.busy ? <button type="button" onClick={() => { reading.current++; set({ busy: null }); }}>{t('common.cancel')}</button> : <button type="button" onClick={onClose}>{t('common.cancel')}</button>}</footer>;
+    // [2026-12-09 09:50 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2b — nút chân sheet Nhập là ui-kit Btn (giữ bz-primary; busy của Btn khoá nút + aria-busy khi đang chạy)
+    foot = <footer><Btn className="bz-imp-tpl" onClick={template}>{t('import.template')}</Btn>
+      {s.busy ? <Btn onClick={() => { reading.current++; set({ busy: null }); }}>{t('common.cancel')}</Btn> : <Btn onClick={onClose}>{t('common.cancel')}</Btn>}</footer>;
   } else if (s.step === 2) {
     const blocked = mappingBlocked(s.rows);
     const unused = unusedHeaders(s.headers, s.rows);
@@ -184,8 +186,8 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
       {blocked.length > 0 && !s.err && <div className="bz-state bz-error" role="alert">{t('import.map.blocked', { fields: blocked.map((r) => r.label).join(', ') })}</div>}
       {s.busy && <div className="bz-state bz-loading" role="status">{t(s.busy === 'starting' ? 'import.bg.starting' : 'import.checking')} {t('import.nothing_written')}</div>}
     </>;
-    foot = <footer><span className="bz-hint bz-imp-foot">{t('import.map.foot')}</span><button type="button" disabled={!!s.busy} onClick={() => set({ step: 1, err: null })}>{t('import.back')}</button>
-      <button type="button" className="bz-primary" disabled={!!s.busy || blocked.length > 0} aria-busy={!!s.busy} onClick={() => void next()}>{s.mode === 'bg' ? t('import.bg.run') : t('import.next')}</button></footer>;
+    foot = <footer><span className="bz-hint bz-imp-foot">{t('import.map.foot')}</span><Btn disabled={!!s.busy} onClick={() => set({ step: 1, err: null })}>{t('import.back')}</Btn>
+      <Btn tone="primary" className="bz-primary" busy={!!s.busy} disabled={blocked.length > 0} onClick={() => void next()}>{s.mode === 'bg' ? t('import.bg.run') : t('import.next')}</Btn></footer>;
   } else if (s.step === 3 && s.mode === 'bg' && s.job) {
     const v = jobView(s.job);
     body = <>
@@ -199,11 +201,11 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
       {errBox}
     </>;
     foot = <footer>
-      {v.canCancel && <button type="button" onClick={() => jobDo('core.imports.cancel')}>{t('import.job.cancel')}</button>}
-      {v.phase === 'errors' && <button type="button" onClick={() => call('core.imports.errors', { id: s.job!.id }).then((r) => saveDownload(decodeDownload(r, 'loi-nhap.csv')), () => undefined)}>{t('import.errors_csv')}</button>}
-      {v.phase === 'errors' && <button type="button" onClick={() => setS(emptyImportState())}>{t('import.again')}</button>}
-      {v.phase === 'waiting' && <button type="button" className="bz-primary" onClick={() => jobDo('core.imports.write')}>{t('import.write', { count: (s.job.total - s.job.errorCount).toLocaleString('vi-VN') })}</button>}
-      <button type="button" onClick={onClose}>{v.poll ? t('import.bg.close') : t('import.close')}</button>
+      {v.canCancel && <Btn onClick={() => jobDo('core.imports.cancel')}>{t('import.job.cancel')}</Btn>}
+      {v.phase === 'errors' && <Btn onClick={() => call('core.imports.errors', { id: s.job!.id }).then((r) => saveDownload(decodeDownload(r, 'loi-nhap.csv')), () => undefined)}>{t('import.errors_csv')}</Btn>}
+      {v.phase === 'errors' && <Btn onClick={() => setS(emptyImportState())}>{t('import.again')}</Btn>}
+      {v.phase === 'waiting' && <Btn tone="primary" className="bz-primary" onClick={() => jobDo('core.imports.write')}>{t('import.write', { count: (s.job.total - s.job.errorCount).toLocaleString('vi-VN') })}</Btn>}
+      <Btn onClick={onClose}>{v.poll ? t('import.bg.close') : t('import.close')}</Btn>
     </footer>;
   } else if (s.step === 3 && s.result) {
     const r = s.result;
@@ -227,15 +229,15 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
       {errBox}
       {s.busy && <div className="bz-state bz-loading" role="status">{t('import.writing')}</div>}
     </>;
-    foot = <footer><button type="button" disabled={!!s.busy} onClick={() => set({ step: 2, err: null })}>{t('import.back')}</button>
-      {bad > 0 && <button type="button" onClick={() => saveDownload(decodeDownload({ filename: 'loi-nhap.csv', contentType: 'text/csv; charset=utf-8', content: errorsCsv(r.errors, labels, t), encoding: 'utf8' }))}>{t('import.errors_csv')}</button>}
-      <button type="button" className="bz-primary" disabled={bad > 0 || r.ok === 0 || !!s.busy} aria-busy={s.busy === 'writing'} onClick={() => void write()}>
-        {bad > 0 ? t('import.write_blocked', { count: r.ok.toLocaleString('vi-VN'), errors: bad.toLocaleString('vi-VN') }) : t('import.write', { count: r.ok.toLocaleString('vi-VN') })}</button></footer>;
+    foot = <footer><Btn disabled={!!s.busy} onClick={() => set({ step: 2, err: null })}>{t('import.back')}</Btn>
+      {bad > 0 && <Btn onClick={() => saveDownload(decodeDownload({ filename: 'loi-nhap.csv', contentType: 'text/csv; charset=utf-8', content: errorsCsv(r.errors, labels, t), encoding: 'utf8' }))}>{t('import.errors_csv')}</Btn>}
+      <Btn tone="primary" className="bz-primary" busy={s.busy === 'writing'} disabled={bad > 0 || r.ok === 0 || !!s.busy} onClick={() => void write()}>
+        {bad > 0 ? t('import.write_blocked', { count: r.ok.toLocaleString('vi-VN'), errors: bad.toLocaleString('vi-VN') }) : t('import.write', { count: r.ok.toLocaleString('vi-VN') })}</Btn></footer>;
   } else {
     const n = s.written ?? s.job?.written ?? 0;
     body = <div className="bz-state bz-ok" role="status">{t('import.done', { count: n.toLocaleString('vi-VN'), label })}</div>;
-    foot = <footer><button type="button" onClick={() => setS(emptyImportState())}>{t('import.another')}</button>
-      <button type="button" className="bz-primary" onClick={onClose}>{t('import.view_new', { count: n.toLocaleString('vi-VN') })}</button></footer>;
+    foot = <footer><Btn onClick={() => setS(emptyImportState())}>{t('import.another')}</Btn>
+      <Btn tone="primary" className="bz-primary" onClick={onClose}>{t('import.view_new', { count: n.toLocaleString('vi-VN') })}</Btn></footer>;
   }
 
   const reached = s.job && jobView(s.job).phase === 'done' ? 4 : s.step;

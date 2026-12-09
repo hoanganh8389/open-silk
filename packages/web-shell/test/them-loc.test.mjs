@@ -49,7 +49,7 @@ test('vẽ: enum là ô tích theo nhãn; ngày là từ – đến; phép so ch
   assert.match(html, /aria-label="Ngày mua từ"[^>]*\/><span>–<\/span><input type="date" aria-label="Ngày mua đến"/);
   assert.ok(!/aria-label="Phép so của Lưu trữ lúc"/.test(html), 'một phép ⇒ không ô chọn phép');
   assert.match(html, /aria-label="Phép so của Nguyên giá"[^>]*><option value="eq">bằng<\/option><option value="gte" selected="">từ<\/option><option value="lte">đến<\/option><\/select>/);
-  assert.match(html, />Bỏ hết lọc<\/button><button type="button">Huỷ<\/button><button type="button" class="bz-primary">Áp dụng</);
+  assert.match(html, />Bỏ hết lọc<\/button><button type="button" class="bz-btn">Huỷ<\/button><button type="button" class="bz-btn bz-btn-primary bz-primary">Áp dụng</);
   const list = renderToStaticMarkup(h(ListScreen, { meta, call: async () => ({}), search: '', onSearch: () => {}, initial: { rows: [] } }));
   assert.match(list, /class="bz-chip bz-chip-add" aria-expanded="false">＋ Thêm lọc</);
   const khong = renderToStaticMarkup(h(ListScreen, { meta: { ...meta, list: { ...meta.list, filters: [] } }, call: async () => ({}), search: '', onSearch: () => {}, initial: { rows: [] } }));

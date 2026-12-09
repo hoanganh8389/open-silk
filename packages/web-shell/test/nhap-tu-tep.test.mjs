@@ -107,7 +107,8 @@ test('vẽ n2: thiếu cột bắt buộc ⇒ nhãn "thiếu", có *, ô chọn 
   assert.ok(html.indexOf('data-kind="missing"') < html.indexOf('bz-imp-map'), 'lỗi đứng trên bảng (mockup n2)');
   assert.match(html, /Ô chọn liệt kê đúng tiêu đề dòng đầu của tệp\. Bước này chưa ghi gì\./);
   assert.match(html, /Tệp thiếu cột: Mã tài sản .* — Cách sửa: chọn cột cho các trường còn thiếu/);
-  assert.match(html, /<button type="button" class="bz-primary" disabled="" aria-busy="false">Tiếp: chạy thử<\/button>/);
+  // [2026-12-09 09:51 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2b — nút chân sheet Nhập là ui-kit Btn (aria-busy chỉ khi đang chạy)
+  assert.match(html, /<button type="button" disabled="" class="bz-btn bz-btn-primary bz-primary">Tiếp: chạy thử<\/button>/);
 });
 
 test('vẽ n3 / n4: có lỗi ⇒ ba số, bảng lỗi theo dòng + trường, câu "không ghi dòng nào", nút ghi khoá; không lỗi ⇒ Ghi N; xong ⇒ Đã ghi N', () => {
@@ -118,9 +119,9 @@ test('vẽ n3 / n4: có lỗi ⇒ ba số, bảng lỗi theo dòng + trường, 
   assert.match(loi, /Có lỗi thì không ghi dòng nào/);
   assert.match(loi, /<td data-l="Dòng">4<\/td><td data-l="Trường">Mã tài sản<\/td><td data-l="Lỗi">Mã dạng TS-0001<\/td>/);
   assert.match(loi, /Tải danh sách lỗi \(\.csv\)/);
-  assert.match(loi, /class="bz-primary" disabled="" aria-busy="false">Ghi 2 dòng — sửa 1 lỗi trước<\/button>/);
+  assert.match(loi, /disabled="" class="bz-btn bz-btn-primary bz-primary">Ghi 2 dòng — sửa 1 lỗi trước<\/button>/);
   const tot = ve({ step: 3, file, result: { ...result, errors: [] }, rows });
-  assert.match(tot, /class="bz-primary" aria-busy="false">Ghi 2 dòng<\/button>/);
+  assert.match(tot, /<button type="button" class="bz-btn bz-btn-primary bz-primary">Ghi 2 dòng<\/button>/);
   assert.match(tot, /<details class="bz-imp-preview" open=""><summary>Xem trước 1 dòng đầu<\/summary>.*<td data-l="Tên tài sản">Bàn<\/td>/s);
   const xong = ve({ step: 4, written: 2 });
   assert.match(xong, /Đã ghi 2 tài sản\..*Nhập tệp khác.*Xem 2 dòng vừa nhập/s);

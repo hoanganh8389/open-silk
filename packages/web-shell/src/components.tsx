@@ -17,7 +17,7 @@ import { cellToCoreFilters, coreFiltersToCell, type Column } from './grid-model.
 import { parseNum } from './format.js';
 // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — lưu trữ / khôi phục + phạm vi danh sách; hộp xác nhận của ui-kit (không window.confirm)
 import { archiveActionOf, archiveVerbFor, bulkArchiveVerb, hasArchiveScope, recordName, runArchive, scopeOf, withScope, type ArchiveVerb } from './archive-model.js';
-import { Confirm, useSheetBehavior } from './ui-kit.js';
+import { Btn, Confirm, useSheetBehavior } from './ui-kit.js';
 // [2026-12-09 08:58 PM Johnny Chu - Chu Hoàng Anh] S003-15e — ô "Kỳ": bộ kỳ của lõi (date-model) thay period-model
 import { PERIOD_KEYS } from './date-model.js';
 // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ghim ngăn bộ lọc bên trái
@@ -400,7 +400,8 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
         {extNote && <div className="bz-state bz-error" role="alert">{extNote}</div>}
       </div>}
       <Slot name={slotId('form', meta.key, 'after-fields')} ctx={{ call, screen: meta, record: values }} />
-      <footer><button type="button" onClick={() => onClose?.()}>{t('common.cancel')}</button><button type="button" className="bz-primary" disabled={busy || !action} onClick={submit}>{title}</button></footer>
+      {/* [2026-12-09 09:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2b — nút chân sheet là ui-kit Btn (busy ⇒ khoá + aria-busy như mọi nút ui-kit); giữ lớp bz-primary để màn trông như cũ khi không nạp UiKitStyles (L-99) */}
+      <footer><Btn onClick={() => onClose?.()}>{t('common.cancel')}</Btn><Btn tone="primary" className="bz-primary" busy={busy} disabled={!action} onClick={submit}>{title}</Btn></footer>
     </aside>
     </SheetFrame>
   );
@@ -774,7 +775,7 @@ export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin }
   };
   const inner_ = (
     <aside className={`bz-sheet bz-flt${pinned ? ' bz-flt-pinned' : ''}`} {...(pinned ? { role: 'region' } : { role: 'dialog', 'aria-modal': true })} aria-label={t('filter.title')}>
-      <header><h2>{t('filter.title')}</h2>{!pinned && <span className="bz-hint">{t('common.esc_hint')}</span>}{onPin && <button type="button" className="bz-flt-pin" data-act={pinned ? 'unpin' : 'pin'} aria-pressed={!!pinned} onClick={() => onPin(!pinned)}>{t(pinned ? 'filter.unpin' : 'filter.pin')}</button>}</header>
+      <header><h2>{t('filter.title')}</h2>{!pinned && <span className="bz-hint">{t('common.esc_hint')}</span>}{onPin && <Btn size="sm" className="bz-flt-pin" data-act={pinned ? 'unpin' : 'pin'} aria-pressed={!!pinned} onClick={() => onPin(!pinned)}>{t(pinned ? 'filter.unpin' : 'filter.pin')}</Btn>}</header>
       <div className="bz-fields">{rows.map((r, i) => (
         <div key={r.name} className="bz-field">
           <label id={`bz-flt-${r.name}-l`} htmlFor={`bz-flt-${r.name}`}>{r.label}</label>
@@ -784,7 +785,8 @@ export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin }
           </span>
         </div>
       ))}</div>
-      <footer><button type="button" onClick={() => onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' }))))}>{t('filter.clear_all')}</button>{!pinned && <button type="button" onClick={onClose}>{t('common.cancel')}</button>}<button type="button" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>{t('filter.apply')}</button></footer>
+      {/* [2026-12-09 09:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2b — nút đầu / chân sheet lọc là ui-kit Btn */}
+      <footer><Btn onClick={() => onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' }))))}>{t('filter.clear_all')}</Btn>{!pinned && <Btn onClick={onClose}>{t('common.cancel')}</Btn>}<Btn tone="primary" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>{t('filter.apply')}</Btn></footer>
     </aside>
   );
   return (
@@ -981,7 +983,8 @@ export function ExtensionSection({ meta, call, id, initial }: { meta: ScreenMeta
             </div>; })}
           {errs._form && <div className="bz-state bz-error" role="alert">{errs._form}</div>}
         </div>
-        <footer><button type="button" disabled={busy} onClick={() => setEditing(false)}>{t('common.cancel')}</button><button type="button" className="bz-primary" disabled={busy} aria-busy={busy} onClick={save}>{t('ext.save_tenant')}</button></footer>
+        {/* [2026-12-09 09:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2b — nút chân sheet "Thông tin thêm" là ui-kit Btn */}
+        <footer><Btn disabled={busy} onClick={() => setEditing(false)}>{t('common.cancel')}</Btn><Btn tone="primary" className="bz-primary" busy={busy} onClick={save}>{t('ext.save_tenant')}</Btn></footer>
       </aside>}
     </section>
   );

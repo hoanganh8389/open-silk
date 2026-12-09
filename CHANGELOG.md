@@ -2,12 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Changed (sheet buttons are ui-kit `Btn`; lane I, DX-UI Q-DT-5 step 2b) <!-- [2026-12-09 09:49 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2b -->
+
+- The filter sheet (pin, Clear all, Cancel, Apply), the add / edit sheet (Cancel, primary), the "More information" sheet and every footer of the import sheet now render ui-kit `Btn` (`bz-btn`, `bz-btn-primary`, `bz-btn-sm`); the primary button keeps `bz-primary`; on the import sheet `aria-busy` now appears only while a step runs.
+- Screens look the same with or without `UiKitStyles`: `.bz-sheet button` and `.bz-sheet .bz-primary` still style them (L-99).
+- Test `test/nut-sheet.test.mjs`; browser self-check `docs/tools/sheet-chung.selfcheck.js` gains row 4 (header / footer buttons are `Btn`).
+
 ### Changed (one behaviour for every sheet; lane I, DX-UI Q-DT-5 step 2a) <!-- [2026-12-09 09:33 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2a -->
 
 - ui-kit exports `useSheetBehavior(open, onClose, { busy, root })` with `lockScroll`, `focusFirstField` and `FIRST_FIELD`: Esc closes (not while busy), the page stops scrolling, the cursor goes to the first field. ui-kit `Sheet` and web-shell `SheetFrame` (filters, forms, edit) both use it.
 - ui-kit `Sheet` now also locks page scroll and focuses the first field (before: Esc only), e.g. the invite, settings and role sheets.
 - Markup and CSS of both frames are unchanged (`.bz-sheet-overlay` keeps its own CSS so screens look the same with or without `UiKitStyles`, L-99).
-- Browser self-check `docs/tools/sheet-chung.selfcheck.js` (read-only). Step 2b (sheet header / footer buttons as ui-kit `Btn`) is not done yet.
+- Browser self-check `docs/tools/sheet-chung.selfcheck.js` (read-only). Step 2b: see above.
 
 ### Added (list footer: "Showing X of Y", rows per load, back to top; lane I, DX-UI Q-DT-1) <!-- [2026-12-09 09:22 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 -->
 
