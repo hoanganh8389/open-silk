@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Fixed (API key "last used" write no longer leaks an unhandled rejection; lane R, L-200) <!-- [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] L-200 -->
+
+- `core/auth` updated `api_keys.last_used_at` in the background with `void …execute()`; if the database closed right after the request (server shutdown, a test calling `closeDb()`), the failed UPDATE became an unhandled rejection ("driver has already been destroyed"). The write now goes through `touchApiKeyLastUsed(id)`, which never rejects. Test `packages/platform/test/l200-touch-api-key.test.mjs`.
+
 ### Added (filter from the column header; lane I, DX-UI Q-DT-2) <!-- [2026-12-09 10:24 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 -->
 
 - In `ListScreen` every column listed in `filters` has a ▾ button in its header (`.bz-grid-funnel[data-col]`, lit while the URL filters that column). It opens a popover (`ColumnFilterPop`) with the same operators and inputs as the "All filters" sheet and writes the same URL keys `f.<column>.<op>`; other columns' filters, search and sort are kept, paging restarts.
