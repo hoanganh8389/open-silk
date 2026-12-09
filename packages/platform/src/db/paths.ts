@@ -28,3 +28,6 @@ export const PRESETS_DIR = process.env.PRESETS_DIR || path.resolve(DB_DIR, '..',
 export const PACKS_DIR = process.env.PACKS_DIR || path.join(DB_DIR, 'packs');
 // [2026-11-24 06:15 PM Johnny Chu - Chu Hoàng Anh] P2b-2 — migration NỀN đóng kèm gói (dải 00xx, D-PLAT-5): app khai làm nguồn đầu tiên — runMigrations({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: '<app>', dir: … }] }).
 export const PLATFORM_MIGRATIONS_DIR = path.resolve(here, '../../db/migrations');
+// [2026-12-09 12:20 AM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D2: migration của database ĐIỀU KHIỂN (Site Registry, Provisioning API) đóng kèm gói —
+//   0001…0007 sao nguyên byte từ open-ketoan db/control-migrations (cùng tên tệp ⇒ bản cài đã chạy không chạy lại). App không có thư mục riêng thì dùng thư mục này.
+export const PLATFORM_CONTROL_MIGRATIONS_DIR = path.resolve(here, '../../db/control-migrations');

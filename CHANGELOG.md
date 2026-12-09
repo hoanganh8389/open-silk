@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (site provisioning: Provisioning API, `site` command, control migrations — lane R, S046-15 round D2) <!-- [2026-12-09 12:20 AM Johnny Chu - Chu Hoàng Anh] S046-15 -->
+
+- `core/sites/provisioning-routes.ts`: the Provisioning API (`bizcity_site_provisioning@1`) moves from open-ketoan into the core with the same 14 routes under `/_sites/v1/*`, the same response shapes and the same error codes, so the Hub contract does not change. It answers only when `SITE_MODE=multi` and the request host equals `SITE_ADMIN_HOST`; otherwise it returns 404 like a missing route. Callers authenticate with a `prov_…` key (stored hashed, optional IP list). Every write needs an `Idempotency-Key`: the same key with the same body returns the same job, and a different body returns 422. Mount it with `app.register(provisioningRoutes)`.
+- `core/sites/provisioning.ts`: the job runner behind it. Jobs cover create site, suspend, resume, backup, restore, soft delete and owner password reset. Jobs stuck for more than 2 hours are marked failed with `JOB_INTERRUPTED`. The owner's initial password is encrypted with `SITE_SECRET_KEY` and returned once, on the first read of the finished job.
+- `db/site-create.ts`: `createSiteWithOwner()` and `listSites()`. The core does not know the app's business data, so the app registers the step that sets up a new site (first tenant, owner account, sample data) with `registerSiteSeeder(fn)`. Without a registered step, creating a site is refused before any database is created.
+- `core/sites/site-cli.ts`: the `site` command (`create`, `list`, `key-create`, `migrate`, `backup`, `backups`, `backup-import`, `restore`, `suspend`, `resume`, `delete`, `undelete`, `sweep`). Apps call `runSiteCli(argv, { migrateExtras, close })` from their own entry point; `migrateExtras` holds the app's extra per-site migration steps.
+- `packages/platform/db/control-migrations/0001…0007`: the control database migrations ship with the core, byte-identical and with the same file names as open-ketoan's, so an existing install does not run them again. `CONTROL_MIGRATIONS_DIR` resolves in this order: the environment variable, `<app>/db/control-migrations` if it exists, then the core's copy (`PLATFORM_CONTROL_MIGRATIONS_DIR`).
 ### Changed (OpenTelemetry SDK is an optional dependency — lane R, S046-15 round D1b) <!-- [2026-12-08 11:55 PM Johnny Chu - Chu Hoàng Anh] S046-15 -->
 
 - `@bizcity/platform`: the seven OpenTelemetry SDK packages (`sdk-trace`, `exporter-trace-otlp-http`, `resources`, `core`, `context-async-hooks`, `instrumentation`, `instrumentation-undici`) move from `dependencies` to `optionalDependencies`. Only `@opentelemetry/api` stays required; it is small and does nothing without an SDK.
