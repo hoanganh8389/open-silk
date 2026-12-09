@@ -62,6 +62,6 @@ Kiểm trên mã `main` 2026-12-04:
 | 1 | Q-DT-4 dòng tổng + Q-DT-3 sắp nhiều cột | PR bước 1 — test: `web-shell/test/list-ux.test.mjs`, trình duyệt `totals-and-multisort` |
 | 2 | Q-DT-1 "Đang xem X / Y" + cỡ trang | chưa |
 | 3 | Q-DT-5 bước 2 — gộp ruột sheet với ui-kit | chưa |
-| 4 | Q-DT-2 lọc ở tiêu đề cột | chưa |
-| 5 | Q-DT-6 ẩn / hiện cột trên màn | chưa |
+| 4 | Q-DT-2 lọc ở tiêu đề cột | ◐ <!-- [2026-12-09 08:56 PM Johnny Chu - Chu Hoàng Anh] SO-SACH-I — sổ ghi theo mã --> có qua #495 (DataGrid chế độ máy chủ: ô lọc theo cột ⇒ bộ lọc lõi trên URL); chưa đối chiếu từng tiêu chí của Q-DT-2 |
+| 5 | Q-DT-6 ẩn / hiện cột trên màn | ◐ <!-- [2026-12-09 08:56 PM Johnny Chu - Chu Hoàng Anh] SO-SACH-I — sổ ghi theo mã --> có qua #495 (DataGrid: chọn cột hiện, nhớ theo máy, "Đặt lại"); chưa đối chiếu từng tiêu chí của Q-DT-6 |
 | 6 | Xuất theo cột đang hiện — đề xuất chuẩn `bizcity_list@1` trước | chưa |
