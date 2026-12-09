@@ -50,6 +50,9 @@ export type { ErrorCode } from '@bizcity/contracts';
 //   khai loại vật phẩm, cổng năng lực / chuyển, cổng ghi bước, sự kiện bước, Item Serial (định danh từng đơn vị, ADR-0017).
 export { defineItemType, getItemType, listItemTypes, assertItemCapability, availableItemTransitions, itemTransition } from '@bizcity/platform/core/item-types';
 export type { RegisteredItemType } from '@bizcity/platform/core/item-types';
+// [2026-12-10 12:28 AM Johnny Chu - Chu Hoàng Anh] DU-I1 — nạp khai báo bizcity.item-lifecycle.json lúc khởi động (một bộ nạp ở lõi, không chép vào app)
+export { loadItemTypes, loadItemTypesFile } from '@bizcity/platform/core/item-types';
+export type { ItemLifecycleDeclaration } from '@bizcity/platform/core/item-types';
 export { recordItemSteps, ITEM_STATE } from '@bizcity/platform/core/item-record';
 export type { ItemStatePort, ItemStateQuery, ItemStepResult } from '@bizcity/platform/core/item-record';
 export { registerItemStepEvent } from '@bizcity/platform/core/item-events';

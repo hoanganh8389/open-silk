@@ -11,6 +11,8 @@ import {
   type GoldenProfiles, type ItemField, type ItemTypeDef, type UifProfile, type UifTransition,
 } from '@bizcity/contracts';
 import { Errors } from './errors.js';
+import { readFileSync } from 'node:fs';
+import { registerItemStepEvent } from './item-events.js';
 
 /** Loại đã đăng ký: khai báo + hồ sơ vàng gốc + độ sâu kế thừa. */
 export interface RegisteredItemType {
@@ -103,6 +105,50 @@ export function itemTransition(typeKey: string, fromState: string, transitionId:
   const ok = availableItemTransitions(typeKey, fromState, version).find((x) => x.id === transitionId);
   if (!ok) throw Errors.conflict(`Loại ${typeKey}: không có chuyển ${transitionId} từ trạng thái ${fromState}`, { typeKey, fromState, transitionId });
   return ok;
+}
+
+// [2026-12-10 12:28 AM Johnny Chu - Chu Hoàng Anh] DU-I1 — nạp khai báo app `bizcity.item-lifecycle.json` lúc khởi động: RÚT về lõi từ hai bản chép giống hệt
+//   ở templates/item-business-app và templates/item-lifecycle-app (mỗi app mới phải chép lần ba). Gọi lại cùng khai báo là vô hại (khởi động lại, nạp lại
+//   module); cùng khoá + cùng phiên bản mà nội dung KHÁC ⇒ CONFLICT (đổi khai báo phải tăng version, R-STD-UIF-8).
+const TYPE_KEYS = ['key', 'label', 'extends', 'version', 'capabilities', 'transitions', 'extra_transitions', 'keys', 'fields'] as const;
+/** Khai báo app (`bizcity_item_lifecycle_app@1`): chỉ `types` được đọc; `tests`, `journey`… là của bộ kiểm / màn hình. */
+export interface ItemLifecycleDeclaration { types: readonly Record<string, unknown>[] }
+
+/**
+ * Đăng ký MỌI loại của khai báo (cha trước con, theo `extends`), rồi khai loại sự kiện `<module>.item.stepped` nếu có `module`.
+ * Trả các khoá loại theo thứ tự đăng ký. Kế thừa vòng / thiếu cha ⇒ VALIDATION, chưa đăng ký gì của vòng đó.
+ */
+export function loadItemTypes(decl: ItemLifecycleDeclaration, opts: { module?: string } = {}): string[] {
+  if (!decl || !Array.isArray(decl.types)) throw Errors.validation('Khai báo loại vật phẩm thiếu mảng types (bizcity_item_lifecycle_app@1)');
+  const pick = (t: Record<string, unknown>) => Object.fromEntries(TYPE_KEYS.filter((k) => t[k] !== undefined).map((k) => [k, t[k]]));
+  const done: string[] = [];
+  const pending = [...decl.types];
+  while (pending.length) {
+    const before = pending.length;
+    for (let i = 0; i < pending.length; i++) {
+      const t = pending[i]!;
+      const parent = String(t.extends ?? '');
+      if (!profileOf(parent) && !done.includes(parent) && !getItemType(parent)) continue; // cha chưa đăng ký ⇒ vòng sau
+      const raw = pick(t);
+      const parsed = itemTypeDefSchema.safeParse(raw);
+      const def = parsed.success ? parsed.data : undefined;
+      const prior = def ? getItemType(def.key, def.version) : undefined;
+      if (prior) {
+        if (JSON.stringify(prior.def) !== JSON.stringify(def!)) throw Errors.conflict(`Loại ${def!.key} v${def!.version} đã nạp với nội dung khác — đổi khai báo phải tăng version (R-STD-UIF-8)`, { key: def!.key, version: def!.version });
+      } else defineItemType(raw);
+      done.push(String(t.key)); pending.splice(i--, 1);
+    }
+    if (pending.length === before) throw Errors.validation(`Loại kế thừa vòng hoặc thiếu cha: ${pending.map((t) => String(t.key)).join(', ')}`, { keys: pending.map((t) => t.key) });
+  }
+  if (opts.module) registerItemStepEvent(opts.module);
+  return done;
+}
+
+/** Như `loadItemTypes`, đọc từ tệp JSON (thường là `bizcity.item-lifecycle.json` ở gốc app). */
+export function loadItemTypesFile(file: string, opts: { module?: string } = {}): string[] {
+  let decl: ItemLifecycleDeclaration;
+  try { decl = JSON.parse(readFileSync(file, 'utf8')) as ItemLifecycleDeclaration; } catch (e) { throw Errors.validation(`Không đọc được khai báo loại vật phẩm ${file}: ${(e as Error).message}`); }
+  return loadItemTypes(decl, opts);
 }
 
 /** Chỉ cho kiểm thử: xoá sổ loại; có thể thay hồ sơ vàng bằng bản khác. */
