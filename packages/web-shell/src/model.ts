@@ -207,6 +207,15 @@ export function applyFilterDraft(st: ListState, rows: FilterDraftRow[]): ListSta
   }
   return { ...st, filters: out, cursor: '' };
 }
+// [2026-12-09 10:20 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — áp nháp của MỘT cột (ô nổi ở tiêu đề): thay bộ lọc của đúng cột đó, giữ nguyên bộ lọc các cột khác (kể cả bộ lọc URL tay), về trang đầu.
+// [2026-12-09 10:23 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — "Bỏ lọc cột này": bỏ mọi bộ lọc của đúng cột, giữ phần còn lại, về trang đầu.
+export function clearColumnFilter(st: ListState, field: string): ListState {
+  return { ...st, filters: st.filters.filter((x) => x.field !== field), cursor: '' };
+}
+export function applyColumnDraft(st: ListState, row: FilterDraftRow): ListState {
+  const mine = applyFilterDraft({ ...st, filters: [] }, [row]).filters;
+  return { ...st, filters: [...st.filters.filter((x) => x.field !== row.name), ...mine], cursor: '' };
+}
 // [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — nhãn phép so trong sheet "Tất cả bộ lọc" (câu đọc được, không ký hiệu)
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — nhãn phép so qua khoá `filter.op_label.*`; OP_LABEL (tiếng Việt) dựng từ cùng khoá cho lời gọi cũ
 export const OP_LABEL_KEYS: Record<string, string> = Object.fromEntries(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in', 'nin', 'prefix', 'like', 'between', 'null'].map((o) => [o, `filter.op_label.${o}`]));

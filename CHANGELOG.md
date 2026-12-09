@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (filter from the column header; lane I, DX-UI Q-DT-2) <!-- [2026-12-09 10:24 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 -->
+
+- In `ListScreen` every column listed in `filters` has a ▾ button in its header (`.bz-grid-funnel[data-col]`, lit while the URL filters that column). It opens a popover (`ColumnFilterPop`) with the same operators and inputs as the "All filters" sheet and writes the same URL keys `f.<column>.<op>`; other columns' filters, search and sort are kept, paging restarts.
+- Model: `applyColumnDraft(st, row)` and `clearColumnFilter(st, field)` ("Clear this column"). DataGrid server mode gains `server.headerFilter` and an exported `PopShell` (Esc / click outside closes); grids without it are unchanged. The filter sheet's value input is now one shared function.
+- i18n `grid.col_filter`, `filter.clear_col` (vi, en). Test `test/loc-cot.test.mjs` (includes HTTP); browser self-check `docs/tools/loc-cot.selfcheck.js` (read-only).
+
 ### Changed (sheet buttons are ui-kit `Btn`; lane I, DX-UI Q-DT-5 step 2b) <!-- [2026-12-09 09:49 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2b -->
 
 - The filter sheet (pin, Clear all, Cancel, Apply), the add / edit sheet (Cancel, primary), the "More information" sheet and every footer of the import sheet now render ui-kit `Btn` (`bz-btn`, `bz-btn-primary`, `bz-btn-sm`); the primary button keeps `bz-primary`; on the import sheet `aria-busy` now appears only while a step runs.
