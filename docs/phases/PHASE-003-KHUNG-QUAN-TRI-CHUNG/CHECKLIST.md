@@ -14,7 +14,7 @@
 | S003-6 | `@bizcity/web-shell`: ListScreen, FilterBar, SavedViews, menu, màn bốn bước | ◐ <!-- [2026-12-09 08:56 PM Johnny Chu - Chu Hoàng Anh] SO-SACH-I — sổ ghi theo mã đã merge --> phần lớn đã có (lane I, nhiều PR): ListScreen vẽ bằng DataGrid chế độ máy chủ (#495: sắp, lọc theo cột lên URL, ẩn / hiện cột, dòng tổng); FilterBar = hàng chip + sheet "Tất cả bộ lọc" (S007-V2-4) + ô Kỳ (#546) + ghim (#548); SavedViews của tôi + dùng chung (S007-V-3, G4); menu + khung app (nav-kit #499) + tìm ⌘K (S003-20a–c); thanh công cụ f15 (#540); màn bốn bước = sheet Nhập từ tệp (S005-F8-3). "Đang xem X / Y" + cỡ trang (Q-DT-1, #555) <!-- [2026-12-09 09:22 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 -->. Còn: bằng chứng trình duyệt (self-check đều SKIP), gộp ruột sheet với ui-kit (Q-DT-5 bước 2: 2a hành vi chung — #557 <!-- [2026-12-09 09:33 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2a -->; còn 2b nút `Btn`) |
 | S003-7 | open-cake dùng khung chung | ☐ |
 | S003-8 | open-ketoan dùng khung chung | ☐ |
-| S003-9 | hoạt động (chatter) — `document_activities` + `ctx.documents.note / activities` (lõi xong, chờ màn) | ◐ |
+| S003-9 | hoạt động (chatter) — `document_activities` + `ctx.documents.note / activities` (lõi xong; màn: khối hoạt động ở `DetailScreen` + `DocumentDetail` (S005-F3-3), `MyTasks` (S005-F7-2); app mẫu gắn `core.task.*` + menu "Việc của tôi" — #578) <!-- [2026-12-10 12:09 AM Johnny Chu - Chu Hoàng Anh] S003-9 — Việc của tôi ở app mẫu --> | ✓ |
 | S003-10 | nhập chung có chạy thử | ☐ |
 | S003-11 | việc nền + định kỳ | ☐ |
 | S003-12 | `bizcity_ux@1` — token, khung, màn mẫu (f1–f20 chủ đã duyệt 2026-11-28; Q-UX-1 theo mockup) | ◐ |

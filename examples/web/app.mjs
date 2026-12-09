@@ -3,10 +3,12 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createHttpCall } from '@bizcity/web-shell/action-client.js';
-import { ScreenRenderer } from '@bizcity/web-shell/components.js';
+import { ScreenRenderer, MyTasks } from '@bizcity/web-shell/components.js';
 import { OpenSilkFooter } from '@bizcity/web-shell/footer.js';
 // [2026-12-04 07:19 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 — 🔔 chuông trên thanh trên; đường dẫn chuông /imports/<id> ⇒ #/imports/<id> mở lại sheet của việc nhập nền
-import { NotificationBell, ImportJobView, importLink } from '@bizcity/web-shell/notify-bell.js';
+import { NotificationBell, ImportJobView, importLink, refTarget } from '@bizcity/web-shell/notify-bell.js';
+// [2026-12-10 12:04 AM Johnny Chu - Chu Hoàng Anh] S003-9 — màn "Việc của tôi" + mở bản ghi từ việc / chuông
+const VIEC = 'viec-cua-toi';
 // [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — kiểu các màn lấy từ web-shell
 import { ScreenStyles } from '@bizcity/web-shell/screen-css.js';
 // [2026-12-02 02:18 PM Johnny Chu - Chu Hoàng Anh] S006-I5-2 / S007-I-4 — thanh Bàn soi cắm vào khe shell:footer:before; chỉ đăng ký khi máy chủ có gắn core.inspect.* (Bàn soi bật)
@@ -41,6 +43,9 @@ function hashOf(screen, r) {
   return `#/${encodeURIComponent(screen)}/${r.view}${r.id ? `/${encodeURIComponent(r.id)}` : ''}${r.search ? `?${r.search.replace(/^\?+/, '')}` : ''}`;
 }
 
+/** ref của lõi / refLink ⇒ màn chi tiết của bản ghi (màn của app mẫu đặt tên theo thực thể). */
+function openRef(r) { const x = refTarget(r); if (x) location.hash = hashOf(x.entity, { view: 'detail', id: x.id }); }
+
 function Loi({ e }) {
   return h('div', { className: 'bz-state bz-error', role: 'alert' }, `${e.message}${e.code ? ` (${e.code})` : ''}`);
 }
@@ -60,7 +65,7 @@ function App({ call, ketNoi, caiDat }) {
   useEffect(() => { call('core.meta.menu', {}).then((m) => setMenu(m.groups), setErr); }, []);
   const screen = loc.screen || TONG_QUAN;
   useEffect(() => {
-    if (!screen || screen === TONG_QUAN || KN_SCREENS.includes(screen) || screen === 'cai-dat' || screen === TINH_TRANG || screens[screen] !== undefined) return;
+    if (!screen || screen === TONG_QUAN || KN_SCREENS.includes(screen) || screen === 'cai-dat' || screen === TINH_TRANG || screen === VIEC || screens[screen] !== undefined) return;
     call('core.meta.screens', { key: screen }).then((r) => setScreens((s) => ({ ...s, [screen]: r.screens[0] ?? null })), setErr);
   }, [screen]);
   const meta = screen ? screens[screen] : undefined;
@@ -73,7 +78,7 @@ function App({ call, ketNoi, caiDat }) {
   // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — UiKitStyles ở gốc: token --overlay cho lớp phủ sheet của view framework
   return h('div', { className: 'vd-app' }, h(UiKitStyles), h(ScreenStyles), h(InspectorStyles), h(DashboardStyles),
     h('header', { className: 'vd-top' }, h('b', null, 'App mẫu'), h('span', { className: 'vd-sub' }, 'viết bằng khung OpenSilk · dữ liệu thử'),
-      h('span', { style: { flex: 1 } }), h(NotificationBell, { call, onOpenLink: (l) => { if (importLink(l)) location.hash = `#${l}`; } })),
+      h('span', { style: { flex: 1 } }), h(NotificationBell, { call, onOpenLink: (l) => { if (importLink(l)) location.hash = `#${l}`; else openRef(l); } })),
     h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
       h('a', { href: `#/${TONG_QUAN}`, className: screen === TONG_QUAN ? 'vd-on' : undefined }, 'Tổng quan'),
       menu === null ? h('span', { className: 'bz-hint' }, 'Đang tải…')
@@ -82,12 +87,14 @@ function App({ call, ketNoi, caiDat }) {
         h('a', { href: '#/ket-noi', className: screen === 'ket-noi' && rawHash().parts[1] !== 'hop-thu' ? 'vd-on' : undefined }, 'Kết nối'),
         h('a', { href: '#/ket-noi/hop-thu', className: screen === 'ket-noi' && rawHash().parts[1] === 'hop-thu' ? 'vd-on' : undefined }, 'Hộp thư kết nối'),
         h('a', { href: '#/chu-du-lieu', className: screen === 'chu-du-lieu' ? 'vd-on' : undefined }, 'Chủ dữ liệu')),
+      h('div', { key: 'viec' }, h('a', { href: `#/${VIEC}`, className: screen === VIEC ? 'vd-on' : undefined }, 'Việc của tôi')),
       h('div', { key: 'he-thong' }, caiDat && h('a', { href: '#/cai-dat', className: screen === 'cai-dat' ? 'vd-on' : undefined }, 'Cài đặt'),
         h('a', { href: `#/${TINH_TRANG}`, className: screen === TINH_TRANG ? 'vd-on' : undefined }, 'Tình trạng nền tảng'))),
     h('main', { className: 'vd-main' },
       err ? h(Loi, { e: err })
         : screen === 'imports' && rawHash().parts[1] ? h(ImportJobView, { key: rawHash().parts[1], call, id: rawHash().parts[1], onClose: () => { if (history.length > 1) history.back(); else location.hash = `#/${TONG_QUAN}`; } })
         : screen === TONG_QUAN ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call })
+        : screen === VIEC ? h(MyTasks, { call, onOpen: openRef })
         : screen === TINH_TRANG ? h('div', null, h(PlatformStatusStyles), h(PlatformStatus, { load: loadScoreboard }))
         : screen === 'cai-dat' ? (caiDat ? h('div', null, h(UiKitStyles), h(SettingsStyles), h(SettingsScreen, { call, view: new URLSearchParams(rawHash().search).get('bac') === 'user' ? 'user' : 'tenant',
             onView: (v) => { history.replaceState(null, '', v === 'tenant' ? '#/cai-dat' : `#/cai-dat?bac=${v}`); setLoc(parseHash()); } }))
