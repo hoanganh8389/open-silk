@@ -112,7 +112,7 @@ test('AT-33 cài mới từ bản đã phát hành → nâng cấp lên bộ ph�
   try {
     assert.match(s2.out(), /READY/, s2.out().slice(-1200));
     assert.equal((await ping(s2)).status, 200);
-    const ready = await (await fetch(`http://127.0.0.1:${s2.port}/api/v1/system/health/ready`)).json();
+    const ready = await (await fetch(`http://127.0.0.1:${s2.port}/api/v1/system/health/ready`)).json().then((b) => b.data ?? b.error?.details);
     for (const k of ['database', 'schema', 'modules']) assert.equal(ready.checks[k], 'pass', JSON.stringify(ready));
   } finally { s2.child.kill(); await s2.done; }
   assert.deepEqual((await q('SELECT body FROM tarball_app_notes ORDER BY id')).map((x) => x.body), ['ghi trước nâng cấp'], 'dữ liệu trước nâng cấp còn nguyên');

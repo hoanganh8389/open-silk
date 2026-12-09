@@ -9,6 +9,11 @@
 - `runBulk(call, action, ids, common?)`: optional input merged into every row (the row `id` always wins). `ListProps.initialPicked` for server rendering.
 - Not yet (need core actions): Duplicate, Print, Trash of f15/f17; org-unit tree of f16 (S003-18).
 
+### Changed (core health follows the API envelope — lane R, open-ketoan S045-13 H1/H2) <!-- [2026-12-09 07:46 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 -->
+
+- `GET /api/v1/system/health` and `GET /api/v1/system/health/ready` of `@bizcity/server` now answer in the BIZCITY-API-v1 envelope. Health: `{ ok: true, data: { status: "up", state, time, kernel } }`. Ready: `{ ok: true, data: { status: "ready", state, time, checks } }`; not ready is 503 `{ ok: false, error: { code: "NOT_READY", message, requestId, details: { state, checks } } }` through the core error handler. Before, the bodies were `{ ok, state, core }` and `{ ok, state, checks }` with no `data` and no error code, which broke apps whose contract and monitors read `data.status` (open-ketoan B4a parity: `diagnostics`, `self-service`). **Breaking for readers of the body:** read `data.state` / `data.checks` (or `error.details` on 503); the status codes are unchanged. `core` is now `data.kernel`.
+- New `createServer({ healthInfo })`: fields the app adds to `data` of both routes (app version, standard, book mode). Called on each request; must not touch the database.
+
 ### Added (Ctrl K search: "Actions" group; lane I, S003-20c)
 
 - `MenuSearch` takes an optional `commands`: typing "add employee" shows **Add employee** under an "Actions" group (between screens and records); ↑ ↓ / Enter go across screens, actions and records. `commandsFromScreens(screens, toCreate)` builds one command per screen that has a form view and a `create` action — the core sends only actions the viewer may run, so a person without the write permission gets no command. `searchCommands` matches label and screen name, accent-insensitive, every word required, 5 at most.
@@ -20,6 +25,11 @@
 ### Fixed (S046-14 — mount help / print actions once; lane R)
 
 - `mountHelpRoutes(app, o, actions?)` and `mountPrintRoutes(app, o, actions?)` take the action set built once (`helpActions(o)`, `printProfileActions(o)`), like `mountLibraryRoutes(app, actions)`. Before, each call built new action objects, so building the app a second time in one process (an app's test suite, or the Runner path running beside the old path) threw "Trùng mã action". Without the third argument the behaviour is unchanged. Tests: `packages/platform/test/gan-action-mot-lan.test.mjs`.
+### Changed (Inspector on by default for every app; open one trace from outside — lane I, S006-I5-4) <!-- [2026-12-08 11:48 PM Johnny Chu - Chu Hoàng Anh] S006-I5-4 -->
+
+- `INSPECTOR` empty or unset now resolves to `dev` when `NODE_ENV=development` (still off in `test` and `production`; `INSPECTOR=off` turns it off on a dev machine). New pure `resolveInspectorMode(mode, nodeEnv)`.
+- `OpenSilkFooter` mounts the Inspector bar above itself by default (`inspector={false}` to opt out). In this `auto` mode the bar hides itself when the server has no `core.inspect.*`, Inspector is off, or the user lacks `devtools:read`. One bar per page; the bar ships its own CSS.
+- Open the Inspector on one trace from outside: URL `?soi=<traceId>&soi_the=<tab>` (F5 keeps it, Back closes it), `openInspector(traceId, tab?)` and `inspectorHref(traceId, tab?)` from `@bizcity/web-shell/inspector-bar`; pure helpers `readSoi`, `soiHref`, `autoTab` in `inspector-model`. Without a tab the panel opens on Errors when the trace failed, otherwise Overview.
 
 ### Added (developer console + tools & monitoring settings — lane R, S046-15 round D1) <!-- [2026-12-08 10:00 PM Johnny Chu - Chu Hoàng Anh] S046-15 -->
 

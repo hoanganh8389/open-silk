@@ -79,6 +79,36 @@ export const TABS: { key: TabKey; label: string }[] = [
 /** Span lỗi kỹ thuật (không tính từ chối đúng luật). */
 export const errorSpans = (d: TraceDetailLike): SpanLike[] => (d.spans ?? []).filter((s) => s.error || s.attributes?.['bizcity.outcome'] === 'error');
 
+// [2026-12-08 11:48 PM Johnny Chu - Chu Hoàng Anh] S006-I5-4 — mở Bàn soi ở đúng một lượt từ ngoài (nút "trace lỗi"): vị trí nằm trên URL (R-ROUTE)
+/** Tham số URL của Bàn soi: `?soi=<traceId>&soi_the=<thẻ>`. F5 / mở link ở tab mới vẫn về đúng lượt, đúng thẻ. */
+export const SOI_PARAM = 'soi';
+export const SOI_TAB_PARAM = 'soi_the';
+/** Sự kiện cửa sổ báo thanh đọc lại URL (pushState không phát popstate). */
+export const SOI_EVENT = 'bz:inspector:open';
+const TRACE_RE = /^[0-9a-f]{8,64}$/i;
+
+/** Đọc `?soi=` / `?soi_the=`. Mã lượt không phải hex 8…64 ký tự hoặc thẻ lạ ⇒ bỏ (không tin URL). */
+export function readSoi(search: string): { traceId?: string; tab?: TabKey } {
+  const q = new URLSearchParams(search);
+  const id = q.get(SOI_PARAM) ?? '';
+  const t = q.get(SOI_TAB_PARAM) ?? '';
+  return { ...(TRACE_RE.test(id) ? { traceId: id.toLowerCase() } : {}), ...(TABS.some((x) => x.key === t) ? { tab: t as TabKey } : {}) };
+}
+
+/** Đường dẫn tương đối (path + search + hash) của `href` với tham số Bàn soi đặt lại; không có `traceId` ⇒ gỡ tham số. Giữ mọi tham số khác. */
+export function soiHref(href: string, traceId?: string, tab?: TabKey): string {
+  const u = new URL(href, 'http://x.invalid');
+  u.searchParams.delete(SOI_PARAM); u.searchParams.delete(SOI_TAB_PARAM);
+  if (traceId && TRACE_RE.test(traceId)) {
+    u.searchParams.set(SOI_PARAM, traceId.toLowerCase());
+    if (tab && TABS.some((x) => x.key === tab)) u.searchParams.set(SOI_TAB_PARAM, tab);
+  }
+  return u.pathname + u.search + u.hash;
+}
+
+/** Thẻ mở khi URL không nói thẻ nào: lượt có lỗi ⇒ Lỗi (#i3), không ⇒ Tổng quan (#i1). */
+export const autoTab = (d: TraceDetailLike): TabKey => (errorSpans(d).length || (d.errors ?? 0) > 0 ? 'errors' : 'overview');
+
 /** Số trên nhãn thẻ (#i1): Lỗi · SQL (kèm số nhóm trùng) · Action · Sự kiện · Đệm (Q-I5-1: có thẻ Đệm). */
 export function tabBadges(d: TraceDetailLike, links?: LinksLike): Record<TabKey, { text: string; tone?: Tone } | null> {
   const errs = errorSpans(d).length, dup = dupInfo(d).groups;
