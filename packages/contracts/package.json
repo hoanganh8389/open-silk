@@ -1,6 +1,6 @@
 {
   "name": "@bizcity/contracts",
-  "version": "0.8.0-beta.14",
+  "version": "0.8.0-beta.15",
   "license": "GPL-2.0-or-later",
   "private": true,
   "description": "Hợp đồng dữ liệu dùng chung giữa API, giao diện và hệ thống bên ngoài: khuôn chứng từ, kiểu trả về, mã lỗi.",
