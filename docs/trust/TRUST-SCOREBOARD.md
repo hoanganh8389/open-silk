@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `2fc50232c9` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-09T13:17:37.752Z.
+Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `ca397df34e` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-09T13:32:25.255Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
@@ -28,11 +28,11 @@ Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05
 
 ## Phạm vi `app:personal-assets`
 
-**Điểm 67.1 / 100 · độ phủ 100.0 % · blocker 2 · TẠM (provisional) — không cấp chứng nhận** · N/A 2 phép kiểm · 18 điểm trụ cột N/A bỏ khỏi mẫu số
+**Điểm 81.7 / 100 · độ phủ 100.0 % · blocker 1 · TẠM (provisional) — không cấp chứng nhận** · N/A 2 phép kiểm · 18 điểm trụ cột N/A bỏ khỏi mẫu số
 
 | Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |
 |---|---:|---:|---:|---|
-| T01 Stable Extension & Boundaries | 12 | 0.0 | 100.0 % | ✗ `A01.modules` FAIL |
+| T01 Stable Extension & Boundaries | 12 | 12.0 | 100.0 % | ✓ `A01.modules` PASS |
 | T02 Database Lean & Integrity | 15 | 15.0 | 100.0 % | ✓ `A02.data` PASS |
 | T03 Security & Isolation | 12 | 12.0 | 100.0 % | ✓ `A03.isolation` PASS |
 | T04 Compatibility-12 | 15 | 0.0 | 100.0 % | ✗ `A04.matrix` FAIL |
@@ -42,9 +42,8 @@ Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05
 | T08 Safe SelfFix | 6 | N/A | — | – `A08.selffix` NOT_APPLICABLE |
 | T09 Engineering Memory & Regression | 8 | 8.0 | 100.0 % | ✓ `A09.memory` PASS |
 
-### Blocker (2)
+### Blocker (1)
 
-- `A01.modules` **FAIL** — Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp: 1 ca: 0 qua · 1 trượt · 0 bỏ qua
 - `A04.matrix` **FAIL** — App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs): mã thoát 1 — app-tren-ban-phat-hanh: 9 tệp · 26 qua · 1 trượt · 0 bỏ qua trên v0.8.0-beta.12 / KẾT LUẬN: KHÔNG ĐẠT
 
 ## Chi tiết bằng chứng
@@ -66,7 +65,7 @@ Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05
 | `T04.vectors` Vector hợp đồng đồng bộ + định danh (chép từ bizcity-platform) | core | có | 5 | PASS | `packages/platform/test/sync-vectors.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
 | `T04.identity` Vector định danh | core | có | 2 | PASS | `packages/platform/test/identity-vectors.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `T04.matrix-cake` Tương thích với open-cake: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only cake) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only cake --cake ${OPENSILK_CAKE_DIR} --cake-ref origin/main` | mã thoát 0 · open-cake@f3355b3ec5 |
-| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 0 · open-ketoan@79dabda1b0 |
+| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 0 · open-ketoan@dbba4dcf1e |
 | `T05.restore` Diễn tập sao lưu → khôi phục, đối soát dữ liệu + lược đồ (TE0-5) | core | có | 6 | PASS | `packages/platform/test/dien-tap-khoi-phuc.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `T05.rehearsal` Diễn tập nâng cấp có đo bất biến (sổ, danh mục, chứng từ) | core | có | 6 | PASS | `packages/platform/test/dien-tap.test.mjs` | 12 ca: 12 qua · 0 trượt · 0 bỏ qua |
 | `T06.reconcile` Đối chiếu trục giữa hai bản cài | core | có | 4 | PASS | `packages/platform/test/sync-reconcile.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
@@ -78,7 +77,7 @@ Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05
 | `T08.guards` Chặn trước khi áp (kế hoạch bị sửa, hết hạn, thiếu quyền, lỗi đã đổi) + mức rủi ro F0…F4 | core | có | 3 | PASS | `packages/platform/test/inspect-repair.test.mjs` (2 ca) | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
 | `T09.ledger-check` Sổ lỗi đúng khuôn, mức phòng không vượt bằng chứng, sổ nợ không tăng | core | có | 4 | PASS | `node tools/kiem-loi-da-gap.mjs --check` | mã thoát 0 |
 | `T09.ledger-tool` Bản ghi tri thức + vòng đời từ bằng chứng | core | có | 4 | PASS | `packages/platform/test/kiem-loi-da-gap.test.mjs` | 40 ca: 40 qua · 0 trượt · 0 bỏ qua |
-| `A01.modules` Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp | app:personal-assets | có | 12 | FAIL | `examples/personal-assets/test/modules.test.mjs` | 1 ca: 0 qua · 1 trượt · 0 bỏ qua |
+| `A01.modules` Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/modules.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `A02.data` Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng | app:personal-assets | có | 15 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A03.isolation` Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A04.matrix` App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs) | app:personal-assets | có | 15 | FAIL | `node tools/app-tren-ban-phat-hanh.mjs --app examples/personal-assets` | mã thoát 1 — app-tren-ban-phat-hanh: 9 tệp · 26 qua · 1 trượt · 0 bỏ qua trên v0.8.0-beta.12 / KẾT LUẬN: KHÔNG ĐẠT |
