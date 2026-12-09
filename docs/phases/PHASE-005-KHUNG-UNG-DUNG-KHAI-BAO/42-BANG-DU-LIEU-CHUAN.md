@@ -60,7 +60,7 @@ Kiểm trên mã `main` 2026-12-04:
 |---|---|---|
 | 0 | Q-DT-5 bước 1 — mọi sheet là lớp phủ | PR #295 |
 | 1 | Q-DT-4 dòng tổng + Q-DT-3 sắp nhiều cột | PR bước 1 — test: `web-shell/test/list-ux.test.mjs`, trình duyệt `totals-and-multisort` |
-| 2 | Q-DT-1 "Đang xem X / Y" + cỡ trang | chưa |
+| 2 | Q-DT-1 "Đang xem X / Y" + cỡ trang | PR này <!-- [2026-12-09 09:22 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 --> — chân danh sách: Đang xem X (Đếm tổng khi bấm, count=exact) / Y · Tải thêm · Mỗi lần tải 25 / 50 / 100 / 200 (URL `limit`) · Về đầu; test `web-shell/test/dang-xem.test.mjs`, trình duyệt `docs/tools/dang-xem.selfcheck.js` (SKIP) |
 | 3 | Q-DT-5 bước 2 — gộp ruột sheet với ui-kit | chưa |
 | 4 | Q-DT-2 lọc ở tiêu đề cột | ◐ <!-- [2026-12-09 08:56 PM Johnny Chu - Chu Hoàng Anh] SO-SACH-I — sổ ghi theo mã --> có qua #495 (DataGrid chế độ máy chủ: ô lọc theo cột ⇒ bộ lọc lõi trên URL); chưa đối chiếu từng tiêu chí của Q-DT-2 |
 | 5 | Q-DT-6 ẩn / hiện cột trên màn | ◐ <!-- [2026-12-09 08:56 PM Johnny Chu - Chu Hoàng Anh] SO-SACH-I — sổ ghi theo mã --> có qua #495 (DataGrid: chọn cột hiện, nhớ theo máy, "Đặt lại"); chưa đối chiếu từng tiêu chí của Q-DT-6 |

@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (list footer: "Showing X of Y", rows per load, back to top; lane I, DX-UI Q-DT-1) <!-- [2026-12-09 09:22 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 -->
+
+- `ListScreen` has a footer under the table (owner decision Q-DT-1, 2026-12-04: keep the cursor, no page numbers): **Showing X rows** + **Count all** (asks the core with `count=exact` only when clicked, one row, same filters), then **Showing X of Y rows**; **Load more**; **Rows per load** 25 / 50 / 100 / 200 (in the URL as `limit`, 50 is the core default and is not written; changing it goes back to the first page); **↑ Back to top** once more than one page is loaded.
+- `model`: `ListState.limit`, `PAGE_SIZES`, `DEFAULT_PAGE_SIZE`, `pageSizeOf`, `countTotal`. `parseListUrl` drops any other `limit`. Saved views do not keep the page size. `ListProps.initial.total` (already in the type) now shows the counted total.
+- Browser self-check `docs/tools/dang-xem.selfcheck.js` (read-only).
+
 ### Changed (period box uses the core period set; lane I, S003-15e) <!-- [2026-12-09 09:01 PM Johnny Chu - Chu Hoàng Anh] S003-15e -->
 
 - The **Period** box of "All filters" now uses the same 12 periods and labels as `DateRange` (`date-model` `PERIOD_KEYS` / `periodRange` / `presetOf`, the open-ketoan set): adds This full month / quarter / year, drops "Last 7 days"; "Custom" is the empty choice, as in `DateRange`.
