@@ -132,10 +132,11 @@ export function formInput(fields: FieldMeta[], values: Record<string, unknown>):
 
 // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-28 — thao tác hàng loạt: chạy LẦN LƯỢT từng dòng, ghi kết quả từng dòng (không Promise.all — một dòng lỗi không che dòng khác)
 export interface BulkResult { id: string; ok: boolean; code?: string; message?: string }
-export async function runBulk(call: (actionId: string, input: Record<string, unknown>) => Promise<unknown>, actionId: string, ids: string[]): Promise<BulkResult[]> {
+// [2026-12-09 07:47 PM Johnny Chu - Chu Hoàng Anh] S003-15b — `common`: phần input chung gộp vào từng dòng (vd { restore: true }); `id` của dòng luôn thắng
+export async function runBulk(call: (actionId: string, input: Record<string, unknown>) => Promise<unknown>, actionId: string, ids: string[], common?: Record<string, unknown>): Promise<BulkResult[]> {
   const out: BulkResult[] = [];
   for (const id of ids) {
-    try { await call(actionId, { id }); out.push({ id, ok: true }); }
+    try { await call(actionId, { ...common, id }); out.push({ id, ok: true }); }
     catch (e) { const x = (e ?? {}) as { code?: string; message?: string }; out.push({ id, ok: false, code: x.code, message: x.message }); }
   }
   return out;

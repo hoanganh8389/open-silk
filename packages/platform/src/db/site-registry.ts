@@ -20,12 +20,15 @@ import path from 'node:path';
 import pg from 'pg';
 import { env } from '../config/env.js';
 import { listSiteIds, registerSitePool } from './site.js';
-import { DB_DIR } from './paths.js';
+import { DB_DIR, PLATFORM_CONTROL_MIGRATIONS_DIR } from './paths.js';
+import { existsSync } from 'node:fs';
 // [2026-11-22 11:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3 (D039-11, R-SITE-9): cổng lược đồ — chỉ phục vụ site có schema_version đúng bản ứng dụng cần
 import { requiredSchemaVersion } from './migrate.js';
 
 // [2026-11-28 04:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-2 — gốc app qua appRoot() (đúng cả khi gói nằm trong node_modules)
-export const CONTROL_MIGRATIONS_DIR = process.env.CONTROL_MIGRATIONS_DIR || path.join(DB_DIR, 'control-migrations');
+// [2026-12-09 12:20 AM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D2: thứ tự tìm — CONTROL_MIGRATIONS_DIR · <app>/db/control-migrations (nếu có) · bản đóng kèm lõi
+export const CONTROL_MIGRATIONS_DIR = process.env.CONTROL_MIGRATIONS_DIR
+  || (existsSync(path.join(DB_DIR, 'control-migrations')) ? path.join(DB_DIR, 'control-migrations') : PLATFORM_CONTROL_MIGRATIONS_DIR);
 const CACHE_MS = 30_000;
 const SITE_POOL_MAX = 4;
 const SERVABLE = new Set(['active', 'suspended']);
