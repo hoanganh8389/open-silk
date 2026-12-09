@@ -187,7 +187,8 @@ async function status(flags, env) {
   const { status: code, json } = await http(remoteTarget(flags, env), 'GET', READY_PATH);
   if (code >= 500 || json?.ok === false) throw new CliError('CLI_NOT_READY', `app is not ready (HTTP ${code})`, { details: json, remedy: 'see the failing checks' });
   if (code >= 400) throw apiError(code, json);
-  return json;
+  // [2026-12-09 09:20 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 — health theo khuôn BIZCITY-API-v1 ({ ok, data: { state, checks, … } }): mở phong bì, giữ khuôn phẳng { ok, state, checks } của `bizcity status`; app trả phẳng (bản cũ) vẫn đọc được
+  return json?.data && typeof json.data === 'object' ? { ...json.data, ok: json.ok !== false } : json;
 }
 
 // ── tại chỗ (vai migration) ────────────────────────────────────────────────────────
