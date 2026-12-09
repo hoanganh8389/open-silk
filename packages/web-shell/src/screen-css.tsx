@@ -79,6 +79,12 @@ export const SCREEN_CSS = `
 .bz-flt .bz-flt-range{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
 /* [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — ô "Kỳ" trước Từ / Đến; điện thoại: một dòng riêng, cao 44 px */
 .bz-flt .bz-flt-range .bz-flt-period{width:auto}
+/* [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ngăn bộ lọc ghim bên trái danh sách (rộng 300 px, cuộn riêng, không lớp phủ); nút ghim trên đầu sheet; điện thoại: không ghim */
+.bz-flt header .bz-flt-pin{margin-left:auto;height:28px;padding:0 10px;font-size:13px}
+.bz-list.bz-has-pin{position:relative;padding-left:316px;min-height:420px}
+.bz-list .bz-flt.bz-flt-pinned{position:absolute;left:0;top:0;bottom:0;width:300px;max-height:none;margin:0;border:1px solid ${border};border-radius:10px;box-shadow:none;transform:none;display:flex;flex-direction:column}
+.bz-list .bz-flt.bz-flt-pinned .bz-fields{overflow:auto;flex:1}
+@media (max-width:640px){.bz-list.bz-has-pin{padding-left:0;min-height:0}.bz-list .bz-flt.bz-flt-pinned,.bz-flt header .bz-flt-pin{display:none}}
 @media (max-width:640px){.bz-flt .bz-flt-range .bz-flt-period{flex:1 1 100%;min-height:var(--control)}}
 .bz-flt .bz-flt-checks{display:flex;gap:6px 14px;flex-wrap:wrap}.bz-flt .bz-flt-checks label{display:inline-flex;gap:6px;align-items:center;font-weight:400}
 .bz-flt .bz-flt-checks input{height:auto}

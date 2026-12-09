@@ -33,3 +33,5 @@ export * from './auth-model.js';
 export * from './auth-screen.js';
 // [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — kỳ đặt sẵn của bộ lọc ngày (thuần)
 export * from './period-model.js';
+// [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — nhớ ghim ngăn bộ lọc theo máy (thuần)
+export * from './filter-pin-model.js';

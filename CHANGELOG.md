@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added ("Pin to the left" for "All filters"; lane I, S003-15d) <!-- [2026-12-09 08:36 PM Johnny Chu - Chu Hoàng Anh] S003-15d -->
+
+- The "All filters" sheet has a **📌 Pin to the left** button (mockup f16). Pinned, the filter pane stays on the left of the list: not a dialog (no overlay, no scroll lock), Apply keeps it open, **Unpin** returns to the sheet. The draft follows the URL (removing a chip updates the pane).
+- The choice is remembered per device (`localStorage` key `bizcity.filters.pinned`), not in the URL: it is a display preference, the filters themselves stay in the URL. Phones (≤ 640 px) never pin; "+ Add filter" opens the sheet as before.
+- New pure module `filter-pin-model` (`readFilterPinned`, `saveFilterPinned`, `canPin`, `FILTER_PIN_KEY`); `ListProps.initialPinned` and `FilterSheet` props `pinned` / `onPin`.
+- Browser self-check `docs/tools/ghim-loc.selfcheck.js` (read-only).
+
 ### Added (period picker in "All filters"; lane I, S003-15c) <!-- [2026-12-09 08:25 PM Johnny Chu - Chu Hoàng Anh] S003-15c -->
 
 - The "All filters" sheet shows a **Period** box in front of From / To for every `date` filter compared "between", per the approved mockup f16: Today, Yesterday, This week (from Monday), Last 7 days, Month to date, Last month, Quarter to date, Last quarter, Year to date, Last year, Custom. Picking a period fills both dates; typing dates by hand switches the box to Custom; "— Period —" clears the date filter. `datetime` filters get no box ("to date" would cut off the last day).

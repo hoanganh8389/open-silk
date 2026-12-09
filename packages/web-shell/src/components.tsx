@@ -20,6 +20,8 @@ import { archiveActionOf, archiveVerbFor, bulkArchiveVerb, hasArchiveScope, reco
 import { Confirm } from './ui-kit.js';
 // [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — ô "Kỳ" của bộ lọc ngày (mockup f16)
 import { hasPeriod, periodOf, periodPick, PERIODS } from './period-model.js';
+// [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ghim ngăn bộ lọc bên trái
+import { canPin, readFilterPinned, saveFilterPinned } from './filter-pin-model.js';
 import { applyFilterDraft, filterDraft, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
@@ -47,6 +49,8 @@ export interface ListProps {
   viewsKey?: string;
   // [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] S003-15b — dòng chọn sẵn (render máy chủ / test thanh thao tác hàng loạt)
   initialPicked?: string[];
+  // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ngăn bộ lọc ghim sẵn (render máy chủ / test); không truyền ⇒ đọc lựa chọn của máy sau khi gắn
+  initialPinned?: boolean;
 }
 // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — chủ chốt 2026-12-04: "nhấn Thêm lọc vẫn bị đẩy xuống, chuẩn hoá view framework thành MỞ SHEET". Trước đây FormSheet / FilterSheet
 //   là khối nằm trong dòng trang (đẩy bảng xuống, form thay cả danh sách). Một khung chung cho MỌI sheet của view framework: lớp phủ cố định, panel bên phải (điện thoại: từ dưới lên),
@@ -81,7 +85,7 @@ export function downloadExport(file: { filename?: string; content?: string; cont
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey, initialPicked }: ListProps): ReactElement {
+export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey, initialPicked, initialPinned }: ListProps): ReactElement {
   const { t } = useT();
   const st = parseListUrl(search, meta);
   const first = initial && 'rows' in initial ? initial : null;
@@ -96,6 +100,10 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   const [bulkAsk, setBulkAskRaw] = useState<(() => void) | null>(null);
   const setBulkAsk = (f: (() => void) | null) => setBulkAskRaw(() => f);
   const [filterOpen, setFilterOpen] = useState(false);
+  // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ngăn bộ lọc ghim bên trái: đọc kho của máy SAU khi gắn (máy chủ không có kho ⇒ vẽ giống nhau, không lệch khi hydrate)
+  const [pinned, setPinned] = useState<boolean>(initialPinned ?? false);
+  useEffect(() => { if (initialPinned === undefined && readFilterPinned()) setPinned(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const pin = (v: boolean) => { saveFilterPinned(v); setPinned(v); setFilterOpen(false); };
   // [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — nút "Nhập…" (n1) mở sheet nhập; ghi xong ⇒ tải lại danh sách (tick), câu "Đã nhập N" trên danh sách
   const [importOpen, setImportOpen] = useState(false);
   const [tick, setTick] = useState(0);
@@ -134,8 +142,10 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   if (!meta.list) return <StateBox state="error" error={{ message: t('list.no_list') }} />;
   const state = viewState({ rows, error });
   const create = meta.actions.find((a) => a.verb === 'create');
+  // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — đã ghim (và màn có bộ lọc) ⇒ lớp bz-has-pin chừa chỗ cột trái; điện thoại CSS bỏ cột, nút "＋ Thêm lọc" mở sheet như cũ
   return (
-    <section className="bz-list" aria-label={meta.label}>
+    <section className={`bz-list${pinned && meta.list.filters.length > 0 ? ' bz-has-pin' : ''}`} aria-label={meta.label}>
+      {pinned && meta.list.filters.length > 0 && <FilterSheet key={listUrl(st)} meta={meta} st={st} pinned onPin={pin} onClose={() => pin(false)} onApply={(next) => onSearch(listUrl(next))} />}
       <header className="bz-toolbar">
         <h1>{meta.label}</h1>
         {meta.list.search.length > 0 && (
@@ -171,13 +181,13 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
           <span key={`${c.field}.${c.op}`} className="bz-chip">{c.text}<button type="button" aria-label={t('list.remove_filter', { filter: c.text })} onClick={() => onSearch(listUrl(c.without))}>✕</button></span>
         ))}
         {/* [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — "＋ Thêm lọc" (mockup f1) mở sheet Tất cả bộ lọc */}
-        {meta.list.filters.length > 0 && <button type="button" className="bz-chip bz-chip-add" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>{t('list.add_filter')}</button>}
+        {meta.list.filters.length > 0 && <button type="button" className="bz-chip bz-chip-add" aria-expanded={filterOpen} onClick={() => { if (pinned && canPin()) (document.querySelector('.bz-flt-pinned input, .bz-flt-pinned select') as HTMLElement | null)?.focus(); else setFilterOpen(true); }}>{t('list.add_filter')}</button>}
         {/* [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi" bên phải hàng chip (mockup f1) */}
         {viewsKey && <SavedViews meta={meta} call={call} viewsKey={viewsKey} search={search} onSearch={onSearch} />}
       </div>
       {importOpen && <ImportSheet meta={meta} call={call} onClose={() => setImportOpen(false)} onWritten={({ count }) => { setImported(count); setTick((n) => n + 1); }} />}
       {imported !== null && !importOpen && <div className="bz-state bz-ok" role="status">{t('import.done', { count: imported.toLocaleString('vi-VN'), label: meta.label.toLowerCase() })}</div>}
-      {filterOpen && <FilterSheet meta={meta} st={st} onClose={() => setFilterOpen(false)} onApply={(next) => { setFilterOpen(false); onSearch(listUrl(next)); }} />}
+      {filterOpen && <FilterSheet meta={meta} st={st} onPin={pin} onClose={() => setFilterOpen(false)} onApply={(next) => { setFilterOpen(false); onSearch(listUrl(next)); }} />}
       {picked.length > 0 && meta.bulk.length > 0 && (
         <div className="bz-bulk">{t('list.selected', { count: picked.length })}{meta.bulk.map((b) => {
           // [2026-12-09 07:47 PM Johnny Chu - Chu Hoàng Anh] S003-15b — nút lưu trữ hàng loạt: nhãn theo phạm vi (Lưu trữ… / Khôi phục), Lưu trữ hỏi xác nhận kèm số dòng, Khôi phục
@@ -722,7 +732,8 @@ export function NotificationBell({ call, initial, open: open0 = false, onOpen }:
 // [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — sheet "Tất cả bộ lọc" (mockup f16, chủ duyệt 2026-11-28): một dòng mỗi bộ lọc lõi khai,
 //   ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ / đến · có / không · số · chữ), phép so chỉ trong ops lõi cho; "Áp dụng" ghi lên URL (thay lịch sử như đổi lọc).
 // [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — `today` (tuỳ chọn) cho ô "Kỳ": mặc định ngày giờ máy lúc mở sheet; test đưa ngày cố định
-export function FilterSheet({ meta, st, onApply, onClose, today }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void; today?: Date }): ReactElement {
+// [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — `pinned` ⇒ ngăn cố định bên trái (không lớp phủ, không khoá cuộn, Áp dụng không đóng); `onPin` ⇒ nút "📌 Ghim bên trái" / "Bỏ ghim" (chỉ màn rộng)
+export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void; today?: Date; pinned?: boolean; onPin?: (pinned: boolean) => void }): ReactElement {
   const { t } = useT();
   const [now] = useState<Date>(() => today ?? new Date());
   const [rows, setRows] = useState<FilterDraftRow[]>(() => filterDraft(meta, st));
@@ -752,10 +763,9 @@ export function FilterSheet({ meta, st, onApply, onClose, today }: { meta: Scree
     }
     return <input id={id} type={typ} inputMode={['number', 'money', 'qty'].includes(r.type) ? 'decimal' : undefined} value={r.value} onChange={(e) => set(i, { value: e.target.value })} />;
   };
-  return (
-    <SheetFrame onClose={onClose}>
-    <aside className="bz-sheet bz-flt" role="dialog" aria-modal="true" aria-label={t('filter.title')}>
-      <header><h2>{t('filter.title')}</h2><span className="bz-hint">{t('common.esc_hint')}</span></header>
+  const inner_ = (
+    <aside className={`bz-sheet bz-flt${pinned ? ' bz-flt-pinned' : ''}`} {...(pinned ? { role: 'region' } : { role: 'dialog', 'aria-modal': true })} aria-label={t('filter.title')}>
+      <header><h2>{t('filter.title')}</h2>{!pinned && <span className="bz-hint">{t('common.esc_hint')}</span>}{onPin && <button type="button" className="bz-flt-pin" data-act={pinned ? 'unpin' : 'pin'} aria-pressed={!!pinned} onClick={() => onPin(!pinned)}>{t(pinned ? 'filter.unpin' : 'filter.pin')}</button>}</header>
       <div className="bz-fields">{rows.map((r, i) => (
         <div key={r.name} className="bz-field">
           <label id={`bz-flt-${r.name}-l`} htmlFor={`bz-flt-${r.name}`}>{r.label}</label>
@@ -765,9 +775,15 @@ export function FilterSheet({ meta, st, onApply, onClose, today }: { meta: Scree
           </span>
         </div>
       ))}</div>
-      <footer><button type="button" onClick={() => onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' }))))}>{t('filter.clear_all')}</button><button type="button" onClick={onClose}>{t('common.cancel')}</button><button type="button" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>{t('filter.apply')}</button></footer>
+      <footer><button type="button" onClick={() => onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' }))))}>{t('filter.clear_all')}</button>{!pinned && <button type="button" onClick={onClose}>{t('common.cancel')}</button>}<button type="button" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>{t('filter.apply')}</button></footer>
     </aside>
+  );
+  return (
+    pinned ? inner_ : (
+    <SheetFrame onClose={onClose}>
+      {inner_}
     </SheetFrame>
+    )
   );
 }
 

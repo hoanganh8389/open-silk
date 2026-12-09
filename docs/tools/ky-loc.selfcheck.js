@@ -1,4 +1,4 @@
-// [2026-12-09 08:41 PM Johnny Chu - Chu Hoàng Anh] S003-15c — self-check trình duyệt ô "Kỳ" trong sheet "Tất cả bộ lọc" (mockup f16) — CHỈ ĐỌC.
+// [2026-12-09 08:25 PM Johnny Chu - Chu Hoàng Anh] S003-15c — self-check trình duyệt ô "Kỳ" trong sheet "Tất cả bộ lọc" (mockup f16) — CHỈ ĐỌC.
 //
 // Dùng ở đâu: mở màn danh sách có bộ lọc ngày (vd app mẫu: Đơn xin nghỉ — "Từ ngày"), bấm "＋ Thêm lọc" để mở sheet "Tất cả bộ lọc", rồi dán cả tệp vào Console.
 //   Muốn kiểm khớp kỳ: chọn một kỳ (vd "Đầu tháng đến nay") TRƯỚC khi dán (không cần bấm Áp dụng). Không bấm, không gọi máy chủ, không ghi gì; chạy lại được.
