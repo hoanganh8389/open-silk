@@ -9,7 +9,21 @@
 >
 > **Breaking for readers of the health body:** `@bizcity/server` health / ready now use the BIZCITY-API-v1 envelope (`data` / `error.code = NOT_READY`); status codes are unchanged. Apps add their own fields with `createServer({ healthInfo })`.
 >
-> **For open-ketoan PHASE-046 round C:** `mountHelpRoutes` / `mountPrintRoutes` take the action set built once, so the app can build twice in one process. Also: developer console + tools & monitoring settings in the core (round D1), site provisioning API + `site` command + control migrations (round D2), OpenTelemetry SDK as optional dependency (D1b), list toolbar per mockup f15 + bulk archive, action id aliases, Ctrl K search over records and actions, archive / restore on entity screens, Inspector on by default.
+> **For open-ketoan PHASE-046 round C:** `mountHelpRoutes` / `mountPrintRoutes` take the action set built once, so the app can build twice in one process. Also: developer console + tools & monitoring settings in the core (round D1), site provisioning API + `site` command + control migrations (round D2), OpenTelemetry SDK as optional dependency (D1b), list toolbar per mockup f15 + bulk archive, period picker and pin-left in "All filters" (f16), action id aliases, Ctrl K search over records and actions, archive / restore on entity screens, Inspector on by default.
+### Added ("Pin to the left" for "All filters"; lane I, S003-15d) <!-- [2026-12-09 08:36 PM Johnny Chu - Chu Hoàng Anh] S003-15d -->
+
+- The "All filters" sheet has a **📌 Pin to the left** button (mockup f16). Pinned, the filter pane stays on the left of the list: not a dialog (no overlay, no scroll lock), Apply keeps it open, **Unpin** returns to the sheet. The draft follows the URL (removing a chip updates the pane).
+- The choice is remembered per device (`localStorage` key `bizcity.filters.pinned`), not in the URL: it is a display preference, the filters themselves stay in the URL. Phones (≤ 640 px) never pin; "+ Add filter" opens the sheet as before.
+- New pure module `filter-pin-model` (`readFilterPinned`, `saveFilterPinned`, `canPin`, `FILTER_PIN_KEY`); `ListProps.initialPinned` and `FilterSheet` props `pinned` / `onPin`.
+- Browser self-check `docs/tools/ghim-loc.selfcheck.js` (read-only).
+
+### Added (period picker in "All filters"; lane I, S003-15c) <!-- [2026-12-09 08:25 PM Johnny Chu - Chu Hoàng Anh] S003-15c -->
+
+- The "All filters" sheet shows a **Period** box in front of From / To for every `date` filter compared "between", per the approved mockup f16: Today, Yesterday, This week (from Monday), Last 7 days, Month to date, Last month, Quarter to date, Last quarter, Year to date, Last year, Custom. Picking a period fills both dates; typing dates by hand switches the box to Custom; "— Period —" clears the date filter. `datetime` filters get no box ("to date" would cut off the last day).
+- New pure module `period-model` (`PERIODS`, `periodRange`, `periodValue`, `periodOf`, `periodPick`, `hasPeriod`, `isoDay`): dates follow the user's local calendar, "today" is passed in (`FilterSheet` takes an optional `today` for tests and server rendering).
+- Browser self-check `docs/tools/ky-loc.selfcheck.js` (read-only).
+- Not yet: "📌 Pin left" and the org-unit tree of f16 (S003-18, needs core data).
+
 ### Added (site provisioning: Provisioning API, `site` command, control migrations — lane R, S046-15 round D2) <!-- [2026-12-09 12:20 AM Johnny Chu - Chu Hoàng Anh] S046-15 -->
 
 - `core/sites/provisioning-routes.ts`: the Provisioning API (`bizcity_site_provisioning@1`) moves from open-ketoan into the core with the same 14 routes under `/_sites/v1/*`, the same response shapes and the same error codes, so the Hub contract does not change. It answers only when `SITE_MODE=multi` and the request host equals `SITE_ADMIN_HOST`; otherwise it returns 404 like a missing route. Callers authenticate with a `prov_…` key (stored hashed, optional IP list). Every write needs an `Idempotency-Key`: the same key with the same body returns the same job, and a different body returns 422. Mount it with `app.register(provisioningRoutes)`.
