@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Changed (list toolbar per mockup f15 + bulk archive; lane I, S003-15b)
+
+- `ListScreen` toolbar follows the approved mockup f15, in a fixed order: **+ Add** | **⟳ Reload · ⬇ Export ▾ · Import…** | app slot. Several export formats sit in one "Export ▾" menu (native `details`, no new state); a single format stays one button. Reload re-reads the current page of the same filter. Buttons the viewer may not use are absent (the core sends only allowed actions).
+- Bulk bar: an `archive` action declared in `bulk` now reads **Archive…** in the Active scope (asks in a centered `Confirm` with the number of rows) and **Restore** in the Archived scope (sends `restore: true`). Before, it showed the raw "Archive / restore …" label, ran without asking and always sent `restore: false`, so archived rows could not be restored in bulk.
+- `runBulk(call, action, ids, common?)`: optional input merged into every row (the row `id` always wins). `ListProps.initialPicked` for server rendering.
+- Not yet (need core actions): Duplicate, Print, Trash of f15/f17; org-unit tree of f16 (S003-18).
+
 ### Changed (core health follows the API envelope — lane R, open-ketoan S045-13 H1/H2) <!-- [2026-12-09 07:46 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 -->
 
 - `GET /api/v1/system/health` and `GET /api/v1/system/health/ready` of `@bizcity/server` now answer in the BIZCITY-API-v1 envelope. Health: `{ ok: true, data: { status: "up", state, time, kernel } }`. Ready: `{ ok: true, data: { status: "ready", state, time, checks } }`; not ready is 503 `{ ok: false, error: { code: "NOT_READY", message, requestId, details: { state, checks } } }` through the core error handler. Before, the bodies were `{ ok, state, core }` and `{ ok, state, checks }` with no `data` and no error code, which broke apps whose contract and monitors read `data.status` (open-ketoan B4a parity: `diagnostics`, `self-service`). **Breaking for readers of the body:** read `data.state` / `data.checks` (or `error.details` on 503); the status codes are unchanged. `core` is now `data.kernel`.

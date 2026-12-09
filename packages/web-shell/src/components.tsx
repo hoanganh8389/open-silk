@@ -16,7 +16,7 @@ import { DataGrid } from './data-grid.js';
 import { cellToCoreFilters, coreFiltersToCell, type Column } from './grid-model.js';
 import { parseNum } from './format.js';
 // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — lưu trữ / khôi phục + phạm vi danh sách; hộp xác nhận của ui-kit (không window.confirm)
-import { archiveActionOf, archiveVerbFor, hasArchiveScope, recordName, runArchive, scopeOf, withScope, type ArchiveVerb } from './archive-model.js';
+import { archiveActionOf, archiveVerbFor, bulkArchiveVerb, hasArchiveScope, recordName, runArchive, scopeOf, withScope, type ArchiveVerb } from './archive-model.js';
 import { Confirm } from './ui-kit.js';
 import { applyFilterDraft, filterDraft, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
@@ -43,6 +43,8 @@ export interface ListProps {
   onOpen?: (id: string) => void; onCreate?: () => void; onExported?: (file: { filename?: string; content?: string; format: string }) => void;
   // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — khoá tuỳ chọn cá nhân (json) app đã khai cho bộ lọc đã lưu; không truyền ⇒ không có "★ Bộ lọc của tôi"
   viewsKey?: string;
+  // [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] S003-15b — dòng chọn sẵn (render máy chủ / test thanh thao tác hàng loạt)
+  initialPicked?: string[];
 }
 // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — chủ chốt 2026-12-04: "nhấn Thêm lọc vẫn bị đẩy xuống, chuẩn hoá view framework thành MỞ SHEET". Trước đây FormSheet / FilterSheet
 //   là khối nằm trong dòng trang (đẩy bảng xuống, form thay cả danh sách). Một khung chung cho MỌI sheet của view framework: lớp phủ cố định, panel bên phải (điện thoại: từ dưới lên),
@@ -77,17 +79,20 @@ export function downloadExport(file: { filename?: string; content?: string; cont
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey }: ListProps): ReactElement {
+export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey, initialPicked }: ListProps): ReactElement {
   const { t } = useT();
   const st = parseListUrl(search, meta);
   const first = initial && 'rows' in initial ? initial : null;
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(first?.rows ?? null);
   const [next, setNext] = useState<string | null>(first?.next ?? null);
   const [error, setError] = useState<Err>(initial && 'error' in initial ? initial.error : null);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(initialPicked ?? []);
   // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-27 / L-28 — khoá nút hàng loạt khi đang chạy; câu báo kết quả từng dòng
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkNote, setBulkNote] = useState<{ text: string; bad: boolean } | null>(null);
+  // [2026-12-09 07:47 PM Johnny Chu - Chu Hoàng Anh] S003-15b — việc lưu trữ hàng loạt đang chờ xác nhận (hàm chạy khi bấm Lưu trữ trong hộp hỏi)
+  const [bulkAsk, setBulkAskRaw] = useState<(() => void) | null>(null);
+  const setBulkAsk = (f: (() => void) | null) => setBulkAskRaw(() => f);
   const [filterOpen, setFilterOpen] = useState(false);
   // [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — nút "Nhập…" (n1) mở sheet nhập; ghi xong ⇒ tải lại danh sách (tick), câu "Đã nhập N" trên danh sách
   const [importOpen, setImportOpen] = useState(false);
@@ -136,13 +141,23 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
           <input className="bz-search" type="search" placeholder={t('list.search_placeholder', { fields: meta.list.search.map((n) => meta.list!.columns.find((c) => c.name === n)?.label ?? n).join(', ').toLowerCase() })}
             key={st.q} defaultValue={st.q} onKeyDown={(e) => { if (e.key === 'Enter') onSearch(listUrl({ ...st, q: (e.target as HTMLInputElement).value, cursor: '' })); }} />
         )}
-        {/* [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 (bàn giao #288) — app không xử lý ⇒ tự tải tệp về; xlsx là base64 ⇒ giải đúng (trước: kết quả xuất bị bỏ) */}
-        {meta.export && meta.export.formats.map((f) => (
-          <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => (onExported ?? downloadExport)({ ...r, format: f }), setError)}>{t('list.export', { format: f.toUpperCase() })}</button>
-        ))}
-        {meta.import && <button type="button" className="bz-import" onClick={() => { setImported(null); setImportOpen(true); }}>{t('import.open')}</button>}
-        {create && <button type="button" className="bz-primary" onClick={() => onCreate?.()}>+ {create.label}</button>}
-        <Slot name={slotId('list', meta.key, 'toolbar-trailing')} ctx={{ call, screen: meta }} />
+        {/* [2026-12-09 07:47 PM Johnny Chu - Chu Hoàng Anh] S003-15b — thanh công cụ chuẩn theo mockup f15 (chủ duyệt 2026-11-28): thứ tự cố định Thêm | Nạp · Xuất · Nhập | khe app;
+            nút không có quyền thì không có (lõi chỉ gửi action được làm). Xuất nhiều định dạng ⇒ "Xuất ▾" (details/summary, không thêm trạng thái), một định dạng ⇒ một nút. */}
+        <div className="bz-tb-actions">
+          {create && <button type="button" className="bz-primary" onClick={() => onCreate?.()}>+ {create.label}</button>}
+          {create && <span className="bz-tb-sep" aria-hidden="true" />}
+          <button type="button" className="bz-reload" data-act="reload" disabled={state === 'loading'} onClick={() => setTick((n) => n + 1)}>{t('list.reload')}</button>
+          {/* [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 (bàn giao #288) — app không xử lý ⇒ tự tải tệp về; xlsx là base64 ⇒ giải đúng (trước: kết quả xuất bị bỏ) */}
+          {meta.export && (() => {
+            const exp = meta.export;
+            const run = (f: string) => call(exp.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => (onExported ?? downloadExport)({ ...r, format: f }), setError);
+            const btn = (f: string, close?: boolean) => <button key={f} type="button" className="bz-export" onClick={(e) => { if (close) (e.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open'); void run(f); }}>{t('list.export', { format: f.toUpperCase() })}</button>;
+            if (exp.formats.length <= 1) return exp.formats.map((f) => btn(f));
+            return <details className="bz-tb-menu"><summary>{t('list.export_menu')}</summary><div className="bz-tb-pop" role="menu">{exp.formats.map((f) => btn(f, true))}</div></details>;
+          })()}
+          {meta.import && <button type="button" className="bz-import" onClick={() => { setImported(null); setImportOpen(true); }}>{t('import.open')}</button>}
+          <Slot name={slotId('list', meta.key, 'toolbar-trailing')} ctx={{ call, screen: meta }} />
+        </div>
       </header>
       <div className="bz-chips">
         {/* [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi "Đang dùng / Đã lưu trữ" (thực thể lưu trữ được): đổi URL, về trang đầu, giữ tìm / lọc / sắp */}
@@ -162,18 +177,26 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       {imported !== null && !importOpen && <div className="bz-state bz-ok" role="status">{t('import.done', { count: imported.toLocaleString('vi-VN'), label: meta.label.toLowerCase() })}</div>}
       {filterOpen && <FilterSheet meta={meta} st={st} onClose={() => setFilterOpen(false)} onApply={(next) => { setFilterOpen(false); onSearch(listUrl(next)); }} />}
       {picked.length > 0 && meta.bulk.length > 0 && (
-        <div className="bz-bulk">{t('list.selected', { count: picked.length })}{meta.bulk.map((b) => (
-          <button key={b.id} type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => {
-            setBulkBusy(true); setBulkNote(null);
-            runBulk(call, b.id, picked).then((res) => {
+        <div className="bz-bulk">{t('list.selected', { count: picked.length })}{meta.bulk.map((b) => {
+          // [2026-12-09 07:47 PM Johnny Chu - Chu Hoàng Anh] S003-15b — nút lưu trữ hàng loạt: nhãn theo phạm vi (Lưu trữ… / Khôi phục), Lưu trữ hỏi xác nhận kèm số dòng, Khôi phục
+          //   gửi restore:true. Trước đây nút hiện nhãn thô "Lưu trữ / khôi phục …", chạy ngay không hỏi và luôn gửi restore:false (ở phạm vi Đã lưu trữ không khôi phục được).
+          const bv = bulkArchiveVerb(b, st);
+          const label = bv ? t(bv === 'restore' ? 'archive.restore' : 'archive.archive') : b.label;
+          const go = () => {
+            setBulkBusy(true); setBulkNote(null); setBulkAsk(null);
+            runBulk(call, b.id, picked, bv ? { restore: bv === 'restore' } : undefined).then((res) => {
               const s = bulkSummary(res, t);
-              setBulkBusy(false); setBulkNote({ text: `${b.label}: ${s.text}`, bad: s.failed.length > 0 });
+              setBulkBusy(false); setBulkNote({ text: `${bv ? t(bv === 'restore' ? 'archive.restore' : 'archive.archive_now') : b.label}: ${s.text}`, bad: s.failed.length > 0 });
               setPicked(s.failed.map((f) => f.id));
               onSearch(listUrl({ ...st, cursor: '' }));
             });
-          }}>{b.label}</button>
-        ))}</div>
+          };
+          return <button key={b.id} type="button" disabled={bulkBusy} aria-busy={bulkBusy} {...(bv ? { 'data-act': bv } : {})} onClick={() => (bv === 'archive' ? setBulkAsk(go) : go())}>{label}</button>;
+        })}</div>
       )}
+      <Confirm open={bulkAsk !== null} title={t('archive.bulk_title', { count: picked.length, label: meta.label.toLowerCase() })}
+        consequence={t('archive.consequence', { label: meta.label.toLowerCase() })} confirmLabel={t('archive.archive_now')} busy={bulkBusy}
+        onConfirm={() => bulkAsk?.()} onCancel={() => setBulkAsk(null)} />
       {bulkNote && <div className={`bz-state ${bulkNote.bad ? 'bz-error' : 'bz-ok'}`} role={bulkNote.bad ? 'alert' : 'status'}>{bulkNote.text}</div>}
       <Slot name={slotId('list', meta.key, 'before-table')} ctx={{ call, screen: meta }} />
       {/* [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi Đã lưu trữ rỗng ⇒ câu riêng */}
