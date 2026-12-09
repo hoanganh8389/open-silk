@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Changed (period box uses the core period set; lane I, S003-15e) <!-- [2026-12-09 09:01 PM Johnny Chu - Chu Hoàng Anh] S003-15e -->
+
+- The **Period** box of "All filters" now uses the same 12 periods and labels as `DateRange` (`date-model` `PERIOD_KEYS` / `periodRange` / `presetOf`, the open-ketoan set): adds This full month / quarter / year, drops "Last 7 days"; "Custom" is the empty choice, as in `DateRange`.
+- Removed the duplicate `period-model` module added by S003-15c (unreleased): `PERIODS`, `periodRange` (object form), `periodValue`, `periodOf`, `periodPick`, `isoDay` and the `filter.period.*` labels. New helpers in `model`: `hasPeriod`, `draftPreset`, `draftOfPreset` (draft "from..to" ⇄ core period key).
+
 ## [0.8.0-beta.13] — 2026-12-09
 <!-- [2026-12-09 07:57 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.13 — lane R (chủ duyệt "Duyệt phát hành beta.13", 2026-12-09) -->
 
