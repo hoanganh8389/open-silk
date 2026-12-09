@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.15] — 2026-12-10
+<!-- [2026-12-10 01:15 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.15 — lane R (chủ duyệt "xong thì phát hành", 2026-12-10) -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.14 (sections below).
+>
+> **Item Serial and the Universal Item Framework in the SDK:** core migration **0025** (`item_serials`, `item_serial_lines`) runs on upgrade; it only adds tables. `CoreDatabase` gains these two tables (type-level addition). `@bizcity/module-sdk` now exports the item-type, item-step and item-serial APIs, and `loadItemTypes` / `loadItemTypesFile` load `bizcity.item-lifecycle.json` in core. No breaking change (api-surface: 0 breaking).
+
 ### Added (load item types from the app declaration in core; lane R, DU-I1) <!-- [2026-12-10 12:28 AM Johnny Chu - Chu Hoàng Anh] DU-I1 -->
 
 - `loadItemTypes(declaration, { module })` and `loadItemTypesFile(file, { module })` in `core/item-types.ts`, exported by `@bizcity/module-sdk`: register every type of `bizcity.item-lifecycle.json` (parents first, in any order), then the module's `<module>.item.stepped` event. Reloading the same declaration is harmless (restart, module reload); same key and version with different content ⇒ CONFLICT (raise `version`, R-STD-UIF-8); an inheritance cycle or missing parent ⇒ VALIDATION.

@@ -1,7 +1,7 @@
 {
  "schema": "bizcity_api_surface@1",
  "$comment": "UAR-AT-10 — sinh bằng tools/api-surface.mjs --write; KHÔNG sửa tay. Phá vỡ ⇒ --check thoát 1.",
- "coreVersion": "0.8.0-beta.14",
+ "coreVersion": "0.8.0-beta.15",
  "consumers": {
   "open-ketoan": {
    "ref": "3d81e1e7@3d81e1e7",
@@ -576,6 +576,7 @@
    "ITEM_MASTER": {"kind":"const","sig":"4bd1c7a4a8c0834e"},
    "ITEM_STATE": {"kind":"const","sig":"e08bbafeb36f9894"},
    "ITEM_TRACKING_MODES": {"kind":"const","sig":"f6db4088b525ae60"},
+   "ItemLifecycleDeclaration": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"types":"!b2598c61244096c5"}},
    "ItemMasterPort": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"existing":"!d8e0f5a0bff100e1"}},
    "ItemSerial": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"code":"!5eeb3f060ece16de","createdAt":"!473287f8298dba71","createdBy":"!473287f8298dba71","itemId":"!5eeb3f060ece16de","serialNo":"!5eeb3f060ece16de","serialNs":"!473287f8298dba71","seriItemId":"!473287f8298dba71","source":"!0b5e4873514ca19f"}},
    "ItemSerialLine": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"createdAt":"!473287f8298dba71","createdBy":"!473287f8298dba71","docRef":"!473287f8298dba71","fromState":"!473287f8298dba71","itemId":"!473287f8298dba71","lineKey":"!473287f8298dba71","seriItemId":"!473287f8298dba71","toState":"!473287f8298dba71","transition":"!473287f8298dba71","typeKey":"!473287f8298dba71","typeVersion":"!12886f9d00055adf"}},
@@ -590,6 +591,8 @@
    "LedgerLine": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"credit":"?efe136cfe118b93e","debit":"?efe136cfe118b93e","index":"?12886f9d00055adf","key":"!473287f8298dba71"}},
    "LifecycleCtx": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"[string]":"!b23a6a8439c0dde5","moduleKey":"!473287f8298dba71"}},
    "listItemTypes": {"kind":"const","sig":"e5f9c7b215fe6062","params":[]},
+   "loadItemTypes": {"kind":"function","sig":"e9604b69fa94e728","params":["!5453137f16ab0156","?46e9dc4c9a7af8cb"]},
+   "loadItemTypesFile": {"kind":"function","sig":"e9604b69fa94e728","params":["!473287f8298dba71","?46e9dc4c9a7af8cb"]},
    "loadWorkflow": {"kind":"function","sig":"e7883fd7674f37c1","params":["!e7a241debad56609"]},
    "MANIFEST_FILE": {"kind":"const","sig":"f44a5307131d3717"},
    "ModuleDef": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"actions":"!36aa756affa2f08b","entities":"!91ec6f7986df7caf","hooks":"!96277ae13bd34d0c","lifecycle":"!d378eefc22cdc389","manifest":"!0e2d5f2a5b35a130","migrations":"?6e880298301da72e","permissions":"!95fd5e34e312d864","requires":"!a076ffbc93b2ff72","screens":"!91ec6f7986df7caf","settings":"!95fd5e34e312d864","subscribers":"!251a0fa3b46783d5"}},
