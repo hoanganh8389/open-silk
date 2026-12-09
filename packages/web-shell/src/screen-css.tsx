@@ -76,7 +76,10 @@ export const SCREEN_CSS = `
 .bz-chips .bz-scope button[aria-pressed=true]{background:${primarySoft};color:${primary};font-weight:600}
 @media (max-width:640px){.bz-chips .bz-scope button{min-height:var(--control)}}
 .bz-flt .bz-flt-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.bz-flt .bz-flt-range{display:inline-flex;gap:6px;align-items:center}
+.bz-flt .bz-flt-range{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — ô "Kỳ" trước Từ / Đến; điện thoại: một dòng riêng, cao 44 px */
+.bz-flt .bz-flt-range .bz-flt-period{width:auto}
+@media (max-width:640px){.bz-flt .bz-flt-range .bz-flt-period{flex:1 1 100%;min-height:var(--control)}}
 .bz-flt .bz-flt-checks{display:flex;gap:6px 14px;flex-wrap:wrap}.bz-flt .bz-flt-checks label{display:inline-flex;gap:6px;align-items:center;font-weight:400}
 .bz-flt .bz-flt-checks input{height:auto}
 .bz-flt .bz-flt-checks label{white-space:nowrap}.bz-flt .bz-flt-checks input,.bz-flt .bz-flt-row>select,.bz-flt .bz-flt-range input{width:auto}

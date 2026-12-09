@@ -18,6 +18,8 @@ import { parseNum } from './format.js';
 // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — lưu trữ / khôi phục + phạm vi danh sách; hộp xác nhận của ui-kit (không window.confirm)
 import { archiveActionOf, archiveVerbFor, bulkArchiveVerb, hasArchiveScope, recordName, runArchive, scopeOf, withScope, type ArchiveVerb } from './archive-model.js';
 import { Confirm } from './ui-kit.js';
+// [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — ô "Kỳ" của bộ lọc ngày (mockup f16)
+import { hasPeriod, periodOf, periodPick, PERIODS } from './period-model.js';
 import { applyFilterDraft, filterDraft, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
@@ -719,8 +721,10 @@ export function NotificationBell({ call, initial, open: open0 = false, onOpen }:
 
 // [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — sheet "Tất cả bộ lọc" (mockup f16, chủ duyệt 2026-11-28): một dòng mỗi bộ lọc lõi khai,
 //   ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ / đến · có / không · số · chữ), phép so chỉ trong ops lõi cho; "Áp dụng" ghi lên URL (thay lịch sử như đổi lọc).
-export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void }): ReactElement {
+// [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — `today` (tuỳ chọn) cho ô "Kỳ": mặc định ngày giờ máy lúc mở sheet; test đưa ngày cố định
+export function FilterSheet({ meta, st, onApply, onClose, today }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void; today?: Date }): ReactElement {
   const { t } = useT();
+  const [now] = useState<Date>(() => today ?? new Date());
   const [rows, setRows] = useState<FilterDraftRow[]>(() => filterDraft(meta, st));
   const set = (i: number, patch: Partial<FilterDraftRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const valueInput = (r: FilterDraftRow, i: number): ReactElement => {
@@ -737,7 +741,13 @@ export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; 
     const typ = r.type === 'date' ? 'date' : 'text';
     if (r.op === 'between') {
       const [a = '', b = ''] = r.value.split('..');
-      return <span className="bz-flt-range"><input id={id} type={typ} aria-label={t('filter.range_from', { label: r.label })} value={a} onChange={(e) => set(i, { value: `${e.target.value}..${b}` })} /><span>–</span>
+      // [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — "Kỳ" đứng trước Từ / Đến: chọn kỳ ⇒ điền hai ngày; gõ tay ⇒ ô tự về "Tuỳ chọn"; "—" ⇒ bỏ lọc ngày
+      const per = hasPeriod(r) ? periodOf(r.value, now) : null;
+      const perSel = per === null ? null : <select className="bz-flt-period" data-period={per || 'none'} aria-label={t('filter.period_of', { label: r.label })} value={per}
+        onChange={(e) => { const v = periodPick(e.target.value, now); if (v !== null) set(i, { value: v }); }}>
+        <option value="">{t('filter.period_none')}</option>{PERIODS.map((p) => <option key={p} value={p}>{t(`filter.period.${p}`)}</option>)}<option value="custom">{t('filter.period.custom')}</option>
+      </select>;
+      return <span className="bz-flt-range">{perSel}<input id={id} type={typ} aria-label={t('filter.range_from', { label: r.label })} value={a} onChange={(e) => set(i, { value: `${e.target.value}..${b}` })} /><span>–</span>
         <input type={typ} aria-label={t('filter.range_to', { label: r.label })} value={b} onChange={(e) => set(i, { value: `${a}..${e.target.value}` })} /></span>;
     }
     return <input id={id} type={typ} inputMode={['number', 'money', 'qty'].includes(r.type) ? 'decimal' : undefined} value={r.value} onChange={(e) => set(i, { value: e.target.value })} />;
