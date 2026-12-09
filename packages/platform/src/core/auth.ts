@@ -285,6 +285,14 @@ declare module 'fastify' {
   }
 }
 
+// [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] L-200 — ghi lần dùng cuối của khoá API chạy nền. CSDL đóng giữa chừng (tắt máy chủ, test đóng pool ngay sau
+//   request cuối) ⇒ UPDATE lỗi "driver has already been destroyed"; trước đây `void …execute()` không bắt lỗi nên thành unhandled rejection.
+//   Mất một lần ghi last_used_at không sai gì: nuốt lỗi.
+/** Ghi `api_keys.last_used_at` chạy nền; không bao giờ reject. */
+export function touchApiKeyLastUsed(id: string): Promise<void> {
+  return db.updateTable('api_keys').set({ last_used_at: new Date() }).where('id', '=', id).execute().then(() => undefined, () => undefined);
+}
+
 async function resolveAuth(req: FastifyRequest): Promise<AuthContext | null> {
   const apiKey = req.headers['x-api-key'];
   if (typeof apiKey === 'string' && apiKey.length > 10) {
@@ -301,8 +309,8 @@ async function resolveAuth(req: FastifyRequest): Promise<AuthContext | null> {
     if (!row) return null;
     // Khoá app: kết nối phải đang bật và app còn cài trong bản này; quyền chỉ trong danh sách Permission của Core.
     if (row.app_key && (row.app_status !== 'active' || !getAppManifest(row.app_key))) return null;
-    // Ghi lần dùng cuối, không chặn request.
-    void db.updateTable('api_keys').set({ last_used_at: new Date() }).where('id', '=', row.id).execute();
+    // Ghi lần dùng cuối, không chặn request. [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] L-200 — qua touchApiKeyLastUsed: lỗi ghi nền không thành unhandled rejection
+    void touchApiKeyLastUsed(row.id);
     // [2026-11-09 04:30 PM kiennt] PHASE-028 — giai đoạn 3.1 (80 D-AUTH-19): khoá API / app có documents:write giữ nguyên khả năng nộp mọi loại phiếu (kéo theo quyền chi tiết)
     // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: khoá app / khoá API mang được secrets:read:<module> (module đã khai bí mật) (đóng góp)
     const perms = withImplied(row.app_key
