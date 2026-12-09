@@ -2,7 +2,7 @@
 
 <!-- [2026-12-09 10:51 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 / doc 42 dòng 6 — đề xuất chuẩn trước khi làm, theo thứ tự đã chốt ở doc 42 §4 -->
 
-> **Trạng thái:** <!-- [2026-12-09 11:00 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột — chủ duyệt Q-XC-1…3, phần web-shell --> **ĐÃ DUYỆT** — chủ đồng ý cả ba đề xuất Q-XC-1…3 (2026-12-09: "đồng ý theo đề xuất, và làm"). Phần web-shell (§4) **xong** (PR này); phần chuẩn + lõi (§6) đã chuyển cho người giữ chuẩn và lane T (LANES §6). Tài liệu này mở dòng 6 của [doc 42](42-BANG-DU-LIEU-CHUAN.md) ("Xuất theo cột đang hiện — đề xuất chuẩn `bizcity_list@1` trước").
+> **Trạng thái:** <!-- [2026-12-09 11:00 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột — chủ duyệt Q-XC-1…3, phần web-shell --> **ĐÃ DUYỆT** — chủ đồng ý cả ba đề xuất Q-XC-1…3 (2026-12-09: "đồng ý theo đề xuất, và làm"). Phần web-shell (§4) **xong** (#573); phần chuẩn + lõi (§6) đã chuyển cho người giữ chuẩn và lane T (LANES §6). Tài liệu này mở dòng 6 của [doc 42](42-BANG-DU-LIEU-CHUAN.md) ("Xuất theo cột đang hiện — đề xuất chuẩn `bizcity_list@1` trước").
 > **Lane:** I viết đề xuất và phần web-shell. Thay đổi chuẩn ở repo `bizcity-platform` (`docs/standard/BIZCITY-LIST-v1.md` + `schema/list/`) và lõi xuất (`packages/platform/src/core/list*.ts`) thuộc người giữ chuẩn và lane T; lane I không sửa các tệp đó.
 
 ## 1. Vì sao
