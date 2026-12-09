@@ -26,3 +26,38 @@ export function withoutHiddenColumns(value: unknown, screen: string): Record<str
 export function nextColumnsValue(value: unknown, screen: string, next: readonly string[] | null): Record<string, string[]> {
   return next === null ? withoutHiddenColumns(value, screen) : withHiddenColumns(value, screen, next);
 }
+
+// [2026-12-09 10:54 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột (doc 43 §4) — cột gửi khi xuất + kiểm lõi đã làm theo chưa (A2, A9).
+/** Cột gửi kèm xuất: cột đã khai trừ cột đang ẩn, theo thứ tự khai. Không ẩn cột nào (hoặc ẩn hết) ⇒ undefined: không gửi `columns`, tệp như cũ (A2, A3). */
+export function exportColumns(declared: readonly string[], hidden: readonly string[]): string[] | undefined {
+  const off = new Set(hidden); // "!cột" (cột ẩn sẵn đã bật) không trùng tên cột nào ⇒ tự là cột hiện
+  const on = declared.filter((c) => !off.has(c));
+  return on.length === declared.length || on.length === 0 ? undefined : on;
+}
+/** Lõi đã xuất đúng các cột đã gửi chưa: kết quả phải có `columns` trùng từng cột, đúng thứ tự (A9). Không gửi ⇒ luôn đúng. */
+export function exportColumnsHonored(sent: readonly string[] | undefined, result: unknown): boolean {
+  if (!sent) return true;
+  const got = (result as { columns?: unknown } | null)?.columns;
+  return Array.isArray(got) && got.length === sent.length && got.every((c, i) => c === sent[i]);
+}
+/** Thêm `columns` (phẩy) vào input của action xuất khi có cột chọn; không có ⇒ giữ nguyên input. */
+export function withExportColumns<T extends Record<string, unknown>>(input: T, cols: readonly string[] | undefined): T & { columns?: string } {
+  return cols ? { ...input, columns: cols.join(',') } : input;
+}
+// [2026-12-09 10:56 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột — lõi chưa có A1 TỪ CHỐI khoá lạ (parseListQuery: VALIDATION_ERROR, details.field "columns"; đo qua HTTP 2026-12-09)
+//   ⇒ thử lại MỘT lần không có columns, tệp có đủ cột, màn báo. Lỗi khác ⇒ ném nguyên.
+/** Lỗi lõi nói về tham số `columns` (lõi chưa hỗ trợ, hoặc cột lạ). */
+export function isColumnsRejected(e: unknown): boolean {
+  const x = e as { code?: unknown; details?: { field?: unknown } } | null;
+  return x?.code === 'VALIDATION_ERROR' && x.details?.field === 'columns';
+}
+/** Gọi action xuất với cột đang hiện; `allColumns` = tệp KHÔNG theo cột đã chọn (lõi từ chối hoặc không xác nhận — A9). */
+export async function runExport(call: (action: string, input: Record<string, unknown>) => Promise<unknown>, action: string, input: Record<string, unknown>, cols: readonly string[] | undefined): Promise<{ result: unknown; allColumns: boolean }> {
+  try {
+    const result = await call(action, withExportColumns(input, cols));
+    return { result, allColumns: !exportColumnsHonored(cols, result) };
+  } catch (e) {
+    if (!cols || !isColumnsRejected(e)) throw e;
+    return { result: await call(action, input), allColumns: true };
+  }
+}
