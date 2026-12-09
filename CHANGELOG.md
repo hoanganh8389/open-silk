@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.13] — 2026-12-09
+<!-- [2026-12-09 07:57 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.13 — lane R (chủ duyệt "Duyệt phát hành beta.13", 2026-12-09) -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.12 (sections below).
+>
+> **Breaking for readers of the health body:** `@bizcity/server` health / ready now use the BIZCITY-API-v1 envelope (`data` / `error.code = NOT_READY`); status codes are unchanged. Apps add their own fields with `createServer({ healthInfo })`.
+>
+> **For open-ketoan PHASE-046 round C:** `mountHelpRoutes` / `mountPrintRoutes` take the action set built once, so the app can build twice in one process. Also: developer console + tools & monitoring settings in the core (round D1), site provisioning API + `site` command + control migrations (round D2), OpenTelemetry SDK as optional dependency (D1b), list toolbar per mockup f15 + bulk archive, period picker and pin-left in "All filters" (f16), action id aliases, Ctrl K search over records and actions, archive / restore on entity screens, Inspector on by default.
 ### Added ("Pin to the left" for "All filters"; lane I, S003-15d) <!-- [2026-12-09 08:36 PM Johnny Chu - Chu Hoàng Anh] S003-15d -->
 
 - The "All filters" sheet has a **📌 Pin to the left** button (mockup f16). Pinned, the filter pane stays on the left of the list: not a dialog (no overlay, no scroll lock), Apply keeps it open, **Unpin** returns to the sheet. The draft follows the URL (removing a chip updates the pane).
