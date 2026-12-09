@@ -2,7 +2,7 @@
 // [2026-12-08 12:26 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3b — thành phần vẽ `DataGrid` chuyển từ open-ketoan (133 tệp): cùng props,
 //   mọi phép tính ở grid-model.ts (3a). Phần dính app thành chỗ cắm: xuất tệp (`onExport`, Q-UI-2), tiền tố khoá lưu (`storagePrefix`), khung tự vừa
 //   (`fitWithin`). Không react-dom (ADR-0005): hộp lọc nhanh là lớp nổi `position:fixed` trong bảng, không portal. Chữ qua i18n `shell` (grid.*).
-import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type ReactElement, type ReactNode } from 'react';
+import { isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type ReactElement, type ReactNode } from 'react';
 import { useT } from './i18n.js';
 import type { ShellT } from './i18n-core.js';
 import { styleEl } from './style-el.js';
@@ -62,6 +62,8 @@ export interface DataGridProps<T> {
     filterable?: (key: string) => boolean;
     /** Ô lọc đang lỗi (chữ không đọc được): khoá ⇒ câu báo ngắn. */
     filterErrors?: Record<string, string>;
+    // [2026-12-09 10:20 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — nút phễu ở tiêu đề mỗi cột lọc được; màn vẽ ruột ô nổi (cùng bộ phép + tham số URL f.<cột>.<phép> với sheet lọc).
+    headerFilter?: { active: (key: string) => boolean; render: (key: string, close: () => void) => ReactNode };
   };
   /** Cột tích chọn đầu bảng (thao tác hàng loạt). */
   selection?: { ids: string[]; onChange: (ids: string[]) => void; label: (id: string) => string };
@@ -98,6 +100,9 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const [selected, setSelected] = useState<string | null>(null);
   const [chooser, setChooser] = useState(false);
   const [picker, setPicker] = useState<{ key: string; x: number; y: number } | null>(null);
+  // [2026-12-09 10:20 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — ô nổi lọc cột (chế độ máy chủ)
+  const [colPop, setColPop] = useState<{ key: string; x: number; y: number } | null>(null);
+  const closeColPop = useCallback(() => setColPop(null), []);
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [dropping, setDropping] = useState(false);
   const [fitHeight, setFitHeight] = useState<number | null>(null);
@@ -278,6 +283,9 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                 {canSort ? <button type="button" className="bz-grid-sort" title={t('list.sort_hint')} onClick={(e) => srv!.onSort(c.key, e.shiftKey)}>{c.header}{mark}</button> : c.header}
                 {!c.noFilter && !srv && <button type="button" className={cx('bz-grid-funnel', state.picks[c.key] && 'bz-on')} title={t('grid.quick_filter')} aria-label={`${t('grid.quick_filter')}: ${headerTitle(c)}`}
                   onClick={(e) => { e.stopPropagation(); const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPicker(picker?.key === c.key ? null : { key: c.key, x: Math.min(b.left, window.innerWidth - 300), y: b.bottom + 4 }); }}>▾</button>}
+                {srv?.headerFilter && (srv.filterable ? srv.filterable(c.key) : !c.noFilter) && <button type="button" className={cx('bz-grid-funnel', srv.headerFilter.active(c.key) && 'bz-on')} data-col={c.key}
+                  title={t('grid.col_filter')} aria-label={`${t('grid.col_filter')}: ${headerTitle(c)}`} aria-haspopup="dialog" aria-expanded={colPop?.key === c.key}
+                  onClick={(e) => { e.stopPropagation(); const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setColPop(colPop?.key === c.key ? null : { key: c.key, x: Math.max(0, Math.min(b.left, window.innerWidth - 340)), y: b.bottom + 4 }); }}>▾</button>}
                 <span className={cx('bz-grid-resize', c.ghim === 'phai' && 'bz-grid-resize-left')} title={t('grid.resize')} onMouseDown={(e) => startResize(c.key, e, c.ghim === 'phai' ? -1 : 1)} onClick={(e) => e.stopPropagation()} />
               </th>);
             })}
@@ -327,10 +335,25 @@ export function DataGrid<T>(p: DataGridProps<T>) {
           </tfoot>}
         </table>
       </div>
+      {colPop && srv?.headerFilter && <PopShell x={colPop.x} y={colPop.y} label={`${t('grid.col_filter')}: ${headerTitle(p.columns.find((c) => c.key === colPop.key) ?? { key: colPop.key, header: colPop.key })}`} onClose={closeColPop}>
+        {srv.headerFilter.render(colPop.key, closeColPop)}</PopShell>}
       {picker && pickerCol && <ValuePicker x={picker.x} y={picker.y} values={pickValues(p.rows, pickerCol, p.rowKind, words, fmt)} selected={state.picks[pickerCol.key]}
         onApply={(sel) => { setPick(pickerCol.key, sel); setPicker(null); }} onClose={() => setPicker(null)} />}
     </div>
   );
+}
+
+// [2026-12-09 10:20 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — vỏ ô nổi dùng chung: vị trí cố định dưới tiêu đề, Esc / bấm ra ngoài để đóng; ruột do màn đưa.
+export function PopShell({ x, y, label, onClose, children }: { x: number; y: number; label: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [onClose]);
+  const top = typeof window !== 'undefined' ? Math.max(0, Math.min(y, window.innerHeight - 320)) : y;
+  return <div className="bz-grid-picker bz-grid-colpop" ref={ref} role="dialog" aria-label={label} style={{ left: x, top }}>{children}</div>;
 }
 
 /** Hộp lọc nhanh: tích các giá trị của cột (có ô tìm, chọn tất cả). Esc / bấm ra ngoài để đóng. */
@@ -421,6 +444,9 @@ thead .bz-grid-pin{z-index:4}
 .bz-grid-picker{position:fixed;z-index:50;display:flex;flex-direction:column;gap:var(--space-2);width:280px;padding:var(--space-2);border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);box-shadow:var(--shadow)}
 .bz-grid-picker .bz-input{height:var(--control-sm);padding:0 var(--space-2);border:1px solid var(--input);border-radius:var(--radius-sm);font:inherit}
 .bz-grid-picker-list{max-height:260px;overflow:auto}
+.bz-grid-colpop{width:320px}.bz-grid-colpop .bz-flt-row{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center}.bz-grid-colpop select,.bz-grid-colpop input{font:inherit;height:var(--control-sm);padding:0 var(--space-1);border:1px solid var(--input);border-radius:var(--radius-sm);background:var(--card);color:var(--foreground)}
+.bz-grid-colpop footer{display:flex;gap:var(--space-2);justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:var(--space-2)}
+@media (max-width:640px){.bz-grid-colpop{left:0!important;right:0;width:auto}.bz-grid-colpop select,.bz-grid-colpop input,.bz-grid-colpop button{min-height:var(--control)}}
 .bz-grid-picker-list .bz-v{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bz-grid-picker-list .bz-n{font-size:var(--fs-xs)}
 .bz-grid-picker-foot{display:flex;gap:var(--space-2);align-items:center;border-top:1px solid var(--border);padding-top:var(--space-2)}

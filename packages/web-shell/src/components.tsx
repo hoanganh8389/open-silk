@@ -22,7 +22,7 @@ import { Btn, Confirm, useSheetBehavior } from './ui-kit.js';
 import { PERIOD_KEYS } from './date-model.js';
 // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ghim ngăn bộ lọc bên trái
 import { canPin, readFilterPinned, saveFilterPinned } from './filter-pin-model.js';
-import { applyFilterDraft, countTotal, draftOfPreset, draftPreset, filterDraft, hasPeriod, opLabel, pageSizeOf, PAGE_SIZES, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
+import { applyColumnDraft, applyFilterDraft, clearColumnFilter, countTotal, draftOfPreset, draftPreset, filterDraft, hasPeriod, opLabel, pageSizeOf, PAGE_SIZES, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 type Err = { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[]; remedy?: { hint?: string } } } | null;
@@ -237,6 +237,11 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
           filterable: (k) => meta.list!.filters.some((x) => x.name === k),
           filters: Object.fromEntries(meta.list.filters.map((x) => [x.name, coreFiltersToCell(st.filters, x, gridWords)])),
           filterErrors: cellErr,
+          // [2026-12-09 10:21 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — phễu ở tiêu đề: sáng khi cột đang có bộ lọc trên URL; ô nổi dùng cùng bộ phép với sheet lọc
+          headerFilter: {
+            active: (k) => st.filters.some((x) => x.field === k),
+            render: (k, close) => <ColumnFilterPop meta={meta} st={st} field={k} onClose={close} onApply={(next) => onSearch(listUrl(next))} />,
+          },
           onFilter: (k, text) => {
             const fm = meta.list!.filters.find((x) => x.name === k);
             if (!fm) return;
@@ -742,37 +747,58 @@ export function NotificationBell({ call, initial, open: open0 = false, onOpen }:
 //   ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ / đến · có / không · số · chữ), phép so chỉ trong ops lõi cho; "Áp dụng" ghi lên URL (thay lịch sử như đổi lọc).
 // [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — `today` (tuỳ chọn) cho ô "Kỳ": mặc định ngày giờ máy lúc mở sheet; test đưa ngày cố định
 // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — `pinned` ⇒ ngăn cố định bên trái (không lớp phủ, không khoá cuộn, Áp dụng không đóng); `onPin` ⇒ nút "📌 Ghim bên trái" / "Bỏ ghim" (chỉ màn rộng)
+// [2026-12-09 10:21 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — ô nhập giá trị của MỘT dòng lọc, dùng chung cho sheet lọc và ô nổi ở tiêu đề cột (một bộ phép, một cách gõ).
+function filterValueInput(r: FilterDraftRow, patch: (p: Partial<FilterDraftRow>) => void, now: Date, t: ShellT, idp = 'bz-flt'): ReactElement {
+  const id = `${idp}-${r.name}`;
+  if (r.op === 'null') return <select id={id} value={r.value} onChange={(e) => patch({ value: e.target.value })}><option value="">{t('filter.null_any')}</option><option value="true">{t('filter.null_empty')}</option><option value="false">{t('filter.null_has')}</option></select>;
+  if (r.values && (r.op === 'in' || r.op === 'nin')) {
+    const on = new Set(r.value ? r.value.split(',') : []);
+    return <span className="bz-flt-checks" role="group" aria-labelledby={`${id}-l`}>{r.values.map((v) => (
+      <label key={v}><input type="checkbox" checked={on.has(v)} onChange={(e) => { const n = new Set(on); if (e.target.checked) n.add(v); else n.delete(v); patch({ value: r.values!.filter((x) => n.has(x)).join(',') }); }} />{labelOf(v, r.valueLabels)}</label>
+    ))}</span>;
+  }
+  if (r.values) return <select id={id} value={r.value} onChange={(e) => patch({ value: e.target.value })}><option value="">{t('filter.null_any')}</option>{r.values.map((v) => <option key={v} value={v}>{labelOf(v, r.valueLabels)}</option>)}</select>;
+  if (r.type === 'bool') return <select id={id} value={r.value} onChange={(e) => patch({ value: e.target.value })}><option value="">{t('filter.null_any')}</option><option value="true">{t('common.yes')}</option><option value="false">{t('common.no')}</option></select>;
+  const typ = r.type === 'date' ? 'date' : 'text';
+  if (r.op === 'between') {
+    const [a = '', b = ''] = r.value.split('..');
+    // [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — "Kỳ" đứng trước Từ / Đến: chọn kỳ ⇒ điền hai ngày; gõ tay ⇒ ô tự về "Tuỳ chọn"; "—" ⇒ bỏ lọc ngày
+    // [2026-12-09 08:58 PM Johnny Chu - Chu Hoàng Anh] S003-15e — cùng bộ kỳ + chữ period.* với DateRange; "" = "Tuỳ chọn" (rỗng hoặc gõ tay)
+    const per = hasPeriod(r) ? draftPreset(r.value, now) : null;
+    const perSel = per === null ? null : <select className="bz-flt-period" data-period={per || 'custom'} aria-label={t('filter.period_of', { label: r.label })} value={per}
+      onChange={(e) => { const v = draftOfPreset(e.target.value, now); if (v !== null) patch({ value: v }); }}>
+      <option value="">{t('period.custom')}</option>{PERIOD_KEYS.map((k) => <option key={k} value={k}>{t(`period.${k.replace(/-/g, '_')}`)}</option>)}
+    </select>;
+    return <span className="bz-flt-range">{perSel}<input id={id} type={typ} aria-label={t('filter.range_from', { label: r.label })} value={a} onChange={(e) => patch({ value: `${e.target.value}..${b}` })} /><span>–</span>
+      <input type={typ} aria-label={t('filter.range_to', { label: r.label })} value={b} onChange={(e) => patch({ value: `${a}..${e.target.value}` })} /></span>;
+  }
+  return <input id={id} type={typ} inputMode={['number', 'money', 'qty'].includes(r.type) ? 'decimal' : undefined} value={r.value} onChange={(e) => patch({ value: e.target.value })} />;
+}
+
+/** [2026-12-09 10:21 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — ô nổi lọc MỘT cột (mở từ nút phễu ở tiêu đề): cùng phép + ô nhập với sheet lọc; Áp dụng / Bỏ lọc cột này ghi URL f.<cột>.<phép>, giữ bộ lọc cột khác. */
+export function ColumnFilterPop({ meta, st, field, onApply, onClose, today }: { meta: ScreenMeta; st: ListState; field: string; onApply: (next: ListState) => void; onClose: () => void; today?: Date }): ReactElement | null {
+  const { t } = useT();
+  const [now] = useState<Date>(() => today ?? new Date());
+  const [row, setRow] = useState<FilterDraftRow | undefined>(() => filterDraft(meta, st).find((r) => r.name === field));
+  if (!row) return null;
+  const patch = (p: Partial<FilterDraftRow>) => setRow((r) => (r ? { ...r, ...p } : r));
+  const apply = (r: FilterDraftRow) => { onApply(applyColumnDraft(st, r)); onClose(); };
+  return <div className="bz-flt bz-colflt" data-col={field}>
+    <label id={`bz-cflt-${row.name}-l`} htmlFor={`bz-cflt-${row.name}`}><b>{row.label}</b></label>
+    <span className="bz-flt-row">
+      {row.ops.length > 1 && <select aria-label={t('filter.op_of', { label: row.label })} value={row.op} onChange={(e) => patch({ op: e.target.value, value: '' })}>{row.ops.map((o) => <option key={o} value={o}>{opLabel(o, t)}</option>)}</select>}
+      {filterValueInput(row, patch, now, t, 'bz-cflt')}
+    </span>
+    <footer><Btn size="sm" data-act="clear-col" onClick={() => { onApply(clearColumnFilter(st, field)); onClose(); }}>{t('filter.clear_col')}</Btn><Btn size="sm" onClick={onClose}>{t('common.cancel')}</Btn><Btn size="sm" tone="primary" className="bz-primary" data-act="apply-col" onClick={() => apply(row)}>{t('filter.apply')}</Btn></footer>
+  </div>;
+}
+
 export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void; today?: Date; pinned?: boolean; onPin?: (pinned: boolean) => void }): ReactElement {
   const { t } = useT();
   const [now] = useState<Date>(() => today ?? new Date());
   const [rows, setRows] = useState<FilterDraftRow[]>(() => filterDraft(meta, st));
   const set = (i: number, patch: Partial<FilterDraftRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  const valueInput = (r: FilterDraftRow, i: number): ReactElement => {
-    const id = `bz-flt-${r.name}`;
-    if (r.op === 'null') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option><option value="true">{t('filter.null_empty')}</option><option value="false">{t('filter.null_has')}</option></select>;
-    if (r.values && (r.op === 'in' || r.op === 'nin')) {
-      const on = new Set(r.value ? r.value.split(',') : []);
-      return <span className="bz-flt-checks" role="group" aria-labelledby={`${id}-l`}>{r.values.map((v) => (
-        <label key={v}><input type="checkbox" checked={on.has(v)} onChange={(e) => { const n = new Set(on); if (e.target.checked) n.add(v); else n.delete(v); set(i, { value: r.values!.filter((x) => n.has(x)).join(',') }); }} />{labelOf(v, r.valueLabels)}</label>
-      ))}</span>;
-    }
-    if (r.values) return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option>{r.values.map((v) => <option key={v} value={v}>{labelOf(v, r.valueLabels)}</option>)}</select>;
-    if (r.type === 'bool') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option><option value="true">{t('common.yes')}</option><option value="false">{t('common.no')}</option></select>;
-    const typ = r.type === 'date' ? 'date' : 'text';
-    if (r.op === 'between') {
-      const [a = '', b = ''] = r.value.split('..');
-      // [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — "Kỳ" đứng trước Từ / Đến: chọn kỳ ⇒ điền hai ngày; gõ tay ⇒ ô tự về "Tuỳ chọn"; "—" ⇒ bỏ lọc ngày
-      // [2026-12-09 08:58 PM Johnny Chu - Chu Hoàng Anh] S003-15e — cùng bộ kỳ + chữ period.* với DateRange; "" = "Tuỳ chọn" (rỗng hoặc gõ tay)
-      const per = hasPeriod(r) ? draftPreset(r.value, now) : null;
-      const perSel = per === null ? null : <select className="bz-flt-period" data-period={per || 'custom'} aria-label={t('filter.period_of', { label: r.label })} value={per}
-        onChange={(e) => { const v = draftOfPreset(e.target.value, now); if (v !== null) set(i, { value: v }); }}>
-        <option value="">{t('period.custom')}</option>{PERIOD_KEYS.map((k) => <option key={k} value={k}>{t(`period.${k.replace(/-/g, '_')}`)}</option>)}
-      </select>;
-      return <span className="bz-flt-range">{perSel}<input id={id} type={typ} aria-label={t('filter.range_from', { label: r.label })} value={a} onChange={(e) => set(i, { value: `${e.target.value}..${b}` })} /><span>–</span>
-        <input type={typ} aria-label={t('filter.range_to', { label: r.label })} value={b} onChange={(e) => set(i, { value: `${a}..${e.target.value}` })} /></span>;
-    }
-    return <input id={id} type={typ} inputMode={['number', 'money', 'qty'].includes(r.type) ? 'decimal' : undefined} value={r.value} onChange={(e) => set(i, { value: e.target.value })} />;
-  };
+  const valueInput = (r: FilterDraftRow, i: number): ReactElement => filterValueInput(r, (p) => set(i, p), now, t);
   const inner_ = (
     <aside className={`bz-sheet bz-flt${pinned ? ' bz-flt-pinned' : ''}`} {...(pinned ? { role: 'region' } : { role: 'dialog', 'aria-modal': true })} aria-label={t('filter.title')}>
       <header><h2>{t('filter.title')}</h2>{!pinned && <span className="bz-hint">{t('common.esc_hint')}</span>}{onPin && <Btn size="sm" className="bz-flt-pin" data-act={pinned ? 'unpin' : 'pin'} aria-pressed={!!pinned} onClick={() => onPin(!pinned)}>{t(pinned ? 'filter.unpin' : 'filter.pin')}</Btn>}</header>
