@@ -34,6 +34,8 @@ const STATIC = {
   '/ket-noi.mjs': [path.join(here, 'ket-noi.mjs'), 'text/javascript'],
   '/ket-noi-view.mjs': [path.join(here, 'web', 'ket-noi-view.mjs'), 'text/javascript'],
   '/tokens.css': [path.join(root, 'docs', 'ui', 'mockup-src', 'tokens.css'), 'text/css'],
+  // [2026-12-09 11:38 PM Johnny Chu - Chu Hoàng Anh] S003-13 — màn Tình trạng nền tảng đọc scoreboard của repo (chỉ đọc, không khoá)
+  '/scoreboard.json': [path.join(root, 'docs', 'scoreboard', 'scoreboard.json'), 'application/json'],
   '/vendor/react.js': [UMD('react', 'react.development.js'), 'text/javascript'],
   '/vendor/react-dom.js': [UMD('react-dom', 'react-dom.development.js'), 'text/javascript'],
   '/vendor/react.mjs': [path.join(here, 'web', 'vendor', 'react.mjs'), 'text/javascript'],

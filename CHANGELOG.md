@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (Platform status screen; lane I, S003-13, mockup f5) <!-- [2026-12-09 11:39 PM Johnny Chu - Chu Hoàng Anh] S003-13 — màn Tình trạng nền tảng -->
+
+- `PlatformStatus` (+ `PlatformStatusStyles`) shows the ERP-12 scoreboard: one % card per app (average level / 4), the version and measure date, a table of shared primitives × apps with level 0–4 badges (evidence on hover), the level legend and the biggest gaps. Four states: loading, read error (with a fix hint), invalid file (`parseScoreboard` names the item and app that is wrong), empty.
+- The app supplies the data (`board`, or `load` returning the parsed `scoreboard.json`); the screen makes no network call itself. The sample app serves `/scoreboard.json` from `docs/scoreboard/` and adds "Tình trạng nền tảng" to its menu (`#/tinh-trang`).
+- Model `scoreboard-model.ts`: `parseScoreboard`, `appPercent`, `SCORE_LEVELS`. i18n `ps.*` (vi, en). Test `test/tinh-trang-nen-tang.test.mjs` (reads the repo's real scoreboard); browser self-check `docs/tools/tinh-trang-nen-tang.selfcheck.js` (read-only).
+
 ### Added (export the visible columns; lane I, doc 43 §4, owner approved Q-XC-1…3) <!-- [2026-12-09 11:00 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột — chủ duyệt Q-XC-1…3, phần web-shell -->
 
 - When the user hides list columns, `ListScreen`'s Export sends `columns=<visible>,…` in table order, and the Export menu says "Export N / M visible columns". With no hidden column nothing is sent, so the file is the same as before.

@@ -22,6 +22,10 @@ import { KetNoiView, KN_SCREENS } from '/ket-noi-view.mjs';
 // [2026-12-03 12:00 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 — màn Cài đặt chung (mockup f9); bậc đang xem nằm trên URL: #/cai-dat?bac=tenant|user (đổi bậc ⇒ thay lịch sử)
 import { SettingsScreen, SettingsStyles } from '@bizcity/web-shell/settings-screen.js';
 import { UiKitStyles } from '@bizcity/web-shell/ui-kit.js';
+// [2026-12-09 11:38 PM Johnny Chu - Chu Hoàng Anh] S003-13 — Cài đặt hệ thống › Tình trạng nền tảng (mockup f5): app đưa dữ liệu (tệp scoreboard.json), màn không tự gọi mạng
+import { PlatformStatus, PlatformStatusStyles } from '@bizcity/web-shell/platform-status.js';
+const TINH_TRANG = 'tinh-trang';
+const loadScoreboard = () => fetch('/scoreboard.json').then((r) => { if (!r.ok) throw Object.assign(new Error(`Không tải được scoreboard (HTTP ${r.status})`), { code: 'NOT_FOUND' }); return r.json(); });
 
 const key = document.querySelector('meta[name="vi-du-key"]').content;
 
@@ -56,7 +60,7 @@ function App({ call, ketNoi, caiDat }) {
   useEffect(() => { call('core.meta.menu', {}).then((m) => setMenu(m.groups), setErr); }, []);
   const screen = loc.screen || TONG_QUAN;
   useEffect(() => {
-    if (!screen || screen === TONG_QUAN || KN_SCREENS.includes(screen) || screen === 'cai-dat' || screens[screen] !== undefined) return;
+    if (!screen || screen === TONG_QUAN || KN_SCREENS.includes(screen) || screen === 'cai-dat' || screen === TINH_TRANG || screens[screen] !== undefined) return;
     call('core.meta.screens', { key: screen }).then((r) => setScreens((s) => ({ ...s, [screen]: r.screens[0] ?? null })), setErr);
   }, [screen]);
   const meta = screen ? screens[screen] : undefined;
@@ -78,11 +82,13 @@ function App({ call, ketNoi, caiDat }) {
         h('a', { href: '#/ket-noi', className: screen === 'ket-noi' && rawHash().parts[1] !== 'hop-thu' ? 'vd-on' : undefined }, 'Kết nối'),
         h('a', { href: '#/ket-noi/hop-thu', className: screen === 'ket-noi' && rawHash().parts[1] === 'hop-thu' ? 'vd-on' : undefined }, 'Hộp thư kết nối'),
         h('a', { href: '#/chu-du-lieu', className: screen === 'chu-du-lieu' ? 'vd-on' : undefined }, 'Chủ dữ liệu')),
-      caiDat && h('div', { key: 'cai-dat' }, h('a', { href: '#/cai-dat', className: screen === 'cai-dat' ? 'vd-on' : undefined }, 'Cài đặt'))),
+      h('div', { key: 'he-thong' }, caiDat && h('a', { href: '#/cai-dat', className: screen === 'cai-dat' ? 'vd-on' : undefined }, 'Cài đặt'),
+        h('a', { href: `#/${TINH_TRANG}`, className: screen === TINH_TRANG ? 'vd-on' : undefined }, 'Tình trạng nền tảng'))),
     h('main', { className: 'vd-main' },
       err ? h(Loi, { e: err })
         : screen === 'imports' && rawHash().parts[1] ? h(ImportJobView, { key: rawHash().parts[1], call, id: rawHash().parts[1], onClose: () => { if (history.length > 1) history.back(); else location.hash = `#/${TONG_QUAN}`; } })
         : screen === TONG_QUAN ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call })
+        : screen === TINH_TRANG ? h('div', null, h(PlatformStatusStyles), h(PlatformStatus, { load: loadScoreboard }))
         : screen === 'cai-dat' ? (caiDat ? h('div', null, h(UiKitStyles), h(SettingsStyles), h(SettingsScreen, { call, view: new URLSearchParams(rawHash().search).get('bac') === 'user' ? 'user' : 'tenant',
             onView: (v) => { history.replaceState(null, '', v === 'tenant' ? '#/cai-dat' : `#/cai-dat?bac=${v}`); setLoc(parseHash()); } }))
           : h('div', { className: 'bz-state bz-empty', role: 'status' }, 'Máy chủ chưa gắn Cài đặt — chạy với VI_DU_DEV=1.'))
