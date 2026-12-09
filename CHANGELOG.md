@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Added (Item Serial — one identity per physical unit; lane R, DU-I5, ADR-0017) <!-- [2026-12-10 12:12 AM Johnny Chu - Chu Hoàng Anh] DU-I5 -->
+
+- Core migration **0025** adds `item_serials` (one `item_id` → many `seri_item_id`; manufacturer serial with a normalized copy and a uniqueness scope `serial_ns`, internal tag `code`, issuing source doc / line / ordinal) and `item_serial_lines` (append-only unit ↔ document-line trace). No money, account or depreciation columns. RLS per tenant; units are never deleted; the item of a unit changes only inside an approved adjustment (`bizcity.serial_reassign = on`).
+- `core/item-serials.ts`: `itemSerials.register / get / find / ofItem / history / ofDocument / states`; `registerSerialsTx` (data migration; `adoptExisting` keeps IDs already issued); optional port `ITEM_MASTER` (unknown item ⇒ NOT_FOUND; no port ⇒ `itemVerified: false`); and `recordSerialSteps`, a per-unit lifecycle step that locks the units, rejects a step whose `fromState` is not the unit's current state (`SERIAL_STATE_MISMATCH`, so no double sale, also under two concurrent sessions), reuses `recordItemSteps` for links / version / event, and replays without writing twice.
+- Contracts `item-serial.ts`: `ITEM_TRACKING_MODES` (`none | lot | unit | lot_unit`), `validateUnitTracking` (unit ⇒ an integer quantity and exactly that many distinct IDs; quantity / lot ⇒ no fake serials), `normalizeSerialNo`.
+- `@bizcity/module-sdk` now exports the Universal Item Framework (`defineItemType`, `assertItemCapability`, `itemTransition`, `recordItemSteps`, `ITEM_STATE`, `registerItemStepEvent`) and Item Serial, so modules no longer need `@bizcity/platform/core/*` for it.
+- Test `test/item-serials.test.mjs` (PostgreSQL): 100 units of one item, scope-aware duplicate serials, all-or-nothing batches, wrong item / tenant, two-way trace, replay, double sale, concurrency, rollback. `api-surface --check` lists the two new `CoreDatabase` members as required (read-only type; re-snapshot at release).
+- Plan: `docs/phases/PHASE-005-*/33-CHUYEN-GIAO-DOCUMENT-UIF.md` (spec v1.1 vs code, ownership matrix, baseline numbers, six steps).
+
 ### Added ("My tasks" in the sample app; lane I, S003-9) <!-- [2026-12-10 12:09 AM Johnny Chu - Chu Hoàng Anh] S003-9 — Việc của tôi ở app mẫu -->
 
 - The sample app mounts the core task actions (`core.task.create`, `core.task.complete`, `core.task.mine`, `core.task.of`) and gets a "Việc của tôi" menu entry (`#/viec-cua-toi`) that renders `MyTasks`: overdue tasks first, a Done button per task, the title opens the record.
