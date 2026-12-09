@@ -31,6 +31,9 @@ const vi = {
   'list.no_list': 'Màn này không có danh sách',
   'list.search_placeholder': 'Tìm {fields}…',
   'list.export': 'Xuất {format}',
+  // [2026-12-09 07:48 PM Johnny Chu - Chu Hoàng Anh] S003-15b — thanh công cụ chuẩn f15
+  'list.reload': '⟳ Nạp lại',
+  'list.export_menu': '⬇ Xuất ▾',
   'list.remove_filter': 'Bỏ lọc {filter}',
   'list.add_filter': '＋ Thêm lọc',
   'list.selected': '{count} đã chọn · ',
@@ -100,6 +103,8 @@ const vi = {
   'archive.empty': 'Chưa có {label} nào đã lưu trữ.',
   'archive.archive': 'Lưu trữ…',
   'archive.archive_now': 'Lưu trữ',
+  // [2026-12-09 07:48 PM Johnny Chu - Chu Hoàng Anh] S003-15b — lưu trữ hàng loạt
+  'archive.bulk_title': 'Lưu trữ {count} {label} đã chọn?',
   'archive.restore': 'Khôi phục',
   'archive.confirm_title': 'Lưu trữ {label} · {name}?',
   'archive.consequence': 'Bản ghi rời danh sách Đang dùng và không chọn được ở ô tham chiếu mới; dữ liệu, chứng từ cũ và lịch sử giữ nguyên. Khôi phục được bất cứ lúc nào ở phạm vi Đã lưu trữ.',
@@ -1343,6 +1348,9 @@ const en: Record<ShellMessageKey, string> = {
   'list.no_list': 'This screen has no list',
   'list.search_placeholder': 'Search {fields}…',
   'list.export': 'Export {format}',
+  // [2026-12-09 07:48 PM Johnny Chu - Chu Hoàng Anh] S003-15b — standard toolbar f15
+  'list.reload': '⟳ Reload',
+  'list.export_menu': '⬇ Export ▾',
   'list.remove_filter': 'Remove filter {filter}',
   'list.add_filter': '＋ Add filter',
   'list.selected': '{count} selected · ',
@@ -1406,6 +1414,8 @@ const en: Record<ShellMessageKey, string> = {
   'archive.empty': 'No archived {label} yet.',
   'archive.archive': 'Archive…',
   'archive.archive_now': 'Archive',
+  // [2026-12-09 07:48 PM Johnny Chu - Chu Hoàng Anh] S003-15b — bulk archive
+  'archive.bulk_title': 'Archive {count} selected {label}?',
   'archive.restore': 'Restore',
   'archive.confirm_title': 'Archive {label} · {name}?',
   'archive.consequence': 'The record leaves the Active list and cannot be picked in new reference fields; its data, past documents and history stay. You can restore it at any time from the Archived scope.',

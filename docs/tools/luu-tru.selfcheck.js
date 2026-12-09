@@ -31,6 +31,21 @@
     }
     const chipBad = [...list.querySelectorAll('.bz-chips .bz-chip')].filter((c) => /archived_at|Lưu trữ lúc|Archived at/i.test(c.textContent ?? ''));
     add('3. Không có chip "Lưu trữ lúc"', chipBad.length ? 'FAIL' : 'PASS', '.bz-chips .bz-chip', chipBad.length ? `${chipBad.length} chip lộ cột hệ thống` : 'phạm vi không thành chip');
+    // [2026-12-09 07:58 PM Johnny Chu - Chu Hoàng Anh] S003-15b — thanh công cụ f15 (Thêm | Nạp · Xuất · Nhập) và nút lưu trữ hàng loạt (chọn dòng trước khi dán để kiểm 3c)
+    const tb = list.querySelector('.bz-tb-actions');
+    if (!tb) add('3a. Thanh công cụ f15', 'FAIL', '.bz-tb-actions', 'không thấy nhóm nút chuẩn (web-shell cũ?)');
+    else {
+      const order = ['.bz-primary', '.bz-tb-sep', '[data-act=reload]', '.bz-tb-menu,.bz-export', '.bz-import'].map((s) => { const el = tb.querySelector(s); return el ? [...tb.querySelectorAll('*')].indexOf(el) : -1; });
+      const present = order.filter((p) => p >= 0);
+      const ok = present.every((p, i) => i === 0 || p > present[i - 1]) && order[2] >= 0;
+      add('3a. Thanh công cụ f15', ok ? 'PASS' : 'FAIL', '.bz-tb-actions', `thứ tự ${order.map((p) => (p >= 0 ? '✓' : '·')).join('')} (Thêm · vạch · Nạp · Xuất · Nhập)`);
+    }
+    const bulk = list.querySelector('.bz-bulk');
+    if (!bulk) add('3c. Nút lưu trữ hàng loạt', 'SKIP', '.bz-bulk', 'chưa chọn dòng nào (hoặc màn không có thao tác hàng loạt)');
+    else {
+      const raw = [...bulk.querySelectorAll('button')].filter((b) => /^(Lưu trữ \/ khôi phục|Archive \/ restore)/i.test((b.textContent ?? '').trim()));
+      add('3c. Nút lưu trữ hàng loạt', raw.length ? 'FAIL' : 'PASS', '.bz-bulk button', raw.length ? 'còn nhãn thô gọi thẳng không hỏi' : `${bulk.querySelectorAll('[data-act=archive],[data-act=restore]').length} nút lưu trữ / khôi phục theo phạm vi`);
+    }
   }
 
   if (detail) {
