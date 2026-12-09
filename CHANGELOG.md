@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Changed (core health follows the API envelope — lane R, open-ketoan S045-13 H1/H2) <!-- [2026-12-09 07:46 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 -->
+
+- `GET /api/v1/system/health` and `GET /api/v1/system/health/ready` of `@bizcity/server` now answer in the BIZCITY-API-v1 envelope. Health: `{ ok: true, data: { status: "up", state, time, kernel } }`. Ready: `{ ok: true, data: { status: "ready", state, time, checks } }`; not ready is 503 `{ ok: false, error: { code: "NOT_READY", message, requestId, details: { state, checks } } }` through the core error handler. Before, the bodies were `{ ok, state, core }` and `{ ok, state, checks }` with no `data` and no error code, which broke apps whose contract and monitors read `data.status` (open-ketoan B4a parity: `diagnostics`, `self-service`). **Breaking for readers of the body:** read `data.state` / `data.checks` (or `error.details` on 503); the status codes are unchanged. `core` is now `data.kernel`.
+- New `createServer({ healthInfo })`: fields the app adds to `data` of both routes (app version, standard, book mode). Called on each request; must not touch the database.
+
 ### Added (Ctrl K search: "Actions" group; lane I, S003-20c)
 
 - `MenuSearch` takes an optional `commands`: typing "add employee" shows **Add employee** under an "Actions" group (between screens and records); ↑ ↓ / Enter go across screens, actions and records. `commandsFromScreens(screens, toCreate)` builds one command per screen that has a form view and a `create` action — the core sends only actions the viewer may run, so a person without the write permission gets no command. `searchCommands` matches label and screen name, accent-insensitive, every word required, 5 at most.

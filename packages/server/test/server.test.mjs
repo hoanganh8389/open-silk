@@ -41,14 +41,16 @@ test('kế hoạch module lỗi ⇒ UAR_MODULE_PLAN, không lắp app', { skip }
 test('liveness không chạm CSDL; readiness báo migration app chưa áp (không tự áp); vai đặc quyền chỉ cảnh báo ở dev', { skip }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'srv-mig-'));
   writeFileSync(path.join(dir, '0001_srv.sql'), 'CREATE TABLE srv_thu (id int);');
-  const s = await S.createServer({ profile: 'dev', migrations: [{ name: 'srv-app', dir }] });
+  const s = await S.createServer({ profile: 'dev', migrations: [{ name: 'srv-app', dir }], healthInfo: () => ({ version: '9.9.9', standard: 'thu' }) });
   handles.push(s);
   const live = await s.app.inject({ method: 'GET', url: '/api/v1/system/health' });
   assert.equal(live.statusCode, 200);
   assert.equal(live.json().ok, true);
-  assert.equal(live.json().state, 'CREATED');
+  assert.equal(live.json().data.state, 'CREATED');
+  assert.equal(live.json().data.status, 'up'); assert.ok(live.json().data.kernel, 'phiên bản lõi'); assert.equal(live.json().data.version, '9.9.9', 'healthInfo của app'); // khuôn BIZCITY-API-v1 (S045-13 H1/H2)
   const notYet = await s.app.inject({ method: 'GET', url: '/api/v1/system/health/ready' });
   assert.equal(notYet.statusCode, 503, 'chưa start ⇒ chưa nhận traffic');
+  assert.equal(notYet.json().ok, false); assert.equal(notYet.json().error.code, 'NOT_READY'); assert.equal(notYet.json().error.details.state, 'CREATED');
   const r = await s.readiness();
   assert.equal(r.ok, false);
   assert.match(r.checks.schema, /^fail: UAR_SCHEMA_PENDING 1 migration/);
@@ -124,7 +126,8 @@ test('start → READY / DEGRADED → close → STOPPED; readiness công khai ch�
   assert.ok(s.status().startedAt);
   const ready = await s.app.inject({ method: 'GET', url: '/api/v1/system/health/ready' });
   assert.equal(ready.statusCode, 200, ready.body);
-  for (const v of Object.values(ready.json().checks)) assert.ok(['pass', 'warn', 'fail'].includes(v), `chỉ mã, không chi tiết: ${v}`);
+  assert.equal(ready.json().data.status, 'ready');
+  for (const v of Object.values(ready.json().data.checks)) assert.ok(['pass', 'warn', 'fail'].includes(v), `chỉ mã, không chi tiết: ${v}`);
   assert.equal((await s.app.inject({ method: 'GET', url: '/app/ping' })).json().pong, true, 'route qua extend');
   const about = await s.app.inject({ method: 'GET', url: '/api/v1/meta/about' });
   assert.notEqual(about.statusCode, 404, 'core.meta.about do server tự gắn');
