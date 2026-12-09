@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.13] — 2026-12-09
+<!-- [2026-12-09 07:57 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.13 — lane R (chủ duyệt "Duyệt phát hành beta.13", 2026-12-09) -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.12 (sections below).
+>
+> **Breaking for readers of the health body:** `@bizcity/server` health / ready now use the BIZCITY-API-v1 envelope (`data` / `error.code = NOT_READY`); status codes are unchanged. Apps add their own fields with `createServer({ healthInfo })`.
+>
+> **For open-ketoan PHASE-046 round C:** `mountHelpRoutes` / `mountPrintRoutes` take the action set built once, so the app can build twice in one process. Also: developer console + tools & monitoring settings in the core (round D1), action id aliases, Ctrl K search over records and actions, archive / restore on entity screens, Inspector on by default.
+
 ### Changed (core health follows the API envelope — lane R, open-ketoan S045-13 H1/H2) <!-- [2026-12-09 07:46 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 -->
 
 - `GET /api/v1/system/health` and `GET /api/v1/system/health/ready` of `@bizcity/server` now answer in the BIZCITY-API-v1 envelope. Health: `{ ok: true, data: { status: "up", state, time, kernel } }`. Ready: `{ ok: true, data: { status: "ready", state, time, checks } }`; not ready is 503 `{ ok: false, error: { code: "NOT_READY", message, requestId, details: { state, checks } } }` through the core error handler. Before, the bodies were `{ ok, state, core }` and `{ ok, state, checks }` with no `data` and no error code, which broke apps whose contract and monitors read `data.status` (open-ketoan B4a parity: `diagnostics`, `self-service`). **Breaking for readers of the body:** read `data.state` / `data.checks` (or `error.details` on 503); the status codes are unchanged. `core` is now `data.kernel`.
