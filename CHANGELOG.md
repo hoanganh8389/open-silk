@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.14] — 2026-12-09
+<!-- [2026-12-09 10:42 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.14 — lane R (chủ duyệt "release beta.14", 2026-12-09) -->
+
+> **Pre-release.** Contains every change merged into `main` after beta.13 (sections below).
+>
+> **Breaking in `@bizcity/web-shell`:** the `period-model` exports shipped in beta.13 (`PERIODS`, `Period`, `PeriodOrCustom`, `periodRange`, `periodValue`, `periodOf`, `periodPick`, `isoDay`) are removed in favour of the core period set (`date-model`; S003-15e below). open-ketoan and open-cake do not import them.
+>
+> **Fixes:** the API key "last used" write no longer leaks an unhandled rejection when the database closes right after a request (L-200; open-ketoan tests on UAR); `bizcity status` reads the new health envelope. **List screens (lane I):** hidden columns saved per user, filter from the column header, list footer ("Showing X of Y", rows per load, back to top), one behaviour for every sheet with ui-kit `Btn` buttons, period box on the core period set.
+
 ### Added (hidden list columns saved per user; lane I, DX-UI Q-DT-6) <!-- [2026-12-09 10:35 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 -->
 
 - `ListScreen` / `ScreenRenderer` take `columnsKey`: a personal-preference key (type `json`) the app registers with `registerUserMetaKeys`, like `viewsKey`. The columns a user hides with "Columns" are then stored through `core.me.meta` and follow the user to any browser or device. Column widths stay per device. Without `columnsKey`, nothing changes.
@@ -42,7 +51,7 @@
 ### Changed (period box uses the core period set; lane I, S003-15e) <!-- [2026-12-09 09:01 PM Johnny Chu - Chu Hoàng Anh] S003-15e -->
 
 - The **Period** box of "All filters" now uses the same 12 periods and labels as `DateRange` (`date-model` `PERIOD_KEYS` / `periodRange` / `presetOf`, the open-ketoan set): adds This full month / quarter / year, drops "Last 7 days"; "Custom" is the empty choice, as in `DateRange`.
-- Removed the duplicate `period-model` module added by S003-15c (unreleased): `PERIODS`, `periodRange` (object form), `periodValue`, `periodOf`, `periodPick`, `isoDay` and the `filter.period.*` labels. New helpers in `model`: `hasPeriod`, `draftPreset`, `draftOfPreset` (draft "from..to" ⇄ core period key).
+- Removed the duplicate `period-model` module added by S003-15c (shipped in beta.13): `PERIODS`, `periodRange` (object form), `periodValue`, `periodOf`, `periodPick`, `isoDay` and the `filter.period.*` labels. New helpers in `model`: `hasPeriod`, `draftPreset`, `draftOfPreset` (draft "from..to" ⇄ core period key).
 
 ### Fixed (`bizcity status` after the health envelope change) <!-- [2026-12-09 09:20 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 -->
 

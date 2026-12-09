@@ -1,6 +1,6 @@
 {
   "name": "@bizcity/server",
-  "version": "0.8.0-beta.13",
+  "version": "0.8.0-beta.14",
   "license": "GPL-2.0-or-later",
   "private": true,
   "description": "Open Silk Universal App Runner: createServer runs a business app on the released core — config preflight, module plan + install check, Fastify assembly from core pieces, health / readiness, graceful close. Never migrates or installs at start (ADR-0012, S004-W3-1).",
