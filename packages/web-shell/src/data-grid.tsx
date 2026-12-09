@@ -68,6 +68,8 @@ export interface DataGridProps<T> {
   /** Cột tích chọn đầu bảng (thao tác hàng loạt). */
   selection?: { ids: string[]; onChange: (ids: string[]) => void; label: (id: string) => string };
   footerRowClassName?: string;
+  // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — cột ẩn do màn giữ (vd lưu theo người qua core.me.meta). `value` undefined ⇒ dùng lựa chọn của máy; đổi / Đặt lại ⇒ onChange (null = Đặt lại).
+  hiddenColumns?: { value?: string[]; onChange: (next: string[] | null) => void };
 }
 
 /** Từ số dòng này trở lên chỉ vẽ phần đang thấy. */
@@ -96,7 +98,10 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const store = typeof window !== 'undefined' ? (() => { try { return window.localStorage; } catch { return null; } })() : null;
 
   const [state, setState] = useState<GridState>({ filters: {}, picks: {}, sort: null, groups: [] });
-  const [prefs, setPrefs] = useState<GridPrefs>(() => loadPrefs(store, p.storageKey, p.storagePrefix));
+  const [prefsLocal, setPrefs] = useState<GridPrefs>(() => loadPrefs(store, p.storageKey, p.storagePrefix));
+  // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — cột ẩn lấy từ màn khi có; độ rộng luôn của máy
+  const hc = p.hiddenColumns;
+  const prefs: GridPrefs = hc?.value ? { ...prefsLocal, hidden: hc.value } : prefsLocal;
   const [selected, setSelected] = useState<string | null>(null);
   const [chooser, setChooser] = useState(false);
   const [picker, setPicker] = useState<{ key: string; x: number; y: number } | null>(null);
@@ -127,7 +132,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const filtering = hasFilter(state);
   const onFilterChange = p.onFilterChange;
   useEffect(() => { onFilterChange?.(filtering); }, [filtering, onFilterChange]);
-  useEffect(() => { savePrefs(store, p.storageKey, prefs, p.storagePrefix); }, [prefs, p.storageKey, p.storagePrefix, store]);
+  useEffect(() => { savePrefs(store, p.storageKey, prefsLocal, p.storagePrefix); }, [prefsLocal, p.storageKey, p.storagePrefix, store]);
   useEffect(() => {
     const on = () => setPrinting(true); const off = () => setPrinting(false);
     window.addEventListener('beforeprint', on); window.addEventListener('afterprint', off);
@@ -245,8 +250,8 @@ export function DataGrid<T>(p: DataGridProps<T>) {
         <div className="bz-grid-chooser" ref={chooserRef}>
           <button type="button" className="bz-grid-btn" aria-expanded={chooser} onClick={() => setChooser((v) => !v)} title={t('grid.columns_title')}>{t('grid.columns')}</button>
           {chooser && <div className="bz-grid-drop" role="dialog" aria-label={t('grid.columns_title')}>
-            <button type="button" className="bz-grid-btn bz-grid-reset" onClick={() => setPrefs({ widths: {}, hidden: [] })}>{t('grid.reset')}</button>
-            {p.columns.map((c) => <label key={c.key} className="bz-grid-opt"><input type="checkbox" checked={!hidden.has(c.key)} onChange={() => setPrefs((s) => toggleHidden(p.columns, s, c.key))} /> {headerTitle(c)}{c.band ? <span className="bz-grid-muted"> ({c.band})</span> : null}</label>)}
+            <button type="button" className="bz-grid-btn bz-grid-reset" onClick={() => { setPrefs({ widths: {}, hidden: [] }); hc?.onChange(null); }}>{t('grid.reset')}</button>
+            {p.columns.map((c) => <label key={c.key} className="bz-grid-opt"><input type="checkbox" checked={!hidden.has(c.key)} onChange={() => (hc ? hc.onChange(toggleHidden(p.columns, prefs, c.key).hidden) : setPrefs((s) => toggleHidden(p.columns, s, c.key)))} /> {headerTitle(c)}{c.band ? <span className="bz-grid-muted"> ({c.band})</span> : null}</label>)}
           </div>}
         </div>
       </div>}

@@ -9,7 +9,15 @@
 >
 > **Breaking in `@bizcity/web-shell`:** the `period-model` exports shipped in beta.13 (`PERIODS`, `Period`, `PeriodOrCustom`, `periodRange`, `periodValue`, `periodOf`, `periodPick`, `isoDay`) are removed in favour of the core period set (`date-model`; S003-15e below). open-ketoan and open-cake do not import them.
 >
-> **Fixes:** the API key "last used" write no longer leaks an unhandled rejection when the database closes right after a request (L-200; open-ketoan tests on UAR); `bizcity status` reads the new health envelope. **List screens (lane I):** filter from the column header, list footer ("Showing X of Y", rows per load, back to top), one behaviour for every sheet with ui-kit `Btn` buttons, period box on the core period set.
+> **Fixes:** the API key "last used" write no longer leaks an unhandled rejection when the database closes right after a request (L-200; open-ketoan tests on UAR); `bizcity status` reads the new health envelope. **List screens (lane I):** hidden columns saved per user, filter from the column header, list footer ("Showing X of Y", rows per load, back to top), one behaviour for every sheet with ui-kit `Btn` buttons, period box on the core period set.
+
+### Added (hidden list columns saved per user; lane I, DX-UI Q-DT-6) <!-- [2026-12-09 10:35 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 -->
+
+- `ListScreen` / `ScreenRenderer` take `columnsKey`: a personal-preference key (type `json`) the app registers with `registerUserMetaKeys`, like `viewsKey`. The columns a user hides with "Columns" are then stored through `core.me.meta` and follow the user to any browser or device. Column widths stay per device. Without `columnsKey`, nothing changes.
+- The value is a map by screen key (`{ "<screen>": ["<hidden>", "!<shown default-hidden>"] }`); "Reset" removes the screen's entry. If the read fails the list uses the device's choice; if a save fails the change is undone and the list says why (`list.columns_save_failed`).
+- Model `column-prefs-model.ts`: `hiddenColumnsOf`, `withHiddenColumns`, `withoutHiddenColumns`, `nextColumnsValue`. DataGrid gains `hiddenColumns` (controlled hidden columns).
+- The sample app registers `vidu.cot_an` and passes it. Test `test/cot-theo-nguoi.test.mjs` (includes HTTP); browser self-check `docs/tools/cot-theo-nguoi.selfcheck.js` (read-only).
+- Not yet: export by the visible columns (doc 42 row 6, needs the `bizcity_list@1` proposal first).
 
 ### Fixed (API key "last used" write no longer leaks an unhandled rejection; lane R, L-200) <!-- [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] L-200 -->
 
