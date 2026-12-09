@@ -18,11 +18,11 @@ import { parseNum } from './format.js';
 // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — lưu trữ / khôi phục + phạm vi danh sách; hộp xác nhận của ui-kit (không window.confirm)
 import { archiveActionOf, archiveVerbFor, bulkArchiveVerb, hasArchiveScope, recordName, runArchive, scopeOf, withScope, type ArchiveVerb } from './archive-model.js';
 import { Confirm } from './ui-kit.js';
-// [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — ô "Kỳ" của bộ lọc ngày (mockup f16)
-import { hasPeriod, periodOf, periodPick, PERIODS } from './period-model.js';
+// [2026-12-09 08:58 PM Johnny Chu - Chu Hoàng Anh] S003-15e — ô "Kỳ": bộ kỳ của lõi (date-model) thay period-model
+import { PERIOD_KEYS } from './date-model.js';
 // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ghim ngăn bộ lọc bên trái
 import { canPin, readFilterPinned, saveFilterPinned } from './filter-pin-model.js';
-import { applyFilterDraft, filterDraft, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
+import { applyFilterDraft, draftOfPreset, draftPreset, filterDraft, hasPeriod, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 type Err = { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[]; remedy?: { hint?: string } } } | null;
@@ -753,10 +753,11 @@ export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin }
     if (r.op === 'between') {
       const [a = '', b = ''] = r.value.split('..');
       // [2026-12-09 08:17 PM Johnny Chu - Chu Hoàng Anh] S003-15c — "Kỳ" đứng trước Từ / Đến: chọn kỳ ⇒ điền hai ngày; gõ tay ⇒ ô tự về "Tuỳ chọn"; "—" ⇒ bỏ lọc ngày
-      const per = hasPeriod(r) ? periodOf(r.value, now) : null;
-      const perSel = per === null ? null : <select className="bz-flt-period" data-period={per || 'none'} aria-label={t('filter.period_of', { label: r.label })} value={per}
-        onChange={(e) => { const v = periodPick(e.target.value, now); if (v !== null) set(i, { value: v }); }}>
-        <option value="">{t('filter.period_none')}</option>{PERIODS.map((p) => <option key={p} value={p}>{t(`filter.period.${p}`)}</option>)}<option value="custom">{t('filter.period.custom')}</option>
+      // [2026-12-09 08:58 PM Johnny Chu - Chu Hoàng Anh] S003-15e — cùng bộ kỳ + chữ period.* với DateRange; "" = "Tuỳ chọn" (rỗng hoặc gõ tay)
+      const per = hasPeriod(r) ? draftPreset(r.value, now) : null;
+      const perSel = per === null ? null : <select className="bz-flt-period" data-period={per || 'custom'} aria-label={t('filter.period_of', { label: r.label })} value={per}
+        onChange={(e) => { const v = draftOfPreset(e.target.value, now); if (v !== null) set(i, { value: v }); }}>
+        <option value="">{t('period.custom')}</option>{PERIOD_KEYS.map((k) => <option key={k} value={k}>{t(`period.${k.replace(/-/g, '_')}`)}</option>)}
       </select>;
       return <span className="bz-flt-range">{perSel}<input id={id} type={typ} aria-label={t('filter.range_from', { label: r.label })} value={a} onChange={(e) => set(i, { value: `${e.target.value}..${b}` })} /><span>–</span>
         <input type={typ} aria-label={t('filter.range_to', { label: r.label })} value={b} onChange={(e) => set(i, { value: `${a}..${e.target.value}` })} /></span>;

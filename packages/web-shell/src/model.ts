@@ -12,6 +12,8 @@ export interface RefMeta { entity: string; list: string; get: string; value: str
 import { fieldKind } from './field-kinds.js';
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — câu báo của model qua khoá `shell` (tham số `t` tuỳ chọn, mặc định tiếng Việt ⇒ lời gọi cũ ra đúng câu cũ)
 import { shellT, type ShellT } from './i18n-core.js';
+// [2026-12-09 08:58 PM Johnny Chu - Chu Hoàng Anh] S003-15e — ô "Kỳ" của sheet lọc dùng bộ kỳ của lõi (date-model, #497 — cùng bộ open-ketoan), bỏ bộ viết lại ở period-model
+import { PERIOD_KEYS, periodRange, presetOf, type PeriodKey } from './date-model.js';
 export interface FieldMeta { name: string; kind: FieldKind; label: string; required: boolean; values?: string[]; max?: number; min?: number; scale?: number; default?: unknown; storage?: string;
   /** enum: nhãn hiển thị của từng mã (gửi lên vẫn là mã). */ valueLabels?: Record<string, string>;
   /** kind = ref. */ ref?: RefMeta;
@@ -202,3 +204,17 @@ export const OP_LABEL_KEYS: Record<string, string> = Object.fromEntries(['eq', '
 export const OP_LABEL: Record<string, string> = Object.fromEntries(Object.entries(OP_LABEL_KEYS).map(([o, k]) => [o, shellT(k)]));
 /** Nhãn phép so theo ngôn ngữ; phép lạ ⇒ chính mã phép. */
 export const opLabel = (op: string, t: ShellT = shellT): string => (OP_LABEL_KEYS[op] ? t(OP_LABEL_KEYS[op]!) : op);
+
+// [2026-12-09 08:58 PM Johnny Chu - Chu Hoàng Anh] S003-15e — ô "Kỳ" trong sheet "Tất cả bộ lọc" (mockup f16). Nháp ngày dạng "từ..đến"; kỳ theo date-model (12 kỳ, tuần từ thứ Hai).
+/** Ô "Kỳ" chỉ có ở bộ lọc kiểu ngày (`date`) đang so "trong khoảng". `datetime`: "đến ngày" cắt mất ngày cuối ⇒ không có. */
+export const hasPeriod = (r: { type: string; op: string }): boolean => r.type === 'date' && r.op === 'between';
+/** Kỳ khớp đúng nháp "từ..đến" (đủ hai đầu); không khớp / thiếu đầu ⇒ '' (= "Tuỳ chọn", như DateRange). */
+export function draftPreset(value: string, now: Date = new Date()): PeriodKey | '' {
+  const [a = '', b = ''] = value.split('..').map((x) => x.trim());
+  return presetOf(a, b, now); // một đầu rỗng không khớp kỳ nào ⇒ ''
+}
+/** Người dùng chọn một kỳ ⇒ nháp "từ..đến"; "Tuỳ chọn" hoặc mã lạ ⇒ null (giữ ngày đang gõ). */
+export function draftOfPreset(choice: string, now: Date = new Date()): string | null {
+  const k = PERIOD_KEYS.find((x) => x === choice);
+  return k ? periodRange(k, now).join('..') : null;
+}
