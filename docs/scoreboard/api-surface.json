@@ -1371,6 +1371,7 @@
    "writeTenantSection": {"kind":"function","sig":"5aa8fec59bbad43f","params":["!0a276e36c919a771","!473287f8298dba71","!473287f8298dba71","!b23a6a8439c0dde5"]}
   },
   "@bizcity/platform/core/tracing": {
+   "_setTracingSdkLoader": {"kind":"function","sig":"129f49c102875c18","params":["?05ef08961ae02e76"]},
    "addLocalSpanSink": {"kind":"function","sig":"6662d1b597cfad65","params":["!f9ed8609573f393f"]},
    "allowedAttributes": {"kind":"function","sig":"0e9eaf62a9a71cb9","params":["!57593e8b8cae36e3"]},
    "AllowlistExporter": {"kind":"class","sig":"0f18fee5b59fe95e","members":{"constructor":"!73dde6a0428bc5e2","export":"!09298880aa0015d5","forceFlush":"!84eac0cc3721bafa","shutdown":"!84eac0cc3721bafa"}},
@@ -1398,6 +1399,7 @@
    "traceKernelFn": {"kind":"function","sig":"2312d2179765bb72","params":["!473287f8298dba71","!f67ab10ad4e4c531"]},
    "TraceScope": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"ctx":"!c2660055704aad44","span":"!d92e705d2fd396d9"}},
    "TracingOptions": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"exporter":"?7ae20ab576a2f3f5"}},
+   "tracingSdkMissing": {"kind":"function","sig":"146df568d972cb5e","params":[]},
    "withSpan": {"kind":"function","sig":"7584562e5bf9f2e3","params":["!473287f8298dba71","!83d2637cd0e5fea6","!f2383a5fe57a73cf"]}
   },
   "@bizcity/platform/core/version": {
@@ -1459,6 +1461,7 @@
    "DB_DIR": {"kind":"const","sig":"473287f8298dba71"},
    "MIGRATIONS_DIR": {"kind":"const","sig":"473287f8298dba71"},
    "PACKS_DIR": {"kind":"const","sig":"473287f8298dba71"},
+   "PLATFORM_CONTROL_MIGRATIONS_DIR": {"kind":"const","sig":"473287f8298dba71"},
    "PLATFORM_MIGRATIONS_DIR": {"kind":"const","sig":"473287f8298dba71"},
    "PRESETS_DIR": {"kind":"const","sig":"473287f8298dba71"},
    "SEEDS_CUSTOM": {"kind":"const","sig":"bf84d3d60e93cc95"},
@@ -1824,7 +1827,7 @@
    "linkRoleLabel": {"kind":"const","sig":"547d1852bdb26d96","params":["!742bc7c431ffabcc"]},
    "ListFilter": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"field":"!473287f8298dba71","op":"!473287f8298dba71","value":"!473287f8298dba71"}},
    "listInput": {"kind":"function","sig":"d911c5d072184b61","params":["!544d67903990a1e1"]},
-   "ListProps": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"call":"!d6e645b7d2b2da64","initial":"?77086cef36572372","meta":"!8476a0cb052aa08a","onCreate":"?bb294253172c4007","onExported":"?9be63d1eb78289be","onOpen":"?45b46e26f0917a77","onSearch":"!aa3ba14e9fd69b5b","search":"!473287f8298dba71","viewsKey":"?473287f8298dba71"}},
+   "ListProps": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"call":"!d6e645b7d2b2da64","initial":"?77086cef36572372","initialPicked":"?5444db1618399858","meta":"!8476a0cb052aa08a","onCreate":"?bb294253172c4007","onExported":"?9be63d1eb78289be","onOpen":"?45b46e26f0917a77","onSearch":"!aa3ba14e9fd69b5b","search":"!473287f8298dba71","viewsKey":"?473287f8298dba71"}},
    "ListScreen": {"kind":"function","sig":"107c6d56badd5d7c","params":["!9b976464aae64352"]},
    "ListState": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"archived":"?b5bea41b6c623f7c","cursor":"!473287f8298dba71","filters":"!ad7c2be4f36d612d","q":"!473287f8298dba71","sort":"!924f604284e40656"}},
    "listUrl": {"kind":"function","sig":"547d1852bdb26d96","params":["!544d67903990a1e1"]},
@@ -1871,7 +1874,7 @@
    "ResetPasswordScreenProps": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"call":"!d6e645b7d2b2da64","initialProblem":"?e8bd0e966a4160fa","logo":"?25348bf5d0a1f30a","minLength":"?12886f9d00055adf","onBackToLogin":"!bb294253172c4007","onRequestReset":"?bb294253172c4007","token":"!473287f8298dba71"}},
    "resolveTrustLoad": {"kind":"function","sig":"479c14d26e2c426b","params":["!fe58dfb3118addef","!12886f9d00055adf"]},
    "retryText": {"kind":"function","sig":"547d1852bdb26d96","params":["!12886f9d00055adf","?de741dd57c45dbbe","?12886f9d00055adf"]},
-   "runBulk": {"kind":"function","sig":"105de52fba3dbd19","params":["!a5ac9641cfff1611","!473287f8298dba71","!5444db1618399858"]},
+   "runBulk": {"kind":"function","sig":"105de52fba3dbd19","params":["!a5ac9641cfff1611","!473287f8298dba71","!5444db1618399858","?00831351dc53780d"]},
    "RunReceiptBody": {"kind":"function","sig":"107c6d56badd5d7c","params":["!efc12225f70da277"]},
    "RunReceiptDrawer": {"kind":"function","sig":"d8300cd1a69ac97f","params":["!399ec8abfde3b9c9"]},
    "RunReceiptInput": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"checks":"!4b73d4c6e3af781c","run":"!fadac701194fd9f1","serverTime":"!473287f8298dba71"}},
