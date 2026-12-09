@@ -93,7 +93,7 @@ test('AT-01 app ngoài monorepo trên tarball: cài offline, migrate, cài modul
     const ping = await fetch(`http://127.0.0.1:${s.port}/api/v1/hello/ping`);
     assert.equal(ping.status, 200);
     assert.deepEqual((await ping.json()).data ?? null, { ok: true, module: 'hello' });
-    const ready = await (await fetch(`http://127.0.0.1:${s.port}/api/v1/system/health/ready`)).json();
+    const ready = await (await fetch(`http://127.0.0.1:${s.port}/api/v1/system/health/ready`)).json().then((b) => b.data ?? b.error?.details);
     for (const k of ['database', 'schema', 'modules']) assert.equal(ready.checks[k], 'pass', `readiness ${k}: ${JSON.stringify(ready)}`);
     // ready.checks.role: CSDL thử đăng nhập bằng superuser ⇒ production báo fail (AT-17) — không so ở đây
   } finally { s.child.kill(); await s.done; }

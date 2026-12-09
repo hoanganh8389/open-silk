@@ -107,7 +107,7 @@ test('AT-30 repo khách chỉ thêm thuộc tính / action / bảng của mình;
     assert.deepEqual(a.body.data?.attributes?.map((x) => x.name) ?? a.body.attributes.map((x) => x.name), ['cpu', 'ram_gb', 'ssd_gb', 'serial_tracking']);
     assert.equal((await get('/api/v1/computer-specs/storage')).status, 200);
     const ready = await get('/api/v1/system/health/ready');
-    for (const k of ['database', 'schema', 'modules']) assert.equal(ready.body.checks[k], 'pass', JSON.stringify(ready.body));
+    for (const k of ['database', 'schema', 'modules']) assert.equal((ready.body.data ?? ready.body.error?.details).checks[k], 'pass', JSON.stringify(ready.body));
   } finally { child.kill(); await done; }
 
   // ③ đột biến — mỗi cái phải bị bắt, nêu đúng tệp
