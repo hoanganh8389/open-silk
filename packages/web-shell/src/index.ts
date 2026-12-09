@@ -33,3 +33,5 @@ export * from './auth-model.js';
 export * from './auth-screen.js';
 // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — nhớ ghim ngăn bộ lọc theo máy (thuần)
 export * from './filter-pin-model.js';
+// [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6
+export * from './column-prefs-model.js';

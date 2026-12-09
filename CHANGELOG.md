@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (hidden list columns saved per user; lane I, DX-UI Q-DT-6) <!-- [2026-12-09 10:35 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 -->
+
+- `ListScreen` / `ScreenRenderer` take `columnsKey`: a personal-preference key (type `json`) the app registers with `registerUserMetaKeys`, like `viewsKey`. The columns a user hides with "Columns" are then stored through `core.me.meta` and follow the user to any browser or device. Column widths stay per device. Without `columnsKey`, nothing changes.
+- The value is a map by screen key (`{ "<screen>": ["<hidden>", "!<shown default-hidden>"] }`); "Reset" removes the screen's entry. If the read fails the list uses the device's choice; if a save fails the change is undone and the list says why (`list.columns_save_failed`).
+- Model `column-prefs-model.ts`: `hiddenColumnsOf`, `withHiddenColumns`, `withoutHiddenColumns`, `nextColumnsValue`. DataGrid gains `hiddenColumns` (controlled hidden columns).
+- The sample app registers `vidu.cot_an` and passes it. Test `test/cot-theo-nguoi.test.mjs` (includes HTTP); browser self-check `docs/tools/cot-theo-nguoi.selfcheck.js` (read-only).
+- Not yet: export by the visible columns (doc 42 row 6, needs the `bizcity_list@1` proposal first).
+
 ### Fixed (API key "last used" write no longer leaks an unhandled rejection; lane R, L-200) <!-- [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] L-200 -->
 
 - `core/auth` updated `api_keys.last_used_at` in the background with `void …execute()`; if the database closed right after the request (server shutdown, a test calling `closeDb()`), the failed UPDATE became an unhandled rejection ("driver has already been destroyed"). The write now goes through `touchApiKeyLastUsed(id)`, which never rejects. Test `packages/platform/test/l200-touch-api-key.test.mjs`.

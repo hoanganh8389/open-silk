@@ -22,6 +22,7 @@ import { Btn, Confirm, useSheetBehavior } from './ui-kit.js';
 import { PERIOD_KEYS } from './date-model.js';
 // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ghim ngăn bộ lọc bên trái
 import { canPin, readFilterPinned, saveFilterPinned } from './filter-pin-model.js';
+import { hiddenColumnsOf, nextColumnsValue } from './column-prefs-model.js';
 import { applyColumnDraft, applyFilterDraft, clearColumnFilter, countTotal, draftOfPreset, draftPreset, filterDraft, hasPeriod, opLabel, pageSizeOf, PAGE_SIZES, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
@@ -51,6 +52,10 @@ export interface ListProps {
   initialPicked?: string[];
   // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ngăn bộ lọc ghim sẵn (render máy chủ / test); không truyền ⇒ đọc lựa chọn của máy sau khi gắn
   initialPinned?: boolean;
+  // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — khoá tuỳ chọn cá nhân (json) app đã khai cho cột ẩn theo người; không truyền ⇒ cột ẩn nhớ theo máy như trước
+  columnsKey?: string;
+  /** Giá trị khoá cột đã đọc sẵn (render máy chủ / test); có thì không đọc lại ở lần đầu. */
+  initialColumns?: unknown;
 }
 // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — chủ chốt 2026-12-04: "nhấn Thêm lọc vẫn bị đẩy xuống, chuẩn hoá view framework thành MỞ SHEET". Trước đây FormSheet / FilterSheet
 //   là khối nằm trong dòng trang (đẩy bảng xuống, form thay cả danh sách). Một khung chung cho MỌI sheet của view framework: lớp phủ cố định, panel bên phải (điện thoại: từ dưới lên),
@@ -76,7 +81,7 @@ export function downloadExport(file: { filename?: string; content?: string; cont
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey, initialPicked, initialPinned }: ListProps): ReactElement {
+export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey, initialPicked, initialPinned, columnsKey, initialColumns }: ListProps): ReactElement {
   const { t, locale } = useT();
   const st = parseListUrl(search, meta);
   const first = initial && 'rows' in initial ? initial : null;
@@ -95,6 +100,25 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   const [pinned, setPinned] = useState<boolean>(initialPinned ?? false);
   useEffect(() => { if (initialPinned === undefined && readFilterPinned()) setPinned(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pin = (v: boolean) => { saveFilterPinned(v); setPinned(v); setFilterOpen(false); };
+  // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — cột ẩn theo người: đọc core.me.meta một lần; lõi chưa gắn / lỗi đọc ⇒ dùng lựa chọn của máy (không chặn bảng). Đổi ⇒ ghi ngay, lỗi ⇒ trả lại + câu báo.
+  const [colVal, setColVal] = useState<unknown>(initialColumns);
+  const [colReady, setColReady] = useState<boolean>(!!columnsKey && initialColumns !== undefined);
+  const [colErr, setColErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!columnsKey || initialColumns !== undefined) return;
+    let live = true;
+    call('core.me.meta.list', { prefix: columnsKey }).then((r) => { if (live) { setColVal((r as { values?: Record<string, unknown> } | null)?.values?.[columnsKey]); setColReady(true); } }, () => undefined);
+    return () => { live = false; };
+  }, [call, columnsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveCols = (next: string[] | null) => {
+    if (!columnsKey) return;
+    const before = colVal;
+    const value = nextColumnsValue(colVal, meta.key, next);
+    setColVal(value); setColErr(null);
+    call('core.me.meta.set', { key: columnsKey, value }).then(() => undefined, (e: { message?: string; code?: string }) => {
+      setColVal(before); setColErr(t('list.columns_save_failed', { message: String(e?.message ?? e?.code ?? '') }));
+    });
+  };
   // [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — nút "Nhập…" (n1) mở sheet nhập; ghi xong ⇒ tải lại danh sách (tick), câu "Đã nhập N" trên danh sách
   const [importOpen, setImportOpen] = useState(false);
   const [tick, setTick] = useState(0);
@@ -212,6 +236,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       {bulkNote && <div className={`bz-state ${bulkNote.bad ? 'bz-error' : 'bz-ok'}`} role={bulkNote.bad ? 'alert' : 'status'}>{bulkNote.text}</div>}
       <Slot name={slotId('list', meta.key, 'before-table')} ctx={{ call, screen: meta }} />
       {/* [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi Đã lưu trữ rỗng ⇒ câu riêng */}
+      {colErr && <div className="bz-state bz-error bz-col-err" role="alert">{colErr}</div>}
       <StateBox state={state} error={error} empty={t(st.archived ? 'archive.empty' : 'list.empty', { label: meta.label.toLowerCase() })} />
       {/* [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c (Q-UI-1) — bảng danh sách vẽ bằng DataGrid chế độ MÁY CHỦ: sắp (Shift thêm cột) và ô lọc theo cột
           thành bộ lọc lõi trên URL; tích chọn hàng loạt; dòng tổng theo bộ lọc do CSDL cộng (Q-DT-4); điện thoại thành thẻ theo nhãn cột (L-30). */}
@@ -251,6 +276,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
             onSearch(listUrl({ ...st, cursor: '', filters: [...st.filters.filter((x) => x.field !== k), ...r.filters] }));
           },
         }}
+        {...(colReady ? { hiddenColumns: { value: hiddenColumnsOf(colVal, meta.key), onChange: saveCols } } : {})}
         selection={meta.bulk.length > 0 ? { ids: picked, onChange: setPicked, label: (id) => t('list.select_row', { id }) } : undefined}
       />}
       {more !== 'idle' && more !== 'busy' && <div className="bz-state bz-error" role="alert">{more?.message ?? t('list.load_more_failed')}{t('list.load_more_hint')}{more?.code ? <code className="bz-code"> {more.code}</code> : null}</div>}
@@ -500,10 +526,11 @@ export function EditForm({ meta, call, id, initial, onClose, onDone }: { meta: S
 // [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — `search`: chuỗi query KHÔNG kèm "?" đầu (vd "q=x&f.loai.in=xe"); app tự đặt "?" khi dựng URL
 export interface ScreenRoute { view: 'list' | 'form' | 'detail'; id?: string; search?: string }
 // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — viewsKey chuyển xuống ListScreen (bộ lọc đã lưu theo người)
-export function ScreenRenderer({ meta, call, route, onRoute, viewsKey }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void; viewsKey?: string }): ReactElement {
+// [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — columnsKey đi cùng viewsKey xuống ListScreen
+export function ScreenRenderer({ meta, call, route, onRoute, viewsKey, columnsKey }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void; viewsKey?: string; columnsKey?: string }): ReactElement {
   const back = () => onRoute({ view: 'list', search: route.search ?? '' });
   const list = () => <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s.replace(/^\?/, '') })}
-    onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} {...(viewsKey ? { viewsKey } : {})} />;
+    onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} {...(viewsKey ? { viewsKey } : {})} {...(columnsKey ? { columnsKey } : {})} />;
   if (route.view === 'form' && meta.form) {
     const done = (r: Record<string, unknown>) => onRoute({ view: 'detail', id: String(r.id ?? route.id), search: route.search });
     // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — form mở thành SHEET trên màn đang xem: thêm ⇒ danh sách ở dưới; sửa ⇒ chi tiết ở dưới, Huỷ quay về chi tiết
