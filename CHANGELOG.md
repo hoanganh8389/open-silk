@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Changed (OpenTelemetry SDK is an optional dependency — lane R, S046-15 round D1b) <!-- [2026-12-08 11:55 PM Johnny Chu - Chu Hoàng Anh] S046-15 -->
+
+- `@bizcity/platform`: the seven OpenTelemetry SDK packages (`sdk-trace`, `exporter-trace-otlp-http`, `resources`, `core`, `context-async-hooks`, `instrumentation`, `instrumentation-undici`) move from `dependencies` to `optionalDependencies`. Only `@opentelemetry/api` stays required; it is small and does nothing without an SDK.
+- `initTracing()` keeps its synchronous signature and loads the SDK when called. If the SDK is missing (installed with `npm --omit=optional` or `pnpm --no-optional`), tracing turns off the same way as `OTEL_SDK_DISABLED=true`: no spans and no trace ids, and the app still runs. `traced` and `withSpan` still run their callbacks.
+- New `tracingSdkMissing()` returns the reason tracing is off, or `null`. `@bizcity/server` logs it as one warning at startup (app logger, or a process warning when the logger is off).
+- Installs that keep optional dependencies (the default) behave as before.
 ### Changed (list toolbar per mockup f15 + bulk archive; lane I, S003-15b)
 
 - `ListScreen` toolbar follows the approved mockup f15, in a fixed order: **+ Add** | **⟳ Reload · ⬇ Export ▾ · Import…** | app slot. Several export formats sit in one "Export ▾" menu (native `details`, no new state); a single format stays one button. Reload re-reads the current page of the same filter. Buttons the viewer may not use are absent (the core sends only allowed actions).

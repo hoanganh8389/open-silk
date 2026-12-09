@@ -27,13 +27,14 @@ import {
   context, INVALID_SPAN_CONTEXT, propagation, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace,
   type Attributes, type Context, type Link, type Span,
 } from '@opentelemetry/api';
-import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
-import { W3CTraceContextPropagator, type ExportResult } from '@opentelemetry/core';
-import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
-import { registerInstrumentations } from '@opentelemetry/instrumentation';
-import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici';
-import { resourceFromAttributes } from '@opentelemetry/resources';
-import { BatchSpanProcessor, SimpleSpanProcessor, TracerProvider, type ReadableSpan, type SpanExporter, type SpanProcessor } from '@opentelemetry/sdk-trace';
+// [2026-12-08 11:45 PM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D1b: bảy gói SDK của OpenTelemetry thành phụ thuộc TUỲ CHỌN (optionalDependencies).
+//   Chỉ @opentelemetry/api là phụ thuộc cứng (nhỏ, tự no-op khi không có SDK). SDK nạp lúc initTracing() bằng require đồng bộ — chữ ký
+//   không đổi; cài với --omit=optional (hoặc thiếu gói) thì truy vết tắt êm như OTEL_SDK_DISABLED=true: không span, không traceId, app vẫn chạy.
+//   Kiểu SDK chỉ import dạng "import type" (không sinh mã chạy).
+import { createRequire } from 'node:module';
+import type { ContextManager, TextMapPropagator } from '@opentelemetry/api';
+import type { ExportResult } from '@opentelemetry/core';
+import type { TracerProvider, ReadableSpan, SpanExporter, SpanProcessor } from '@opentelemetry/sdk-trace';
 import { env } from '../config/env.js';
 import { errorCodeOf, errorKind } from './errors.js';
 import { BUILD_VERSION } from './version.js';
@@ -90,6 +91,47 @@ export class AllowlistExporter implements SpanExporter {
 }
 
 let provider: TracerProvider | null = null;
+
+/** Phần chạy của SDK mà initTracing cần. */
+interface TracingSdk {
+  TracerProvider: new (o: { resource: unknown; spanProcessors: SpanProcessor[] }) => TracerProvider;
+  SimpleSpanProcessor: new (o: { exporter: SpanExporter }) => SpanProcessor;
+  BatchSpanProcessor: new (o: { exporter: SpanExporter; maxQueueSize: number; maxExportBatchSize: number; scheduledDelayMillis: number; exportTimeoutMillis: number }) => SpanProcessor;
+  OTLPTraceExporter: new (o: { timeoutMillis: number }) => SpanExporter;
+  resourceFromAttributes: (a: Record<string, string>) => unknown;
+  AsyncLocalStorageContextManager: new () => ContextManager & { enable(): ContextManager };
+  W3CTraceContextPropagator: new () => TextMapPropagator;
+  registerInstrumentations: (o: { tracerProvider: TracerProvider; instrumentations: unknown[] }) => () => void;
+  UndiciInstrumentation: new (o: { requireParentforSpans: boolean }) => unknown;
+}
+
+const requireHere = createRequire(import.meta.url);
+/** Nạp SDK (đồng bộ). Thiếu gói nào ⇒ ném lỗi MODULE_NOT_FOUND — initTracing bắt và tắt truy vết. */
+function loadSdk(): TracingSdk {
+  const sdk = requireHere('@opentelemetry/sdk-trace');
+  return {
+    TracerProvider: sdk.TracerProvider, SimpleSpanProcessor: sdk.SimpleSpanProcessor, BatchSpanProcessor: sdk.BatchSpanProcessor,
+    OTLPTraceExporter: requireHere('@opentelemetry/exporter-trace-otlp-http').OTLPTraceExporter,
+    resourceFromAttributes: requireHere('@opentelemetry/resources').resourceFromAttributes,
+    AsyncLocalStorageContextManager: requireHere('@opentelemetry/context-async-hooks').AsyncLocalStorageContextManager,
+    W3CTraceContextPropagator: requireHere('@opentelemetry/core').W3CTraceContextPropagator,
+    registerInstrumentations: requireHere('@opentelemetry/instrumentation').registerInstrumentations,
+    UndiciInstrumentation: requireHere('@opentelemetry/instrumentation-undici').UndiciInstrumentation,
+  };
+}
+let sdkLoader: () => TracingSdk = loadSdk;
+let sdkMissing: string | null = null;
+
+/** Test: thay cách nạp SDK (vd ném lỗi để giả máy cài với --omit=optional). Không truyền ⇒ trả về cách nạp thật. */
+export function _setTracingSdkLoader(loader?: () => unknown): void {
+  sdkLoader = (loader as (() => TracingSdk) | undefined) ?? loadSdk;
+  sdkMissing = null;
+}
+
+/** null khi SDK có (hoặc chưa thử nạp); ngược lại là lý do truy vết đang tắt vì thiếu SDK — cho log khởi động, chẩn đoán. */
+export function tracingSdkMissing(): string | null {
+  return sdkMissing;
+}
 
 // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi (ADR-0006): chỗ nghe span tại chỗ; span đã lọc như bộ xuất, kiểu SDK không lộ ra ngoài tệp
 /** Span đã kết thúc, bản chép đã lọc (thuộc tính qua TRACE_ATTRIBUTES) — cho Bàn soi đọc trong tiến trình, không gửi đi đâu. */
@@ -158,6 +200,18 @@ export interface TracingOptions {
 /** Bật truy vết một lần cho tiến trình. Trả provider (null khi OTEL_SDK_DISABLED=true). */
 export function initTracing(opts: TracingOptions = {}): TracerProvider | null {
   if (provider || env.OTEL_SDK_DISABLED === 'true') return provider;
+  let sdk: TracingSdk;
+  try {
+    sdk = sdkLoader();
+  } catch (e) {
+    // Máy cài bỏ gói tuỳ chọn (npm --omit=optional, pnpm --no-optional): truy vết tắt, app vẫn chạy — như OTEL_SDK_DISABLED=true.
+    sdkMissing = 'thiếu gói OpenTelemetry SDK (' + ((e as { code?: string }).code ?? 'lỗi nạp') + ') — truy vết tắt; cài optionalDependencies của @bizcity/platform để bật';
+    return null;
+  }
+  const {
+    TracerProvider, SimpleSpanProcessor, BatchSpanProcessor, OTLPTraceExporter, resourceFromAttributes,
+    AsyncLocalStorageContextManager, W3CTraceContextPropagator, registerInstrumentations, UndiciInstrumentation,
+  } = sdk;
   // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi: bộ xử lý rẽ nhánh luôn gắn (rỗng khi không ai nghe)
   const processors: SpanProcessor[] = [localSpanProcessor];
   if (opts.exporter) {
