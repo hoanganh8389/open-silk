@@ -52,7 +52,7 @@ Vỏ đo (`VO_RUNNER` trong `tools/do-open-cake-runner.mjs`) có dạng `createS
 
 `registerCakeAuthz()` gọi trước `createServer`.
 
-Khác đường cũ, có chủ ý: thân `/api/v1/system/health` là của lõi, gồm `{ state, core }` thay cho `{ app, version }`. Web của cake không đọc thân này, vì nó chỉ dùng `core-routes` và `system/actions`. Bên giám sát ngoài thì cần đổi theo.
+Khác đường cũ, có chủ ý: thân `/api/v1/system/health` là của lõi, theo khuôn BIZCITY-API-v1 `{ ok, data: { status, state, time, kernel, …healthInfo } }` thay cho `{ app, version }` <!-- [2026-12-09 07:46 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 — trước là { state, core } không vỏ data -->; app muốn giữ `app` / `version` thì truyền `createServer({ healthInfo })`. Web của cake không đọc thân này, vì nó chỉ dùng `core-routes` và `system/actions`. Bên giám sát ngoài thì cần đổi theo.
 
 ## 4. Việc còn lại để AT-26 ⇒ VERIFIED (maintainer open-cake)
 

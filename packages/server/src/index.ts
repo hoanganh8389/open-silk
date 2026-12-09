@@ -84,6 +84,9 @@ export interface CreateServerOptions {
   //   INSPECTOR tắt ⇒ lõi trả enabled:false). Không gắn `core.inspect.sample` (action ghi — công cụ vận hành). Thiếu ⇒ open-cake trên Runner hỏng test Bàn soi.
   /** Gắn action đọc của Bàn soi (`core.inspect.traces / trace / caches / links / pack`). Mặc định `true`; `false` khi app tự gắn route cùng đường dẫn (vd `mountCoreReads` cũ của open-cake). */
   inspectorActions?: boolean;
+  // [2026-12-09 07:46 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 — chủ dự án chọn: health của lõi theo khuôn BIZCITY-API-v1 (vỏ data / error); app góp trường thông tin bản cài
+  /** Trường thêm vào `data` của `/system/health` và `/system/health/ready` (vd phiên bản app, chuẩn, chế độ sổ). Không chạm CSDL; gọi mỗi lần hỏi. */
+  healthInfo?: () => Record<string, unknown>;
 }
 
 /** Một kiểm sẵn sàng của app. `run` lỗi hoặc quá `timeoutMs` (mặc định 3000) ⇒ coi như không đạt. */
@@ -299,11 +302,16 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   }
 
   // Health lõi (TE0-7): liveness không chạm CSDL; readiness công khai chỉ trả mã + đạt / không.
-  app.get('/api/v1/system/health', { config: { public: true } }, async () => ({ ok: true, state, core: core.BUILD_VERSION.kernel }));
-  app.get('/api/v1/system/health/ready', { config: { public: true } }, async (_req, reply) => {
-    if (!acceptsTraffic(state)) return reply.code(503).send({ ok: false, state });
+  // [2026-12-09 07:46 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 — khuôn BIZCITY-API-v1: thành công { ok: true, data: { status, state, time, kernel, …healthInfo } };
+  //   chưa sẵn sàng 503 { ok: false, error: { code: 'NOT_READY', message, requestId, details: { state, checks } } } qua bộ xử lý lỗi của lõi.
+  const info = () => opts.healthInfo?.() ?? {};
+  app.get('/api/v1/system/health', { config: { public: true } }, async () => core.ok({ status: 'up', state, time: new Date().toISOString(), kernel: core.BUILD_VERSION.kernel, ...info() }));
+  app.get('/api/v1/system/health/ready', { config: { public: true } }, async () => {
+    if (!acceptsTraffic(state)) throw core.Errors.notReady(`instance is not accepting traffic (${state})`, { state });
     const r = await readiness();
-    return reply.code(r.ok ? 200 : 503).send({ ok: r.ok, state, checks: Object.fromEntries(Object.entries(r.checks).map(([k, v]) => [k, v.split(':')[0]])) });
+    const checks = Object.fromEntries(Object.entries(r.checks).map(([k, v]) => [k, v.split(':')[0]]));
+    if (!r.ok) throw core.Errors.notReady(`not ready: ${Object.entries(checks).filter(([, v]) => v === 'fail').map(([k]) => k).join(', ')}`, { state, checks });
+    return core.ok({ status: 'ready', state, time: new Date().toISOString(), checks, ...info() });
   });
 
   if (opts.extend) {
@@ -474,7 +482,7 @@ async function loadCore() {
   return {
     Fastify, validatorCompiler: zp.validatorCompiler, serializerCompiler: zp.serializerCompiler, sql: kysely.sql,
     db: client.db, closeDb: client.closeDb, pendingMigrations: migrate.pendingMigrations, registerMigrationSources: migrate.registerMigrationSources, PLATFORM_MIGRATIONS_DIR: paths.PLATFORM_MIGRATIONS_DIR,
-    registerRequestContext: rc.registerRequestContext, registerErrorHandler: http.registerErrorHandler, authPlugin: auth.authPlugin,
+    registerRequestContext: rc.registerRequestContext, registerErrorHandler: http.registerErrorHandler, ok: http.ok, authPlugin: auth.authPlugin,
     mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
     entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, checkRegistry: ri.checkRegistry, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS, REPAIR_ACTIONS: rep.REPAIR_ACTIONS, INSPECTOR_ACTIONS: insp.INSPECTOR_ACTIONS,
     moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, markModulesUnloaded: reg.markModulesUnloaded, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, moduleDirEscapes: reg.moduleDirEscapes, BUILD_VERSION: version.BUILD_VERSION,

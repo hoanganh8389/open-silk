@@ -8,7 +8,7 @@ import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
 import { fold } from './grid-model.js';
 // [2026-12-08 10:13 PM Johnny Chu - Chu Hoàng Anh] S003-20a — tìm bản ghi trong ô Ctrl K
-import { navOrder, RECORD_DEBOUNCE_MS, runRecordSearch, wantsRecords, type HrefOf, type RecordState } from './record-search-model.js';
+import { navOrder, RECORD_DEBOUNCE_MS, runRecordSearch, searchCommands, wantsRecords, type HrefOf, type NavCommand, type RecordState } from './record-search-model.js';
 
 const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ') || undefined;
 
@@ -160,13 +160,15 @@ export function SideNav({ groups, current, onNavigate, collapsed = false, onColl
 // [2026-12-08 10:13 PM Johnny Chu - Chu Hoàng Anh] S003-20a — bảng lệnh Ctrl K tìm cả bản ghi (PHASE-005 · 80 §2): ≥ 2 ký tự, ngừng gõ 250 ms mới gọi, kết quả cũ (gõ tiếp) bị bỏ;
 //   kết quả có đường ⇒ bấm / Enter mở; không đường ⇒ hiện mờ; không quyền đọc ⇒ chỉ tìm màn; lỗi ⇒ câu trong danh sách thả, ô vẫn tìm màn.
 export interface RecordSearchOpts { call: (id: string, input: Record<string, unknown>) => Promise<any>; hrefOf?: HrefOf; limit?: number }
-export function MenuSearch({ groups, onNavigate, hotkey = true, records }: Nav & { groups: NavGroup[]; hotkey?: boolean; records?: RecordSearchOpts }) {
+// [2026-12-08 11:57 PM Johnny Chu - Chu Hoàng Anh] S003-20c — `commands`: lệnh "Thêm …" (commandsFromScreens) tìm cùng ô, hiện dưới màn, trước bản ghi
+export function MenuSearch({ groups, onNavigate, hotkey = true, records, commands }: Nav & { groups: NavGroup[]; hotkey?: boolean; records?: RecordSearchOpts; commands?: NavCommand[] }) {
   const { t } = useT();
   const [text, setText] = useState('');
   const [focus, setFocus] = useState(false);
   const [index, setIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const menuHits = useMemo(() => searchMenu(groups, text), [groups, text]);
+  const cmdHits = useMemo(() => (commands ? searchCommands(commands, text) : []), [commands, text]);
   const [rec, setRec] = useState<RecordState>({ kind: 'idle' });
   const seq = useRef(0);
   useEffect(() => {
@@ -181,7 +183,7 @@ export function MenuSearch({ groups, onNavigate, hotkey = true, records }: Nav &
     return () => window.clearTimeout(h);
   }, [text, records?.call]); // eslint-disable-line react-hooks/exhaustive-deps
   const recGroups = rec.kind === 'done' ? rec.groups : [];
-  const order = navOrder(menuHits.map((x) => x.href), recGroups);
+  const order = navOrder([...menuHits.map((x) => x.href), ...cmdHits.map((c) => c.href)], recGroups);
   const hits = order;
   useEffect(() => {
     if (!hotkey) return;
@@ -203,28 +205,39 @@ export function MenuSearch({ groups, onNavigate, hotkey = true, records }: Nav &
           else if (e.key === 'Enter' && hits[index]) { e.preventDefault(); go(hits[index]!); }
           else if (e.key === 'Escape') setText('');
         }} />
-      {focus && text.trim() && <MenuSearchDrop menu={menuHits} rec={records ? rec : { kind: 'idle' }} index={index} onGo={go} onHover={setIndex} />}
+      {focus && text.trim() && <MenuSearchDrop menu={menuHits} commands={cmdHits} rec={records ? rec : { kind: 'idle' }} index={index} onGo={go} onHover={setIndex} />}
     </label>
   );
 }
 
 /** Danh sách thả của ô tìm (tách ra để vẽ ở máy chủ / test): màn của menu, rồi từng nhóm bản ghi; `index` đánh theo `navOrder` (chỉ mục có đường). */
 // [2026-12-08 10:13 PM Johnny Chu - Chu Hoàng Anh] S003-20a — nhóm bản ghi có tiêu đề nguồn, dòng phụ, "còn nữa"; đang tìm / lỗi là một dòng chữ, không chặn phần màn
-export function MenuSearchDrop({ menu, rec, index, onGo, onHover }: { menu: FoundItem[]; rec: RecordState; index: number; onGo: (href: string) => void; onHover: (i: number) => void }) {
+export function MenuSearchDrop({ menu, commands = [], rec, index, onGo, onHover }: { menu: FoundItem[]; commands?: NavCommand[]; rec: RecordState; index: number; onGo: (href: string) => void; onHover: (i: number) => void }) {
   const { t } = useT();
   const groups = rec.kind === 'done' ? rec.groups : [];
   const noRecords = rec.kind === 'idle' || (rec.kind === 'done' && groups.length === 0);
-  let n = menu.length;
+  let n = menu.length + commands.length;
   return (
     <div className="bz-msearch-drop" role="listbox">
-      {menu.length === 0 && noRecords && <div className="bz-msearch-none">{t(rec.kind === 'done' ? 'nav.search_none_all' : 'nav.search_none')}</div>}
-      {menu.length > 0 && groups.length > 0 && <div className="bz-msearch-head">{t('nav.search_screens')}</div>}
+      {menu.length === 0 && commands.length === 0 && noRecords && <div className="bz-msearch-none">{t(rec.kind === 'done' ? 'nav.search_none_all' : 'nav.search_none')}</div>}
+      {menu.length > 0 && (groups.length > 0 || commands.length > 0) && <div className="bz-msearch-head">{t('nav.search_screens')}</div>}
       {menu.map((x, i) => (
         <button key={x.href} type="button" role="option" aria-selected={i === index} className={cx(i === index && 'bz-msearch-active')}
           onMouseDown={(e) => { e.preventDefault(); onGo(x.href); }} onMouseEnter={() => onHover(i)}>
           <span className="bz-msearch-code">{x.code}</span><span>{x.label}</span><span className="bz-msearch-group">{x.groupLabel}</span>
         </button>
       ))}
+      {/* [2026-12-08 11:57 PM Johnny Chu - Chu Hoàng Anh] S003-20c — nhóm "Thao tác": dấu ＋, nhãn action, tên màn */}
+      {commands.length > 0 && <div className="bz-msearch-cmd">
+        <div className="bz-msearch-head">{t('nav.search_commands')}</div>
+        {commands.map((c, j) => {
+          const i = menu.length + j;
+          return <button key={c.key} type="button" role="option" aria-selected={i === index} className={cx(i === index && 'bz-msearch-active')} data-cmd={c.key}
+            onMouseDown={(e) => { e.preventDefault(); onGo(c.href); }} onMouseEnter={() => onHover(i)}>
+            <span className="bz-msearch-code" aria-hidden="true">＋</span><span>{c.label}</span><span className="bz-msearch-group">{c.hint ?? ''}</span>
+          </button>;
+        })}
+      </div>}
       {rec.kind === 'loading' && <div className="bz-msearch-note" role="status">{t('nav.records_loading')}</div>}
       {rec.kind === 'error' && <div className="bz-msearch-note bz-msearch-err" role="alert">{rec.text}</div>}
       {groups.map((g) => (
