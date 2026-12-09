@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added ("My tasks" in the sample app; lane I, S003-9) <!-- [2026-12-10 12:09 AM Johnny Chu - Chu Hoàng Anh] S003-9 — Việc của tôi ở app mẫu -->
+
+- The sample app mounts the core task actions (`core.task.create`, `core.task.complete`, `core.task.mine`, `core.task.of`) and gets a "Việc của tôi" menu entry (`#/viec-cua-toi`) that renders `MyTasks`: overdue tasks first, a Done button per task, the title opens the record.
+- `refTarget(refOrLink)` in `notify-bell`: turns a core ref (`vidu.tai-san:12`) or a `refLink` (`/app/vidu/tai-san/12`) into `{ entity, id }`, anything else into `null`. The sample app uses it for task titles and for bell notifications that point at a record (before, only import links opened).
+- `MyTasks`: the Done button is a `Btn` (`data-act="task-done"`); CSS `.bz-tasks`, `.bz-task`, overdue line in the warning token.
+- Test `test/viec-cua-toi.test.mjs` (includes HTTP); browser self-check `docs/tools/viec-cua-toi.selfcheck.js` (read-only).
+
 ### Added (Platform status screen; lane I, S003-13, mockup f5) <!-- [2026-12-09 11:39 PM Johnny Chu - Chu Hoàng Anh] S003-13 — màn Tình trạng nền tảng -->
 
 - `PlatformStatus` (+ `PlatformStatusStyles`) shows the ERP-12 scoreboard: one % card per app (average level / 4), the version and measure date, a table of shared primitives × apps with level 0–4 badges (evidence on hover), the level legend and the biggest gaps. Four states: loading, read error (with a fix hint), invalid file (`parseScoreboard` names the item and app that is wrong), empty.

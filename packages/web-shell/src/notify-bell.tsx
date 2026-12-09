@@ -21,6 +21,14 @@ export function importLink(link: string | null | undefined): string | null {
   const m = /^\/imports\/(\d{1,18})$/.exec(String(link ?? ''));
   return m ? m[1]! : null;
 }
+// [2026-12-10 12:03 AM Johnny Chu - Chu Hoàng Anh] S003-9 — ref của lõi ("vidu.tai-san:12") hoặc refLink ("/app/vidu/tai-san/12") ⇒ { entity, id } để app mở màn chi tiết
+/** `ns.ten:id` hoặc `/app/ns/ten/id` ⇒ { entity: "ns.ten", id }; dạng khác ⇒ null. */
+export function refTarget(refOrLink: string | null | undefined): { entity: string; id: string } | null {
+  const s = String(refOrLink); // null / undefined ⇒ chuỗi không khớp ⇒ null
+  const m = /^([a-z][a-z0-9_-]*\.[a-z0-9._-]+):([A-Za-z0-9_-]{1,64})$/.exec(s) ?? /^\/app\/([a-z][a-z0-9_-]*)\/([a-z0-9._-]+)\/([A-Za-z0-9_-]{1,64})$/.exec(s);
+  if (!m) return null;
+  return m.length === 3 ? { entity: m[1]!, id: m[2]! } : { entity: `${m[1]}.${m[2]}`, id: m[3]! };
+}
 /** Mã các mục chưa đọc (gửi core.notify.read, tối đa 100). */
 export const unreadIds = (items: NotifyItem[]): string[] => items.filter((i) => !i.read).map((i) => i.id).slice(0, 100);
 /** Giờ:phút theo máy người xem (dòng phụ của mục). */
