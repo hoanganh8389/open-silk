@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Changed (OpenTelemetry SDK is an optional dependency — lane R, S046-15 round D1b) <!-- [2026-12-08 11:55 PM Johnny Chu - Chu Hoàng Anh] S046-15 -->
+
+- `@bizcity/platform`: the seven OpenTelemetry SDK packages (`sdk-trace`, `exporter-trace-otlp-http`, `resources`, `core`, `context-async-hooks`, `instrumentation`, `instrumentation-undici`) move from `dependencies` to `optionalDependencies`. Only `@opentelemetry/api` stays required; it is small and does nothing without an SDK.
+- `initTracing()` keeps its synchronous signature and loads the SDK when called. If the SDK is missing (installed with `npm --omit=optional` or `pnpm --no-optional`), tracing turns off the same way as `OTEL_SDK_DISABLED=true`: no spans and no trace ids, and the app still runs. `traced` and `withSpan` still run their callbacks.
+- New `tracingSdkMissing()` returns the reason tracing is off, or `null`. `@bizcity/server` logs it as one warning at startup (app logger, or a process warning when the logger is off).
+- Installs that keep optional dependencies (the default) behave as before.
+
 ### Added (developer console + tools & monitoring settings — lane R, S046-15 round D1) <!-- [2026-12-08 10:00 PM Johnny Chu - Chu Hoàng Anh] S046-15 -->
 
 - `core/devtools/actions.ts`: the developer console moves from open-ketoan into the core with the same 10 action ids, paths and response shapes (`core.devtools.status / trace / request / evidence / logs / traces / summary / module-errors / ops.health / ops.alerts`, all `GET /api/v1/system/devtools/*`, `devtools:read`, no MCP, AI denied). It is a read-only proxy to Tempo, Loki, Prometheus and Alertmanager. The server attaches the tenant filter, and queries are closed templates with escaped values. A trace from another tenant returns the same 404 as a missing one. Log fields and span attributes come from allow-lists, and each user can make 30 queries per minute. Ops mode requires `DEVTOOLS_OPS=true`, the tenant owner and a single-tenant install. Mount it with `mountDevtoolsRoutes(app, o)` or `app.register(devtoolsPlugin(o))`; the plugin writes one access-log line per call.
