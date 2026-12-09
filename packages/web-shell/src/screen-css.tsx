@@ -54,6 +54,16 @@ export const SCREEN_CSS = `
 .bz-list .bz-primary:hover:not(:disabled),.bz-detail .bz-primary:hover:not(:disabled),.bz-sheet .bz-primary:hover:not(:disabled){background:${v('primary-hover', 'var(--primary)')};border-color:${v('primary-hover', 'var(--primary)')}}
 .bz-list input,.bz-list select,.bz-sheet input,.bz-sheet select,.bz-ref input{font:inherit;height:36px;padding:0 10px;border-radius:8px;border:1px solid ${v('input')};background:${card};color:${fg};box-sizing:border-box}
 .bz-toolbar .bz-search,.bz-ref-pop .bz-search{display:inline-block;min-width:260px}
+/* [2026-12-09 07:48 PM Johnny Chu - Chu Hoàng Anh] S003-15b — thanh công cụ f15: nhóm nút, vạch ngăn, menu Xuất (details/summary) */
+.bz-tb-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bz-tb-sep{width:1px;align-self:stretch;min-height:24px;background:${border}}
+.bz-tb-menu{position:relative}
+.bz-tb-menu>summary{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:8px;border:1px solid ${border};background:${card};color:${fg};cursor:pointer;list-style:none}
+.bz-tb-menu>summary::-webkit-details-marker{display:none}
+.bz-tb-menu>summary:hover{background:${muted}}
+.bz-tb-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:160px;display:grid;gap:2px;padding:6px;background:${card};border:1px solid ${border};border-radius:10px;box-shadow:${v('shadow')}}
+.bz-tb-pop button{border:0;text-align:left}
+@media (max-width:640px){.bz-tb-actions button,.bz-tb-menu>summary{min-height:var(--control)}}
 .bz-ref-pop .bz-search{min-width:0;width:100%}
 .bz-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .bz-chips .bz-chip{display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;height:auto;padding:2px 4px 2px 10px;border:0;border-radius:14px;cursor:default;background:${primarySoft};color:${primary};font-size:13px}

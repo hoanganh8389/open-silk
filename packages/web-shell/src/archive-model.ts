@@ -43,3 +43,8 @@ export async function runArchive(call: (id: string, input: Record<string, unknow
     return { ok: true, archived: typeof r?.archived === 'boolean' ? r.archived : verb === 'archive' };
   } catch (e) { return { ok: false, problem: problemOf(e, t, 'archive') }; }
 }
+
+// [2026-12-09 07:47 PM Johnny Chu - Chu Hoàng Anh] S003-15b — nút lưu trữ ở thanh thao tác hàng loạt: action verb `archive` ⇒ theo phạm vi đang xem (Đang dùng ⇒ lưu trữ,
+//   Đã lưu trữ ⇒ khôi phục); action khác ⇒ null (giữ nút như cũ).
+export const bulkArchiveVerb = (action: Pick<ActionMeta, 'verb'>, st: ListState): ArchiveVerb | null =>
+  action.verb !== 'archive' ? null : st.archived ? 'restore' : 'archive';
