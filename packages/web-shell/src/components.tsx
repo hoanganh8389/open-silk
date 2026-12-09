@@ -725,6 +725,7 @@ export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta
 
 // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — "Việc của tôi" (core.task.mine): quá hạn lên đầu, nút Xong (core.task.complete), mở bản ghi theo ref.
 export interface TaskRow { id: string; ref: string; title: string; assignee: string; due: string | null; status: string; createdBy: string; overdue: boolean }
+// [2026-12-10 12:04 AM Johnny Chu - Chu Hoàng Anh] S003-9 — nút Xong là Btn (data-act="task-done"); kiểu .bz-tasks/.bz-task ở screen-css
 export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskRow[]; onOpen?: (ref: string) => void }): ReactElement {
   const { t } = useT();
   const [tasks, setTasks] = useState<TaskRow[] | null>(initial ?? null);
@@ -740,7 +741,7 @@ export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskR
         <li key={task.id} className={task.overdue ? 'bz-task bz-overdue' : 'bz-task'}>
           <button type="button" className="bz-link" onClick={() => onOpen?.(task.ref)}>{task.title}</button>
           <span className="bz-meta">{task.ref}{task.due ? t('task.line_due', { due: task.due }) : ''}{task.overdue ? t('tasks.overdue') : ''}</span>
-          <button type="button" onClick={() => void call('core.task.complete', { id: task.id }).then(load, setError)}>{t('tasks.done')}</button>
+          <Btn data-act="task-done" onClick={() => void call('core.task.complete', { id: task.id }).then(load, setError)}>{t('tasks.done')}</Btn>
         </li>
       ))}</ul>}
     </section>
