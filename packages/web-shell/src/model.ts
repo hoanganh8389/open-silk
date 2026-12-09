@@ -48,7 +48,12 @@ export interface ScreenMeta {
 
 export interface ListFilter { field: string; op: string; value: string }
 // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — `archived`: phạm vi "Đã lưu trữ" (URL f.archived_at.null=false) tách khỏi filters ⇒ không thành chip; sheet lọc / ô lọc cột giữ nguyên nó
-export interface ListState { q: string; filters: ListFilter[]; sort: { field: string; dir: 'asc' | 'desc' }[]; cursor: string; archived?: true }
+// [2026-12-09 09:17 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 — cỡ trang trên URL (limit), chỉ 25 / 50 / 100 / 200; 50 là mặc định của lõi ⇒ không ghi
+export interface ListState { q: string; filters: ListFilter[]; sort: { field: string; dir: 'asc' | 'desc' }[]; cursor: string; archived?: true; limit?: number }
+export const PAGE_SIZES = [25, 50, 100, 200] as const;
+export const DEFAULT_PAGE_SIZE = 50;
+/** Cỡ trang đang dùng (mặc định của lõi khi URL không ghi). */
+export const pageSizeOf = (st: Pick<ListState, 'limit'>): number => st.limit ?? DEFAULT_PAGE_SIZE;
 
 /** Đọc trạng thái danh sách từ chuỗi query (`?q=&f.<trường>.<phép>=&sort=-a,b&cursor=`). Trường / phép lạ bị bỏ, trả trong `dropped`. */
 export function parseListUrl(search: string, meta: ScreenMeta): ListState & { dropped: string[] } {
@@ -60,6 +65,8 @@ export function parseListUrl(search: string, meta: ScreenMeta): ListState & { dr
     // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi Đã lưu trữ chỉ nhận khi thực thể lưu trữ được (list.archived), đúng giá trị false, và app không tự khai archived_at làm bộ lọc
     if (k === 'f.archived_at.null' && list?.archived && v === 'false' && !list.filters.some((x) => x.name === 'archived_at')) { st.archived = true; continue; }
     const m = /^f\.([a-z][a-z0-9_]*)\.([a-z]+)$/.exec(k);
+    // [2026-12-09 09:17 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 — limit nhận đúng một trong PAGE_SIZES; 50 = mặc định (không giữ); số lạ ⇒ bỏ, trả trong dropped
+    if (k === 'limit') { const n = Number(v); if ((PAGE_SIZES as readonly number[]).includes(n) && String(n) === v) { if (n !== DEFAULT_PAGE_SIZE) st.limit = n; } else dropped.push(k); continue; }
     if (!m) { if (!['q', 'sort', 'cursor'].includes(k)) dropped.push(k); continue; }
     const f = list?.filters.find((x) => x.name === m[1]);
     if (!f || !f.ops.includes(m[2]!)) { dropped.push(k); continue; }
@@ -80,6 +87,8 @@ export function listUrl(st: ListState): string {
   // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — phạm vi Đã lưu trữ đi cùng bộ lọc (cùng thứ tự cố định) ⇒ action danh sách nhận đúng tham số lõi
   for (const f of [...st.filters, ...(st.archived ? [{ field: 'archived_at', op: 'null', value: 'false' }] : [])].sort((a, b) => `${a.field}.${a.op}`.localeCompare(`${b.field}.${b.op}`))) p.set(`f.${f.field}.${f.op}`, f.value);
   if (st.sort.length) p.set('sort', st.sort.map((s) => (s.dir === 'desc' ? '-' : '') + s.field).join(','));
+  // [2026-12-09 09:17 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 — cỡ trang trước con trỏ, bỏ khi là mặc định
+  if (st.limit && st.limit !== DEFAULT_PAGE_SIZE) p.set('limit', String(st.limit));
   if (st.cursor) p.set('cursor', st.cursor);
   const s = p.toString();
   return s ? `?${s}` : '';
@@ -217,4 +226,14 @@ export function draftPreset(value: string, now: Date = new Date()): PeriodKey | 
 export function draftOfPreset(choice: string, now: Date = new Date()): string | null {
   const k = PERIOD_KEYS.find((x) => x === choice);
   return k ? periodRange(k, now).join('..') : null;
+}
+
+// [2026-12-09 09:17 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 — "Đang xem X / Y": đếm tổng chỉ khi người dùng bấm (count=exact tốn một câu COUNT) — cùng bộ lọc, một dòng, không con trỏ.
+export type CountResult = { ok: true; total: number } | { ok: false; error: { code?: string; message?: string } };
+export async function countTotal(call: (action: string, input: Record<string, unknown>) => Promise<any>, action: string, fixed: Record<string, unknown> | undefined, st: ListState): Promise<CountResult> {
+  try {
+    const r = await call(action, { ...fixed, ...listInput({ ...st, cursor: '', limit: undefined }), count: 'exact', limit: '1' });
+    const n = Number(r?.meta?.total);
+    return Number.isFinite(n) && n >= 0 ? { ok: true, total: n } : { ok: false, error: { code: 'INTERNAL_ERROR', message: 'Máy chủ không trả tổng số dòng' } };
+  } catch (e: any) { return { ok: false, error: { code: e?.code, message: e?.message } }; }
 }

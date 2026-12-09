@@ -141,6 +141,13 @@ export const SCREEN_CSS = `
 .bz-table th[aria-sort] button{color:${fg};font-weight:700}
 .bz-col-money,.bz-col-number{text-align:right;font-variant-numeric:tabular-nums}
 .bz-more{margin-top:10px}
+/* [2026-12-09 09:17 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 — chân danh sách: Đang xem · Đếm tổng · Tải thêm · Mỗi lần tải · Về đầu; điện thoại 44 px, xuống dòng */
+.bz-list-foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;font-size:13px}
+.bz-list-foot .bz-more{margin-top:0}
+.bz-list-foot .bz-page-size{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
+.bz-list-foot .bz-page-size select{width:auto}
+.bz-list-foot .bz-count-err{color:${bad}}
+@media (max-width:640px){.bz-list-foot button,.bz-list-foot select{min-height:var(--control)}.bz-list-foot .bz-page-size{margin-left:0}}
 .bz-bulk{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:8px;border-radius:8px;background:${primarySoft}}
 .bz-state:is(.bz-loading,.bz-empty,.bz-error,.bz-ok,.bz-forbidden):not(.bz-dash-card *){display:block;text-align:left;justify-items:normal;padding:14px;border-radius:10px;margin:8px 0}
 .bz-loading,.bz-empty{color:${mfg};background:${card};border:1px dashed ${border}}

@@ -22,7 +22,7 @@ import { Confirm } from './ui-kit.js';
 import { PERIOD_KEYS } from './date-model.js';
 // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ghim ngăn bộ lọc bên trái
 import { canPin, readFilterPinned, saveFilterPinned } from './filter-pin-model.js';
-import { applyFilterDraft, draftOfPreset, draftPreset, filterDraft, hasPeriod, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
+import { applyFilterDraft, countTotal, draftOfPreset, draftPreset, filterDraft, hasPeriod, opLabel, pageSizeOf, PAGE_SIZES, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 type Err = { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[]; remedy?: { hint?: string } } } | null;
@@ -86,7 +86,7 @@ export function downloadExport(file: { filename?: string; content?: string; cont
 }
 
 export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey, initialPicked, initialPinned }: ListProps): ReactElement {
-  const { t } = useT();
+  const { t, locale } = useT();
   const st = parseListUrl(search, meta);
   const first = initial && 'rows' in initial ? initial : null;
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(first?.rows ?? null);
@@ -118,6 +118,15 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   //   (cả các trang chưa tải), lấy từ trang đầu; "Tải thêm" không đổi tổng. Lõi không cộng lẫn (sumOnlyWith) ⇒ cột vắng trong meta.sums ⇒ "—" kèm lời nhắc lọc.
   const wantSums = !!meta.list?.columns.some((c) => c.sum);
   const [sums, setSums] = useState<Record<string, number> | null>(first?.sums ?? null);
+  // [2026-12-09 09:17 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 — tổng số dòng theo bộ lọc: null = chưa đếm; đổi bộ lọc / nạp lại ⇒ về null
+  const [total, setTotal] = useState<number | null>(first?.total ?? null);
+  const [counting, setCounting] = useState<'idle' | 'busy' | Err>('idle');
+  const size = pageSizeOf(st);
+  const count = () => {
+    if (counting === 'busy') return;
+    setCounting('busy');
+    void countTotal(call, meta.list!.action, meta.list!.fixed, st).then((r) => { if (r.ok) { setTotal(r.total); setCounting('idle'); } else setCounting(r.error); });
+  };
   const loadMore = () => {
     if (!next || more === 'busy') return;
     setMore('busy');
@@ -133,7 +142,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   useEffect(() => {
     if (initial && tick === 0 && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
     let live = true;
-    setRows(null); setError(null); setMore('idle'); setSums(null);
+    setRows(null); setError(null); setMore('idle'); setSums(null); setTotal(null); setCounting('idle');
     call(meta.list!.action, { ...meta.list!.fixed, ...listInput(st), ...(wantSums ? { sums: '1' } : {}) }).then((r) => {
       if (live) { setRows(r?.data ?? []); setNext(r?.meta?.nextCursor ?? null); setSums((r?.meta?.sums as Record<string, number> | undefined) ?? null); }
     }, (e) => { if (live) setError(e); });
@@ -249,7 +258,15 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
         selection={meta.bulk.length > 0 ? { ids: picked, onChange: setPicked, label: (id) => t('list.select_row', { id }) } : undefined}
       />}
       {more !== 'idle' && more !== 'busy' && <div className="bz-state bz-error" role="alert">{more?.message ?? t('list.load_more_failed')}{t('list.load_more_hint')}{more?.code ? <code className="bz-code"> {more.code}</code> : null}</div>}
-      {next && <button type="button" className="bz-more" disabled={more === 'busy'} aria-busy={more === 'busy'} onClick={loadMore}>{more === 'busy' ? t('list.loading_more') : t('list.load_more')}</button>}
+      {/* [2026-12-09 09:17 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 — dòng "Đang xem X / Y" (Đếm tổng khi bấm) · Mỗi lần tải 25 / 50 / 100 / 200 (URL, về trang đầu) · Tải thêm · Về đầu (khi đã tải quá một trang). Giữ con trỏ, không số trang. */}
+      {state === 'ready' && <div className="bz-list-foot" role="group" aria-label={t('list.paging')}>
+        <span className="bz-viewing" role="status" data-total={total ?? ''}>{total === null ? t('list.viewing', { n: rows!.length.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN') }) : t('list.viewing_of', { n: rows!.length.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN'), total: total.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN') })}</span>
+        {total === null && <button type="button" className="bz-count-btn" data-act="count" disabled={counting === 'busy'} aria-busy={counting === 'busy'} onClick={count}>{counting === 'busy' ? t('list.counting') : t('list.count_total')}</button>}
+        {counting !== 'idle' && counting !== 'busy' && <span className="bz-count-err" role="alert">{t('list.count_failed', { message: counting?.message ?? '' })}{counting?.code ? <code className="bz-code"> {counting.code}</code> : null}</span>}
+        {next && <button type="button" className="bz-more" disabled={more === 'busy'} aria-busy={more === 'busy'} onClick={loadMore}>{more === 'busy' ? t('list.loading_more') : t('list.load_more')}</button>}
+        <label className="bz-page-size">{t('list.page_size')}<select value={size} onChange={(e) => onSearch(listUrl({ ...st, limit: Number(e.target.value), cursor: '' }))}>{PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+        {rows!.length > size && <button type="button" className="bz-top" data-act="top" onClick={() => { setTick((n) => n + 1); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }}>{t('list.to_top')}</button>}
+      </div>}
     </section>
   );
 }
