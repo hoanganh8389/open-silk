@@ -2,7 +2,7 @@
 // [2026-12-01 12:00 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 — ui-kit của Open Silk (`@bizcity/web-shell/ui-kit`): token một nguồn + thành phần chung theo
 //   bizcity_ux@1 §4 — bốn trạng thái (R-UX-5), lỗi message / hint / help_code (R-UX-6), xác nhận nói hậu quả + gõ lại (R-UX-7), nút khoá nói vì sao + cách mở
 //   (R-UX-8), thông báo ngắn (R-UX-9), Esc đóng sheet (R-UX-10). Gói riêng `@bizcity/ui-kit` (PHASE-005 10-GOI) do lane R tạo, chuyển tiếp về đường này.
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { TOKENS_CSS } from './ui-kit-tokens.js';
 import { UI_KIT_CSS } from './ui-kit-css.js';
 import { styleEl } from './style-el.js';
@@ -180,6 +180,29 @@ export function Toast({ tone = 'ok', children }: { tone?: 'ok' | 'err'; children
   return <div className={cx('bz-toast', tone === 'err' && 'bz-toast-err')} role={tone === 'err' ? 'alert' : 'status'}>{children}</div>;
 }
 
+// [2026-12-09 09:32 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2a — MỘT hành vi cho mọi sheet / lớp phủ (ui-kit Sheet và SheetFrame của web-shell): Esc đóng (trừ khi đang bận), khoá cuộn trang, đưa con trỏ vào ô nhập đầu.
+//   Trước: SheetFrame tự viết ba việc này; ui-kit Sheet chỉ có Esc (không khoá cuộn, không đưa con trỏ vào ô đầu).
+/** Ô nhập đầu tiên nhận con trỏ khi sheet mở. */
+export const FIRST_FIELD = 'input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])';
+/** Khoá cuộn trang; trả hàm mở lại về đúng giá trị cũ (sheet lồng nhau mở / đóng theo thứ tự). */
+export function lockScroll(body: { style: { overflow: string } } | null | undefined): () => void {
+  if (!body) return () => {};
+  const prev = body.style.overflow; body.style.overflow = 'hidden';
+  return () => { body.style.overflow = prev; };
+}
+/** Đưa con trỏ vào ô nhập đầu trong `root`; trả true khi có ô. */
+export function focusFirstField(root: { querySelector(sel: string): { focus(): void } | null } | null | undefined): boolean {
+  const el = root?.querySelector(FIRST_FIELD);
+  if (!el) return false;
+  el.focus(); return true;
+}
+/** Hành vi chung của sheet: Esc · khoá cuộn · con trỏ vào ô đầu (khi mở). */
+export function useSheetBehavior(open: boolean, onClose: () => void, opts: { busy?: boolean; root?: RefObject<{ querySelector(sel: string): { focus(): void } | null } | null> } = {}): void {
+  useEsc(open && !opts.busy, onClose);
+  useEffect(() => (open && typeof document !== 'undefined' ? lockScroll(document.body) : undefined), [open]);
+  useEffect(() => { if (open) focusFirstField(opts.root?.current); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function useEsc(open: boolean, onClose: () => void) {
   useEffect(() => {
     if (!open) return;
@@ -194,10 +217,12 @@ export function Sheet({ open, title, onClose, error, busy, footer, children, tex
   open: boolean; title: string; onClose: () => void; error?: string | null; busy?: boolean; footer?: ReactNode; children?: ReactNode; text?: Text;
 }) {
   const text = useText(text0);
-  useEsc(open && !busy, onClose);
+  // [2026-12-09 09:32 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2a — Sheet dùng hành vi chung (thêm khoá cuộn + con trỏ vào ô đầu)
+  const root = useRef<HTMLElement>(null);
+  useSheetBehavior(open, onClose, { busy, root });
   if (!open) return null;
   return <div className="bz-overlay" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-    <section className="bz-panel" role="dialog" aria-modal="true" aria-label={title} aria-busy={busy || undefined}>
+    <section ref={root} className="bz-panel" role="dialog" aria-modal="true" aria-label={title} aria-busy={busy || undefined}>
       <header><h3>{title}</h3><Btn tone="ghost" size="sm" aria-label={text.close} disabled={busy} onClick={onClose}>✕</Btn></header>
       <div className="bz-body">{children}</div>
       <footer>{error && <span className="bz-err" role="alert">{error}</span>}{footer}</footer>

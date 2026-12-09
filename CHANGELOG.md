@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Changed (one behaviour for every sheet; lane I, DX-UI Q-DT-5 step 2a) <!-- [2026-12-09 09:33 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2a -->
+
+- ui-kit exports `useSheetBehavior(open, onClose, { busy, root })` with `lockScroll`, `focusFirstField` and `FIRST_FIELD`: Esc closes (not while busy), the page stops scrolling, the cursor goes to the first field. ui-kit `Sheet` and web-shell `SheetFrame` (filters, forms, edit) both use it.
+- ui-kit `Sheet` now also locks page scroll and focuses the first field (before: Esc only), e.g. the invite, settings and role sheets.
+- Markup and CSS of both frames are unchanged (`.bz-sheet-overlay` keeps its own CSS so screens look the same with or without `UiKitStyles`, L-99).
+- Browser self-check `docs/tools/sheet-chung.selfcheck.js` (read-only). Step 2b (sheet header / footer buttons as ui-kit `Btn`) is not done yet.
+
 ### Added (list footer: "Showing X of Y", rows per load, back to top; lane I, DX-UI Q-DT-1) <!-- [2026-12-09 09:22 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 -->
 
 - `ListScreen` has a footer under the table (owner decision Q-DT-1, 2026-12-04: keep the cursor, no page numbers): **Showing X rows** + **Count all** (asks the core with `count=exact` only when clicked, one row, same filters), then **Showing X of Y rows**; **Load more**; **Rows per load** 25 / 50 / 100 / 200 (in the URL as `limit`, 50 is the core default and is not written; changing it goes back to the first page); **↑ Back to top** once more than one page is loaded.

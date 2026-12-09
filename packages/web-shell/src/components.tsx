@@ -17,7 +17,7 @@ import { cellToCoreFilters, coreFiltersToCell, type Column } from './grid-model.
 import { parseNum } from './format.js';
 // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — lưu trữ / khôi phục + phạm vi danh sách; hộp xác nhận của ui-kit (không window.confirm)
 import { archiveActionOf, archiveVerbFor, bulkArchiveVerb, hasArchiveScope, recordName, runArchive, scopeOf, withScope, type ArchiveVerb } from './archive-model.js';
-import { Confirm } from './ui-kit.js';
+import { Confirm, useSheetBehavior } from './ui-kit.js';
 // [2026-12-09 08:58 PM Johnny Chu - Chu Hoàng Anh] S003-15e — ô "Kỳ": bộ kỳ của lõi (date-model) thay period-model
 import { PERIOD_KEYS } from './date-model.js';
 // [2026-12-09 08:33 PM Johnny Chu - Chu Hoàng Anh] S003-15d — ghim ngăn bộ lọc bên trái
@@ -58,18 +58,9 @@ export interface ListProps {
 //   gộp hẳn mã vẽ với ui-kit Sheet là bước sau của Q-DT-5 (PHASE-005 · 42).
 /** Khung lớp phủ cho một sheet: đặt `<aside className="bz-sheet">` vào trong. */
 export function SheetFrame({ onClose, busy, children }: { onClose: () => void; busy?: boolean; children?: ReactNode }): ReactElement {
+  // [2026-12-09 09:32 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2a — hành vi lấy từ ui-kit (useSheetBehavior) — một mã cho mọi sheet; khung + CSS .bz-sheet-overlay giữ (L-99: màn trông như nhau dù có ui-kit hay không)
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [onClose, busy]);
-  useEffect(() => {
-    const first = ref.current?.querySelector<HTMLElement>('.bz-sheet input:not([type=hidden]):not([disabled]), .bz-sheet select, .bz-sheet textarea');
-    first?.focus();
-  }, []);
+  useSheetBehavior(true, onClose, { busy, root: ref });
   return <div ref={ref} className="bz-sheet-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>{children}</div>;
 }
 
