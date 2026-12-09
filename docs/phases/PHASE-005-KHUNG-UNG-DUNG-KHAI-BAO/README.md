@@ -45,6 +45,8 @@ Developer chỉ viết **luật nghiệp vụ** (action ghi, quy tắc, workflow
 | [36 — Định danh ổn định qua nhiều nền tảng](36-DINH-DANH-ON-DINH.md) <!-- [2026-11-29 04:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 · 36 — phân tích định danh ổn định qua nhiều nền tảng --> | ULID có đúng không, bộ sinh nào lệch, mã (code) lệch spine / kế toán ở đâu, migration thế nào? Câu chờ chủ: Q-ID-1…6 |
 | [35 — Ba lớp danh mục](35-BA-LOP-DANH-MUC.md) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | Master Data Engine (bắt buộc) · Common Catalog Modules (tuỳ chọn) · Domain Extensions; chạy độc lập ⇒ Common Catalog là chủ cục bộ; nối open-ketoan ⇒ Kế toán là nguồn sự thật, Core giữ hợp đồng / định danh / cổng / đồng bộ |
 | [40 — View Framework](40-VIEW-FRAMEWORK.md) | `defineScreen` sinh gì; khớp ảnh mockup; vibe coding |
+| [42 — Bảng dữ liệu chuẩn](42-BANG-DU-LIEU-CHUAN.md) <!-- [2026-12-09 10:51 PM Johnny Chu - Chu Hoàng Anh] DX-UI xuất theo cột — đề xuất 43 --> | Q-DT-1…6: đang xem X / Y, lọc ở tiêu đề, sắp nhiều cột, dòng tổng, sheet, ẩn / hiện cột |
+| [43 — Đề xuất: xuất theo cột đang hiện](43-DE-XUAT-XUAT-THEO-COT.md) | tham số `columns` cho xuất `bizcity_list@1`, sửa R-STD-LIST-6; chờ chủ duyệt |
 | [50 — Module Lifecycle](50-MODULE-LIFECYCLE.md) | Vòng đời module và cơ chế quản lý |
 | [60 — Scoreboard DX](60-SCOREBOARD-DX.md) | Chấm điểm thế nào, bao giờ; thao tác nào developer đỡ phải viết |
 | [70 — Settings / Meta](70-SETTINGS-META.md) | WordPress × Odoo ⇒ Settings Registry, User / Entity Meta, Workspace / Org Settings, trường phụ thuộc tổ chức |
