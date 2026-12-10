@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Added (core roles and settings for open-ketoan S046-5c / S046-5d-2c: #577, #580; lane R) <!-- [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5 -->
+
+- `core.roles.matrix` (#577), `GET /api/v1/roles/matrix`: every permission × every role (system roles and the tenant's own roles). Each cell gives `granted`, `from` (`role`, `base` or `allow`) and the deny rule that blocks it. It uses the same computation as `core.roles.get`. Archived tenant roles appear only with `includeArchived=1`. Guarded by `users:write`; not exposed to MCP or AI.
+- `core.roles.restore` (#577), `POST /api/v1/roles/:key/restore`: re-activates an archived tenant role. A reason is required, the caller must hold every permission the role grants, and evidence is recorded as for `archive`. Existing assignments grant again at once. Calling it on an active role changes nothing. Role history shows the restore as `role_updated`, so the `RoleHistoryItem` schema is unchanged.
+- `core.settings.impact` (#580), `GET /api/v1/settings/values/:key/impact`: the HTTP door for `settingImpact`, gated by `settings:write`. It previews one change without writing: retroactive date, locked period, later versions in the same scope, pending intake, and missing basis.
+- `scope` and `scopeId` on `core.settings.get` and `core.settings.values` (#580): read at a base tier or an app-declared tier (for example `?scope=accounting_unit&scopeId=12`, which replaces open-ketoan's `?accountingUnitId=12`). Unknown tiers and a missing `scopeId` are rejected. Another user's `user` tier needs `settings:write`. `settingScopeKeys()` lists the tiers.
+- `registerSettingsGroups(fn)` (#580): the app chooses the group of each key in `core.settings.values` and `core.settings.overview` (open-ketoan: `duyet`, `ketoan`, `nhaplieu`, `he-thong`). A function that returns `undefined` falls back to the key's domain. Also exported: `settingGroupOf` and `SettingsGroupFn`.
+
 ### Added (web-shell for open-ketoan S046-9: #594, #593, #597; lane R on behalf of lane I, owner 2026-12-10) <!-- [2026-12-10 06:40 PM Johnny Chu - Chu Hoàng Anh] S046-9 -->
 
 - `DataGrid` (#594): four props open-ketoan added after the core copied the grid. `defaultGroups` opens the table grouped by these columns (ignored in server mode). `slim` (open-ketoan `gon`) drops the "rows · Export · Columns" bar but keeps the filter row; the total row reads "Sum"; a "Total: N" bar sits under the table, with a Clear button while filtering. `hideCount` (open-ketoan `khongChan`) hides that bar except while filtering. `columnsRef` lets a button outside the table open the column chooser; give that button `data-bz-grid-columns`. Defaults unchanged. `Modal` `wide` / `small` were already in the core (slice 4), so nothing to add there.

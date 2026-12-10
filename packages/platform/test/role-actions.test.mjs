@@ -81,8 +81,9 @@ before(async () => {
 });
 after(async () => { await app?.close(); await admin?.end(); await db.destroy(); });
 
-test('bộ action: đủ 9 id chuẩn §16.2, gác users:write (thời kỳ chuyển), không mở cho trợ lý, gắn HTTP được (input.omit — L-138)', () => {
-  assert.deepEqual(R.ROLE_ACTIONS.map((d) => d.id).sort(), ['core.roles.archive', 'core.roles.assign', 'core.roles.create', 'core.roles.get', 'core.roles.history', 'core.roles.list', 'core.roles.permissions', 'core.roles.revoke', 'core.roles.update']);
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5d-2c (open-silk #577) — thêm core.roles.matrix + core.roles.restore (11 id)
+test('bộ action: đủ 9 id chuẩn §16.2 + ma trận + dùng lại, gác users:write (thời kỳ chuyển), không mở cho trợ lý, gắn HTTP được (input.omit — L-138)', () => {
+  assert.deepEqual(R.ROLE_ACTIONS.map((d) => d.id).sort(), ['core.roles.archive', 'core.roles.assign', 'core.roles.create', 'core.roles.get', 'core.roles.history', 'core.roles.list', 'core.roles.matrix', 'core.roles.permissions', 'core.roles.restore', 'core.roles.revoke', 'core.roles.update']);
   for (const d of R.ROLE_ACTIONS) {
     assert.equal(d.expose.mcp, false, d.id); assert.equal(d.expose.ai, 'deny', d.id);
     assert.equal(d.permission, 'users:write', d.id);
@@ -297,4 +298,51 @@ test('lịch sử: đủ mọi loại cho vai, khớp RoleHistoryItem, biên nh�
   assert.equal(new Set(pages.map((x) => x.id)).size, pages.length);
   for (let i = 1; i < all.length; i += 1) assert.ok(all[i - 1].at >= all[i].at, 'mới nhất trước');
   assert.equal(errOf(await call('GET', '/api/v1/roles/history?cursor=hong', { token: tok.an })).code, 'VALIDATION_ERROR');
+});
+
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5d-2c (open-silk #577) — ma trận quyền × vai cùng bộ tính với core.roles.get; dùng lại vai đã ngừng (lý do, quyền về ngay, gọi lại không đổi, lịch sử role_updated)
+test('ma trận quyền × vai: mọi vai hệ thống + vai riêng đang dùng, ô khớp core.roles.get; includeArchived kèm vai đã ngừng; không có users:write ⇒ 403', { skip }, async () => {
+  const m = await call('GET', '/api/v1/roles/matrix', { token: tok.an });
+  assert.equal(m.statusCode, 200, m.body);
+  const d = m.json().data;
+  const keys = d.roles.map((r) => r.key);
+  for (const k of ['owner', 'quan_ly', 'nhan_vien']) assert.ok(keys.includes(k), k);
+  assert.ok(!keys.includes('r-thu-ngan'), 'vai đã ngừng không có khi không xin');
+  const row = Object.fromEntries(d.permissions.map((p) => [p.key, p]));
+  assert.deepEqual(row['users:write'].cells.quan_ly, { granted: true, from: 'role', deniedBy: null });
+  assert.deepEqual(row['users:write'].cells.nhan_vien, { granted: false, from: null, deniedBy: null });
+  assert.equal(row['kho:xuat-huy'].cells.owner.granted, true, 'vai quản trị có mọi quyền');
+  const g = (await call('GET', '/api/v1/roles/quan_ly', { token: tok.an })).json().data;
+  for (const p of g.permissions) assert.deepEqual(row[p.key].cells.quan_ly, { granted: p.granted, from: p.from, deniedBy: p.deniedBy }, p.key);
+  const a = (await call('GET', '/api/v1/roles/matrix?includeArchived=1', { token: tok.an })).json().data;
+  const thu = a.roles.find((r) => r.key === 'r-thu-ngan');
+  assert.deepEqual([thu?.type, thu?.isActive], ['tenant', false]);
+  const ra = Object.fromEntries(a.permissions.map((p) => [p.key, p]));
+  assert.deepEqual(ra['kho:xem'].cells['r-thu-ngan'], { granted: true, from: 'allow', deniedBy: null });
+  assert.deepEqual(ra['documents:read'].cells['r-thu-ngan'], { granted: true, from: 'base', deniedBy: null });
+  assert.equal(errOf(await call('GET', '/api/v1/roles/matrix', { token: tok.chi })).status, 403);
+  const b = (await call('GET', '/api/v1/roles/matrix', { token: tok.anB })).json().data;
+  assert.ok(!b.roles.some((r) => r.key === 'r-thu-ngan'), 'cô lập đơn vị');
+});
+
+test('dùng lại vai đã ngừng: lý do bắt buộc, quyền về ngay, gọi lại không đổi, vai hệ thống / không có ⇒ từ chối; lịch sử ghi role_updated', { skip }, async () => {
+  const perms = async () => (await call('GET', '/api/v1/auth/me', { token: tok.chi })).json().data.permissions;
+  assert.ok(!(await perms()).includes('kho:xem'));
+  assert.equal(errOf(await call('POST', '/api/v1/roles/r-thu-ngan/restore', { token: tok.an, body: {} })).code, 'VALIDATION_ERROR', 'thiếu lý do');
+  assert.equal(errOf(await call('POST', '/api/v1/roles/quan_ly/restore', { token: tok.an, body: { reason: 'Thử vai hệ thống' } })).code, 'CONFLICT');
+  assert.equal(errOf(await call('POST', '/api/v1/roles/r-khong-co/restore', { token: tok.an, body: { reason: 'Không có vai' } })).status, 404);
+  assert.equal(errOf(await call('POST', '/api/v1/roles/r-thu-ngan/restore', { token: tok.anB, body: { reason: 'Đơn vị khác' } })).status, 404, 'cô lập đơn vị');
+  const before = (await call('GET', '/api/v1/roles/r-thu-ngan', { token: tok.an })).json().data;
+  const r = await call('POST', '/api/v1/roles/r-thu-ngan/restore', { token: tok.an, body: { reason: 'Mở lại ca thu ngân' } });
+  assert.equal(r.statusCode, 200, r.body);
+  assert.deepEqual([r.json().data.isActive, r.json().data.version], [true, before.version + 1]);
+  assert.ok((await perms()).includes('kho:xem'), 'lần gán còn giữ cấp quyền lại ngay');
+  const r2 = await call('POST', '/api/v1/roles/r-thu-ngan/restore', { token: tok.an, body: { reason: 'Mở lại lần hai' } });
+  assert.deepEqual([r2.statusCode, r2.json().data.version], [200, before.version + 1], 'gọi lại không đổi gì');
+  const h = (await call('GET', '/api/v1/roles/history?role=r-thu-ngan&limit=200', { token: tok.an })).json().data.data;
+  const restored = h.filter((x) => x.kind === 'role_updated' && x.reason === 'Mở lại ca thu ngân');
+  assert.equal(restored.length, 1, 'một dòng cho lần dùng lại thật');
+  assert.ok(restored[0].receipt);
+  assert.ok(!h.some((x) => x.reason === 'Mở lại lần hai'), 'gọi lại không thành dòng');
+  for (const it of h) assert.ok(R.roleHistoryItemSchema().safeParse(it).success, JSON.stringify(it));
 });
