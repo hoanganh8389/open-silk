@@ -4,7 +4,7 @@
  "coreVersion": "0.8.0-beta.17",
  "consumers": {
   "open-ketoan": {
-   "ref": "81a82144@81a82144",
+   "ref": "origin/dev@81a82144",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -91,7 +91,7 @@
    ]
   },
   "open-cake": {
-   "ref": "f3355b3@f3355b3",
+   "ref": "origin/main@f3355b3",
    "paths": [
     "@bizcity/platform/config/env",
     "@bizcity/platform/core/about",
