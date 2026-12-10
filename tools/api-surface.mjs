@@ -27,6 +27,10 @@ const opts = (k) => args.flatMap((a, i) => (a === `--${k}` ? [args[i + 1]] : [])
 /** Đường con Runner + SDK luôn thuộc bề mặt (app sắp lên Runner chưa import trong mã — UAR-05B). */
 export const ALWAYS = ['@bizcity/server', '@bizcity/module-sdk', '@bizcity/testing'];
 const IMPORT_RE = /['"](@bizcity\/(?:platform|server|contracts|module-sdk|testing|catalog|web-shell)(?:\/[A-Za-z0-9/._-]+)?)['"]/g;
+// [2026-12-10 08:16 PM Johnny Chu - Chu Hoàng Anh] L-204 — chỉ đếm chỗ DÙNG làm import (from / import() / import '…' / require() / vi.mock() / declare module),
+//   không đếm chuỗi tên gói khác (khoá object `'@bizcity/platform': url` trong script đóng gói của app) — đếm nhầm ⇒ bản chụp ghi "app import đường con
+//   lõi không có: @bizcity/platform" ⇒ AT-10 đỏ từ bản chụp beta.16. git grep (IMPORT_RE) chỉ lọc thô.
+const USE_RE = new RegExp(String.raw`(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\bmock\s*\(\s*|\bmodule\s+)` + IMPORT_RE.source, 'g');
 
 /** Đường con mà một repo app import ở `ref` (git grep — không checkout, không sửa repo app). Dòng chú thích bị bỏ (tệp chuyển tiếp hay nhắc đường cũ trong chú thích). */
 export function consumerPaths(dir, ref) {
@@ -36,7 +40,7 @@ export function consumerPaths(dir, ref) {
       { encoding: 'utf8', maxBuffer: 64 << 20 });
   } catch (e) { if (e.status !== 1) throw e; } // 1 = không thấy
   const code = out.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
-  return [...new Set([...code.matchAll(IMPORT_RE)].map((m) => m[1]))].sort();
+  return [...new Set([...code.matchAll(USE_RE)].map((m) => m[1]))].sort();
 }
 
 /** Tệp .d.ts của một đường con theo `exports` của gói trong `root/packages/<tên>`. null ⇒ đường con không còn. */
