@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Added (L-203 — app migrations on the candidate core; lane T, owner-assigned) <!-- [2026-12-10 07:20 PM Johnny Chu - Chu Hoàng Anh] L-203 -->
+
+- `tools/migration-app-tren-ung-vien.mjs`: before releasing a core with new migrations, runs an app's real `db:migrate` (default open-ketoan, `--ref origin/dev`) on the candidate tgz (`--tgz <dir>`, or the core being edited, packed with `dong-goi --goc file:`) against a fresh database (`TEST_DATABASE_URL` needs CREATE DATABASE; the temporary database is dropped). On failure it reruns on the core the app pins to tell a new break (exit 1) from an app that is already broken (exit 3). Catches the beta.15 case: core `0025` needs a function the accounting database only gets from app migration `0041`. `--tu-kiem` runs 18 pure cases.
+
 ### Added (core roles and settings for open-ketoan S046-5c / S046-5d-2c: #577, #580; lane R) <!-- [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5 -->
 
 - `core.roles.matrix` (#577), `GET /api/v1/roles/matrix`: every permission × every role (system roles and the tenant's own roles). Each cell gives `granted`, `from` (`role`, `base` or `allow`) and the deny rule that blocks it. It uses the same computation as `core.roles.get`. Archived tenant roles appear only with `includeArchived=1`. Guarded by `users:write`; not exposed to MCP or AI.
