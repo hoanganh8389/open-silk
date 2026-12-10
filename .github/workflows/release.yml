@@ -31,6 +31,11 @@ jobs:
       #   Không đòi hết blocker. Thất bại ⇒ đo lại: node tools/trust-scoreboard.mjs --run (xem docs/trust/TE-0-KIEM-KE.md §12).
       - run: node tools/trust-scoreboard.mjs --gate
       - run: node tools/dong-goi.mjs "${GITHUB_REF_NAME#v}" dist-release
+      # [2026-12-10 07:33 PM Johnny Chu - Chu Hoàng Anh] L-203 — cổng migration app (chủ giao 2026-12-10 "làm luôn Lane R và đưa vào phát hành"): chạy db:migrate THẬT của open-ketoan (nhánh dev)
+      #   trên chính bộ tgz vừa đóng, CSDL mới. Hỏng mới so với lõi app đang ghim ⇒ dừng, không tạo Release (beta.15: lõi 0025 hỏng trên CSDL kế toán).
+      - uses: actions/checkout@v4
+        with: { repository: hoanganh8389/open-ketoan, ref: dev, path: _ketoan }
+      - run: node tools/migration-app-tren-ung-vien.mjs --app _ketoan --ref HEAD --tgz dist-release --work "${RUNNER_TEMP}/mig-app"
       - name: Tạo Release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release create "$GITHUB_REF_NAME" dist-release/*.tgz --title "Open Silk $GITHUB_REF_NAME" --notes "Gói @bizcity/contracts và @bizcity/platform $GITHUB_REF_NAME (open-core). Cài bằng URL tệp (README)."
