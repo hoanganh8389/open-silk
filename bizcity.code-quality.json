@@ -1,0 +1,60 @@
+{
+  "schema": "bizcity_code_quality_policy@1",
+  "repo": "open-silk",
+  "policy_version": "2026-12-10.pilot-1",
+  "paths": [
+    "packages/*/src"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/dist/**",
+    "**/*.d.ts"
+  ],
+  "tools_dir": "tools/lean-code",
+  "debt": "tools/lean-code/no.json",
+  "timeout_s": 1200,
+  "analyzers": {
+    "eslint": {
+      "rules": {
+        "complexity": [
+          "warn",
+          10
+        ],
+        "max-depth": [
+          "warn",
+          3
+        ],
+        "max-params": [
+          "warn",
+          4
+        ],
+        "max-lines-per-function": [
+          "warn",
+          {
+            "max": 50,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ],
+        "sonarjs/cognitive-complexity": [
+          "warn",
+          15
+        ]
+      }
+    },
+    "jscpd": {
+      "min_tokens": 70,
+      "formats": [
+        "typescript",
+        "tsx"
+      ]
+    },
+    "depcruise": {
+      "ts_config": "tsconfig.base.json"
+    }
+  }
+}
