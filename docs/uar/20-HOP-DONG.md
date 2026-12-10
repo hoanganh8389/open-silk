@@ -104,6 +104,7 @@ Dùng khung `Errors` + `findings` sẵn có (`@bizcity/contracts` findings, `Err
 | `UAR_ROLE_DDL` | vai runtime đổi được lược đồ: chủ bảng / view / sequence, có CREATE trên một schema, hoặc CREATEDB (`warn` mọi hồ sơ) <!-- [2026-12-06 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-17 L-175 --> | chạy migration bằng vai chủ riêng; vai runtime chỉ được cấp DML |
 | `UAR_REGISTRY_COLLISION` | cổng / phép kiểm bị một nhà cung cấp KHÁC thay mà không khai `replaces` (production dừng ở bước 7; dev cảnh báo) <!-- [2026-12-06 08:55 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-08 L-176 --> | bỏ một bên, hoặc khai `{ replaces: "<lý do>" }` ở bên thay có chủ ý |
 | `UAR_MODULE_BLOCKED` | module phụ thuộc module lỗi | module gốc lỗi |
+| `UAR_BACKUP_INVALID` / `UAR_ARTIFACT_MISMATCH` / `UAR_RESTORE_TARGET_NOT_EMPTY` <!-- [2026-12-11 12:06 AM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) --> | xuất / khôi phục app giữa hai nơi chạy: bản xuất hỏng hoặc lệch sau khôi phục · bộ phát hành khác · CSDL đích không trống ([AT-32](AT-32-XUAT-KHOI-PHUC.md)) | chép lại bản xuất · triển khai đúng bộ phát hành (hoặc `--allow-other-artifact` rồi `migrate apply`) · CSDL mới trống |
 
 ## 4. `createServer` — handle của Runner (`@bizcity/server`, S004-W3-1)
 

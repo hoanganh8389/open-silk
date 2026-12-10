@@ -24,6 +24,8 @@ import { egressConfig, installEgressGuard, type EgressConfig, type EgressMode } 
 
 export { UarError, type UarCode } from './errors.js';
 export { computeLock, verifyLock, lockDigest, canonicalJson, type AppLock, type LockInput } from './lock.js';
+// [2026-12-10 11:51 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32)
+export { INSTANCE_EXPORT_FORMAT, instanceArtifact, localInstancePgTools, type InstanceArtifact, type InstanceExportManifest, type InstancePgTools, type ExportInstanceOptions, type RestoreInstanceOptions, type RestoreInstanceReport } from './instance-transfer.js';
 export { genReqId, metricsTokenOk } from './observability.js';
 export { leased, withLease, LEASE_CLASS, type AppLoop, type LeasePool, type LeaseResult } from './lease.js';
 export { decideInstance, acceptsTraffic, type InstanceState, type InstanceEvent } from './state.js';
@@ -435,6 +437,20 @@ export async function migrate(opts: { migrations?: readonly { name: string; dir:
 
 // [2026-12-08 11:55 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 — CLI / job triển khai đóng pool CSDL của lõi trước khi thoát: process.exit khi pool còn kết nối đang mở
 //   làm Node trên Windows sập 0xC0000409 (thấy ở test doctor, 1 / 4 lượt). createServer tự đóng ở close(); hàm này cho thao tác không qua createServer.
+// [2026-12-10 11:51 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — xuất CSDL của app (dump + manifest bộ phát hành / lược đồ / số dòng) và khôi phục vào CSDL TRỐNG ở nơi chạy cùng bộ phát hành.
+/** Xuất app sang `file` + `file.manifest.json`. Ghi chen giữa lúc xuất ⇒ UAR_STATE (dừng ghi rồi xuất lại). Đóng pool bằng closeDatabase(). */
+export async function exportInstance(opts: import('./instance-transfer.js').ExportInstanceOptions): Promise<import('./instance-transfer.js').InstanceExportManifest> {
+  await preflightCore();
+  const { exportInstanceAt } = await import('./instance-transfer.js');
+  return exportInstanceAt(opts);
+}
+/** Khôi phục vào CSDL TRỐNG của DATABASE_URL: kiểm sha256, cùng bộ phát hành (UAR_ARTIFACT_MISMATCH), rồi đối soát lược đồ + số dòng. */
+export async function restoreInstance(opts: import('./instance-transfer.js').RestoreInstanceOptions): Promise<import('./instance-transfer.js').RestoreInstanceReport> {
+  await preflightCore();
+  const { restoreInstanceFrom } = await import('./instance-transfer.js');
+  return restoreInstanceFrom(opts);
+}
+
 /** Đóng pool CSDL của lõi (sau migrate / installModules / pendingMigrationFiles). Gọi lại được. */
 export async function closeDatabase(): Promise<void> {
   const { closeDb } = await import('@bizcity/platform/db/client');
