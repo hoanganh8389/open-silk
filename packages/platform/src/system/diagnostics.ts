@@ -380,7 +380,7 @@ export async function readDiagnosticRuns(tenantId?: string): Promise<DiagnosticR
 export async function sqlCounts(trx: Transaction<Database>, examined: RawBuilder<unknown>, bad: RawBuilder<unknown>) {
   const n = Number(((await examined.execute(trx)).rows[0] as { n?: number } | undefined)?.n ?? 0);
   const rows = (await bad.execute(trx)).rows as { key: string; total: number }[];
-  return { examined: n, count: Number(rows[0]?.total ?? 0), sample: rows.map((r) => String(r.key)) };
+  return { examined: n, count: Number(rows[0]?.total ?? 0), sample: rows.map((r) => String(r.key)) }; // kiem-tien: bỏ qua — total là số dòng đếm được, không phải tiền
 }
 
 /** Kiểm L1 chung của Platform. */

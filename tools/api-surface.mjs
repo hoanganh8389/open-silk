@@ -83,19 +83,20 @@ export function describeFiles(root, specs) {
     const o = {};
     for (const m of list) {
       if (isPrivate(m)) continue;
-      let name; let body;
+      let name; let body; let methodParams = null; let methodSig = '';
       if (ts.isConstructorDeclaration(m)) { name = 'constructor'; body = `(${m.parameters.map((p) => `${p.questionToken ? '?' : ''}${T(p.type)}`).join(',')})`; }
       else if (ts.isIndexSignatureDeclaration(m)) { name = `[${m.parameters.map((p) => T(p.type)).join(',')}]`; body = T(m.type); }
       else if (ts.isCallSignatureDeclaration(m) || ts.isConstructSignatureDeclaration(m)) { name = ts.isCallSignatureDeclaration(m) ? '()' : 'new()'; body = norm(m.getText()); }
       else if (!m.name) continue;
       else {
         name = m.name.getText();
-        if (ts.isMethodSignature(m) || ts.isMethodDeclaration(m)) body = `${tparams(m)}(${m.parameters.map((p) => `${p.questionToken || p.initializer ? '?' : ''}${T(p.type)}`).join(',')}):${T(m.type)}`;
+        // [2026-12-10 08:52 PM Johnny Chu - Chu Hoàng Anh] L-183 (DK-080 D11) — phương thức: tách tham số như hàm rời (`<chữ ký>#<tham số>`), để thêm tham số tuỳ chọn là "thêm", không phải "đổi kiểu"
+        if (ts.isMethodSignature(m) || ts.isMethodDeclaration(m)) { body = null; methodParams = params(m); methodSig = `${tparams(m)}:${T(m.type)}`; }
         else if (ts.isGetAccessor(m) || ts.isSetAccessor(m)) body = `${ts.isGetAccessor(m) ? 'get' : 'set'}:${T(m.type ?? m.parameters?.[0]?.type)}`;
         else body = `${m.modifiers?.some((x) => x.kind === ts.SyntaxKind.ReadonlyKeyword) ? 'readonly ' : ''}${T(m.type)}`;
       }
       const key = `${isStatic(m) ? 'static ' : ''}${name}`;
-      const v = `${m.questionToken ? '?' : '!'}${h(body)}`;
+      const v = methodParams ? `${m.questionToken ? '?' : '!'}${h(methodSig)}#${methodParams.join(',')}` : `${m.questionToken ? '?' : '!'}${h(body)}`;
       o[key] = o[key] && o[key] !== v ? `!${h(`${o[key]}|${v}`)}` : v; // overload: gộp
     }
     return Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
@@ -141,6 +142,18 @@ export function describeFiles(root, specs) {
  * So hai bản chụp (theo đường con). Phá vỡ: đường con mất · export mất · đổi loại · đổi chữ ký · thành viên mất / đổi kiểu / tuỳ chọn → bắt buộc ·
  * thêm thành viên BẮT BUỘC (app dựng đối tượng kiểu đó sẽ hỏng). Không phá: đường con / export / thành viên tuỳ chọn mới · bắt buộc → tuỳ chọn.
  */
+/** [2026-12-10 08:52 PM Johnny Chu - Chu Hoàng Anh] L-183 (DK-080 D11) — luật tham số dùng chung cho hàm rời và phương thức: bỏ / đổi kiểu / tuỳ chọn → bắt buộc / thêm bắt buộc = phá vỡ; thêm tuỳ chọn = thêm. */
+function diffParams(at, ep, np, breaking, added) {
+  ep.forEach((p, i) => {
+    if (np[i] === undefined) breaking.push(`${at}: bỏ tham số thứ ${i + 1}`);
+    else if (p.slice(1) !== np[i].slice(1)) breaking.push(`${at}: đổi kiểu tham số thứ ${i + 1}`);
+    else if (p[0] === '?' && np[i][0] === '!') breaking.push(`${at}: tham số thứ ${i + 1} tuỳ chọn → bắt buộc`);
+  });
+  np.slice(ep.length).forEach((p, j) => (p[0] === '!' ? breaking : added).push(`${at}: thêm tham số thứ ${ep.length + j + 1}${p[0] === '!' ? ' (bắt buộc)' : ' (tuỳ chọn)'}`));
+}
+/** Giá trị thành viên phương thức `<?|!><chữ ký>#<tham số,…>` ⇒ { sig, params }; thành viên khác ⇒ null. */
+const methodOf = (v) => { const i = v.indexOf('#'); if (i < 0) return null; const p = v.slice(i + 1); return { sig: v.slice(1, i), params: p ? p.split(',') : [] }; };
+
 export function diffSurface(before, after) {
   const breaking = []; const added = [];
   for (const [spec, ex] of Object.entries(before)) {
@@ -156,19 +169,18 @@ export function diffSurface(before, after) {
       if (e.params || n.params) {
         const ep = e.params ?? []; const np = n.params ?? [];
         if (!e.params || !n.params) breaking.push(`${at}: đổi dạng khai báo (tham số)`);
-        else {
-          ep.forEach((p, i) => {
-            if (np[i] === undefined) breaking.push(`${at}: bỏ tham số thứ ${i + 1}`);
-            else if (p.slice(1) !== np[i].slice(1)) breaking.push(`${at}: đổi kiểu tham số thứ ${i + 1}`);
-            else if (p[0] === '?' && np[i][0] === '!') breaking.push(`${at}: tham số thứ ${i + 1} tuỳ chọn → bắt buộc`);
-          });
-          np.slice(ep.length).forEach((p, j) => (p[0] === '!' ? breaking : added).push(`${at}: thêm tham số thứ ${ep.length + j + 1}${p[0] === '!' ? ' (bắt buộc)' : ' (tuỳ chọn)'}`));
-        }
+        else diffParams(at, ep, np, breaking, added);
       }
       const em = e.members ?? {}; const nm = n.members ?? {};
       for (const [k, v] of Object.entries(em)) {
         if (!(k in nm)) breaking.push(`${at}.${k}: thành viên không còn`);
-        else if (v.slice(1) !== nm[k].slice(1)) breaking.push(`${at}.${k}: đổi kiểu`);
+        else if (methodOf(v) && methodOf(nm[k])) {
+          const o = methodOf(v); const w = methodOf(nm[k]);
+          if (o.sig !== w.sig) breaking.push(`${at}.${k}: đổi chữ ký`);
+          diffParams(`${at}.${k}`, o.params, w.params, breaking, added);
+          if (v[0] === '?' && nm[k][0] === '!') breaking.push(`${at}.${k}: tuỳ chọn → bắt buộc`);
+        }
+        else if (v.slice(1) !== nm[k].slice(1)) breaking.push(`${at}.${k}: đổi kiểu${!methodOf(v) !== !methodOf(nm[k]) ? ' (bản chụp khác dạng — chụp lại bằng --write)' : ''}`);
         else if (v[0] === '?' && nm[k][0] === '!') breaking.push(`${at}.${k}: tuỳ chọn → bắt buộc`);
       }
       for (const [k, v] of Object.entries(nm)) if (!(k in em)) (v[0] === '!' && e.kind !== 'enum' && e.kind !== 'const' ? breaking : added).push(`${at}.${k}: thành viên mới${v[0] === '!' ? ' (bắt buộc)' : ''}`);

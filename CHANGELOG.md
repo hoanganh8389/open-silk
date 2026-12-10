@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Fixed (core P0 lessons for 0.8.0 — lane R, DK-080 D11) <!-- [2026-12-10 09:00 PM Johnny Chu - Chu Hoàng Anh] DK-080 D11 -->
+
+- **L-135** `tools/kiem-tien.mjs`: new rule `R-MONEY-8.number` catches `Number(<money>)` and unary `+<money>` (the L-20 shape, `Number(row.so_tien)`); `so_tien` / `tien` count as money words. It found one real case: `document-spine.ts` read document totals with `Number()`; it now uses `decimalFromDb` (fails instead of returning a wrong number past 15 significant digits).
+- **L-183** `tools/api-surface.mjs`: interface / class methods keep their parameters apart, with the same rule as functions — adding an optional parameter is an addition, not a type change. `docs/scoreboard/api-surface.json` rewritten in the new form (same 96 subpaths and 2 085 exports; the old tool reported 0 breaking changes on the same build).
+- **L-120** `tools/kiem-dem.mjs --check` now runs in `pnpm test`. Two caches that only hold objects computed from code (`Intl.NumberFormat` in web-shell `format.ts`, permission-pattern RegExps in authz) are exempt with a reason; the ledger keeps `byHost`.
+- **L-167** `tools/lib/import-scan.mjs` no longer treats `@ketoan/contracts` as a core package (it belongs to open-ketoan since 0.8.0-beta.3): `be-mat` "app uses a core name that no longer exists" drops to 0 on open-ketoan `dev`.
+
 ### Changed — BREAKING for packaging (shared libraries are peer dependencies; lane R, DK-080 D4 + D10) <!-- [2026-12-10 08:06 PM Johnny Chu - Chu Hoàng Anh] DK-080 -->
 
 - `fastify`, `kysely`, `zod` and `pg` move from `dependencies` to `peerDependencies` in `@bizcity/platform` (all four), `@bizcity/server` (`fastify`, `kysely`), `@bizcity/catalog` and `@bizcity/module-sdk` (`kysely`, `zod`) and `@bizcity/contracts` (`zod`); ranges start at the versions the core is tested on (`^5.12.8`, `^0.28.20`, `^4.6.7`, `^8.13.1`). The app installs one copy; before, an app pinning another version got two copies and types / `instanceof` failed across the boundary. The packages keep the exact versions as `devDependencies` for the monorepo. `@bizcity/cli` and `@bizcity/testing` are unchanged.

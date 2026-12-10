@@ -15,6 +15,7 @@ const T = await import(new URL('../../../tools/api-surface.mjs', import.meta.url
 
 const BASE = {
   'core/a.d.ts': `export interface Opts { name: string; size?: number }
+export interface Tools { dump(conn: string, file: string): void }
 export declare function make(o: Opts): string;
 export declare const LIMIT: number;
 export declare class Box { constructor(v: string); get(): string; static of(v: string): Box }
@@ -54,6 +55,10 @@ test('AT-10 gói giả: mỗi thay đổi phá vỡ bị bắt, nêu đúng ch�
     ['đổi union', 'core/a.d.ts', "'a' | 'b'", "'a'", /core\/a › Mode: đổi chữ ký/],
     ['đổi loại (hằng → hàm)', 'core/a.d.ts', 'export declare const LIMIT: number;', 'export declare function LIMIT(): number;', /core\/a › LIMIT: đổi loại const → function/],
     ['bỏ đường con', 'core/b.d.ts', null, null, /core\/b: đường con không còn/],
+    // [2026-12-10 08:52 PM Johnny Chu - Chu Hoàng Anh] L-183 (DK-080 D11) — phương thức: tham số bị bắt như hàm rời
+    ['phương thức thêm tham số bắt buộc', 'core/a.d.ts', 'dump(conn: string, file: string): void', 'dump(conn: string, file: string, mode: string): void', /core\/a › Tools\.dump: thêm tham số thứ 3 \(bắt buộc\)/],
+    ['phương thức đổi kiểu tham số', 'core/a.d.ts', 'dump(conn: string, file: string): void', 'dump(conn: number, file: string): void', /core\/a › Tools\.dump: đổi kiểu tham số thứ 1/],
+    ['phương thức đổi kiểu trả về', 'core/a.d.ts', 'dump(conn: string, file: string): void', 'dump(conn: string, file: string): string', /core\/a › Tools\.dump: đổi chữ ký/],
   ];
   for (const [what, file, from, to, re] of cases) {
     const d = change(file, from, to);
@@ -68,6 +73,7 @@ test('AT-10 gói giả: thêm không phải phá vỡ (export mới, thành viê
     ['core/a.d.ts', 'name: string;', 'name?: string;'],
     ['core/a.d.ts', 'retries?: number }', 'retries?: number; mode: string }'],
     ['core/a.d.ts', 'make(o: Opts): string', 'make(o: Opts, opts?: { strict?: boolean }): string'], // như providePort thêm { replaces } (AT-08)
+    ['core/a.d.ts', 'dump(conn: string, file: string): void', 'dump(conn: string, file: string, opts?: { at?: string }): void'], // [2026-12-10 08:52 PM Johnny Chu - Chu Hoàng Anh] L-183 (DK-080 D11) — PgTools.dump(conn, file, opts?) không còn bị báo "đổi kiểu"
   ]) {
     const d = change(file, from, to);
     assert.deepEqual(d.breaking, [], `${to}: ${JSON.stringify(d)}`);
