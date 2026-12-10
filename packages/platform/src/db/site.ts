@@ -49,10 +49,38 @@ export class SiteRoutingError extends Error {
 
 const pools = new Map<string, pg.Pool>();
 
+// [2026-12-10 08:55 AM Johnny Chu - Chu Hoàng Anh] L-202 — nghe lỗi mất kết nối CSDL ở pool và ở kết nối đang mượn (open-ketoan B4c-2)
+/**
+ * Kết nối CSDL rơi (CSDL khởi động lại, `pg_terminate_backend`, mạng đứt) phát sự kiện `error` trên client pg. pg-pool chỉ nghe khi
+ * kết nối RẢNH (và chuyển tiếp lên `pool.on('error')`), gỡ trình nghe khi cho mượn — không ai nghe thì Node ném `uncaughtException`
+ * và tiến trình API thoát (installProcessHandlers, R-LOG-3), kéo theo mọi yêu cầu đang chạy. Câu đang chạy trên kết nối đó đã nhận lỗi
+ * qua promise (giao dịch huỷ, yêu cầu báo lỗi); pool tự bỏ kết nối hỏng. Ở đây chỉ ghi một dòng warn (R-LOG-7: thử lại được).
+ */
+function connectionLost(err: unknown): void {
+  void import('../core/logger.js').then(
+    (l) => { l.writeSync('warn', { evt: 'bizcity.db.connection_lost', msg: 'Mất kết nối CSDL — pool bỏ kết nối này; câu đang chạy trên nó báo lỗi', errFp: l.errFp(err), err: l.serializeError(err) }, { service: 'api' }); },
+    () => undefined,
+  );
+}
+const guarded = new WeakSet<object>();
+
+/** Gắn trình nghe `error` (một lần) cho kết nối vừa mượn từ pool của site — xem connectionLost (L-202). Trả lại chính kết nối. */
+export function guardPoolClient<C extends pg.PoolClient>(client: C): C {
+  if (!guarded.has(client)) {
+    guarded.add(client);
+    client.on('error', connectionLost);
+  }
+  return client;
+}
+
 /** Đăng ký pool của một site. Một mã site chỉ có một pool; đăng ký lại cùng pool thì bỏ qua. */
 export function registerSitePool(siteId: string, pool: pg.Pool): void {
   const cur = pools.get(siteId);
   if (cur && cur !== pool) throw new Error(`Site "${siteId}" đã có pool: không đăng ký pool thứ hai cho cùng một site`);
+  if (!guarded.has(pool)) {
+    guarded.add(pool);
+    pool.on('error', connectionLost); // L-202: kết nối rảnh rơi
+  }
   pools.set(siteId, pool);
 }
 
