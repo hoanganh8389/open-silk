@@ -16,7 +16,7 @@
  * Chỉ chạm database có tên dựng từ `db_name` của site trong registry — không dọn database lạ trên cụm.
  */
 import pg from 'pg';
-import { unregisterSitePool } from './site.js';
+import { unregisterSitePool, guardClient } from './site.js';
 import { adminUrlFor, provisionerConfig } from './site-provisioner.js';
 import { controlPool, ensureControlSchema, invalidateSiteCache } from './site-registry.js';
 
@@ -58,7 +58,7 @@ async function findSite(ref: string): Promise<Row> {
 }
 
 async function admin<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
-  const c = new pg.Client({ connectionString: adminUrlFor('postgres') });
+  const c = guardClient(new pg.Client({ connectionString: adminUrlFor('postgres') }));
   await c.connect();
   try { return await fn(c); } finally { await c.end().catch(() => undefined); }
 }
@@ -163,7 +163,7 @@ export async function addSiteDomain(ref: string, domain: string, primary = false
   if (s.status === 'deleted') throw new SiteLifecycleError('SITE_STATE_INVALID', `Site ${s.slug} đã xoá`);
   const d = domain.trim().toLowerCase().replace(/\.$/, '');
   if (!DOMAIN_RE.test(d)) throw new SiteLifecycleError('SITE_DOMAIN_INVALID', `Tên miền không hợp lệ: ${domain}`);
-  const c = await controlPool().connect();
+  const c = guardClient(await controlPool().connect()); // L-204
   try {
     await c.query('BEGIN');
     const owner = (await c.query<{ site_id: string }>('SELECT site_id FROM site_domains WHERE domain = $1 FOR UPDATE', [d])).rows[0];
