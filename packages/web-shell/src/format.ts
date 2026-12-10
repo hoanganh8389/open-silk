@@ -8,7 +8,8 @@ export interface FormatOptions { locale?: string; timeZone?: string }
 const DEF_LOCALE = 'vi-VN';
 const DEF_TZ = 'Asia/Ho_Chi_Minh';
 
-const cache = new Map<string, Intl.NumberFormat>();
+// [2026-12-10 08:56 PM Johnny Chu - Chu Hoàng Anh] L-120 (DK-080 D11) — miễn: chỉ giữ đối tượng Intl.NumberFormat theo locale + số lẻ, không đọc dữ liệu
+const cache = new Map<string, Intl.NumberFormat>(); // kiem-dem: miễn — Intl.NumberFormat theo locale + số chữ số lẻ, tính từ mã
 function nf(locale: string, max: number): Intl.NumberFormat {
   const k = `${locale}|${max}`;
   let f = cache.get(k);

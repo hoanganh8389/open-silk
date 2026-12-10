@@ -242,7 +242,7 @@ export type CountResult = { ok: true; total: number } | { ok: false; error: { co
 export async function countTotal(call: (action: string, input: Record<string, unknown>) => Promise<any>, action: string, fixed: Record<string, unknown> | undefined, st: ListState): Promise<CountResult> {
   try {
     const r = await call(action, { ...fixed, ...listInput({ ...st, cursor: '', limit: undefined }), count: 'exact', limit: '1' });
-    const n = Number(r?.meta?.total);
+    const n = Number(r?.meta?.total); // kiem-tien: bỏ qua — meta.total là số bản ghi của trang danh sách, không phải tiền
     return Number.isFinite(n) && n >= 0 ? { ok: true, total: n } : { ok: false, error: { code: 'INTERNAL_ERROR', message: 'Máy chủ không trả tổng số dòng' } };
   } catch (e: any) { return { ok: false, error: { code: e?.code, message: e?.message } }; }
 }

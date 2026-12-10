@@ -40,7 +40,8 @@ export interface AuthzTraceStep { ok: boolean | null; step: string; detail: stri
 export type AuthzExplained = AuthzDecision & { trace: AuthzTraceStep[] };
 
 // ── mẫu quyền ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-const patternCache = new Map<string, RegExp>();
+// [2026-12-10 08:56 PM Johnny Chu - Chu Hoàng Anh] L-120 (DK-080 D11) — miễn: chỉ biên dịch mẫu quyền (chuỗi trong mã) thành RegExp, không đọc dữ liệu; không cần hạn / CACHE=off
+const patternCache = new Map<string, RegExp>(); // kiem-dem: miễn — RegExp biên dịch từ mẫu quyền trong mã, không đọc dữ liệu
 const isWildcard = (pattern: string): boolean => pattern.includes('*');
 /** `*` khớp `[a-z0-9-]*` trong một vế; không vượt dấu `:`. */
 export function matchPattern(pattern: string, permission: string): boolean {

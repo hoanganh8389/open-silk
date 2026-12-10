@@ -69,3 +69,29 @@ test('lõi: không có vi phạm mới so với sổ nợ (docs/scoreboard/tien.
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /miễn: packages\/contracts\/src\/money\.ts — thư viện tiền/);
 });
+
+// [2026-12-10 08:50 PM Johnny Chu - Chu Hoàng Anh] L-135 (DK-080 D11) — Number(<tiền>) và +<tiền> (đúng dạng lỗi L-20) bị bắt; cộng hai ngôi, Number() trên trường không phải tiền, dòng bỏ qua có lý do thì không.
+test('L-135: bắt Number(<tiền>) / +<tiền>, không bắt cộng hai ngôi hay Number() trên trường khác', () => {
+  const dir = repo({
+    'src/sai.ts': [
+      'export const a = Number(row.so_tien).toLocaleString();',
+      'export const b = +row.amount;',
+      'export const c = { total: Number(r.total) };',
+    ].join('\n'),
+    'src/dung.ts': [
+      'export const v = Number(r.version);',
+      'export const s = price + amount;',
+      'export const n = Number(meta.total); // kiem-tien: bỏ qua — số bản ghi, không phải tiền',
+      'let i = 0; i += 1;',
+    ].join('\n'),
+  });
+  try {
+    const r = run(dir, '--check');
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    const lines = r.stdout.split('\n').filter((l) => l.includes(' ✗ '));
+    assert.deepEqual(lines.map((l) => `${l.split(' ')[0]} ${l.split(' ')[2]}`), [
+      'R-MONEY-8.number src/sai.ts:1', 'R-MONEY-8.number src/sai.ts:2', 'R-MONEY-8.number src/sai.ts:3',
+    ]);
+    assert.match(lines[0], /decimalFromDb/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
