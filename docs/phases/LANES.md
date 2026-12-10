@@ -271,6 +271,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-10 06:46 PM · lane R (thay lane I) · web-shell #594 #593 #597 cho open-ketoan S046-9 <!-- [2026-12-10 06:46 PM Johnny Chu - Chu Hoàng Anh] S046-9 — bàn giao web-shell cho lane I -->
+- PR: #603 (đã merge); giữ chỗ #601, mở phạm vi #602. Chủ dự án 2026-12-10 "đẩy các issues"; lane I không giữ chỗ tệp nào trong phạm vi.
+- **Lane I cần biết:** `DataGrid` có thêm `defaultGroups`, `slim`, `hideCount`, `columnsRef` (nút ngoài bảng gắn `data-bz-grid-columns`); `PageHeader` có lớp `bz-page-refresh` / `-print` / `-help`, vỏ `bz-page-extra`, `className`; thành phần mới `kpi-strip.tsx` (`KpiStrip`, CSS trong `ScreenStyles`). Mặc định không đổi. `Modal` `wide` / `small` đã có từ lát 4 — #594 ghi thiếu, đã đính chính.
+- Tệp chung đã chạm: `CHANGELOG.md` (mục "Chưa phát hành"); không `package.json`, không `api-surface.json` (đường con mới đi qua `./*`; `--check` 0 phá).
+- Số đã giữ / nhả: không
+- Kiểm: web-shell 443 đạt / 0 hỏng; `pnpm test` còn 3 hỏng có sẵn trên `main` (AT-10, S046-4 bí danh, `s046-luot-d2`) — chạy lại trên `main` không có thay đổi này vẫn hỏng y vậy; ma trận app ĐẠT.
+
 ### 2026-12-06 06:32 PM · lane R · 0.8.0-beta.7 — xoá ba hàm no-op registerLedger* (S004-W2-7) <!-- [2026-12-06 06:32 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.7 -->
 - PR: `feat/0-8-beta-7-bo-register-ledger` (trạng thái: mở)
 - Tệp chung đã chạm: `package.json` + `packages/*/package.json` (0.8.0-beta.7); `CHANGELOG.md` (gom các mục "Chưa phát hành" của lane T / I vào beta.7); `docs/scoreboard/ranh-gioi.json` (3 → 0); `docs/scoreboard/api-surface.json` (chụp lại, 3 phá có chủ đích)
