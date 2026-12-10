@@ -72,6 +72,15 @@ export interface DataGridProps<T> {
   footerRowClassName?: string;
   // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — cột ẩn do màn giữ (vd lưu theo người qua core.me.meta). `value` undefined ⇒ dùng lựa chọn của máy; đổi / Đặt lại ⇒ onChange (null = Đặt lại).
   hiddenColumns?: { value?: string[]; onChange: (next: string[] | null) => void };
+  // [2026-12-10 06:23 PM Johnny Chu - Chu Hoàng Anh] S046-9 #594 — bốn props open-ketoan thêm sau khi lõi chép (lát 3b); cùng hành vi bản app (gon → slim, khongChan → hideCount)
+  /** Nhóm sẵn theo các cột này khi mở bảng (chế độ máy chủ bỏ qua: không nhóm). */
+  defaultGroups?: string[];
+  /** Danh sách gọn: không thanh "số dòng · Xuất · Cột" (thanh nút của màn gọi qua `exportRef` / `columnsRef`), hàng lọc vẫn giữ; dòng tổng ghi "Cộng"; dưới bảng một chân "Tổng số". */
+  slim?: boolean;
+  /** Với `slim`: ẩn chân "Tổng số" — vẫn hiện khi đang lọc, để có nút Bỏ lọc. */
+  hideCount?: boolean;
+  /** Nút ngoài bảng mở / đóng hộp ẩn hiện cột. Nút gọi gắn thuộc tính `data-bz-grid-columns` (bấm nó không bị coi là bấm ra ngoài hộp). */
+  columnsRef?: { current: (() => void) | null };
 }
 
 /** Từ số dòng này trở lên chỉ vẽ phần đang thấy. */
@@ -99,7 +108,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const n = (x: number) => x.toLocaleString(fmt?.locale ?? 'vi-VN');
   const store = typeof window !== 'undefined' ? (() => { try { return window.localStorage; } catch { return null; } })() : null;
 
-  const [state, setState] = useState<GridState>({ filters: {}, picks: {}, sort: null, groups: [] });
+  const [state, setState] = useState<GridState>(() => ({ filters: {}, picks: {}, sort: null, groups: p.server ? [] : [...(p.defaultGroups ?? [])] }));
   const [prefsLocal, setPrefs] = useState<GridPrefs>(() => loadPrefs(store, p.storageKey, p.storagePrefix));
   // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — cột ẩn lấy từ màn khi có; độ rộng luôn của máy
   const hc = p.hiddenColumns;
@@ -142,7 +151,10 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   }, []);
   useEffect(() => {
     if (!chooser) return;
-    const close = (e: MouseEvent) => { if (chooserRef.current && !chooserRef.current.contains(e.target as Node)) setChooser(false); };
+    const close = (e: MouseEvent) => {
+      const tg = e.target as HTMLElement | null;
+      if (chooserRef.current && !chooserRef.current.contains(tg as Node) && !tg?.closest?.('[data-bz-grid-columns]')) setChooser(false);
+    };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [chooser]);
@@ -231,6 +243,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
     footerLabel: p.footerLabel, words, format: fmt });
   const doExport = () => { if (p.onExport) void p.onExport(sheet()); };
   if (p.exportRef) p.exportRef.current = p.onExport ? doExport : null;
+  if (p.columnsRef) p.columnsRef.current = () => setChooser((v) => !v);
   if (p.viewRef) p.viewRef.current = dataRows;
 
   const pickerCol = picker ? p.columns.find((c) => c.key === picker.key) : undefined;
@@ -239,9 +252,16 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const span = cols.length + (sel ? 1 : 0) || 1;
   const selTd = sel ? <td className="bz-grid-sel" /> : null;
 
+  const chooserDrop = <div className="bz-grid-drop" role="dialog" aria-label={t('grid.columns_title')}>
+            <button type="button" className="bz-grid-btn bz-grid-reset" onClick={() => { setPrefs({ widths: {}, hidden: [] }); hc?.onChange(null); }}>{t('grid.reset')}</button>
+            {p.columns.map((c) => <label key={c.key} className="bz-grid-opt"><input type="checkbox" checked={!hidden.has(c.key)} onChange={() => (hc ? hc.onChange(toggleHidden(p.columns, prefs, c.key).hidden) : setPrefs((s) => toggleHidden(p.columns, s, c.key)))} /> {headerTitle(c)}{c.band ? <span className="bz-grid-muted"> ({c.band})</span> : null}</label>)}
+          </div>;
+  const slim = !!p.slim && !p.compact;
+
   return (
-    <div className={cx('bz-grid', p.compact && 'bz-grid-compact')} ref={rootRef}>
-      {!p.compact && <div className="bz-grid-tools">
+    <div className={cx('bz-grid', p.compact && 'bz-grid-compact', slim && 'bz-grid-slim')} ref={rootRef}>
+      {slim && <div className="bz-grid-chooser bz-grid-chooser-slim" ref={chooserRef}>{chooser && chooserDrop}</div>}
+      {!p.compact && !slim && <div className="bz-grid-tools">
         <span className="bz-grid-count">
           {srv ? t('grid.loaded', { count: n(dataRows.length) }) : active ? t('grid.rows_of', { shown: n(dataRows.length), total: n(dataTotal) }) : t('grid.rows', { count: n(dataRows.length) })}
           {p.note ? <> · {p.note}</> : null}
@@ -254,10 +274,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
         </> : p.onExport && !p.exportRef ? <button type="button" className="bz-grid-btn" onClick={doExport} title={t('grid.export_title')}>{t('grid.export')}</button> : null}
         <div className="bz-grid-chooser" ref={chooserRef}>
           <button type="button" className="bz-grid-btn" aria-expanded={chooser} onClick={() => setChooser((v) => !v)} title={t('grid.columns_title')}>{t('grid.columns')}</button>
-          {chooser && <div className="bz-grid-drop" role="dialog" aria-label={t('grid.columns_title')}>
-            <button type="button" className="bz-grid-btn bz-grid-reset" onClick={() => { setPrefs({ widths: {}, hidden: [] }); hc?.onChange(null); }}>{t('grid.reset')}</button>
-            {p.columns.map((c) => <label key={c.key} className="bz-grid-opt"><input type="checkbox" checked={!hidden.has(c.key)} onChange={() => (hc ? hc.onChange(toggleHidden(p.columns, prefs, c.key).hidden) : setPrefs((s) => toggleHidden(p.columns, s, c.key)))} /> {headerTitle(c)}{c.band ? <span className="bz-grid-muted"> ({c.band})</span> : null}</label>)}
-          </div>}
+          {chooser && chooserDrop}
         </div>
       </div>}
       {p.groupable && !srv && <div className={cx('bz-grid-groupby', dropping && 'bz-over')}
@@ -340,11 +357,15 @@ export function DataGrid<T>(p: DataGridProps<T>) {
           </tbody>
           {(showFooter || (!!p.bottomRows?.length && !active)) && <tfoot>
             {showFooter && <tr className={p.footerRowClassName}>{selTd}{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)} data-l={c.sum || c.footerValue || c.footer !== undefined ? headerTitle(c) : undefined}>
-              {i === 0 && c.footer === undefined && !c.sum && !c.footerValue ? `${p.footerLabel || words.total}${active ? t('grid.filtering') : ''}` : footerCell(c)}</td>)}</tr>}
+              {i === 0 && c.footer === undefined && !c.sum && !c.footerValue ? `${p.footerLabel || (slim ? t('grid.sum') : words.total)}${active ? t('grid.filtering') : ''}` : footerCell(c)}</td>)}</tr>}
             {!active && p.bottomRows?.map((x) => <tr key={x.key}>{selTd}{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
           </tfoot>}
         </table>
       </div>
+      {slim && (!p.hideCount || active) && <div className="bz-grid-foot">
+        <span>{t('grid.count_label')}: <b>{n(dataRows.length)}</b>{active ? <span className="bz-grid-muted"> / {n(dataTotal)}{t('grid.filtering')}</span> : null}{p.note ? <span className="bz-grid-muted"> · {p.note}</span> : null}</span>
+        {active && <button type="button" className="bz-grid-btn" onClick={resetAll}>{t('grid.clear')}</button>}
+      </div>}
       {colPop && srv?.headerFilter && <PopShell x={colPop.x} y={colPop.y} label={`${t('grid.col_filter')}: ${headerTitle(p.columns.find((c) => c.key === colPop.key) ?? { key: colPop.key, header: colPop.key })}`} onClose={closeColPop}>
         {srv.headerFilter.render(colPop.key, closeColPop)}</PopShell>}
       {picker && pickerCol && <ValuePicker x={picker.x} y={picker.y} values={pickValues(p.rows, pickerCol, p.rowKind, words, fmt)} selected={state.picks[pickerCol.key]}
@@ -414,6 +435,8 @@ export const DATA_GRID_CSS = `
 .bz-grid-chip button{border:0;background:none;cursor:pointer;color:var(--muted-foreground)}
 .bz-grid-chip button:hover{color:var(--destructive)}
 .bz-grid-chooser{position:relative}
+.bz-grid-chooser-slim{height:0;display:flex;justify-content:flex-end}
+.bz-grid-foot{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-1) var(--space-2);font-size:var(--fs-sm);border-top:1px solid var(--border)}
 .bz-grid-drop{position:absolute;right:0;top:100%;z-index:20;display:flex;flex-direction:column;gap:var(--space-1);max-height:360px;overflow:auto;min-width:220px;padding:var(--space-2);border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);box-shadow:var(--shadow)}
 .bz-grid-reset{position:sticky;top:0}
 .bz-grid-opt{display:flex;align-items:center;gap:var(--space-2);padding:2px var(--space-1);border-radius:var(--radius-sm);cursor:pointer}

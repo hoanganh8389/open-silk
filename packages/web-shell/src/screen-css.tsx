@@ -12,6 +12,8 @@ import { createElement, Fragment, type ReactElement } from 'react';
 import { styleEl } from './style-el.js';
 // [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — danh sách vẽ bằng DataGrid ⇒ ScreenStyles gắn kèm CSS bảng (một thẻ riêng, không trùng lớp với SCREEN_CSS)
 import { DATA_GRID_CSS } from './data-grid.js';
+// [2026-12-10 06:26 PM Johnny Chu - Chu Hoàng Anh] S046-9 #597 — ScreenStyles gắn kèm CSS KpiStrip (dải số liệu đầu màn danh sách)
+import { KPI_STRIP_CSS } from './kpi-strip.js';
 // [2026-12-08 12:49 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 4 — ScreenStyles kèm CSS form-kit (Modal / NumInput)
 import { FORM_KIT_CSS } from './form-kit.js';
 // [2026-12-08 12:58 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 5a — ScreenStyles kèm CSS filter-kit (ô ngày, lịch, khung lọc)
@@ -286,5 +288,5 @@ export const SCREEN_CSS = `
 /** Chèn SCREEN_CSS một lần. */
 export function ScreenStyles(): ReactElement {
   // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
-  return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS), styleEl('form-kit', FORM_KIT_CSS), styleEl('filter-kit', FILTER_KIT_CSS), styleEl('picker-kit', PICKER_KIT_CSS), styleEl('nav-kit', NAV_KIT_CSS), styleEl('dock-kit', DOCK_KIT_CSS), styleEl('users', USERS_CSS), styleEl('invite', INVITE_CSS), styleEl('user-detail', USER_DETAIL_CSS), styleEl('roles', ROLES_CSS), styleEl('role-history', ROLE_HISTORY_CSS));
+  return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS), styleEl('kpi-strip', KPI_STRIP_CSS), styleEl('form-kit', FORM_KIT_CSS), styleEl('filter-kit', FILTER_KIT_CSS), styleEl('picker-kit', PICKER_KIT_CSS), styleEl('nav-kit', NAV_KIT_CSS), styleEl('dock-kit', DOCK_KIT_CSS), styleEl('users', USERS_CSS), styleEl('invite', INVITE_CSS), styleEl('user-detail', USER_DETAIL_CSS), styleEl('roles', ROLES_CSS), styleEl('role-history', ROLE_HISTORY_CSS));
 }
