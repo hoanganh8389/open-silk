@@ -10,6 +10,7 @@ This folder holds **dev/CI-only analyzers** (bizcity-platform [ADR-0002](https:/
 | `package.json`, `package-lock.json` | ESLint 9.39.5 + typescript-eslint 8.75.0 + eslint-plugin-sonarjs 3.0.7 (LGPL-3.0-only, dev only) + jscpd 4.3.0 + dependency-cruiser 16.10.4, pinned exactly. |
 | [`no.json`](no.json) | Debt ledger: one entry per known finding, matched by fingerprint (not line number). It may only **shrink**. |
 | [`../kiem-lean-code.mjs`](../kiem-lean-code.mjs) | Thin wrapper used by trust check `T09.code-quality` (`docs/trust/trust-rubric.json`). |
+| [`../kiem-thu-vien.mjs`](../kiem-thu-vien.mjs) | Advisory library check (Bizcity Open Library, <https://bizcity.vn/developers/>): new or re-signed public symbols in library packages that lack a TSDoc summary or a `@bizcity-role` tag. Never blocks. <!-- [2026-12-10 11:55 PM Johnny Chu - Chu Hoàng Anh] LCQ-04 --> |
 
 ## Use
 
@@ -19,6 +20,7 @@ Needs a bizcity-platform clone (main) and `BIZCITY_PLATFORM_DIR` pointing at it.
 npm ci --prefix tools/lean-code                              # install the analyzers (once)
 BIZCITY_PLATFORM_DIR=../bizcity-platform node tools/kiem-lean-code.mjs                        # full scan + compare with the ledger (about 2 minutes)
 BIZCITY_PLATFORM_DIR=../bizcity-platform node tools/kiem-lean-code.mjs --changed origin/main   # changed files only, a few seconds
+BIZCITY_PLATFORM_DIR=../bizcity-platform node tools/kiem-thu-vien.mjs                         # library advisory: public symbols missing a summary / role (a few seconds)
 ```
 
 - **ĐẠT (pass)**: no new debt and no debt got worse. Debt that moved with a renamed or moved file is carried, not counted as paid.
