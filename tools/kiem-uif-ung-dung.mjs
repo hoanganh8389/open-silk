@@ -38,6 +38,18 @@ function strip(s) {
   return s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1').replace(/(^|\n)\s*--[^\n]*/g, '$1');
 }
 
+/** [2026-12-10 04:31 PM Johnny Chu - Chu Hoàng Anh] UIF-U1 — AC-3: chỗ ghi KHÔNG phải vòng đời vật phẩm.
+ *  (1) bảng ghép mã giữa một bên và mặt hàng (supplier_items, customer_items, *_item_map…) — "status" là trạng thái của dòng ghép;
+ *  (2) trạng thái DANH MỤC của mặt hàng gốc (items / cc_items .status = 'active' | 'inactive' | 'archived' | 'deleted' | 'trashed' | 'draft'), ví dụ khôi phục từ thùng rác.
+ *  Chỉ miễn khi chắc: giá trị là tham số / biến thì vẫn đếm. */
+const AC3_MAPPING_TABLE = /^(?:\w+\.)?(?:supplier|vendor|customer|partner|ncc)_items?$|_items?_(?:map|maps|mapping|aliases?|links?)$/i;
+const AC3_CATALOG_TABLE = /^(?:\w+\.)?(?:cc_)?items$/i;
+const AC3_CATALOG_STATUS = /^['"`](?:active|inactive|archived|deleted|trashed|draft)['"`]$/i;
+function ac3Exempt(table, col, value) {
+  if (AC3_MAPPING_TABLE.test(table)) return true;
+  return AC3_CATALOG_TABLE.test(table) && /^status$/i.test(col) && AC3_CATALOG_STATUS.test(String(value).trim());
+}
+
 /** Luật → hàm kiểm trên (đường dẫn tương đối, mã đã bỏ chú thích, đã là tệp test hay chưa) → số vi phạm. id ổn định (ghi vào sổ nợ). */
 const RULES = {
   'AC-2': { std: 'R-STD-UIF-4', label: 'bảng danh mục / vòng đời THEO LOẠI (gold_items, tool_items, asset_types…)',
@@ -46,9 +58,16 @@ const RULES = {
     count: (s, f, isTest) => {
       // [2026-12-06 01:12 PM Johnny Chu - Chu Hoàng Anh] UIF-CANON-3 — migration = lịch sử một lần (backfill / sửa dữ liệu), không phải đường ghi chạy: AC-3 bỏ qua; AC-2 (bảng theo loại) vẫn quét migration.
       if (isTest || /(?:^|\/)migrations?\//i.test(f) || /\brecordItemSteps\b/.test(s)) return 0;   // tệp có cổng ghi thì tệp đó là chỗ đi qua cổng
-      const sql = (s.match(/UPDATE\s+["`]?\w*(?:item|asset|tool|custody|lifecycle)\w*["`]?\s+SET\s+[^;]*?\b(?:status|state|lifecycle\w*|custody\w*|holder\w*)\s*=/gi) ?? []).length;
-      const kys = (s.match(/updateTable\(\s*['"`]\w*(?:item|asset|tool|custody|lifecycle)\w*['"`]\s*\)\s*\.set\(\s*\{[^}]*\b(?:status|state|lifecycle\w*|custody\w*|holder\w*)\b/gi) ?? []).length;
-      return sql + kys;
+      // [2026-12-10 04:31 PM Johnny Chu - Chu Hoàng Anh] UIF-U1 — chỉ đếm bảng VẬT PHẨM: bỏ bảng ghép mã (supplier_items…) và trạng thái DANH MỤC của mặt hàng (items.status = 'active'…); giá trị là tham số thì vẫn đếm.
+      let n = 0;
+      const sqlRe = /UPDATE\s+["`]?((?:\w+\.)?\w*(?:item|asset|tool|custody|lifecycle)\w*)["`]?\s+SET\s+([^;]*?)\b(status|state|lifecycle\w*|custody\w*|holder\w*)\s*=\s*([^,\s;)]+)/gi;
+      for (const m of s.matchAll(sqlRe)) if (!ac3Exempt(m[1], m[3], m[4])) n++;
+      const kysRe = /updateTable\(\s*['"`]((?:\w+\.)?\w*(?:item|asset|tool|custody|lifecycle)\w*)['"`]\s*\)\s*\.set\(\s*\{([^}]*)\}/gi;
+      for (const m of s.matchAll(kysRe)) {
+        const hit = /\b(status|state|lifecycle\w*|custody\w*|holder\w*)\b\s*(?::\s*([^,}\s]+))?/i.exec(m[2]);
+        if (hit && !ac3Exempt(m[1], hit[1], hit[2] ?? hit[1])) n++;
+      }
+      return n;
     } },
   'AC-7': { std: 'R-STD-UIF-11, UIF-AT16', label: 'chép lại runtime của lõi (recordItemSteps, sổ loại, hồ sơ vàng) thay vì dùng bản phát hành',
     count: (s, f, isTest) => isTest ? 0 : (/(?:^|[\\/])(?:item-record|item-lifecycle-golden)\.(?:ts|js|mjs)$/.test(f) ? 1 : 0) + (s.match(/\bexport\s+(?:async\s+)?function\s+(?:recordItemSteps|defineItemType)\b/g) ?? []).length },
@@ -130,7 +149,7 @@ function run(app, { strict }) {
 
 function selfTest() {
   const base = path.join(HERE, 'fixtures', 'uif-ung-dung');
-  const want = { dung: [], 'sai-bang-theo-loai': ['AC-2'], 'sai-ghi-tat': ['AC-3'], 'sai-chep-loi': ['AC-7'], 'sai-thieu-khai-bao': ['AC-1.declared'], 'sai-co-tien': ['AC-4.no-money'], 'sai-thieu-test': ['AC-5.golden-test'], 'sai-thieu-su-kien': ['AC-6.step-event'] };
+  const want = { dung: [], 'sai-bang-theo-loai': ['AC-2'], 'sai-ghi-tat': ['AC-3'], 'dung-bang-ghep-ma': [], 'sai-danh-muc-tham-so': ['AC-3'], 'sai-chep-loi': ['AC-7'], 'sai-thieu-khai-bao': ['AC-1.declared'], 'sai-co-tien': ['AC-4.no-money'], 'sai-thieu-test': ['AC-5.golden-test'], 'sai-thieu-su-kien': ['AC-6.step-event'] };
   let bad = 0;
   process.env.BIZCITY_PLATFORM_DIR = path.join(base, '__khong-co__');   // kết quả tự thử không phụ thuộc máy có bộ kiểm open-platform hay không (AC-1.strict ⇒ SKIP)
   for (const [name, expect] of Object.entries(want)) {
