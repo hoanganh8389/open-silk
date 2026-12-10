@@ -25,16 +25,18 @@ import { currentRequest, withRequestContext } from '../core/request-context.js';
 export const DEFAULT_SITE_ID = 'default';
 
 export type SiteMode = 'single' | 'multi';
-let mode: SiteMode = env.SITE_MODE;
+// [2026-12-10 09:10 PM Johnny Chu - Chu Hoàng Anh] L-182 — đọc SITE_MODE lúc dùng, không lúc import (env nạp lười); test vẫn đặt được bằng setSiteModeForTest
+let modeSet: SiteMode | undefined;
+const mode = (): SiteMode => modeSet ?? env.SITE_MODE;
 
 /** Chế độ site đang chạy (SITE_MODE). */
 export function siteMode(): SiteMode {
-  return mode;
+  return mode();
 }
 
 /** Đổi chế độ lúc chạy. Chỉ cho test: bản cài đọc SITE_MODE một lần lúc khởi động. */
 export function setSiteModeForTest(next: SiteMode): void {
-  mode = next;
+  modeSet = next;
 }
 
 export type SiteErrorCode = 'SITE_NOT_FOUND' | 'SITE_CONTEXT_MISSING';
@@ -86,14 +88,22 @@ export function guardClient<C extends object>(client: C): C {
 }
 
 /** Đăng ký pool của một site. Một mã site chỉ có một pool; đăng ký lại cùng pool thì bỏ qua. */
-export function registerSitePool(siteId: string, pool: pg.Pool): void {
-  const cur = pools.get(siteId);
-  if (cur && cur !== pool) throw new Error(`Site "${siteId}" đã có pool: không đăng ký pool thứ hai cho cùng một site`);
-  // Đối tượng pool giả (test) không có .on ⇒ bỏ qua.
+// [2026-12-10 09:13 PM Johnny Chu - Chu Hoàng Anh] L-182 — dấu của pool lười: registerSitePool không chạm vào nó (chạm ⇒ tạo pool ⇒ đọc env)
+export const LAZY_POOL: unique symbol = Symbol('bizcity.lazyPool');
+
+/** Gắn trình nghe `error` (một lần) cho pool — xem connectionLost (L-202). Đối tượng pool giả (test) không có .on ⇒ bỏ qua. */
+export function watchPoolErrors(pool: pg.Pool): void {
   if (!guarded.has(pool) && typeof pool.on === 'function') {
     guarded.add(pool);
     pool.on('error', connectionLost); // L-202: kết nối rảnh rơi
   }
+}
+
+export function registerSitePool(siteId: string, pool: pg.Pool): void {
+  const cur = pools.get(siteId);
+  if (cur && cur !== pool) throw new Error(`Site "${siteId}" đã có pool: không đăng ký pool thứ hai cho cùng một site`);
+  // [2026-12-10 09:13 PM Johnny Chu - Chu Hoàng Anh] L-182 — pool lười (db/client.ts) tự gắn trình nghe lúc được tạo; chạm .on ở đây sẽ tạo pool (đọc env) ngay lúc nạp module
+  if (!(pool as unknown as Record<symbol, unknown>)[LAZY_POOL]) watchPoolErrors(pool);
   pools.set(siteId, pool);
 }
 
@@ -109,7 +119,7 @@ export function listSiteIds(): string[] {
 export function currentSiteId(): string {
   const id = currentRequest()?.siteId;
   if (id) return id;
-  if (mode === 'multi') throw new SiteRoutingError('SITE_CONTEXT_MISSING', 'Chưa xác định site của yêu cầu: không chạy truy vấn (SITE_MODE=multi)');
+  if (mode() === 'multi') throw new SiteRoutingError('SITE_CONTEXT_MISSING', 'Chưa xác định site của yêu cầu: không chạy truy vấn (SITE_MODE=multi)');
   return DEFAULT_SITE_ID;
 }
 
@@ -160,7 +170,7 @@ export async function endAllSitePools(): Promise<void> {
  * - Không có `sid` (vé cấp trước PHASE-039 B2b): chỉ nhận ở chế độ single — vé của bản cài một công ty vẫn dùng được tới hết hạn.
  */
 export function ticketSiteAccepted(sid: unknown): boolean {
-  if (sid === undefined) return mode === 'single';
+  if (sid === undefined) return mode() === 'single';
   if (typeof sid !== 'string' || !sid) return false;
   try {
     return sid === currentSiteId();
@@ -193,5 +203,5 @@ export async function unregisterSitePool(siteId: string): Promise<void> {
  * database đang tạo dở) và, ở chế độ multi, site ngầm định (DATABASE_URL chỉ dùng cho kiểm sống / số đo, không phải site của khách).
  */
 export function backgroundSiteIds(): string[] {
-  return listSiteIds().filter((id) => !id.startsWith('prov:') && !(mode === 'multi' && id === DEFAULT_SITE_ID));
+  return listSiteIds().filter((id) => !id.startsWith('prov:') && !(mode() === 'multi' && id === DEFAULT_SITE_ID));
 }

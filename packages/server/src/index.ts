@@ -132,6 +132,16 @@ export function preflightConfig(source: NodeJS.ProcessEnv = process.env): void {
     'Set DATABASE_URL to the database of this app. The runner never falls back to a default database.');
 }
 
+// [2026-12-10 09:15 PM Johnny Chu - Chu Hoàng Anh] L-182 — env của lõi nạp LƯỜI (không ném lúc import): mọi điểm vào kiểm cấu hình lõi ngay sau preflightConfig, sai ⇒ một mã UAR_CONFIG_MISSING nêu tên biến
+async function preflightCore(): Promise<void> {
+  preflightConfig();
+  const { assertEnv } = await import('@bizcity/platform/config/env');
+  try { assertEnv(); } catch (e) {
+    if (e instanceof Error && e.name === 'EnvError') throw new UarError('UAR_CONFIG_MISSING', 'core configuration is invalid', [e.message], 'Fix the environment variables listed above.');
+    throw e;
+  }
+}
+
 /** Lắp app trên lõi: bước 1–9 của docs/uar/20 §5 (không listen). Lỗi ⇒ UarError có mã, tài nguyên đã mở được đóng. */
 export async function createServer(opts: CreateServerOptions = {}): Promise<ServerHandle> {
   const profile = resolveProfile(opts.profile);
@@ -144,7 +154,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     state = next;
   };
 
-  preflightConfig();
+  await preflightCore();
   // [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — trung hoà staging: đọc cấu hình TRƯỚC khi nạp mã nào có thể gửi ra ngoài; neutral ⇒ gắn chặn fetch / http(s)
   //   ở mức tiến trình ngay (module nạp sau cũng bị chặn). Không gỡ ở close(): tiến trình staging vẫn là staging.
   //   Cấu hình sai ⇒ EgressConfigError (code UAR_EGRESS_STAGING_LIVE | UAR_EGRESS_INVALID) — không mở rộng UarCode (bề mặt API của 0.8 betas).
@@ -412,7 +422,7 @@ function validateLoops(opts: CreateServerOptions): void {
  *   và cấp quyền dữ liệu (ensureRuntimeRole). Tên sai ⇒ lỗi TRƯỚC khi kết nối. Chạy lại được. Chỉ ở đây — createServer / start không tạo vai (D2).
  */
 export async function migrate(opts: { migrations?: readonly { name: string; dir: string }[]; log?: (msg: string) => void; runtimeRole?: string } = {}): Promise<string[]> {
-  preflightConfig();
+  await preflightCore();
   const role = opts.runtimeRole ?? (process.env.APP_RUNTIME_ROLE?.trim() || undefined);
   const rr = role ? await import('@bizcity/platform/db/runtime-role') : undefined;
   if (role) rr!.assertRuntimeRoleName(role); // D3: trước mọi kết nối
@@ -436,7 +446,7 @@ export async function closeDatabase(): Promise<void> {
  *   readiness dùng (UAR_SCHEMA_PENDING). Chỉ đọc sổ; tệp đã áp bị sửa ⇒ ném lỗi checksum như migrate.
  */
 export async function pendingMigrationFiles(opts: { migrations?: readonly { name: string; dir: string }[] } = {}): Promise<string[]> {
-  preflightConfig();
+  await preflightCore();
   const [{ pendingMigrations }, { PLATFORM_MIGRATIONS_DIR }] = await Promise.all([import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths')]);
   return pendingMigrations(undefined, { sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, ...(opts.migrations ?? [])] });
 }
@@ -447,20 +457,20 @@ export async function pendingMigrationFiles(opts: { migrations?: readonly { name
  * Cùng hàm lõi (installModules / uninstallModules, ADR-0011 D1, Q-UAR-7): thứ tự theo phụ thuộc, băm thư mục, sổ module_registry, hook vòng đời.
  */
 export async function installModules(modules: readonly ServerModule[], opts: Omit<InstallOptions, 'connectionString'> & { connectionString?: string }): Promise<InstallReport> {
-  preflightConfig();
+  await preflightCore();
   const { installModules: run } = await import('@bizcity/platform/core/module-lifecycle');
   return run(modules as never, opts);
 }
 /** Gỡ mềm (Q-UAR-7): dữ liệu + schema còn nguyên, cài lại ⇒ reinstall. Bị chặn khi module khác đang cài cần nó. */
 export async function uninstallModules(modules: readonly ServerModule[], keys: readonly string[], opts: { by: string; log?: (s: string) => void }): Promise<UninstallReport> {
-  preflightConfig();
+  await preflightCore();
   const { uninstallModules: run } = await import('@bizcity/platform/core/module-lifecycle');
   return run(modules as never, keys, opts);
 }
 // [2026-12-08 10:45 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — `bizcity module uninstall --dry-run`: hàm riêng (không đổi chữ ký uninstallModules đã phát hành — api-surface coi đổi kiểu tham số là phá vỡ)
 /** Kế hoạch gỡ: cùng luật chặn của uninstallModules, không chạy hook, không ghi sổ. `planned` = module sẽ gỡ theo thứ tự. */
 export async function planUninstallModules(modules: readonly ServerModule[], keys: readonly string[]): Promise<UninstallReport> {
-  preflightConfig();
+  await preflightCore();
   const { uninstallModules: run } = await import('@bizcity/platform/core/module-lifecycle');
   return run(modules as never, keys, { by: 'dry-run', dryRun: true });
 }

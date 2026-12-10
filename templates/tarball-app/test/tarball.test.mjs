@@ -65,7 +65,9 @@ test('AT-01 app ngoài monorepo trên tarball: cài offline, migrate, cài modul
 
   const noJwt = op(['migrate'], { JWT_SECRET: '' });
   assert.notEqual(noJwt.status, 0);
-  assert.match(noJwt.stderr, /JWT_SECRET/, noJwt.stderr.slice(-800)); // còn kèm vết ngăn xếp EnvError: module-sdk nạp env lõi lúc import (ghi ở 50-NGHIEM-THU, việc sau)
+  // [2026-12-10 09:17 PM Johnny Chu - Chu Hoàng Anh] L-182 — env lõi nạp lười: một dòng UAR_CONFIG_MISSING nêu tên biến, không vết ngăn xếp
+  assert.match(noJwt.stderr, /^UAR_CONFIG_MISSING: core configuration is invalid .*JWT_SECRET/m, noJwt.stderr.slice(-800));
+  assert.doesNotMatch(noJwt.stderr, /\n\s+at |EnvError/, noJwt.stderr.slice(-800));
 
   const mig = op(['migrate']);
   assert.equal(mig.status, 0, mig.stdout + mig.stderr);

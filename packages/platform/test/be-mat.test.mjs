@@ -37,3 +37,11 @@ test('import-scan: bắt import thường và dạng core(\'<gói>/dist/<đườ
   assert.deepEqual(got.map((x) => [x.pkg, x.sub, x.names.join(',')]), [['platform', 'core/actions', 'a,B'], ['platform', 'db/migrate', 'd,e']]);
   assert.equal(usage([{ app: 'x', root, dirs: ['apps'] }]).size, 4);
 });
+// [2026-12-10 09:16 PM Johnny Chu - Chu Hoàng Anh] L-167 — chặn tái phát: `@ketoan/contracts` là gói của app, không phải gói lõi
+test('import-scan: @ketoan/contracts (gói của app) không bị coi là gói lõi', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'bm-'));
+  mkdirSync(path.join(root, 'apps'));
+  writeFileSync(path.join(root, 'apps/x.mjs'), "import { returnsAtOpening } from '@ketoan/contracts';\nimport { a } from '@bizcity/contracts';\n");
+  const got = scanImports(root, ['apps']);
+  assert.deepEqual(got.map((x) => x.spec), ['@bizcity/contracts']); // chỉ gói lõi; @ketoan/contracts bị bỏ qua
+});

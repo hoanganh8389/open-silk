@@ -82,7 +82,7 @@ test('mọi `new pg.Client(` / `new pg.Pool(` trong mã lõi đều được b�
       if (!/new pg\.(Client|Pool)\(/.test(dong) || /^\s*(\/\/|\*)/.test(dong)) return;
       // Đã bọc, hoặc pool đăng ký vào bộ định tuyến site (registerSitePool gắn trình nghe — L-202), hoặc dòng kế tiếp gắn .on('error').
       const sau = readFileSync(f, 'utf8').split('\n').slice(i, i + 8).join('\n');
-      if (/guardClient\(\s*new pg\./.test(dong) || /registerSitePool\(/.test(sau) || /\.on\('error'/.test(sau)) return;
+      if (/guardClient\(\s*new pg\./.test(dong) || /registerSitePool\(/.test(sau) || /\.on\('error'/.test(sau) || /watchPoolErrors\(/.test(sau)) return; // [2026-12-10 09:57 PM Johnny Chu - Chu Hoàng Anh] L-182 — pool lười của db/client.ts gắn trình nghe bằng watchPoolErrors lúc tạo
       thieu.push(`${path.relative(SRC, f)}:${i + 1}`);
     });
   }

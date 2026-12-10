@@ -1,12 +1,4 @@
 {
   "$comment": "[2026-12-02 09:51 PM Johnny Chu - Chu Hoàng Anh] S006-C2 — sổ nợ đệm Map tự viết (tools/kiem-dem.mjs): chỗ đã biết, CHỈ ĐƯỢC GIẢM. Sinh bằng --ghi.",
-  "debts": [
-    {
-      "rule": "CACHE-1.map-dem",
-      "file": "packages/platform/src/db/site-registry.ts",
-      "line": 52,
-      "name": "byHost",
-      "fp": "CACHE-1.map-dem|packages/platform/src/db/site-registry.ts|constbyHost=newMap<string,{at:number;site:SiteRecord|null}>();"
-    }
-  ]
+  "debts": []
 }
