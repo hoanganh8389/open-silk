@@ -26,6 +26,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { guardClient } from './site.js'; // [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204
 import { env } from '../config/env.js';
 import { MIGRATIONS_DIR } from './paths.js';
 
@@ -149,7 +150,7 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
   // Kết nối RIÊNG bằng vai trò của DATABASE_URL (chủ sở hữu bảng), không mượn pool của API: kết nối trong pool có thể đã chuyển
   // sang vai trò ứng dụng (DB_SET_ROLE) hoặc gắn đơn vị (RLS) — migration cần quyền DDL và thấy đủ mọi đơn vị.
   const plan = planMigrations(opts);
-  const client = new pg.Client({ connectionString: opts.connectionString ?? env.DATABASE_URL });
+  const client = guardClient(new pg.Client({ connectionString: opts.connectionString ?? env.DATABASE_URL }));
   await client.connect();
   const applied: string[] = [];
   try {
@@ -254,7 +255,7 @@ export async function appliedSchemaVersion(c: { query: (q: string) => Promise<{ 
 export async function pendingMigrations(q?: MigrationClient, given: MigrationSet & { hooks?: MigrationHooks; connectionString?: string } = {}): Promise<string[]> {
   const opts = withDefaults(given);
   if (!q) {
-    const client = new pg.Client({ connectionString: opts.connectionString ?? env.DATABASE_URL });
+    const client = guardClient(new pg.Client({ connectionString: opts.connectionString ?? env.DATABASE_URL }));
     await client.connect();
     try { return await pendingMigrations(client, opts); } finally { await client.end(); }
   }

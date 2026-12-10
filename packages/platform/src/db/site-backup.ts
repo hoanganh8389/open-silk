@@ -21,6 +21,7 @@ import { createReadStream } from 'node:fs';
 import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
+import { guardClient } from './site.js'; // [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204
 import { appliedSchemaVersion } from './migrate.js';
 import { schemaFingerprint, schemaSnapshot } from './schema-snapshot.js';
 import { adminUrlFor, newSiteId, provisionerConfig } from './site-provisioner.js';
@@ -215,7 +216,7 @@ export async function backupSite(ref: string, opts: BackupSiteOptions = {}): Pro
   let info: { tables: number; ledger: boolean; missing: string[] };
   let manifest: BackupManifest | null = null;
   // [2026-12-07 03:35 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 — giao dịch REPEATABLE READ giữ ảnh chụp mở suốt pg_dump; vân đo trong cùng ảnh ⇒ khớp đúng nội dung tệp
-  const snap = opts.fingerprint === false || !tools.dumpAt ? null : new pg.Client({ connectionString: adminUrlFor(site.db_name) });
+  const snap = opts.fingerprint === false || !tools.dumpAt ? null : guardClient(new pg.Client({ connectionString: adminUrlFor(site.db_name) }));
   try {
     if (snap) {
       await snap.connect();
@@ -304,7 +305,7 @@ export async function listBackups(ref?: string): Promise<BackupRecord[]> {
 async function newerThanBackup(dbName: string, file: string): Promise<string[]> {
   let manifest: BackupManifest;
   try { manifest = JSON.parse(await readFile(manifestPath(file), 'utf8')) as BackupManifest; } catch { return ['(không đối chiếu được: thiếu manifest)']; }
-  const c = new pg.Client({ connectionString: adminUrlFor(dbName) });
+  const c = guardClient(new pg.Client({ connectionString: adminUrlFor(dbName) }));
   await c.connect();
   try { return compareFingerprints(manifest, await fingerprintDatabase(c)); } finally { await c.end(); }
 }
@@ -361,7 +362,7 @@ export async function restoreSite(ref: string, backupId: string, opts: RestoreSi
   const tmpDb = `${site.db_name}_kp_${stamp}`;
   const oldDb = `${site.db_name}_cu_${stamp}`;
   const { parentRole } = provisionerConfig();
-  const admin = new pg.Client({ connectionString: adminUrlFor('postgres') });
+  const admin = guardClient(new pg.Client({ connectionString: adminUrlFor('postgres') }));
   await admin.connect();
   let blocked = false;
   let swapped = false;
@@ -374,7 +375,7 @@ export async function restoreSite(ref: string, backupId: string, opts: RestoreSi
     await tools.restore(adminUrlFor(tmpDb), b.file);
 
     // 2. đối chiếu
-    const c = new pg.Client({ connectionString: adminUrlFor(tmpDb) });
+    const c = guardClient(new pg.Client({ connectionString: adminUrlFor(tmpDb) }));
     await c.connect();
     let schemaVersion: string | null;
     try {
@@ -496,7 +497,7 @@ export async function drillRestore(ref: string, opts: DrillRestoreOptions = {}):
 
   const isolatedDb = `${site.db_name}_dt_${stampUtc().toLowerCase()}`;
   const { parentRole } = provisionerConfig();
-  const admin = new pg.Client({ connectionString: adminUrlFor('postgres') });
+  const admin = guardClient(new pg.Client({ connectionString: adminUrlFor('postgres') }));
   await admin.connect();
   let kept = false;
   try {
@@ -506,7 +507,7 @@ export async function drillRestore(ref: string, opts: DrillRestoreOptions = {}):
     await ddl(admin, 'REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM %I', isolatedDb, parentRole);
     log(`  ${site.slug}: diễn tập khôi phục ${b.id} vào ${isolatedDb}…`);
     await tools.restore(adminUrlFor(isolatedDb), b.file);
-    const c = new pg.Client({ connectionString: adminUrlFor(isolatedDb) });
+    const c = guardClient(new pg.Client({ connectionString: adminUrlFor(isolatedDb) }));
     await c.connect();
     let got: Pick<BackupManifest, 'tables' | 'schemaFingerprint'>;
     try { got = await fingerprintDatabase(c); } finally { await c.end(); }

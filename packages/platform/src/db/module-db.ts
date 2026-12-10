@@ -20,6 +20,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
+import { guardClient } from './site.js'; // [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204
 import { env } from '../config/env.js';
 import { sql } from 'kysely';
 import type { Db } from './client.js';
@@ -133,7 +134,7 @@ export async function moduleTableProblems(c: Q, key: string): Promise<TableProbl
 export async function runModuleMigrations(key: string, dir: string, opts: { reads?: string[]; log?: (m: string) => void; connectionString?: string } = {}): Promise<string[]> {
   const r = moduleRoles(key);
   const log = opts.log ?? (() => {});
-  const client = new pg.Client({ connectionString: opts.connectionString ?? env.DATABASE_URL });
+  const client = guardClient(new pg.Client({ connectionString: opts.connectionString ?? env.DATABASE_URL }));
   await client.connect();
   const applied: string[] = [];
   try {
