@@ -60,7 +60,8 @@ node ../bizcity-platform/tools/standard-check.mjs --repo .    # bộ kiểm củ
 pnpm run ma-tran -- --ketoan ../open-ketoan --cake ../open-cake   # ma trận app (S001-1): đổi mã lõi ⇒ báo lỗi MỚI ở open-ketoan / open-cake (R-PLAT-4)
 ```
 
-<!-- bizcity:loi-truoc@1 — khối chung do bizcity-platform phát (bizcity_core_first@1 1.3, bizcity_capability_learning@1). Sửa ở bizcity-platform/templates/loi-truoc/AGENTS-khoi.md rồi chép lại nguyên khối; SC-STD-4 kiểm dấu này. -->
+<!-- [2026-12-10 10:01 PM Johnny Chu - Chu Hoàng Anh] LCQ-03 — khối "Lõi trước" thêm mục 5 "Thư viện trước" (bizcity_code_quality@1 §10), đồng bộ bằng bizcity-platform/tools/agents-block.mjs -->
+<!-- bizcity:loi-truoc@1 — khối chung do bizcity-platform phát (bizcity_core_first@1 1.3, bizcity_capability_learning@1, bizcity_code_quality@1 §10). Sửa ở bizcity-platform/templates/loi-truoc/AGENTS-khoi.md; đồng bộ vào repo bằng `node ../bizcity-platform/tools/agents-block.mjs --repo . --write` (không sửa tay trong khối); SC-STD-4 kiểm dấu này. -->
 ## Lõi trước — bánh xe đóng góp
 
 Làm app thì lõi lớn lên: tối ưu open-ketoan, open-cake, open-kiot… là đồng thời hoàn thiện lõi **open-silk** (tên cũ open-core); app làm sau hưởng toàn bộ thành quả.
@@ -81,6 +82,12 @@ Làm app thì lõi lớn lên: tối ưu open-ketoan, open-cake, open-kiot… l�
    - Gặp **tín hiệu học** — làm trùng thứ đã có, không tìm ra năng lực, thiếu nền tảng / điểm mở rộng, nghiệp vụ dùng chung, cách làm đáng dùng lại (kể cả khi việc thành công), thiếu kiểm chứng, cần sửa lõi ⇒ ghi một quan sát `docs/learning/obs-<NNNN>.json` theo schema `bizcity-platform/schema/capability-learning/`.
    - **Không** ghi cho thao tác nhỏ; sửa lỗi thuần đi sổ lỗi (Failure Ledger), có cả hai thì liên kết. Agent **không** tự phân loại chính thức, không tự duyệt, không tự cấp mã ca, không giả bằng chứng (SKIP / UNKNOWN không phải PASS).
 4. **Rút lên lõi** có test chạy thật, CHANGELOG lõi ghi app nguồn ⇒ **app xoá bản riêng** khi lên bản lõi kế tiếp (codemod `open-silk/tools/doi-nguon/` nếu đổi đường import), ghi tệp đã xoá vào dòng "Dùng lại / dọn bản trùng" của PR.
+5. **Thư viện trước — mỗi PR làm thư viện giàu thêm** (`bizcity_code_quality@1` §10; bizcity-platform PHASE-005 · 30):
+   - **Tra trước khi viết** symbol dùng lại được (hàm, kiểu, action, sự kiện, hook, component): tra theo **phiên bản lõi đang ghim** (không phải bản mới nhất), bằng tên, từ đồng nghĩa Việt / Anh và năng lực — vd "mã serial", "định danh từng chiếc", "IMEI". Ghi câu tra, kết quả, quyết định (dùng lại / mở rộng / mới A · B · C) vào dòng **"Tra thư viện"** của mẫu PR. Không thấy ≠ không có: ghi phạm vi đã tra.
+   - **Mã và tri thức cùng một PR:** symbol mới hoặc đổi hợp đồng ⇒ TSDoc / JSDoc nói trách nhiệm, vai trò (16 nhóm FND … ADP), đầu vào / đầu ra / lỗi / tác động (đọc, ghi, sự kiện, I/O); đổi hành vi ⇒ ghi lý do và mức tương thích. Không chép tài liệu máy sinh về mã nguồn; không tách hàm vụn để đẹp số.
+   - **Giữ lịch sử, ghi công thật:** đổi tên / dời / gộp / tách ⇒ ghi ánh xạ cũ → mới trong PR; không xoá export gọi động chỉ vì không thấy nơi gọi. Công lao theo bằng chứng (PR, review, đặc tả nghiệp vụ, test, oracle) — người góp nghiệp vụ không viết mã vẫn được ghi; không suy tác giả từ `git blame`; **không** ghi tên agent / model ở bất cứ đâu (R-NO-AI-ATTRIBUTION, R-SIG).
+   - **Chưa biết thì ghi `UNKNOWN`** — không bịa phiên bản, tác giả, test, "API công khai" hay bất biến nghiệp vụ. Không lộ dữ liệu khách, email, bí mật.
+   - Repo có `bizcity.code-quality.json` ⇒ trước PR chạy `node ../bizcity-platform/tools/code-quality-check.mjs check --repo .`; nợ mới / nợ tăng không qua (R-STD-LCQ-1, 2).
 
 Sổ học năng lực chỉ áp cho repo dùng lõi open-silk. App PHP / WordPress (plugin `bizcity-*`): "lõi" = hợp đồng + vector chung ở bizcity-platform và PHP SDK chung; cùng bốn bước, không ghi CLL.
 Giữ chỗ việc ở lõi: `open-silk/docs/phases/CLAIMS.md` · chia lane: `open-silk/docs/phases/LANES.md` · chuẩn: [`bizcity_core_first@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CORE-FIRST-v1.md) · [`bizcity_capability_learning@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CAPABILITY-LEARNING-v1.md).

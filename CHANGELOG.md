@@ -18,10 +18,11 @@
 - `templates/tarball-app` and `templates/extension-app` declare the four libraries at the tested versions (an auto-installed peer resolves to the newest in range, e.g. `pg` 8.23.1, which the core has not been tested on and `pnpm install --offline` cannot find); their tests (and the AT-31 fixture app) point only `@bizcity/*` at the tarballs.
 - New [docs/UPGRADING-0.8.md](docs/UPGRADING-0.8.md): every 0.7 → 0.8 breaking change with the fix (peer dependencies, zod 4 / kysely 0.28, removed accounting transition code, behaviour changes, core migrations 0016–0025, apps that cover core migrations).
 
+<!-- [2026-12-10 09:14 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.18 — hoà lại: thẻ v0.8.0-beta.18 (8d2c1968, gốc 1253fc10) KHÔNG có DK-080 D4 / D11 ⇒ hai mục trên ở [Chưa phát hành]; bản dựng từ main có D4 là 0.8.0-beta.19 -->
 ## [0.8.0-beta.18] — 2026-12-10
-<!-- [2026-12-10 07:14 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.18 — lane R (chủ duyệt "phát hành .18 và tiếp", 2026-12-10) -->
+<!-- [2026-12-10 08:21 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.18 — lane R (chủ duyệt "ok, phát hành rồi tiếp", 2026-12-10) -->
 
-> **Pre-release.** For open-ketoan PHASE-046: core role matrix + restore and settings impact / scoped reads / app groups (#577, #580), four web-shell pieces (#593, #594, #597), the UIF checker in `@bizcity/cli` (UIF-CLI-1/2). Also: raw core database clients no longer crash the process when the database drops them (L-204), the API-surface snapshot counts only real imports (AT-10 green again), and the release gate runs open-ketoan migrations on the packed tgz (L-203). No new core migration; API only grows (0 breaking).
+> **Pre-release.** Contains every change merged into `main` after beta.17 (sections below), up to `1253fc10`: L-204 (raw database clients no longer crash the process), core roles matrix / restore and settings impact / scope for open-ketoan S046-5, web-shell DataGrid / PageHeader / KpiStrip for open-ketoan S046-9, the UIF checker in `@bizcity/cli`, and the L-203 release gate (app migrations on the candidate core). No new core migration. Not in this release: DK-080 D4 (peer dependencies), planned for the final candidate beta.
 
 ### Fixed (raw database clients no longer crash the process when the database drops them; lane R, L-204) <!-- [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204 -->
 
