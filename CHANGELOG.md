@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Fixed (a dropped database connection no longer crashes the API process; lane R, L-202) <!-- [2026-12-10 08:57 AM Johnny Chu - Chu Hoàng Anh] L-202 -->
+
+- When a PostgreSQL connection dropped (database restart, `pg_terminate_backend`, network cut), pg emitted `error` on a client nobody listened to: pg-pool removes its listener while a connection is borrowed, and the core pool had no `pool.on('error')`. Node raised `uncaughtException` and `installProcessHandlers` exited the process, taking every in-flight request with it. Site pools now listen (`registerSitePool`), and every borrowed connection gets a listener once (`guardPoolClient`, called by `db/client.ts`); both log one warn line `bizcity.db.connection_lost`. The query on that connection still fails through its promise and the pool drops the connection. Found by open-ketoan B4c-2 fault injection. Test `packages/platform/test/l202-mat-ket-noi.test.mjs`.
+
 ## [0.8.0-beta.15] — 2026-12-10
 <!-- [2026-12-10 01:15 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.15 — lane R (chủ duyệt "xong thì phát hành", 2026-12-10) -->
 

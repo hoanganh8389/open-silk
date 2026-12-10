@@ -23,7 +23,7 @@ import { currentRequest } from '../core/request-context.js';
 import { traceDbQuery } from '../core/tracing.js';
 // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-2 — Bàn soi (ADR-0006): câu SQL theo nơi gọi, chỉ trong bộ nhớ; tắt ⇒ trả về ngay
 import { inspectDbQuery } from '../inspect/collector.js';
-import { DEFAULT_SITE_ID, endAllSitePools, poolOf, registerSitePool } from './site.js';
+import { DEFAULT_SITE_ID, endAllSitePools, guardPoolClient, poolOf, registerSitePool } from './site.js';
 
 // numeric (1700) và int8 (20): giữ dạng chuỗi để không mất chính xác; date (1082): giữ chuỗi YYYY-MM-DD.
 pg.types.setTypeParser(1082, (v) => v);
@@ -47,7 +47,7 @@ const tenantOf = new WeakMap<pg.PoolClient, string>();
 const tenantPool = {
   async connect(): Promise<pg.PoolClient> {
     // Site trước, đơn vị sau (ADR-0036): pool chọn database của site; RLS bên trong database đó chọn đơn vị như trước.
-    const client = await poolOf().connect();
+    const client = guardPoolClient(await poolOf().connect()); // [2026-12-10 08:55 AM Johnny Chu - Chu Hoàng Anh] L-202 — kết nối đang mượn rơi không làm sập tiến trình
     const want = currentRequest()?.tenantId ?? '';
     // [2026-11-21 Nguyễn Văn Thủy] kèm chi nhánh đang làm việc của yêu cầu (sổ chứng từ chung ghi nơi lập, 0177) (đóng góp)
     const wb = currentRequest()?.workBranch ?? '';
