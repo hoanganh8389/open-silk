@@ -54,9 +54,9 @@
 
 | Bước | Việc (bản sửa) |
 |---|---|
-| K2 | Migration app: chép thẻ `unit` có mặt hàng → `item_serials` (giữ ID; mặt hàng không còn trong `items` ⇒ `item_id` NULL cách ly); cột sinh + khoá ngoài như trên, VALIDATE ngay (chép đủ); khoá ngoài `item_serials (tenant_id, item_id) → items`. Không xoá, không sửa dòng kế toán nào. |
-| K3 | Bỏ `DEFAULT bizcity_ulid()`. Lập thẻ `unit` có mặt hàng ⇒ ID do `registerSerialsTx`; thẻ khác ⇒ `newId('item')` của lõi (cùng một bộ sinh). Sửa thẻ ⇒ có dòng thì `assignSerialItemTx` (reassign khi đổi / bỏ), chưa có mà cần ⇒ đăng ký giữ ID thẻ (`adoptExisting`). |
-| K5 | Đối soát: 0 thẻ `unit` có mặt hàng thiếu dòng `item_serials`; `item_id` của dòng = của thẻ. |
+| K2 | <!-- [2026-12-10 04:54 PM Johnny Chu - Chu Hoàng Anh] DU-I5b — K2 chép mọi thẻ unit theo Q-70-9 (open-ketoan PHASE-045 · 70 §10.4: 784 thẻ chạy thử, 0 thẻ gắn mặt hàng) --> Migration app: chép **mọi** thẻ `unit` → `item_serials` (một thẻ unit = một chiếc; không hai bảng cùng định danh một chiếc máy — Q-70-9). Thẻ chưa gắn mặt hàng ⇒ `item_id` NULL cách ly, như mặt hàng đã mất. Cột sinh = `seri_item_id` khi thẻ `unit` (bỏ điều kiện "có mặt hàng"). Áp sau lõi 0025 (runLast phía app). Bản cũ: chép thẻ `unit` có mặt hàng → `item_serials` (giữ ID; mặt hàng không còn trong `items` ⇒ `item_id` NULL cách ly); cột sinh + khoá ngoài như trên, VALIDATE ngay (chép đủ); khoá ngoài `item_serials (tenant_id, item_id) → items`. Không xoá, không sửa dòng kế toán nào. |
+| K3 | Bản làm (open-ketoan): **giữ** `DEFAULT bizcity_ulid()` cho thẻ `quantity` và thẻ `unit` chưa gắn mặt hàng (lõi chỉ đăng ký không mặt hàng ở đường `adoptExisting`) — khoá ngoài cột sinh bảo đảm thẻ unit nào cũng có dòng lõi; thẻ unit có mặt hàng ⇒ lõi cấp ID; sửa / nhập thẻ ⇒ đồng bộ (đăng ký giữ ID, hoặc `assignSerialItemTx` reassign khi đổi / bỏ mặt hàng — bỏ ⇒ cách ly). Bản cũ: Bỏ `DEFAULT bizcity_ulid()`. Lập thẻ `unit` có mặt hàng ⇒ ID do `registerSerialsTx`; thẻ khác ⇒ `newId('item')` của lõi (cùng một bộ sinh). Sửa thẻ ⇒ có dòng thì `assignSerialItemTx` (reassign khi đổi / bỏ), chưa có mà cần ⇒ đăng ký giữ ID thẻ (`adoptExisting`). |
+| K5 | Đối soát: 0 thẻ `unit` thiếu dòng `item_serials`; `item_id` của dòng = của thẻ khi mặt hàng còn trong `items`, ngoài ra NULL. |
 
 Tài liệu 48 §6 có quyết định "xoá dữ liệu tài sản cũ" trong bối cảnh riêng. **ADR này không cấp phép xoá dữ liệu thật hay lịch sử kế toán nào**; migration mặc định bảo toàn dữ liệu.
 
