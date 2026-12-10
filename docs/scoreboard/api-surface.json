@@ -4,12 +4,11 @@
  "coreVersion": "0.8.0-beta.18",
  "consumers": {
   "open-ketoan": {
-   "ref": "origin/dev@b2fb1c52",
+   "ref": "origin/dev@0ea3a391",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
     "@bizcity/module-sdk/web",
-    "@bizcity/platform",
     "@bizcity/platform/config/env",
     "@bizcity/platform/core/actions",
     "@bizcity/platform/core/api-key-actions",
@@ -130,9 +129,7 @@
    ]
   }
  },
- "missing": [
-  "@bizcity/platform"
- ],
+ "missing": [],
  "surface": {
   "@bizcity/contracts": {
    "addCatalogHintExamples": {"kind":"function","sig":"129f49c102875c18","params":["!26bfc4fa307bec99"]},
@@ -1772,6 +1769,7 @@
    "DEFAULT_SITE_ID": {"kind":"const","sig":"31872a9f685046dc"},
    "endAllSitePools": {"kind":"function","sig":"5aa8fec59bbad43f","params":[]},
    "forEachSite": {"kind":"function","sig":"5aa8fec59bbad43f","params":["!d30c6fc115543645","?f47269dc5bcae7d1"]},
+   "guardClient": {"kind":"function","sig":"b541c3dc8422385c","params":["!6b23c0d5f35d1b11"]},
    "guardPoolClient": {"kind":"function","sig":"2c0ce8a245fe524d","params":["!6b23c0d5f35d1b11"]},
    "listSiteIds": {"kind":"function","sig":"e9604b69fa94e728","params":[]},
    "poolOf": {"kind":"function","sig":"b1264683cc68a6dd","params":["?473287f8298dba71"]},

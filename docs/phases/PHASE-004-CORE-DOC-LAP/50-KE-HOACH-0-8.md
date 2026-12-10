@@ -44,6 +44,8 @@ Quy tắc chung mỗi đợt: (1) open-ketoan thêm mã tương đương + đổ
 | 0.8.0-beta.5 / .6 | đợt C + migration 0012 | như trên + diễn tập CSDL thật |
 | **0.8.0** | ranh giới 0, `chuyen_tiep` rỗng; lưu ý nâng cấp ghi đủ phá vỡ | open-cake + open-ketoan cùng đạt trên bản cuối |
 
+<!-- [2026-12-10 08:02 PM Johnny Chu - Chu Hoàng Anh] DK-080 --> Điều kiện đo được để chốt 0.8.0 và ai làm: [55-DIEU-KIEN-0-8-0.md](55-DIEU-KIEN-0-8-0.md) — đủ ĐẠT thì lane R tự phát hành.
+
 ## 4. Rủi ro và cách chặn
 
 | Rủi ro | Chặn |

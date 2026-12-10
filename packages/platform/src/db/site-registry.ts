@@ -19,7 +19,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
 import { env } from '../config/env.js';
-import { listSiteIds, registerSitePool } from './site.js';
+import { listSiteIds, registerSitePool, guardClient } from './site.js';
 import { DB_DIR, PLATFORM_CONTROL_MIGRATIONS_DIR } from './paths.js';
 import { existsSync } from 'node:fs';
 // [2026-11-22 11:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3 (D039-11, R-SITE-9): cổng lược đồ — chỉ phục vụ site có schema_version đúng bản ứng dụng cần
@@ -61,14 +61,14 @@ export async function configureSiteRegistryForTest(url: string | undefined, key?
 /** Pool của database điều khiển (Site Provisioner ghi registry qua đây). */
 export function controlPool(): pg.Pool {
   if (!controlUrl) throw new Error('Thiếu CONTROL_DATABASE_URL: Site Registry chỉ chạy khi SITE_MODE=multi có database điều khiển');
-  control ??= new pg.Pool({ connectionString: controlUrl, max: 4 });
+  control ??= guardClient(new pg.Pool({ connectionString: controlUrl, max: 4 })); // L-204: kết nối rảnh của pool điều khiển rơi
   return control;
 }
 
 /** Áp migration của database điều khiển một lần mỗi tiến trình (khoá tư vấn 727039 để hai tiến trình không chạy chồng). */
 export function ensureControlSchema(): Promise<void> {
   schemaReady ??= (async () => {
-    const client = await controlPool().connect();
+    const client = guardClient(await controlPool().connect()); // L-204
     try {
       await client.query('SELECT pg_advisory_lock(727039)');
       await client.query('CREATE TABLE IF NOT EXISTS control_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
