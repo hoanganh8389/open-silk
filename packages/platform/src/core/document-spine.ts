@@ -9,7 +9,7 @@
  * Mọi hàm nhận giao dịch của người gọi (trong action: ctx.data.tx — ctx.documents.* gói sẵn).
  */
 import { z } from 'zod';
-import { BASE_CURRENCY, CURRENCY_RE, currencyDigits, roundCurrency, toBaseAmount, type DocRef } from '@bizcity/contracts';
+import { BASE_CURRENCY, CURRENCY_RE, currencyDigits, decimalFromDb, roundCurrency, toBaseAmount, type DocRef } from '@bizcity/contracts';
 import { assertLinesTotal, type MoneyLine } from './money-invariants.js';
 import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
@@ -122,7 +122,8 @@ type Row = Record<string, unknown> & { doc_ref: string; doc_type: string; status
 const toHeader = (r: Row): DocumentHeader => ({
   docRef: r.doc_ref as DocRef, type: r.doc_type, docNo: String(r.doc_no), date: r.doc_date ? String(r.doc_date).slice(0, 10) : null, title: String(r.title),
   partnerRef: String(r.partner_ref), orgUnitCode: String(r.org_unit_code), status: r.status_raw, group: r.status as StatusGroup, version: Number(r.version),
-  total: Number(r.total), currency: String(r.currency), fxRate: Number(r.fx_rate), totalFc: r.total_fc == null ? null : Number(r.total_fc),
+  // [2026-12-10 08:50 PM Johnny Chu - Chu Hoàng Anh] L-135 (DK-080 D11) — cột numeric đọc bằng decimalFromDb: vượt độ chính xác số JSON ⇒ ném lỗi, không trả số sai (trước: Number())
+  total: decimalFromDb(r.total) ?? 0, currency: String(r.currency), fxRate: decimalFromDb(r.fx_rate) ?? 1, totalFc: decimalFromDb(r.total_fc) ?? null,
   meta: (r.meta ?? {}) as Record<string, unknown>, createdBy: String(r.created_by), approvedBy: String(r.approved_by), archived: r.archived_at != null,
 });
 

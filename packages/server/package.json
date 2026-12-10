@@ -20,12 +20,12 @@
   },
   "dependencies": {
     "@bizcity/platform": "workspace:*",
-    "fastify": "5.12.8",
-    "fastify-type-provider-zod": "7.0.0",
-    "kysely": "0.28.20"
+    "fastify-type-provider-zod": "7.0.0"
   },
   "devDependencies": {
     "@types/node": "20.17.6",
+    "fastify": "5.12.8",
+    "kysely": "0.28.20",
     "typescript": "5.6.3"
   },
   "repository": {
@@ -36,5 +36,9 @@
   "files": [
     "dist",
     "README.md"
-  ]
+  ],
+  "peerDependencies": {
+    "fastify": "^5.12.8",
+    "kysely": "^0.28.20"
+  }
 }

@@ -64,7 +64,8 @@ test('AT-30 repo khách chỉ thêm thuộc tính / action / bảng của mình;
 
   // ② chạy thật: lõi không đổi, repo chỉ thêm
   const pj = JSON.parse(readFileSync(path.join(app, 'package.json'), 'utf8'));
-  for (const k of Object.keys(pj.dependencies)) pj.dependencies[k] = `${goc}${k.replace('@bizcity/', 'bizcity-')}-${VER}.tgz`;
+  // [2026-12-10 08:21 PM Johnny Chu - Chu Hoàng Anh] DK-080 D4 — chỉ gói lõi trỏ sang tarball; fastify / kysely / zod / pg là peer, app khai bản thật
+  for (const k of Object.keys(pj.dependencies).filter((d) => d.startsWith('@bizcity/'))) pj.dependencies[k] = `${goc}${k.replace('@bizcity/', 'bizcity-')}-${VER}.tgz`;
   writeFileSync(path.join(app, 'package.json'), JSON.stringify(pj, null, 2));
   const inst = spawnSync('pnpm', ['install', '--offline', '--ignore-workspace', '--reporter=append-only'], { cwd: app, encoding: 'utf8', timeout: 400_000, shell: win });
   assert.equal(inst.status, 0, `pnpm install --offline hỏng: ${(inst.stdout + inst.stderr).slice(-1500)}`);

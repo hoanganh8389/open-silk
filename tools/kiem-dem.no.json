@@ -3,15 +3,8 @@
   "debts": [
     {
       "rule": "CACHE-1.map-dem",
-      "file": "packages/platform/src/core/authz/engine.ts",
-      "line": 43,
-      "name": "patternCache",
-      "fp": "CACHE-1.map-dem|packages/platform/src/core/authz/engine.ts|constpatternCache=newMap<string,RegExp>();"
-    },
-    {
-      "rule": "CACHE-1.map-dem",
       "file": "packages/platform/src/db/site-registry.ts",
-      "line": 49,
+      "line": 52,
       "name": "byHost",
       "fp": "CACHE-1.map-dem|packages/platform/src/db/site-registry.ts|constbyHost=newMap<string,{at:number;site:SiteRecord|null}>();"
     }

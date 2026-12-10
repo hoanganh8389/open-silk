@@ -27,19 +27,26 @@ const SPLITTER_DECL = /\b(?:function|const|let|var)\s+(allocate|spread[A-Za-z0-9
 const USES_SHARED = /import\s*(?:type\s*)?\{[^}]*\b(allocate|schedule|roundMoney)\b[^}]*\}\s*from\s*['"](@ketoan\/contracts|@bizcity\/module-sdk|@bizcity\/contracts)['"]/;
 const ROUNDING = /\bMath\.(round|floor|ceil|trunc)\s*\(|\.toFixed\s*\(/;
 // Khác open-ketoan một chỗ: `\bck` (đầu từ) thay `ck` — `ck[A-Z_]` không phân biệt hoa thường khớp giữa chữ "TICKET" (báo nhầm apps.ts:137, đo 2026-11-29); đã báo lại open-ketoan.
-const MONEY_WORD = /(amount|total|money|price|payable|beforetax|aftertax|\btax|vat|discount|cost|\bfee|salary|thanhtien|tien[A-Z_]|dongia|giamua|giavon|chietkhau|luong|\bck[A-Z_]|rebate)/i;
+// [2026-12-10 08:49 PM Johnny Chu - Chu Hoàng Anh] L-135 (DK-080 D11) — thêm so_tien / tien (đúng tên trong lỗi L-20: `Number(row.so_tien)`)
+const MONEY_WORD = /(amount|total|money|price|payable|beforetax|aftertax|\btax|vat|discount|cost|\bfee|salary|thanhtien|tien[A-Z_]|so_?tien|\btien\b|dongia|giamua|giavon|chietkhau|luong|\bck[A-Z_]|rebate)/i;
 /** Tệp được miễn, có lý do (hiện ra khi chạy). Chỉ thêm khi tệp CHÍNH LÀ bản chung của phép tính tiền. */
 const EXEMPT = {
   'packages/contracts/src/money.ts': 'thư viện tiền — nơi định nghĩa roundMoney / allocate / schedule / toCents (bản chung mà luật bắt mọi chỗ khác dùng)',
 };
 // ── Mở rộng R-MONEY-8 ──────────────────────────────────────────────────────────────────────────────────────────────────────
 const PARSE_FLOAT = /\bparseFloat\s*\(|\bNumber\.parseFloat\s*\(/;
+// [2026-12-10 08:49 PM Johnny Chu - Chu Hoàng Anh] L-135 (DK-080 D11) — `Number(<tiền>)` và `+<tiền>` (một ngôi): chuỗi thập phân "1234567.89" thành số thực, mất chính xác / "" thành 0 (L-20)
+const NUMBER_CALL = /\bNumber\s*\(((?:[^()]|\([^()]*\))*)\)/g;
+const UNARY_PLUS = /(?:^|[=(,:?[!&|]|\breturn)\s*\+(?![+=])\s*([A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|\[[^\]]+\])*)/g;
+/** Đối số / toán hạng có mang nghĩa tiền (không chỉ dòng có chữ tiền). */
+const moneyCast = (code) => [...code.matchAll(NUMBER_CALL)].some((m) => MONEY_WORD.test(m[1])) || [...code.matchAll(UNARY_PLUS)].some((m) => MONEY_WORD.test(m[1]));
 const SQL_FLOAT = /::\s*(float8|float4|real|double\s+precision)\b|\bAS\s+(float8|float4|real|double\s+precision)\s*\)/i;
 
 const RULES = {
   'SC-STD-5.splitter': (name) => `tự viết hàm chia tiền "${name}" — dùng allocate / schedule (Σ phần = tổng): import { allocate, schedule } from '@bizcity/module-sdk' (R-MONEY-3)`,
   'SC-STD-5.round': () => 'làm tròn tiền bằng Math.round / floor / ceil / trunc / toFixed — dùng roundMoney (nửa xa số 0, một lần) (R-MONEY-2, R-MONEY-9)',
   'R-MONEY-8.parse': () => 'đọc tiền bằng parseFloat (nhận "12abc" thành 12, "" thành NaN) — dùng checkDecimal (đầu vào) / decimalFromDb (từ CSDL) (R-MONEY-8)',
+  'R-MONEY-8.number': () => 'đổi tiền sang số thực bằng Number(…) / +x (chuỗi "1234567.89" mất chính xác, "" thành 0) — dùng decimalFromDb / checkDecimal; hiển thị bằng formatMoney (R-MONEY-8, L-20)',
   'R-MONEY-8.sql-float': () => 'ép tiền sang số thực trong SQL — giữ numeric, đọc ra bằng ::numeric::text rồi decimalFromDb (R-MONEY-8, R-MONEY-12)',
 };
 
@@ -74,6 +81,7 @@ export function scan() {
       if (!MONEY_WORD.test(code)) return;
       if (ROUNDING.test(code)) hit('SC-STD-5.round');
       if (PARSE_FLOAT.test(code)) hit('R-MONEY-8.parse');
+      if (moneyCast(code)) hit('R-MONEY-8.number');
       if (SQL_FLOAT.test(code)) hit('R-MONEY-8.sql-float');
     });
   }

@@ -29,9 +29,11 @@ export function makeExportNames(core) {
   return exportNames;
 }
 
-/** Gói lõi mà một import trỏ tới: @ketoan/contracts = gói kế toán (alias lúc đổi nguồn, S004-W2-8 · Q-P4-7). */
-export const corePkgOf = (spec) => (spec === '@bizcity/platform' ? 'platform' : spec === '@ketoan/contracts' ? 'accounting-contracts' : 'contracts');
-const IMPORT_RE = /import\s+(?:type\s+)?(\{[^}]*\})?[^'"]*?from\s+['"](@bizcity\/platform|@bizcity\/contracts|@ketoan\/contracts)(\/[^'"]*)?['"]/g;
+// [2026-12-10 08:58 PM Johnny Chu - Chu Hoàng Anh] L-167 (DK-080 D11) — `@ketoan/contracts` là gói CỦA open-ketoan (packages/accounting-contracts trong repo app) từ 0.8.0-beta.3, lõi thôi phát hành
+//   `@bizcity/accounting-contracts`. Coi nó là gói lõi làm be-mat báo 62 tên "app dùng tên lõi không còn" giả (đo trên open-ketoan dev 96904ee1).
+/** Gói lõi mà một import trỏ tới. */
+export const corePkgOf = (spec) => (spec === '@bizcity/platform' ? 'platform' : 'contracts');
+const IMPORT_RE = /import\s+(?:type\s+)?(\{[^}]*\})?[^'"]*?from\s+['"](@bizcity\/platform|@bizcity\/contracts)(\/[^'"]*)?['"]/g;
 
 /**
  * Mọi import của app vào lõi: [{ spec, pkg, sub, names[], from }] — `sub` không có đuôi .js, 'index' khi import gốc gói.
