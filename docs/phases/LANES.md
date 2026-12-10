@@ -271,6 +271,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-10 07:04 PM · lane R · lõi vai + cài đặt #577 #580 cho open-ketoan S046-5c / S046-5d-2c <!-- [2026-12-10 07:04 PM Johnny Chu - Chu Hoàng Anh] S046-5 — bàn giao core.roles.matrix/restore, core.settings.impact/scope/nhóm -->
+- PR: #608 (đã merge); giữ chỗ #605. Chủ dự án 2026-12-10 "đẩy các issues".
+- **Mọi lane cần biết:** `ROLE_ACTIONS` có thêm `core.roles.matrix` (`GET /api/v1/roles/matrix`) và `core.roles.restore` (`POST /api/v1/roles/:key/restore`); `SETTINGS_ACTIONS` có thêm `core.settings.impact` (`GET /api/v1/settings/values/:key/impact`); `core.settings.get` / `values` nhận `scope` + `scopeId`; `registerSettingsGroups(fn)`, `settingGroupOf`, `settingScopeKeys` ở `core/settings`. Lane I: Role Editor của web-shell đọc được ma trận từ lõi.
+- Tệp chung đã chạm: `CHANGELOG.md` (mục "Chưa phát hành"); không `package.json`; `api-surface.json` không ghi lại (`--check` 0 phá, 7 thêm — chụp lại lúc phát hành).
+- open-ketoan cần bản phát hành (beta.18) để bỏ route `/roles/matrix` và hai tệp route cài đặt.
+
 ### 2026-12-10 06:46 PM · lane R (thay lane I) · web-shell #594 #593 #597 cho open-ketoan S046-9 <!-- [2026-12-10 06:46 PM Johnny Chu - Chu Hoàng Anh] S046-9 — bàn giao web-shell cho lane I -->
 - PR: #603 (đã merge); giữ chỗ #601, mở phạm vi #602. Chủ dự án 2026-12-10 "đẩy các issues"; lane I không giữ chỗ tệp nào trong phạm vi.
 - **Lane I cần biết:** `DataGrid` có thêm `defaultGroups`, `slim`, `hideCount`, `columnsRef` (nút ngoài bảng gắn `data-bz-grid-columns`); `PageHeader` có lớp `bz-page-refresh` / `-print` / `-help`, vỏ `bz-page-extra`, `className`; thành phần mới `kpi-strip.tsx` (`KpiStrip`, CSS trong `ScreenStyles`). Mặc định không đổi. `Modal` `wide` / `small` đã có từ lát 4 — #594 ghi thiếu, đã đính chính.
