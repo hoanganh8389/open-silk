@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `1240019e8b` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-10T09:58:10.920Z.
+Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `82ac23abd3` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-10T13:48:07.981Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
@@ -24,7 +24,7 @@ Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05
 
 ### Blocker (1)
 
-- `T01.public-api` **FAIL** — Bề mặt công khai của lõi: danh sách tên + chữ ký (docs/trust/be-mat-cong-khai.json) — mất · đổi chữ ký · app dùng mà chưa khai ⇒ không đạt (TE0-6): mã thoát 1 — ✗ CHƯA KHAI platform/core/secrets#secretDeclErrors — app dùng (open-ketoan) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/core/quy-tac#ruleFinding — app dùng (open-ketoan) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/core/quy-tac#ruleError — app dùng (open-ketoan) mà chưa có trong bề mặt
+- `T01.public-api` **FAIL** — Bề mặt công khai của lõi: danh sách tên + chữ ký (docs/trust/be-mat-cong-khai.json) — mất · đổi chữ ký · app dùng mà chưa khai ⇒ không đạt (TE0-6): mã thoát 1 — ✗ CHƯA KHAI platform/entity/collab#taskCompleteAction — app dùng (examples) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/entity/collab#myTasksAction — app dùng (examples) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/entity/collab#refTasksAction — app dùng (examples) mà chưa có trong bề mặt
 
 ## Phạm vi `app:personal-assets`
 
@@ -53,7 +53,7 @@ Không có.
 | `T01.slots` Khe mở rộng web-shell chỉ được thêm (slots.lock.json) | core | có | 3 | PASS | `packages/web-shell/test/slots.test.mjs` | 7 ca: 7 qua · 0 trượt · 0 bỏ qua |
 | `T01.module-sdk` Hợp đồng module-sdk (manifest, vòng đời) | core | có | 3 | PASS | `packages/platform/test/module-sdk.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
 | `T01.ranh-gioi` Ranh giới import / chủ sở hữu tệp (kiem-ranh-gioi --check --strict) | core | có | 3 | PASS | `node tools/kiem-ranh-gioi.mjs --check --strict` | mã thoát 0 |
-| `T01.public-api` Bề mặt công khai của lõi: danh sách tên + chữ ký (docs/trust/be-mat-cong-khai.json) — mất · đổi chữ ký · app dùng mà chưa khai ⇒ không đạt (TE0-6) | core | có | 3 | FAIL | `node tools/be-mat.mjs --check` | mã thoát 1 — ✗ CHƯA KHAI platform/core/secrets#secretDeclErrors — app dùng (open-ketoan) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/core/quy-tac#ruleFinding — app dùng (open-ketoan) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/core/quy-tac#ruleError — app dùng (open-ketoan) mà chưa có trong bề mặt |
+| `T01.public-api` Bề mặt công khai của lõi: danh sách tên + chữ ký (docs/trust/be-mat-cong-khai.json) — mất · đổi chữ ký · app dùng mà chưa khai ⇒ không đạt (TE0-6) | core | có | 3 | FAIL | `node tools/be-mat.mjs --check` | mã thoát 1 — ✗ CHƯA KHAI platform/entity/collab#taskCompleteAction — app dùng (examples) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/entity/collab#myTasksAction — app dùng (examples) mà chưa có trong bề mặt / ✗ CHƯA KHAI platform/entity/collab#refTasksAction — app dùng (examples) mà chưa có trong bề mặt |
 | `T02.checksum` Migration đã áp không bị sửa (checksum), thứ tự, quay lui | core | có | 4 | PASS | `packages/platform/test/migrate.test.mjs` | 12 ca: 12 qua · 0 trượt · 0 bỏ qua |
 | `T02.schema-snapshot` Ảnh chụp lược đồ theo từng mục (DB-01) | core | có | 3 | PASS | `packages/platform/test/schema-snapshot.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `T02.luoc-do` Lệch lược đồ lõi ↔ app bị bắt theo định nghĩa (DB-02) | core | có | 3 | PASS | `packages/platform/test/kiem-luoc-do.test.mjs` | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
@@ -65,7 +65,7 @@ Không có.
 | `T04.vectors` Vector hợp đồng đồng bộ + định danh (chép từ bizcity-platform) | core | có | 5 | PASS | `packages/platform/test/sync-vectors.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
 | `T04.identity` Vector định danh | core | có | 2 | PASS | `packages/platform/test/identity-vectors.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `T04.matrix-cake` Tương thích với open-cake: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only cake) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only cake --cake ${OPENSILK_CAKE_DIR} --cake-ref origin/main` | mã thoát 0 · open-cake@f3355b3ec5 |
-| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 0 · open-ketoan@b693e05b69 |
+| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 0 · open-ketoan@748e9c6b95 |
 | `T05.restore` Diễn tập sao lưu → khôi phục, đối soát dữ liệu + lược đồ (TE0-5) | core | có | 6 | PASS | `packages/platform/test/dien-tap-khoi-phuc.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `T05.rehearsal` Diễn tập nâng cấp có đo bất biến (sổ, danh mục, chứng từ) | core | có | 6 | PASS | `packages/platform/test/dien-tap.test.mjs` | 12 ca: 12 qua · 0 trượt · 0 bỏ qua |
 | `T06.reconcile` Đối chiếu trục giữa hai bản cài | core | có | 4 | PASS | `packages/platform/test/sync-reconcile.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
