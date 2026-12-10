@@ -16,6 +16,7 @@
     "kiem": "node tools/kiem-khung.mjs",
     "dong-goi": "node tools/dong-goi.mjs",
     "ma-tran": "node tools/ma-tran-app.mjs",
+    "kiem-migration-app": "node tools/migration-app-tren-ung-vien.mjs",
     "kiem-luoc-do": "node tools/kiem-luoc-do.mjs",
     "scoreboard": "node tools/scoreboard.mjs",
     "trust": "node tools/trust-scoreboard.mjs",

@@ -73,6 +73,7 @@ trình duyệt ── web-shell (ListScreen / FormSheet) ── action-client �
 | `pnpm run kiem-luoc-do -- --app-migrations …` | lược đồ bảng lõi khớp giữa mọi CSDL |
 | `node tools/scoreboard.mjs` | scoreboard ERP-12 × app ⇒ `docs/scoreboard/SCOREBOARD.md` + màn Tình trạng nền tảng |
 | `node tools/dong-goi.mjs <x.y.z>` | đóng tgz mọi gói cùng số ⇒ GitHub Release |
+| `TEST_DATABASE_URL=… pnpm run kiem-migration-app -- --tgz dist-release` | <!-- [2026-12-10 07:33 PM Johnny Chu - Chu Hoàng Anh] L-203 --> bước phát hành, sau `dong-goi`, trước khi tạo Release: `db:migrate` thật của open-ketoan (`origin/dev`) trên bộ tgz vừa đóng, CSDL mới; hỏng mới ⇒ không phát hành (L-203) |
 
 ## 6. Nền tảng — tuyên ngôn và nguyên tắc
 
