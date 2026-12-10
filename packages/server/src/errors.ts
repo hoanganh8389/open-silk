@@ -8,7 +8,9 @@ export type UarCode =
   // [2026-12-06 12:37 AM Johnny Chu - Chu Hoàng Anh] UAR-05B V1 — kiểm sẵn sàng của app khai sai (tên, trùng, thiếu run)
   | 'UAR_READINESS_INVALID'
   | 'UAR_SCHEMA_PENDING' | 'UAR_ROLE_PRIVILEGED'
-  | 'UAR_STATE';
+  | 'UAR_STATE'
+  // [2026-12-10 11:51 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — xuất / khôi phục giữa hai nơi chạy cùng bộ phát hành
+  | 'UAR_ARTIFACT_MISMATCH' | 'UAR_BACKUP_INVALID' | 'UAR_RESTORE_TARGET_NOT_EMPTY';
 
 export class UarError extends Error {
   readonly code: UarCode;

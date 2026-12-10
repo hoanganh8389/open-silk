@@ -34,7 +34,7 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'version', 'help'];
+const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'version', 'help'];
 const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
@@ -59,6 +59,10 @@ Deploy time, in the app folder, with the migration role (DATABASE_URL):
   migrate apply [--dry-run]                apply them (advisory lock, checksums)
   module install [--dry-run]               record the app's modules (order, code hash, lifecycle hooks)
   module uninstall <key…> [--dry-run]      soft uninstall: data and schema stay
+  instance export <file.dump>              dump this app's database + <file>.manifest.json (release artifact, schema, row counts)
+  instance restore <file.dump> [--allow-other-artifact]
+                                           restore into an EMPTY database (DATABASE_URL) of the same release artifact,
+                                           then check schema + row counts; run migrate apply afterwards for the runtime role
     --app <dir>      app folder (default: current folder); modules from package.json "bizcity.modules" or ./modules.mjs
     --by <name>      who did it (history; default INSTALLED_BY or cli:<user>)
     --policy dev|production   same version + changed code: production refuses (default from NODE_ENV)
@@ -267,6 +271,15 @@ async function local(cmd, pos, flags, env, cwd) {
     return { pending, ...(cmd === 'migrate apply' ? { dryRun: true } : {}) };
   }
   if (cmd === 'migrate apply') return { applied: await S.migrate({ migrations: app.migrations }) };
+  // [2026-12-10 11:55 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — lock của app (bizcity.lock.json) xác định bộ phát hành; không có lock ⇒ chỉ so bản lõi
+  if (cmd === 'instance export' || cmd === 'instance restore') {
+    if (pos.length !== 1) throw usage(`${cmd} needs one file`, `bizcity ${cmd} <file.dump>`);
+    const lockFile = path.join(dir, 'bizcity.lock.json');
+    const lock = existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, 'utf8')) : null;
+    const file = path.resolve(cwd, pos[0]);
+    if (cmd === 'instance export') return S.exportInstance({ file, lock });
+    return S.restoreInstance({ file, lock, allowOtherArtifact: Boolean(flags['allow-other-artifact']) });
+  }
   if (cmd === 'module install') {
     const rep = await S.installModules(app.modules, { by: byOf(flags, env), policy: policyOf(flags, env), dryRun: Boolean(flags['dry-run']) });
     return reportOrFail('module install', { ...rep, ...(flags['dry-run'] ? { dryRun: true } : {}) });
@@ -370,6 +383,8 @@ function render(cmd, data) {
   if (cmd === 'status') return `${data.state ?? 'ok'} — ${Object.entries(data.checks ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}`;
   if (cmd === 'migrate plan' || data?.pending) return data.pending.length ? `${data.pending.length} migration(s) pending:\n  ${data.pending.join('\n  ')}` : 'no pending migrations';
   if (cmd === 'migrate apply') return `applied ${data.applied.length} migration(s)`;
+  if (cmd === 'instance export') return `exported ${Object.keys(data.rows).length} table(s), ${Object.values(data.rows).reduce((a, n) => a + n, 0)} row(s) → ${data.dump.file} (+ .manifest.json, sha256 ${data.dump.sha256.slice(0, 12)})`;
+  if (cmd === 'instance restore') return `restored ${data.restoredTables} table(s), ${data.restoredRows} row(s); schema and row counts match the export${data.artifactDiff.length ? `\n  other artifact: ${data.artifactDiff.join('; ')}` : ''}\nnext: bizcity migrate apply (with APP_RUNTIME_ROLE) to grant the runtime role`;
   return JSON.stringify(data, null, 2);
 }
 
