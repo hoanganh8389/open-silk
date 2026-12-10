@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Fixed (requests rejected at validation are visible in the Inspector on the Runner; lane R, L-205) <!-- [2026-12-11 12:48 AM Johnny Chu - Chu Hoàng Anh] L-205 -->
+
+- `@bizcity/server` tagged the request span with the tenant at `preHandler`. A request rejected at validation (400 `VALIDATION_ERROR`) stops before that hook, so its span had no tenant and the tenant's Inspector filtered it out: "Open in Inspector" from the error's trace id returned NOT_FOUND. The hook now runs at `preValidation`. Found by open-ketoan B4a (the old runtime had this fix in its own copy; the Runner did not). Test `packages/server/test/l205-span-don-vi.test.mjs`.
+
 ### Added (move an app between two places that run the same release: export / restore; lane R, UAR-06a, AT-32 core part) <!-- [2026-12-11 12:06 AM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) -->
 
 - `@bizcity/server`: `exportInstance({ file, lock })` dumps the app database and writes `<file>.manifest.json` (release artifact: lock digest, core version and code digest; schema version; schema fingerprint per schema; row count per table; sha256). `restoreInstance({ file, lock, allowOtherArtifact })` restores only into an **empty** database of the same release artifact, then checks schema and row counts. New codes `UAR_BACKUP_INVALID`, `UAR_ARTIFACT_MISMATCH`, `UAR_RESTORE_TARGET_NOT_EMPTY` (the `UarCode` union grows; the API snapshot is rewritten).
