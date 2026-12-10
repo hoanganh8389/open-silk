@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Added (library advisory — Bizcity Open Library; bizcity-platform PHASE-005 · 30 V2-4) <!-- [2026-12-10 11:55 PM Johnny Chu - Chu Hoàng Anh] LCQ-04 -->
+
+- `tools/kiem-thu-vien.mjs`: advisory check over `symbol-inventory advise` — new or re-signed public symbols in library packages (`@bizcity/module-sdk`, `@bizcity/contracts`, `@bizcity/testing`) without a TSDoc summary or `@bizcity-role` tag, compared with the latest release in bizcity-platform `library/`. Exit 0 always (advisory first, Q-LCL-8); exit 2 only when bizcity-platform is missing.
+
 ### Added (Lean Code pilot — code-quality debt ledger and trust check T09.code-quality; bizcity-platform PHASE-005 LCQ-05) <!-- [2026-12-10 10:56 PM Johnny Chu - Chu Hoàng Anh] LCQ-05 -->
 
 - `bizcity.code-quality.json` + `tools/lean-code/`: pinned dev-only analyzers (ESLint + SonarJS, jscpd, dependency-cruiser; outside the pnpm workspace) and an initial debt ledger of **877** known findings on `881696ec`. The ledger may only shrink.
