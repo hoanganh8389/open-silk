@@ -56,8 +56,8 @@ export type { ItemLifecycleDeclaration } from '@bizcity/platform/core/item-types
 export { recordItemSteps, ITEM_STATE } from '@bizcity/platform/core/item-record';
 export type { ItemStatePort, ItemStateQuery, ItemStepResult } from '@bizcity/platform/core/item-record';
 export { registerItemStepEvent } from '@bizcity/platform/core/item-events';
-export { itemSerials, recordSerialSteps, registerSerialsTx, ITEM_MASTER } from '@bizcity/platform/core/item-serials';
-export type { ItemMasterPort, RegisterOptions, RegisteredSerial, SerialStepEntry, SerialStepResult } from '@bizcity/platform/core/item-serials';
+export { itemSerials, recordSerialSteps, registerSerialsTx, assignSerialItemTx, serialsByIdTx, ITEM_MASTER } from '@bizcity/platform/core/item-serials'; // [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b — thêm assignSerialItemTx, serialsByIdTx
+export type { ItemMasterPort, RegisterOptions, RegisteredSerial, SerialStepEntry, SerialStepResult, AssignItemOptions, AssignedSerial } from '@bizcity/platform/core/item-serials';
 export { validateUnitTracking, normalizeSerialNo, tracksUnits, ITEM_TRACKING_MODES } from '@bizcity/contracts';
 export type { ItemSerial, ItemSerialLine, ItemTrackingMode, RegisterSerialInput, SerialSource, UnitTrackingIssue, ItemStepInput, ItemTypeDef } from '@bizcity/contracts';
 // [2026-11-25 08:55 PM Võ Hoàng] FLOW — platform.secrets: kiểu ctx.secrets + khai secrets[] trong manifest (BIZCITY-SECRETS-v1 §3) — module không nhận hàm mã hoá / khoá (đóng góp)

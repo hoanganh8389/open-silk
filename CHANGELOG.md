@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (assign the item of a registered unit; lane R, DU-I5b, ADR-0017 §3 revised) <!-- [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b -->
+
+- `assignSerialItemTx` / `itemSerials.assign`: attach, change or remove the item of a registered unit. Changing or removing an attached item needs `reassign: true` (ADR-0017 D4); the flag `bizcity.serial_reassign` is set only for that statement. Unknown unit ⇒ NOT_FOUND; same item ⇒ no write (`changed: false`); serial number already used under the new item ⇒ CONFLICT `SERIAL_NO_TAKEN`; ITEM_MASTER port checks the new item.
+- `serialsByIdTx` / `itemSerials.byIds`: look units up by ID without failing on missing ones.
+- `@bizcity/module-sdk` exports both. Needed by open-ketoan, whose asset cards can change item after creation (K2 + K3).
+- ADR-0017 §3: K2 / K3 revised from the measured open-ketoan code (foreign key on a generated column for unit cards with an item; card code not copied).
+
 ### Fixed (a dropped database connection no longer crashes the API process; lane R, L-202) <!-- [2026-12-10 08:57 AM Johnny Chu - Chu Hoàng Anh] L-202 -->
 
 - When a PostgreSQL connection dropped (database restart, `pg_terminate_backend`, network cut), pg emitted `error` on a client nobody listened to: pg-pool removes its listener while a connection is borrowed, and the core pool had no `pool.on('error')`. Node raised `uncaughtException` and `installProcessHandlers` exited the process, taking every in-flight request with it. Site pools now listen (`registerSitePool`), and every borrowed connection gets a listener once (`guardPoolClient`, called by `db/client.ts`); both log one warn line `bizcity.db.connection_lost`. The query on that connection still fails through its promise and the pool drops the connection. Found by open-ketoan B4c-2 fault injection. Test `packages/platform/test/l202-mat-ket-noi.test.mjs`.

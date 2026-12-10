@@ -38,11 +38,25 @@
 
 | Bước | Việc | Đổi số liệu kế toán? |
 |---|---|---|
-| K1 | Nâng ghim lõi lên bản có 0025. Trên CSDL open-ketoan 0025 **chạy** (bảng mới, chỉ thêm) — không đưa vào `CORE_COVERED_BY_KETOAN`. | Không |
+| K1 | Nâng ghim lõi lên bản có 0025. Trên CSDL open-ketoan 0025 **chạy** (bảng mới, chỉ thêm) — không đưa vào `CORE_COVERED_BY_KETOAN`. | Không <!-- [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b — K1 đo thật: 0025 dùng bizcity_tenant_visible(bigint) mà CSDL kế toán tạo ở migration app 0041 ⇒ phải khai "chạy" (runLast), open-ketoan #1239, L-203 -->
 | K2 | Migration của app: chép `assets.seri_item_id` → `item_serials` (giữ ID, `adoptExisting`; `item_id` của thẻ nếu có, không thì NULL cách ly; `code` = mã thẻ; `track_mode = quantity` **không** chép — không sinh serial giả). Thêm khoá ngoài `assets (tenant_id, seri_item_id) → item_serials` và `item_serials (tenant_id, item_id) → items` (NOT VALID với dữ liệu cũ, VALIDATE sau đối soát). | Không |
 | K3 | Bỏ `DEFAULT bizcity_ulid()` của `assets.seri_item_id`: thẻ mới lấy ID từ `itemSerials.register` (một nơi cấp). | Không |
 | K4 | Phiếu tài sản / mua / kho ghi bước qua `recordSerialSteps`; `asset_events` giữ payload tài sản. | Không |
 | K5 | Đối soát trước / sau: số thẻ, tổng nguyên giá, khấu hao từng kỳ, phân bổ, phiếu `tai-san.*` ở HT18 — **khớp tuyệt đối**; 0 thẻ `unit` thiếu dòng `item_serials`. | — |
+
+**Bản sửa K2 + K3 sau khi đọc mã open-ketoan `dev` `30398462` (2026-12-10)** <!-- [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b — sửa K2 / K3 theo mã thật -->
+
+Đo được ba điều làm K2 / K3 như bảng trên không chạy được:
+
+1. Thẻ được **sửa** mặt hàng sau khi lập (`assetService.updateIn`: đổi / bỏ mặt hàng, DM10) và chuyển `unit` ↔ `quantity` theo số lượng; thẻ còn **xoá** được (huỷ ghi tăng). Bảng lõi phải theo kịp mà app không UPDATE thẳng ⇒ lõi thêm `assignSerialItemTx` / `itemSerials.assign` (gắn, đổi, bỏ mặt hàng; đổi / bỏ cần `reassign`, D4) và `serialsByIdTx` / `itemSerials.byIds` (tra không báo thiếu).
+2. Thẻ **lập tay** không có mặt hàng; `item_serials` là bảng con của Item Master (lõi đòi `item_id` khi đăng ký mới). Khoá ngoài `assets → item_serials` cho mọi thẻ thì thẻ `quantity` và thẻ không mặt hàng không chèn được ⇒ khoá ngoài đặt trên **cột sinh** của `assets`: `seri_item_id` khi thẻ `unit` **và** có mặt hàng, ngoài ra NULL (khoá ngoài không xét NULL); `DEFERRABLE INITIALLY DEFERRED` để lõi và app ghi trong cùng giao dịch theo thứ tự nào cũng được.
+3. Mã thẻ (`assets.code`) là nhãn của app, sửa được, có thể ngoài khuôn `code` của lõi ⇒ **không** chép sang `item_serials.code` (tránh lệch hai nơi). Tra theo mã thẻ vẫn qua `assets`.
+
+| Bước | Việc (bản sửa) |
+|---|---|
+| K2 | Migration app: chép thẻ `unit` có mặt hàng → `item_serials` (giữ ID; mặt hàng không còn trong `items` ⇒ `item_id` NULL cách ly); cột sinh + khoá ngoài như trên, VALIDATE ngay (chép đủ); khoá ngoài `item_serials (tenant_id, item_id) → items`. Không xoá, không sửa dòng kế toán nào. |
+| K3 | Bỏ `DEFAULT bizcity_ulid()`. Lập thẻ `unit` có mặt hàng ⇒ ID do `registerSerialsTx`; thẻ khác ⇒ `newId('item')` của lõi (cùng một bộ sinh). Sửa thẻ ⇒ có dòng thì `assignSerialItemTx` (reassign khi đổi / bỏ), chưa có mà cần ⇒ đăng ký giữ ID thẻ (`adoptExisting`). |
+| K5 | Đối soát: 0 thẻ `unit` có mặt hàng thiếu dòng `item_serials`; `item_id` của dòng = của thẻ. |
 
 Tài liệu 48 §6 có quyết định "xoá dữ liệu tài sản cũ" trong bối cảnh riêng. **ADR này không cấp phép xoá dữ liệu thật hay lịch sử kế toán nào**; migration mặc định bảo toàn dữ liệu.
 
