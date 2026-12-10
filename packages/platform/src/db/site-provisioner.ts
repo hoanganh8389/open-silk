@@ -25,7 +25,7 @@
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { env } from '../config/env.js';
-import { registerSitePool, unregisterSitePool, withSite } from './site.js';
+import { registerSitePool, unregisterSitePool, withSite, guardClient } from './site.js';
 import { controlPool, encryptSiteSecret, ensureControlSchema, invalidateSiteCache } from './site-registry.js';
 // [2026-11-22 11:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3 (R-SITE-9): site mới ghi schema_version (lược đồ của database mẫu) ngay khi tạo
 import { appliedSchemaVersion } from './migrate.js';
@@ -121,7 +121,7 @@ async function ddl(c: pg.Client, template: string, ...args: string[]): Promise<v
 function adminClient(): pg.Client {
   const u = new URL(cfg.adminUrl);
   u.pathname = '/postgres'; // KHÔNG kết nối vào database mẫu: CREATE DATABASE … TEMPLATE cần mẫu không có phiên nào
-  return new pg.Client({ connectionString: u.toString() });
+  return guardClient(new pg.Client({ connectionString: u.toString() }));
 }
 
 /** Tạo một site. Thành công: site `active`, nhận yêu cầu theo tên miền sau khi bộ đệm tên miền hết hạn (đã xoá bộ đệm ở tiến trình này). */
@@ -210,7 +210,7 @@ export async function createSite<T = undefined>(input: CreateSiteInput, initiali
     appUrl.username = appRole;
     appUrl.password = password;
     appUrl.pathname = `/${dbName}`;
-    const ac = new pg.Client({ connectionString: appUrl.toString() });
+    const ac = guardClient(new pg.Client({ connectionString: appUrl.toString() }));
     try {
       await ac.connect();
       await ac.query('SELECT 1');
@@ -222,7 +222,7 @@ export async function createSite<T = undefined>(input: CreateSiteInput, initiali
 
     // 5. registry: vai trò + mật khẩu mã hoá, lược đồ (cổng lược đồ, R-SITE-9), site chạy
     await step('activate', 'running');
-    const vc = new pg.Client({ connectionString: adminUrlFor(dbName) });
+    const vc = guardClient(new pg.Client({ connectionString: adminUrlFor(dbName) }));
     await vc.connect();
     let schemaVersion: string | null;
     try { schemaVersion = await appliedSchemaVersion(vc); } finally { await vc.end(); }

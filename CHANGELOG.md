@@ -8,6 +8,16 @@
 - `templates/tarball-app` and `templates/extension-app` declare the four libraries at the tested versions (an auto-installed peer resolves to the newest in range, e.g. `pg` 8.23.1, which the core has not been tested on and `pnpm install --offline` cannot find); their tests (and the AT-31 fixture app) point only `@bizcity/*` at the tarballs.
 - New [docs/UPGRADING-0.8.md](docs/UPGRADING-0.8.md): every 0.7 → 0.8 breaking change with the fix (peer dependencies, zod 4 / kysely 0.28, removed accounting transition code, behaviour changes, core migrations 0016–0025, apps that cover core migrations).
 
+## [0.8.0-beta.18] — 2026-12-10
+<!-- [2026-12-10 07:14 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.18 — lane R (chủ duyệt "phát hành .18 và tiếp", 2026-12-10) -->
+
+> **Pre-release.** For open-ketoan PHASE-046: core role matrix + restore and settings impact / scoped reads / app groups (#577, #580), four web-shell pieces (#593, #594, #597), the UIF checker in `@bizcity/cli` (UIF-CLI-1/2). Also: raw core database clients no longer crash the process when the database drops them (L-204), the API-surface snapshot counts only real imports (AT-10 green again), and the release gate runs open-ketoan migrations on the packed tgz (L-203). No new core migration; API only grows (0 breaking).
+
+### Fixed (raw database clients no longer crash the process when the database drops them; lane R, L-204) <!-- [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204 -->
+
+- L-202 covered site pools and connections borrowed from them. Core also opens raw `pg.Client`s (migrations, module migrations, runtime role, site backup / restore / create / delete / migrate, site provisioning) and a control pool. When the database closed one of them while it was idle (a site restore runs `pg_terminate_backend` on every connection to the site database; a database restart does the same), pg emitted `error` with no listener and the process exited. New `guardClient(client)` in `@bizcity/platform/db/site` attaches the same `bizcity.db.connection_lost` warn listener once; every raw client, the control pool and connections borrowed from it are wrapped. A test fails if a new unwrapped `new pg.Client(` / `new pg.Pool(` appears in core. Seen in open-ketoan `site-provisioning-trial` under load (57P01). Test `packages/platform/test/l204-client-tho.test.mjs`.
+- `tools/api-surface.mjs` counted any quoted `@bizcity/...` string in an app as an import (for example the object key `'@bizcity/platform': url` in open-ketoan's packaging script), so the beta.16 snapshot recorded "app imports `@bizcity/platform`, which core does not export" and AT-10 has been red since. It now counts only import uses (`from`, `import()`, `import '…'`, `require()`, `vi.mock()`, `declare module`); snapshot re-taken (open-ketoan `origin/dev`, open-cake `origin/main`), 0 breaking.
+
 ### Changed (L-203 — release gate runs app migrations; lane R) <!-- [2026-12-10 07:33 PM Johnny Chu - Chu Hoàng Anh] L-203 -->
 
 - Releasing now runs open-ketoan's real migrations on the freshly packed tgz before the GitHub Release is created: a step in `release.yml` after `dong-goi`, and `pnpm run kiem-migration-app -- --tgz dist-release` for releases cut locally. A new break against the core the app pins stops the release.

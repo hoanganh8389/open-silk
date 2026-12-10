@@ -66,9 +66,21 @@ const guarded = new WeakSet<object>();
 
 /** Gắn trình nghe `error` (một lần) cho kết nối vừa mượn từ pool của site — xem connectionLost (L-202). Trả lại chính kết nối. */
 export function guardPoolClient<C extends pg.PoolClient>(client: C): C {
-  if (!guarded.has(client) && typeof client.on === 'function') {
+  return guardClient(client);
+}
+
+// [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204 — cùng trình nghe cho `pg.Client` thô và pool ngoài bộ định tuyến site
+/**
+ * `pg.Client` thô (migrate, module-db, vai chạy, sao lưu / khôi phục / tạo / xoá site) và pool điều khiển cũng phát `error` khi
+ * CSDL ngắt kết nối lúc chúng rảnh — vd khôi phục site gọi `pg_terminate_backend` mọi kết nối vào CSDL site. Không ai nghe ⇒
+ * `uncaughtException`, tiến trình thoát (L-202 mới phủ pool site và kết nối mượn từ đó). Bọc lúc tạo: `guardClient(new pg.Client(…))`.
+ * Đối tượng không có `.on` (giả trong test) ⇒ bỏ qua. Trả lại chính đối tượng.
+ */
+export function guardClient<C extends object>(client: C): C {
+  const c = client as C & { on?: (ev: 'error', fn: (e: unknown) => void) => unknown };
+  if (!guarded.has(client) && typeof c.on === 'function') {
     guarded.add(client);
-    client.on('error', connectionLost);
+    c.on('error', connectionLost);
   }
   return client;
 }

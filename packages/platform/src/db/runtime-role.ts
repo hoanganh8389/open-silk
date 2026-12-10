@@ -15,6 +15,7 @@
  *   App tự đặt quyền mặc định trong migration (vd open-ketoan 0032) ⇒ lõi không bao giờ cấp. Bảng vai không có quyền nào ⇒ log cảnh báo, không tự cấp.
  */
 import pg from 'pg';
+import { guardClient } from './site.js'; // [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204
 
 export const RUNTIME_ROLE_RE = /^[a-z_][a-z0-9_]{1,62}$/;
 
@@ -68,7 +69,7 @@ async function uncoveredTables(c: Q, role: string): Promise<string[]> {
 /** Tạo (nếu chưa có) và cấp quyền cho vai chạy của app. Gọi SAU khi áp migration, bằng kết nối chủ bảng. Trả `created` = vai mới tạo lần này, `granted` = lần này có cấp quyền (phụ lục A). */
 export async function ensureRuntimeRole(connectionString: string, role: string, log: (msg: string) => void = () => {}): Promise<{ role: string; created: boolean; granted: boolean }> {
   assertRuntimeRoleName(role);
-  const c = new pg.Client({ connectionString });
+  const c = guardClient(new pg.Client({ connectionString }));
   await c.connect();
   try {
     const cur = await c.query<{ rolsuper: boolean; rolbypassrls: boolean }>('SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = $1', [role]);

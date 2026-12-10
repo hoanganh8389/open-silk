@@ -1,15 +1,14 @@
 {
  "schema": "bizcity_api_surface@1",
  "$comment": "UAR-AT-10 — sinh bằng tools/api-surface.mjs --write; KHÔNG sửa tay. Phá vỡ ⇒ --check thoát 1.",
- "coreVersion": "0.8.0-beta.17",
+ "coreVersion": "0.8.0-beta.18",
  "consumers": {
   "open-ketoan": {
-   "ref": "origin/dev@81a82144",
+   "ref": "origin/dev@0ea3a391",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
     "@bizcity/module-sdk/web",
-    "@bizcity/platform",
     "@bizcity/platform/config/env",
     "@bizcity/platform/core/actions",
     "@bizcity/platform/core/api-key-actions",
@@ -38,6 +37,9 @@
     "@bizcity/platform/core/help",
     "@bizcity/platform/core/hooks",
     "@bizcity/platform/core/http",
+    "@bizcity/platform/core/item-events",
+    "@bizcity/platform/core/item-record",
+    "@bizcity/platform/core/item-types",
     "@bizcity/platform/core/libraries/context",
     "@bizcity/platform/core/libraries/index",
     "@bizcity/platform/core/libraries/usage",
@@ -87,7 +89,10 @@
     "@bizcity/platform/inspect/collector",
     "@bizcity/platform/system/diagnostics",
     "@bizcity/server",
-    "@bizcity/web-shell/inspector-bar"
+    "@bizcity/web-shell/inspector-bar",
+    "@bizcity/web-shell/notify-bell",
+    "@bizcity/web-shell/screen-css",
+    "@bizcity/web-shell/ui-kit"
    ]
   },
   "open-cake": {
@@ -124,9 +129,7 @@
    ]
   }
  },
- "missing": [
-  "@bizcity/platform"
- ],
+ "missing": [],
  "surface": {
   "@bizcity/contracts": {
    "addCatalogHintExamples": {"kind":"function","sig":"129f49c102875c18","params":["!26bfc4fa307bec99"]},
@@ -1148,6 +1151,34 @@
    "registerErrorHandler": {"kind":"function","sig":"129f49c102875c18","params":["!95e50e9efc38705a"]},
    "zodIssueTexts": {"kind":"const","sig":"e9604b69fa94e728","params":["!5a158a36969aa625"]}
   },
+  "@bizcity/platform/core/item-events": {
+   "clearItemStepEvents": {"kind":"function","sig":"129f49c102875c18","params":[]},
+   "ITEM_STEP_EVENT_SUFFIX": {"kind":"const","sig":"bf2ac65c88520f97"},
+   "listItemStepEventTypes": {"kind":"function","sig":"e9604b69fa94e728","params":[]},
+   "registerItemStepEvent": {"kind":"function","sig":"547d1852bdb26d96","params":["!473287f8298dba71"]}
+  },
+  "@bizcity/platform/core/item-record": {
+   "ITEM_STATE": {"kind":"const","sig":"e08bbafeb36f9894"},
+   "ItemStatePort": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"qtyIn":"!a279dce6abda552d","qtyInMany":"?9cd5bd3029d689e1"}},
+   "ItemStateQuery": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"holder":"?473287f8298dba71","item_id":"!473287f8298dba71","location":"?473287f8298dba71","lot":"?473287f8298dba71","serial":"?473287f8298dba71","state":"!473287f8298dba71"}},
+   "ItemStepResult": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"eventId":"!5eeb3f060ece16de","linked":"!bf84d3d60e93cc95","stateVerified":"!bf84d3d60e93cc95","to":"!473287f8298dba71","transition":"!473287f8298dba71","version":"!12886f9d00055adf"}},
+   "recordItemStep": {"kind":"function","sig":"42c313690199ccf5","params":["!382d0f4fa5b60398","!b23a6a8439c0dde5"]},
+   "recordItemSteps": {"kind":"function","sig":"bf5792c5128dac4a","params":["!382d0f4fa5b60398","!c0528065423a56ec"]}
+  },
+  "@bizcity/platform/core/item-types": {
+   "assertItemCapability": {"kind":"function","sig":"129f49c102875c18","params":["!473287f8298dba71","!473287f8298dba71","?12886f9d00055adf"]},
+   "availableItemTransitions": {"kind":"function","sig":"4c244ead3f830c56","params":["!473287f8298dba71","!473287f8298dba71","?12886f9d00055adf"]},
+   "clearItemTypes": {"kind":"function","sig":"129f49c102875c18","params":["?de17d2d50067d780"]},
+   "defineItemType": {"kind":"function","sig":"51c7c95d37dad42d","params":["!b23a6a8439c0dde5"]},
+   "getItemType": {"kind":"function","sig":"0dbe64241fa7b3e0","params":["!473287f8298dba71","?12886f9d00055adf"]},
+   "ItemLifecycleDeclaration": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"types":"!b2598c61244096c5"}},
+   "itemTransition": {"kind":"function","sig":"74c24ba54f2665b2","params":["!473287f8298dba71","!473287f8298dba71","!473287f8298dba71","?12886f9d00055adf"]},
+   "listItemProfiles": {"kind":"const","sig":"a4032799ddce6401","params":[]},
+   "listItemTypes": {"kind":"const","sig":"e5f9c7b215fe6062","params":[]},
+   "loadItemTypes": {"kind":"function","sig":"e9604b69fa94e728","params":["!5453137f16ab0156","?46e9dc4c9a7af8cb"]},
+   "loadItemTypesFile": {"kind":"function","sig":"e9604b69fa94e728","params":["!473287f8298dba71","?46e9dc4c9a7af8cb"]},
+   "RegisteredItemType": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"def":"!ec113202e7244011","depth":"!12886f9d00055adf","fields":"!bfbd0f28e19c0736","profileId":"!473287f8298dba71","warnings":"!5444db1618399858"}}
+  },
   "@bizcity/platform/core/libraries/context": {
    "ActionLibraries": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"require":"!28bcbe24e8f2894e","validate":"!28bcbe24e8f2894e"}},
    "flushLibraryUsageIfDue": {"kind":"function","sig":"5aa8fec59bbad43f","params":["!0a276e36c919a771"]},
@@ -1473,7 +1504,9 @@
    "rolesGetAction": {"kind":"const","sig":"6d177b2c96c986ea"},
    "rolesHistoryAction": {"kind":"const","sig":"ac4cc2848ce64944"},
    "rolesListAction": {"kind":"const","sig":"b7534af7ae577559"},
+   "rolesMatrixAction": {"kind":"const","sig":"4293dd2ae7c4e56e"},
    "rolesPermissionsAction": {"kind":"const","sig":"3cb73bb607661786"},
+   "rolesRestoreAction": {"kind":"const","sig":"b4e72ecc74457ac2"},
    "rolesRevokeAction": {"kind":"const","sig":"3690633e86d3263c"},
    "RoleSummary": {"kind":"type","sig":"9e47bab48d971e61"},
    "rolesUpdateAction": {"kind":"const","sig":"6691ca9d43690a89"},
@@ -1579,12 +1612,15 @@
    "registerModuleSettings": {"kind":"function","sig":"129f49c102875c18","params":["!473287f8298dba71","!7a9b366bf8dbd026","!95fd5e34e312d864"]},
    "registerSettingImpactSource": {"kind":"function","sig":"129f49c102875c18","params":["!a4031d52b0214843"]},
    "registerSettingScopes": {"kind":"function","sig":"129f49c102875c18","params":["!38b3d2fd6dbcdcab"]},
+   "registerSettingsGroups": {"kind":"function","sig":"129f49c102875c18","params":["!7284a1ceb6664442"]},
    "resetSettingImpactSource": {"kind":"function","sig":"129f49c102875c18","params":[]},
    "resetSettingScopes": {"kind":"function","sig":"129f49c102875c18","params":[]},
+   "resetSettingsGroups": {"kind":"function","sig":"129f49c102875c18","params":[]},
    "setSetting": {"kind":"function","sig":"a62eca363886ce94","params":["!0a276e36c919a771","!4ae17e684102c1d0","!473287f8298dba71","!24f0f7fe83da1279"]},
    "SetSettingInput": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"basis":"?bc4eccbc198eefbb","reason":"?473287f8298dba71","scope":"?062124bde65c5bc4","scopeId":"?473287f8298dba71","validFrom":"?473287f8298dba71","value":"!b23a6a8439c0dde5"}},
    "SettingBasis": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"article":"?473287f8298dba71","clause":"?473287f8298dba71","doc":"!473287f8298dba71","effectiveFrom":"?473287f8298dba71","point":"?473287f8298dba71","url":"?473287f8298dba71"}},
    "SettingEntry": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"basis":"?9acf759b3efd598f","class":"?a49cfe6879a5abb4","default":"?5eeb3f060ece16de","key":"!473287f8298dba71","label":"?473287f8298dba71","owner":"!473287f8298dba71","permission":"?473287f8298dba71","scopes":"!5444db1618399858","storage":"!473287f8298dba71","usedBy":"?9e3ea4a3665bca86","valueType":"?473287f8298dba71"}},
+   "settingGroupOf": {"kind":"function","sig":"547d1852bdb26d96","params":["!473287f8298dba71","!d8e89316ff2bd853"]},
    "settingHistory": {"kind":"function","sig":"f72028929f31f68a","params":["!0a276e36c919a771","!473287f8298dba71","!473287f8298dba71"]},
    "settingImpact": {"kind":"function","sig":"1fff91b0612bc09b","params":["!0a276e36c919a771","!473287f8298dba71","!473287f8298dba71","!9c56c071a784b160"]},
    "SettingImpact": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"class":"!881c782017e5314e","key":"!473287f8298dba71","laterVersions":"!78f0ae92fad7ddff","missingBasis":"!bf84d3d60e93cc95","pendingIntake":"!12886f9d00055adf","periodLocked":"!6cb2671a5a2fb3d3","retroactive":"!bf84d3d60e93cc95","scope":"!062124bde65c5bc4","scopeId":"!473287f8298dba71","today":"!473287f8298dba71","validFrom":"!473287f8298dba71"}},
@@ -1592,7 +1628,9 @@
    "SettingRead": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"basis":"?bc4eccbc198eefbb","configVersion":"!12886f9d00055adf","key":"!473287f8298dba71","source":"!2b643abfb32b8d42","value":"!b23a6a8439c0dde5"}},
    "SettingScope": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"accountingUnitId":"?473287f8298dba71","branchId":"?473287f8298dba71","date":"?473287f8298dba71","scopes":"?da57c00e8bb8f29d","userId":"?473287f8298dba71"}},
    "SettingScopeDef": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"alias":"?473287f8298dba71","between":"?fbe8f9ff1e113915","exists":"!9fd39320501565b2","key":"!473287f8298dba71"}},
+   "settingScopeKeys": {"kind":"function","sig":"e9604b69fa94e728","params":[]},
    "SettingScopeType": {"kind":"type","sig":"59aeca8036f57db4"},
+   "SettingsGroupFn": {"kind":"type","sig":"c6b2901cc3edf92d"},
    "SettingSource": {"kind":"type","sig":"9f2408fc9a6bdcbe"},
    "settingsRegistry": {"kind":"function","sig":"78429a4d99c3d647","params":[]},
    "settingsToday": {"kind":"function","sig":"547d1852bdb26d96","params":[]},
@@ -1731,6 +1769,7 @@
    "DEFAULT_SITE_ID": {"kind":"const","sig":"31872a9f685046dc"},
    "endAllSitePools": {"kind":"function","sig":"5aa8fec59bbad43f","params":[]},
    "forEachSite": {"kind":"function","sig":"5aa8fec59bbad43f","params":["!d30c6fc115543645","?f47269dc5bcae7d1"]},
+   "guardClient": {"kind":"function","sig":"b541c3dc8422385c","params":["!6b23c0d5f35d1b11"]},
    "guardPoolClient": {"kind":"function","sig":"2c0ce8a245fe524d","params":["!6b23c0d5f35d1b11"]},
    "listSiteIds": {"kind":"function","sig":"e9604b69fa94e728","params":[]},
    "poolOf": {"kind":"function","sig":"b1264683cc68a6dd","params":["?473287f8298dba71"]},
@@ -2300,6 +2339,19 @@
    "INSPECTOR_CSS": {"kind":"const","sig":"473287f8298dba71"},
    "InspectorStyles": {"kind":"function","sig":"107c6d56badd5d7c","params":[]}
   },
+  "@bizcity/web-shell/notify-bell": {
+   "ImportJobView": {"kind":"function","sig":"107c6d56badd5d7c","params":["!68518db6885c6582"]},
+   "importLink": {"kind":"function","sig":"146df568d972cb5e","params":["!416ae97aa3537cca"]},
+   "NotificationBell": {"kind":"function","sig":"d8300cd1a69ac97f","params":["!c09817228b2efb40"]},
+   "NotifyItem": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"body":"!5eeb3f060ece16de","createdAt":"!473287f8298dba71","id":"!473287f8298dba71","link":"!5eeb3f060ece16de","read":"!bf84d3d60e93cc95","source":"!473287f8298dba71","title":"!473287f8298dba71"}},
+   "refTarget": {"kind":"function","sig":"4dfe6b4c24c98b14","params":["!416ae97aa3537cca"]},
+   "timeOf": {"kind":"const","sig":"547d1852bdb26d96","params":["!473287f8298dba71"]},
+   "unreadIds": {"kind":"const","sig":"e9604b69fa94e728","params":["!960387d34eda6c3c"]}
+  },
+  "@bizcity/web-shell/screen-css": {
+   "SCREEN_CSS": {"kind":"const","sig":"473287f8298dba71"},
+   "ScreenStyles": {"kind":"function","sig":"107c6d56badd5d7c","params":[]}
+  },
   "@bizcity/web-shell/slots": {
    "isPublicSlot": {"kind":"function","sig":"0acbfb0fc7461f84","params":["!473287f8298dba71"]},
    "registerSlotWidget": {"kind":"const","sig":"129f49c102875c18","params":["!fb1cb35033b468ad","?8c7f72b116def964"]},
@@ -2315,6 +2367,46 @@
    "SlotRegistry": {"kind":"class","sig":"36a9e7f1c95b82ff","members":{"check":"!32c4f3fa33a6a19b","disable":"!c838e5c643efa7b4","ids":"!fde7877665069f8d","register":"!1d65fd8542a2d702","widgetsFor":"!d7fe5da99b498492"}},
    "slots": {"kind":"const","sig":"8c7f72b116def964"},
    "SlotWidget": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"guard":"?bf84d3d60e93cc95","id":"!473287f8298dba71","overridable":"?bf84d3d60e93cc95","priority":"?12886f9d00055adf","render":"!97dc8b6f407ee16b","replaces":"?473287f8298dba71","slot":"!473287f8298dba71"}}
+  },
+  "@bizcity/web-shell/ui-kit": {
+   "ACCENTS": {"kind":"const","sig":"59b5b8218a617da2"},
+   "Badge": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!71e02f309fe1d7a8"]},
+   "Btn": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!a556a9aabe31ab3b"]},
+   "BtnProps": {"kind":"type","sig":"a7a74c33531addcc"},
+   "Card": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!e6c8f9b84d870e6f"]},
+   "Chip": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!80e943e6727c8dd8"]},
+   "Confirm": {"kind":"function","sig":"97925cc6953fb80f","params":["!64a69d4112e38dbe"]},
+   "cx": {"kind":"const","sig":"547d1852bdb26d96","params":["!bfc9910d5dadff8b"]},
+   "Empty": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!262ef1b5b758dd88"]},
+   "ErrorBox": {"kind":"function","sig":"97925cc6953fb80f","params":["!31de24407c5b0f51"]},
+   "FIRST_FIELD": {"kind":"const","sig":"659a0787121651c5"},
+   "focusFirstField": {"kind":"function","sig":"0acbfb0fc7461f84","params":["!5f4420ada6aefb8d"]},
+   "Loading": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!1e1bbbf852e72d2e"]},
+   "Locked": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!c5e9acbe58e9cc63"]},
+   "lockScroll": {"kind":"function","sig":"6662d1b597cfad65","params":["!83a372bb0c29e2e4"]},
+   "normalizePin": {"kind":"const","sig":"547d1852bdb26d96","params":["!473287f8298dba71"]},
+   "PageHeader": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!1930e5862dcacf90"]},
+   "Pager": {"kind":"function","sig":"97925cc6953fb80f","params":["!10810194845b4c5d"]},
+   "PIN_LENGTH": {"kind":"const","sig":"bb493a44c1902f40"},
+   "pinCountdown": {"kind":"function","sig":"547d1852bdb26d96","params":["!15e51ab172fa7063","?12886f9d00055adf"]},
+   "PinDisplay": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!3b46c5828c68e52c"]},
+   "pinEdit": {"kind":"function","sig":"cda2d9b5ce85aec3","params":["!473287f8298dba71","!12886f9d00055adf","!d86a3153bf5a25a7"]},
+   "PinEdit": {"kind":"type","sig":"8aa94ce5d053e018"},
+   "PinInput": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!0d8c10295e28f4f3"]},
+   "Search": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!82d7e75194a4fcb4"]},
+   "Sheet": {"kind":"function","sig":"97925cc6953fb80f","params":["!1dc50a72b5e4ea61"]},
+   "State": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!0ae8105c0d234c4b"]},
+   "Tabs": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!11b93300c5502bf1"]},
+   "Toast": {"kind":"function","sig":"f6b4fd30a0e38085","params":["!fdaf261da35e3a95"]},
+   "TOKEN_NAMES": {"kind":"const","sig":"f93cb32360916b88"},
+   "TOKENS_CSS": {"kind":"const","sig":"37104748afc48cab"},
+   "toUiError": {"kind":"function","sig":"3256e567933daab7","params":["!b23a6a8439c0dde5"]},
+   "UI_KIT_CSS": {"kind":"const","sig":"473287f8298dba71"},
+   "UI_TEXT": {"kind":"const","members":{"about":"!473287f8298dba71","cancel":"!473287f8298dba71","close":"!473287f8298dba71","code":"!473287f8298dba71","confirm":"!473287f8298dba71","denied":"!473287f8298dba71","empty":"!473287f8298dba71","error":"!473287f8298dba71","help":"!473287f8298dba71","hint":"!473287f8298dba71","loading":"!473287f8298dba71","next":"!473287f8298dba71","page":"!bd579d8b1667f2b9","prev":"!473287f8298dba71","print":"!473287f8298dba71","printTitle":"!473287f8298dba71","refresh":"!473287f8298dba71","refreshTitle":"!473287f8298dba71","request":"!473287f8298dba71","search":"!473287f8298dba71","typeToConfirm":"!2c63d1ae2d4f56e0"}},
+   "UiError": {"kind":"type","sig":"e3b0c44298fc1c14","members":{"code":"?473287f8298dba71","help_code":"?473287f8298dba71","hint":"?473287f8298dba71","message":"!473287f8298dba71","requestId":"?473287f8298dba71"}},
+   "UiKitStyles": {"kind":"function","sig":"5ef1d20f5416cdf8","params":["!979d979cdb7fdef5"]},
+   "uiText": {"kind":"function","sig":"f6175a9a2dd3ccc4","params":["!de741dd57c45dbbe"]},
+   "useSheetBehavior": {"kind":"function","sig":"129f49c102875c18","params":["!bf84d3d60e93cc95","!bb294253172c4007","?cb99ed087c14e91f"]}
   }
  }
 }

@@ -15,6 +15,7 @@
  */
 import path from 'node:path';
 import pg from 'pg';
+import { guardClient } from './site.js'; // [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204
 import { appliedSchemaVersion, requiredSchemaVersion, runMigrations } from './migrate.js';
 import { adminUrlFor, provisionerConfig } from './site-provisioner.js';
 import { controlPool, ensureControlSchema, invalidateSiteCache } from './site-registry.js';
@@ -160,7 +161,7 @@ export async function migrateSites(opts: MigrateSitesOptions = {}): Promise<Site
       }
       res.applied = await runMigrations(log, { connectionString: url, ...(opts.dir ? { dir: opts.dir } : {}) });
       if (opts.extra) res.applied.push(...await opts.extra(url, log));
-      const c = new pg.Client({ connectionString: url });
+      const c = guardClient(new pg.Client({ connectionString: url }));
       await c.connect();
       try { res.schemaVersion = await appliedSchemaVersion(c); } finally { await c.end(); }
       if (res.schemaVersion !== required) throw new Error(`lược đồ sau khi nâng là ${res.schemaVersion ?? '(trống)'}, cần ${required}`);

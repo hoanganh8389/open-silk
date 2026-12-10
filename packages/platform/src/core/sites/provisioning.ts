@@ -10,6 +10,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import pg from 'pg';
+import { guardClient } from '../../db/site.js'; // [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204
 import { env } from '../../config/env.js';
 import { BUILD_VERSION } from '../version.js';
 import { adminUrlFor, newSiteId, SiteProvisionError } from '../../db/site-provisioner.js';
@@ -246,7 +247,7 @@ export async function startOwnerReset(keyId: string, idempotencyKey: string, sit
     const s = (await controlPool().query<{ db_name: string; owner_email: string }>('SELECT db_name, owner_email FROM sites WHERE id = $1', [id])).rows[0]!;
     const password = ownerPassword();
     const hash = await hashPassword(password);
-    const c = new pg.Client({ connectionString: adminUrlFor(s.db_name), connectionTimeoutMillis: 5_000 });
+    const c = guardClient(new pg.Client({ connectionString: adminUrlFor(s.db_name), connectionTimeoutMillis: 5_000 }));
     await c.connect();
     try {
       const r = await c.query('UPDATE users SET password_hash = $1, session_version = session_version + 1 WHERE lower(email) = lower($2)', [hash, s.owner_email]);
@@ -375,7 +376,7 @@ export type SiteDto = ReturnType<typeof siteDto>;
 /** Cỡ database của các site (một truy vấn, kết nối quản trị). Không đọc được → bảng rỗng (trường dbSizeBytes = null). */
 async function dbSizes(names: string[]): Promise<Map<string, number>> {
   if (!names.length) return new Map();
-  const c = new pg.Client({ connectionString: adminUrlFor('postgres'), connectionTimeoutMillis: 3_000 });
+  const c = guardClient(new pg.Client({ connectionString: adminUrlFor('postgres'), connectionTimeoutMillis: 3_000 }));
   try {
     await c.connect();
     const r = await c.query<{ datname: string; n: string }>('SELECT datname, pg_database_size(datname)::text AS n FROM pg_database WHERE datname = ANY($1::text[])', [names]);
@@ -390,7 +391,7 @@ async function dbSizes(names: string[]): Promise<Map<string, number>> {
 /** Thử kết nối thật tới database của site (kết nối quản trị, chờ tối đa 3 giây). */
 async function pingDb(dbName: string): Promise<{ reachable: boolean; latencyMs: number | null }> {
   const t0 = Date.now();
-  const c = new pg.Client({ connectionString: adminUrlFor(dbName), connectionTimeoutMillis: 3_000 });
+  const c = guardClient(new pg.Client({ connectionString: adminUrlFor(dbName), connectionTimeoutMillis: 3_000 }));
   try {
     await c.connect();
     await c.query('SELECT 1');
