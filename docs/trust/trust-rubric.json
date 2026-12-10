@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-04 06:46 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 5 — thước đo Trust-100 (đặc tả Trust Engine §11.2–11.4). Trọng số 9 trụ cột: chủ DUYỆT 2026-12-05 (số ADR do lane R cấp); trọng số từng phép kiểm trong trụ cột do lane I đặt, CHƯA duyệt. Đổi thước đo ⇒ tăng version + ghi changelog; không so điểm của hai version như cùng thước đo. Bằng chứng: tệp test (tên ca theo tiền tố, trống = mọi ca trong tệp) hoặc lệnh máy kiểm (mã thoát 0 = PASS). Máy kiểm có thể khai requires.env (biến môi trường bắt buộc, lệnh dùng ${BIẾN}); thiếu lúc đo ⇒ SKIPPED. Phép kiểm 'missing' = trụ cột chưa có bằng chứng máy chạy được ⇒ UNKNOWN (không điểm, là blocker nếu bắt buộc).",
-  "version": "0.6-draft",
+  "version": "0.7-draft",
   "changelog": [
     {
       "version": "0.1-draft",
@@ -31,6 +31,11 @@
       "version": "0.6-draft",
       "date": "2026-12-05",
       "change": "T01.public-api: từ \"chưa có bằng chứng\" sang tools/be-mat.mjs --check — bề mặt công khai của lõi (hạt giống: import THẬT của examples + open-cake + open-ketoan) với chữ ký đọc từ .d.ts; MẤT / ĐỔI / CHƯA KHAI ⇒ không đạt. Không đổi trọng số."
+    },
+    {
+      "version": "0.7-draft",
+      "date": "2026-12-10",
+      "change": "T09.code-quality (KHÔNG bắt buộc, trọng số 2 — chủ duyệt hướng \"pilot + đưa vào rubric\" 2026-12-10, trọng số chờ duyệt trong PR): tools/kiem-lean-code.mjs — nợ chất lượng mã không tăng so với sổ nợ tools/lean-code/no.json (bizcity_code_quality@1, bizcity-platform PHASE-005). Không đổi trọng số trụ cột."
     }
   ],
   "pillars": [
@@ -497,6 +502,34 @@
       "evidence": {
         "kind": "test",
         "file": "packages/platform/test/kiem-loi-da-gap.test.mjs"
+      }
+    },
+    {
+      "id": "T09.code-quality",
+      "pillar": "T09",
+      "scope": "core",
+      "mandatory": false,
+      "weight": 2,
+      "what": "Nợ chất lượng mã (độ phức tạp, trùng lặp, vòng phụ thuộc) không tăng so với sổ nợ — bizcity_code_quality@1",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/kiem-lean-code.mjs"
+        ],
+        "requires": {
+          "env": [
+            "BIZCITY_PLATFORM_DIR"
+          ],
+          "refs": [
+            [
+              "bizcity-platform",
+              "BIZCITY_PLATFORM_DIR",
+              "HEAD"
+            ]
+          ]
+        },
+        "timeoutMs": 1200000
       }
     },
     {

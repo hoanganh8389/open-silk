@@ -2,13 +2,13 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `699fc3d03f` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-10T13:59:06.421Z.
+Thước đo **0.7-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `699fc3d03f` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-10T13:59:06.421Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
 ## Phạm vi `core`
 
-**Điểm 97.0 / 100 · độ phủ 100.0 % · blocker 1 · TẠM (provisional) — không cấp chứng nhận**
+**Điểm 95.4 / 100 · độ phủ 98.4 % · blocker 1 · TẠM (provisional) — không cấp chứng nhận**
 
 | Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |
 |---|---:|---:|---:|---|
@@ -20,7 +20,7 @@ Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05
 | T06 Continuity & Data Authority | 12 | 12.0 | 100.0 % | ✓ `T06.reconcile` PASS<br>✓ `T06.inbox` PASS<br>✓ `T06.buckets` PASS |
 | T07 SelfCheck & Diagnosis | 8 | 8.0 | 100.0 % | ✓ `T07.status` PASS<br>✓ `T07.inspect` PASS |
 | T08 Safe SelfFix | 6 | 6.0 | 100.0 % | ✓ `T08.f1-loop` PASS<br>✓ `T08.guards` PASS |
-| T09 Engineering Memory & Regression | 8 | 8.0 | 100.0 % | ✓ `T09.ledger-check` PASS<br>✓ `T09.ledger-tool` PASS |
+| T09 Engineering Memory & Regression | 8 | 6.4 | 80.0 % | ✓ `T09.ledger-check` PASS<br>✓ `T09.ledger-tool` PASS<br>✗ `T09.code-quality` UNKNOWN |
 
 ### Blocker (1)
 
@@ -77,6 +77,7 @@ Không có.
 | `T08.guards` Chặn trước khi áp (kế hoạch bị sửa, hết hạn, thiếu quyền, lỗi đã đổi) + mức rủi ro F0…F4 | core | có | 3 | PASS | `packages/platform/test/inspect-repair.test.mjs` (2 ca) | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
 | `T09.ledger-check` Sổ lỗi đúng khuôn, mức phòng không vượt bằng chứng, sổ nợ không tăng | core | có | 4 | PASS | `node tools/kiem-loi-da-gap.mjs --check` | mã thoát 0 |
 | `T09.ledger-tool` Bản ghi tri thức + vòng đời từ bằng chứng | core | có | 4 | PASS | `packages/platform/test/kiem-loi-da-gap.test.mjs` | 40 ca: 40 qua · 0 trượt · 0 bỏ qua |
+| `T09.code-quality` Nợ chất lượng mã (độ phức tạp, trùng lặp, vòng phụ thuộc) không tăng so với sổ nợ — bizcity_code_quality@1 | core | không | 2 | UNKNOWN | `node tools/kiem-lean-code.mjs` | chưa chạy |
 | `A01.modules` Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/modules.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `A02.data` Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng | app:personal-assets | có | 15 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A03.isolation` Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -97,3 +98,4 @@ Không có.
 - 0.4-draft (2026-12-05): Chính sách T04 (chủ duyệt 2026-12-05): T04.matrix tách T04.matrix-cake (nợ nâng cấp kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi lỗi đúng hình: thiếu 0 export, ≤ 42 lỗi kiểu mới) + T04.matrix-ketoan (không nợ). A09.memory: máy kiểm kiem-loi-da-gap --app personal-assets. Không đổi trọng số trụ cột. Hai máy kiểm ma trận chạy --strict (không --strict thì lỗi kiểu mới chỉ báo, thoát 0 ⇒ PASS giả — L-165). T02.lean-100 (chưa có) ⇒ T02.lean-v0: tools/kiem-lean.mjs --strict (DB Lean v0 tĩnh); bản có tải (DB-08) để sau.
 - 0.5-draft (2026-12-05): A04.matrix: từ "chưa có bằng chứng" sang tools/app-tren-ban-phat-hanh.mjs — test của app trên thẻ phát hành mới nhất (chủ duyệt theo đề xuất 2026-12-05). Không đổi trọng số.
 - 0.6-draft (2026-12-05): T01.public-api: từ "chưa có bằng chứng" sang tools/be-mat.mjs --check — bề mặt công khai của lõi (hạt giống: import THẬT của examples + open-cake + open-ketoan) với chữ ký đọc từ .d.ts; MẤT / ĐỔI / CHƯA KHAI ⇒ không đạt. Không đổi trọng số.
+- 0.7-draft (2026-12-10): T09.code-quality (KHÔNG bắt buộc, trọng số 2 — chủ duyệt hướng "pilot + đưa vào rubric" 2026-12-10, trọng số chờ duyệt trong PR): tools/kiem-lean-code.mjs — nợ chất lượng mã không tăng so với sổ nợ tools/lean-code/no.json (bizcity_code_quality@1, bizcity-platform PHASE-005). Không đổi trọng số trụ cột.

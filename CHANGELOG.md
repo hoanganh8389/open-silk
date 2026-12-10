@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Added (Lean Code pilot — code-quality debt ledger and trust check T09.code-quality; bizcity-platform PHASE-005 LCQ-05) <!-- [2026-12-10 10:56 PM Johnny Chu - Chu Hoàng Anh] LCQ-05 -->
+
+- `bizcity.code-quality.json` + `tools/lean-code/`: pinned dev-only analyzers (ESLint + SonarJS, jscpd, dependency-cruiser; outside the pnpm workspace) and an initial debt ledger of **877** known findings on `881696ec`. The ledger may only shrink.
+- `tools/kiem-lean-code.mjs`: wrapper for the new trust check **`T09.code-quality`** (not mandatory, weight 2 — owner to approve the weight in this PR); rubric 0.7-draft. Until the next `trust-scoreboard --run` the check is UNKNOWN, so the core score reads 95.4 instead of 97.0.
+
 ### Fixed (core P0 lessons for 0.8.0 — lane R, DK-080 D11) <!-- [2026-12-10 09:00 PM Johnny Chu - Chu Hoàng Anh] DK-080 D11 -->
 
 - **L-135** `tools/kiem-tien.mjs`: new rule `R-MONEY-8.number` catches `Number(<money>)` and unary `+<money>` (the L-20 shape, `Number(row.so_tien)`); `so_tien` / `tien` count as money words. It found one real case: `document-spine.ts` read document totals with `Number()`; it now uses `decimalFromDb` (fails instead of returning a wrong number past 15 significant digits).

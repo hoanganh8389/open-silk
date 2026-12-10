@@ -1,0 +1,14 @@
+{
+  "name": "@bizcity/lean-code-tools",
+  "private": true,
+  "description": "Công cụ phân tích mã chỉ dùng ở dev / CI (bizcity-platform ADR-0002). Không thuộc workspace, không vào gói phát hành.",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "dependency-cruiser": "16.10.4",
+    "eslint": "9.39.5",
+    "eslint-plugin-sonarjs": "3.0.7",
+    "jscpd": "4.3.0",
+    "typescript": "5.6.3",
+    "typescript-eslint": "8.75.0"
+  }
+}
