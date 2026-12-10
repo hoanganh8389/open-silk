@@ -66,7 +66,7 @@ const guarded = new WeakSet<object>();
 
 /** Gắn trình nghe `error` (một lần) cho kết nối vừa mượn từ pool của site — xem connectionLost (L-202). Trả lại chính kết nối. */
 export function guardPoolClient<C extends pg.PoolClient>(client: C): C {
-  if (!guarded.has(client)) {
+  if (!guarded.has(client) && typeof client.on === 'function') {
     guarded.add(client);
     client.on('error', connectionLost);
   }
@@ -77,7 +77,8 @@ export function guardPoolClient<C extends pg.PoolClient>(client: C): C {
 export function registerSitePool(siteId: string, pool: pg.Pool): void {
   const cur = pools.get(siteId);
   if (cur && cur !== pool) throw new Error(`Site "${siteId}" đã có pool: không đăng ký pool thứ hai cho cùng một site`);
-  if (!guarded.has(pool)) {
+  // Đối tượng pool giả (test) không có .on ⇒ bỏ qua.
+  if (!guarded.has(pool) && typeof pool.on === 'function') {
     guarded.add(pool);
     pool.on('error', connectionLost); // L-202: kết nối rảnh rơi
   }
