@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF checker ships in @bizcity/cli; lane T, UIF-CLI-1/2) <!-- [2026-12-10 06:53 PM Johnny Chu - Chu Hoàng Anh] UIF-CLI-1 -->
+
+- `bizcity uif check [--app <dir>] [--strict] [--write [--allow-increase]] [--platform <dir>] [--json]`: the UIF application gate (declaration, no per-type tables, no direct item-state writes, golden-path test, step event) compared with the app's `bizcity.uif-no.json`; more violations than the ledger = exit 1 (`CLI_UIF_FAILED`), a ledger write that would grow is refused (`UIF_LEDGER_WOULD_GROW`). Apps no longer need an open-silk checkout next to them. `tools/kiem-uif-ung-dung.mjs` keeps its flags and output and now calls `packages/cli/src/uif-check.mjs`.
+- AC-6 (step event) also accepts the core loader `loadItemTypesFile(file, { module })`, which registers `<module>.item.stepped` itself (UIF-CLI-2). Without `module` it still fails. Fixtures `dung-nap-tep`, `sai-nap-tep-khong-module`.
+
 ## [0.8.0-beta.17] — 2026-12-10
 <!-- [2026-12-10 04:57 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.17 — lane R (chủ duyệt "tiếp tục, xong tự merge và phát hành beta.17", 2026-12-10) -->
 

@@ -5,6 +5,7 @@
 //   Mọi lệnh: --json in MỘT dòng theo khuôn của API ({ ok: true, data } / { ok: false, error: { code, message, remedy?, details? } }); thoát 0 đạt · 1 thao tác lỗi · 2 dùng sai.
 //   Lệnh của app cắm vào qua package.json "bizcity": { "cli": "./bizcity.cli.mjs" } (D3). Rút từ open-ketoan packages/cli @ d2311968: khuôn cờ, mã thoát, BIZCITY_SERVER / BIZCITY_API_KEY.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { run as uifRun, summaryLine as uifSummary, writeLedger as uifWriteLedger } from './uif-check.mjs';
 import { userInfo } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -33,8 +34,8 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'version', 'help'];
-const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out']);
+const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'version', 'help'];
+const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
@@ -84,6 +85,12 @@ Checks and lookup:
                                            migrations, installed modules, failure ledger (+ the app's own checks). Changes nothing.
   doctor --tim <words…> [--limit 20]       search the core (actions, exports, CHANGELOG) before writing your own — same result as tools/tim-loi.mjs
     --core <dir>   or OPENSILK_CORE_DIR       open-silk checkout for --tim, template and the failure ledger (default: found by walking up)
+
+UIF (universal item framework — static, no database):
+  uif check [--strict] [--write [--allow-increase]]
+                                           check the app against bizcity_item_lifecycle@1: declaration, no per-type tables, no direct item
+                                           state writes, golden-path test, step event; compared with bizcity.uif-no.json (more = exit 1)
+    --platform <dir>  or BIZCITY_PLATFORM_DIR  bizcity-platform checkout for the strict declaration check (missing = SKIP, never PASS)
 
 App commands: package.json "bizcity": { "cli": "./bizcity.cli.mjs" } exporting { commands: { "<name>": { describe, run } } }.
 App checks:   package.json "bizcity": { "doctor": "./bizcity.doctor.mjs" } exporting { CHECKS: [{ id, title, run(ctx) }] }.
@@ -308,6 +315,22 @@ function devLinkCore(pos, flags, env, cwd) {
   return linkCore({ appDir: dir, coreDir: path.resolve(cwd, coreDir), env });
 }
 
+// ── uif check — [2026-12-10 06:47 PM Johnny Chu - Chu Hoàng Anh] UIF-CLI-1: bộ kiểm UIF cho app chạy từ gói đã cài (trước chỉ có ở tools/ của open-silk) ──
+function uifCheck(pos, flags, env, cwd) {
+  if (pos.length) throw usage(`uif check takes no arguments (got "${pos.join(' ')}")`, 'bizcity uif check [--app <dir>] [--strict]');
+  const dir = path.resolve(cwd, flags.app ?? '.'); // không đòi package.json: bộ kiểm chỉ đọc mã + tệp khai
+  if (!existsSync(dir)) throw usage(`no folder ${dir}`, 'pass --app <dir>');
+  const res = uifRun(dir, { strict: !!flags.strict, platformDir: flags.platform ? path.resolve(cwd, flags.platform) : env.BIZCITY_PLATFORM_DIR });
+  const data = { app: dir, ok: res.ok, total: res.total, fresh: res.fresh, fails: res.fails, skips: res.skips, found: res.found, lines: res.lines, summary: uifSummary(res) };
+  if (flags.write) {
+    try { data.written = uifWriteLedger(dir, res, { allowIncrease: !!flags['allow-increase'] }); }
+    catch (e) { throw new CliError(e.code ?? 'UIF_LEDGER_WOULD_GROW', e.message, { remedy: 'move the new writes through recordItemSteps, or add --allow-increase with the owner\'s approval' }); }
+    return data;
+  }
+  if (!res.ok) throw new CliError('CLI_UIF_FAILED', data.summary, { details: data });
+  return data;
+}
+
 // ── lệnh của app (D3) ─────────────────────────────────────────────────────────────
 async function appCommands(flags, cwd) {
   const dir = path.resolve(cwd, flags.app ?? '.');
@@ -329,6 +352,7 @@ function render(cmd, data) {
   if (cmd === 'version') return `bizcity ${data.cli} · core ${data.core ?? '(no @bizcity/server installed here)'} · node ${data.node}`;
   if (cmd === 'doctor' && data.tool) return [`tim-loi "${data.query}" — open-silk${data.core_head ? ` @ ${data.core_head}` : ''}: ${data.total} result(s)`, ...data.items.map((it) => `  ${it.kind.padEnd(9)} ${it.name}${it.title ? ` — ${it.title}` : ''}   ${it.file}:${it.line}${it.import ? `\n            ${it.import}` : ''}`)].join('\n');
   if (cmd === 'doctor') return printDoctor(data);
+  if (cmd === 'uif check') return data.written ? `wrote bizcity.uif-no.json: ${data.written.total} violation(s) in the ledger` : [...data.lines, data.summary].join('\n');
   if (cmd === 'template list') return data.templates.length ? data.templates.map((t) => `${t.ok ? '✓' : '✗'} ${String(t.id).padEnd(20)} ${String(t.version ?? '').padEnd(8)} core ${t.coreRange ?? '?'}  ${t.dir}`).join('\n') : 'no templates';
   if (cmd === 'template check') return `✓ ${data.id}@${data.version}: ${data.files} file(s), digest matches, core ${data.core} fits ${data.coreRange}`;
   if (cmd === 'template digest') return `${data.digest}${data.written ? '  (written to bizcity.template.json)' : data.digest === data.previous ? '  (matches the manifest)' : '  (differs from the manifest — --write to store it)'}`;
@@ -367,6 +391,7 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
     if (core) {
       cmd = core.cmd;
       if (cmd === 'version') data = { cli: CLI_VERSION, core: corePkgOf(path.resolve(cwd, flags.app ?? '.'))?.version ?? null, node: process.version };
+      else if (cmd === 'uif check') data = uifCheck(core.rest, flags, env, cwd);
       else if (cmd === 'doctor') data = await doctor(core.rest, flags, env, cwd);
       else if (cmd === 'status') data = await status(flags, env);
       else if (cmd === 'module new') data = moduleNew({ appDir: appDir(flags, cwd), key: core.rest[0], label: flags.label, id: flags.id, owner: flags.owner, into: flags.into, coreVersion: corePkgOf(path.resolve(cwd, flags.app ?? '.'))?.version });
@@ -396,7 +421,8 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
     const error = { code: err.code, message: err.message, ...(err.remedy ? { remedy: err.remedy } : {}), ...(err.details === undefined ? {} : { details: err.details }) };
     if (json) io.stdout(`${JSON.stringify({ ok: false, command: cmd || null, error })}\n`);
     else {
-      if (err.code === 'CLI_DOCTOR_FAILED') io.stdout(`${printDoctor(err.details)}\n`); // báo cáo đầy đủ, rồi dòng lỗi
+      if (err.code === 'CLI_DOCTOR_FAILED') io.stdout(`${printDoctor(err.details)}\n`);
+      else if (err.code === 'CLI_UIF_FAILED') io.stdout(`${err.details.lines.join('\n')}\n`); // đủ từng cổng, rồi dòng lỗi // báo cáo đầy đủ, rồi dòng lỗi
       else if (err.code === 'CLI_OPERATION_FAILED' && err.details?.errors?.length > 1) io.stdout(`${[...err.details.errors.map((x) => `  ✘ ${x}`), ...(err.details.warnings ?? []).map((w) => `  ⚠ ${w}`)].join('\n')}\n`); // đủ mọi lỗi, không chỉ lỗi đầu
       io.stderr(`✘ ${err.code}: ${err.message}${err.remedy ? `\n  → ${err.remedy}` : ''}\n`);
     }
