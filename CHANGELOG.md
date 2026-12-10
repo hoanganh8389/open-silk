@@ -7,7 +7,12 @@
 - `assignSerialItemTx` / `itemSerials.assign`: attach, change or remove the item of a registered unit. Changing or removing an attached item needs `reassign: true` (ADR-0017 D4); the flag `bizcity.serial_reassign` is set only for that statement. Unknown unit ⇒ NOT_FOUND; same item ⇒ no write (`changed: false`); serial number already used under the new item ⇒ CONFLICT `SERIAL_NO_TAKEN`; ITEM_MASTER port checks the new item.
 - `serialsByIdTx` / `itemSerials.byIds`: look units up by ID without failing on missing ones.
 - `@bizcity/module-sdk` exports both. Needed by open-ketoan, whose asset cards can change item after creation (K2 + K3).
-- ADR-0017 §3: K2 / K3 revised from the measured open-ketoan code (foreign key on a generated column for unit cards with an item; card code not copied).
+- ADR-0017 §3: K2 / K3 revised from the measured open-ketoan code (every unit card becomes a core unit, quarantined when it has no item, Q-70-9; foreign key on a generated column; card code not copied).
+
+## [0.8.0-beta.16] — 2026-12-10
+<!-- [2026-12-10 03:45 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.16 — lane R (chủ duyệt "ok phát hành rồi tiếp", 2026-12-10) -->
+
+> **Pre-release.** One fix after beta.15: L-202 (below). No new core migration, no API change. Lets open-ketoan finish PHASE-045 B4c-2 (fault injection mid-transaction).
 
 ### Fixed (a dropped database connection no longer crashes the API process; lane R, L-202) <!-- [2026-12-10 08:57 AM Johnny Chu - Chu Hoàng Anh] L-202 -->
 
