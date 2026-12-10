@@ -149,15 +149,18 @@ export function Empty({ text, desc, actions, labels }: { text?: string; desc?: R
 // [2026-12-08 12:12 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 2 — PageHeader của open-ketoan (155 tệp, title 182 · code 173 · helpKey 150 · subtitle 146)
 //   về lõi: cùng props vẽ; phần dính app (tải lại số liệu, in, mở hướng dẫn, nút riêng) thành chỗ cắm — lõi không kéo react-query / router (ADR-0005).
 /** Tiêu đề trang: tên + mã chức năng + mô tả rê chuột (i) + dòng ghi chú theo dữ liệu + nút. Làm mới / In / Hướng dẫn chỉ hiện khi app đưa hàm vào. */
-export function PageHeader({ title, code, subtitle, note, actions, extra, orgName, onRefresh, refreshing, onPrint, onHelp, labels }: {
+// [2026-12-10 06:24 PM Johnny Chu - Chu Hoàng Anh] S046-9 #593 — móc ổn định cho app: mỗi nút sẵn có một lớp (bz-page-refresh / -print / -help), extra trong bz-page-extra, className cho đầu trang;
+//   app ẩn / đổi kiểu nút theo lớp, không phải khớp title đã dịch. Không đổi hành vi.
+export function PageHeader({ title, code, subtitle, note, actions, extra, orgName, onRefresh, refreshing, onPrint, onHelp, labels, className }: {
   title: string; code?: string; subtitle?: string; note?: ReactNode; actions?: ReactNode;
   /** Nút đứng sau In / Hướng dẫn (vd "Khôi phục dữ liệu chuẩn" của open-ketoan). */ extra?: ReactNode;
   /** Tên đơn vị — chỉ hiện khi in. */ orgName?: string;
   onRefresh?: () => void; refreshing?: boolean; /** true ⇒ window.print(). */ onPrint?: true | (() => void); onHelp?: () => void; labels?: Text;
+  /** Lớp thêm cho thẻ đầu trang — app khoanh luật CSS theo màn. */ className?: string;
 }) {
   const text = useText(labels);
   const print = onPrint === true ? () => window.print() : onPrint;
-  return <header className="bz-page-head">
+  return <header className={cx('bz-page-head', className)}>
     {orgName && <div className="bz-print-org">{orgName}</div>}
     <div className="bz-page-title">
       <h1>{title}</h1>
@@ -166,12 +169,12 @@ export function PageHeader({ title, code, subtitle, note, actions, extra, orgNam
       {note && <p className="bz-page-note">{note}</p>}
     </div>
     <div className="bz-page-actions">
-      {onRefresh && <Btn onClick={onRefresh} title={text.refreshTitle} data-refreshing={refreshing ? "" : undefined}>
+      {onRefresh && <Btn className="bz-page-refresh" onClick={onRefresh} title={text.refreshTitle} data-refreshing={refreshing ? "" : undefined}>
         <span className={cx('bz-page-ico', refreshing && 'bz-spin')} aria-hidden="true">⟳</span> {text.refresh}</Btn>}
       {actions}
-      {print && <Btn onClick={print} title={text.printTitle}><span className="bz-page-ico" aria-hidden="true">⎙</span> {text.print}</Btn>}
-      {onHelp && <Btn onClick={onHelp}><span className="bz-page-ico" aria-hidden="true">?</span> {text.help}</Btn>}
-      {extra}
+      {print && <Btn className="bz-page-print" onClick={print} title={text.printTitle}><span className="bz-page-ico" aria-hidden="true">⎙</span> {text.print}</Btn>}
+      {onHelp && <Btn className="bz-page-help" onClick={onHelp}><span className="bz-page-ico" aria-hidden="true">?</span> {text.help}</Btn>}
+      {extra != null && extra !== false && <span className="bz-page-extra">{extra}</span>}
     </div>
   </header>;
 }

@@ -41,6 +41,7 @@ const BASE_CSS = `
 .bz-page-info{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--border-strong);color:var(--muted-foreground);font-size:var(--fs-xs);font-style:italic;cursor:help}
 .bz-page-note{flex-basis:100%;margin:0;color:var(--muted-foreground);font-size:var(--fs-sm)}
 .bz-page-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.bz-page-extra{display:contents}
 .bz-page-ico{display:inline-block}
 .bz-spin{animation:bz-spin 1s linear infinite}@keyframes bz-spin{to{transform:rotate(360deg)}}
 .bz-print-org{display:none}

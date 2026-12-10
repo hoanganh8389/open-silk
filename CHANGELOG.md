@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (web-shell for open-ketoan S046-9: #594, #593, #597; lane R on behalf of lane I, owner 2026-12-10) <!-- [2026-12-10 06:40 PM Johnny Chu - Chu Hoàng Anh] S046-9 -->
+
+- `DataGrid` (#594): four props open-ketoan added after the core copied the grid. `defaultGroups` opens the table grouped by these columns (ignored in server mode). `slim` (open-ketoan `gon`) drops the "rows · Export · Columns" bar but keeps the filter row; the total row reads "Sum"; a "Total: N" bar sits under the table, with a Clear button while filtering. `hideCount` (open-ketoan `khongChan`) hides that bar except while filtering. `columnsRef` lets a button outside the table open the column chooser; give that button `data-bz-grid-columns`. Defaults unchanged. `Modal` `wide` / `small` were already in the core (slice 4), so nothing to add there.
+- `PageHeader` (#593): stable classes on the built-in buttons (`bz-page-refresh`, `bz-page-print`, `bz-page-help`), `extra` wrapped in `bz-page-extra` (`display:contents`, layout unchanged), and a `className` passthrough. Apps hide or restyle buttons by class instead of matching translated titles.
+- `KpiStrip` (#597), new subpath `@bizcity/web-shell/kpi-strip`: a presentational row of KPI cards for list screens, replacing open-ketoan `KpiCards`. Items have `label`, `value` (`null` shows "…"), `tone`, `icon`, `sub`, `hint`, `money`, and `href` (with `onNavigate`) or `onClick`; an item with neither is disabled. The "as of" time shows on each card. A collapse toggle is remembered per device under `storageKey`, so an app can keep its old key. Tokens only; `ScreenStyles` includes its CSS. Pure helpers `kpiValueText` and `kpiTimeText` are exported.
+
 ### Added (UIF checker ships in @bizcity/cli; lane T, UIF-CLI-1/2) <!-- [2026-12-10 06:53 PM Johnny Chu - Chu Hoàng Anh] UIF-CLI-1 -->
 
 - `bizcity uif check [--app <dir>] [--strict] [--write [--allow-increase]] [--platform <dir>] [--json]`: the UIF application gate (declaration, no per-type tables, no direct item-state writes, golden-path test, step event) compared with the app's `bizcity.uif-no.json`; more violations than the ledger = exit 1 (`CLI_UIF_FAILED`), a ledger write that would grow is refused (`UIF_LEDGER_WOULD_GROW`). Apps no longer need an open-silk checkout next to them. `tools/kiem-uif-ung-dung.mjs` keeps its flags and output and now calls `packages/cli/src/uif-check.mjs`.
