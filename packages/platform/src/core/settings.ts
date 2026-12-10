@@ -181,6 +181,24 @@ export function registerSettingScopes(defs: SettingScopeDef[]): void {
 }
 /** Chỉ cho kiểm thử. */
 export function resetSettingScopes(): void { extraScopes.clear(); }
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — tên các bậc đang có (nền + app khai), để cửa HTTP kiểm `scope` trước khi đọc
+/** Các bậc cài đặt đang có, hẹp → rộng (nền user / branch / tenant + bậc app khai bằng registerSettingScopes). */
+export function settingScopeKeys(): string[] { return scopeOrder(); }
+
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — nhóm của khoá ở màn tổng quan do app khai (open-ketoan: duyet / ketoan / nhaplieu / he-thong); không khai ⇒ miền của khoá
+/** Hàm chọn nhóm: trả mã nhóm cho khoá, hoặc undefined để hàm khai trước / miền của khoá quyết. */
+export type SettingsGroupFn = (key: string, entry: SettingEntry) => string | undefined;
+const groupFns: SettingsGroupFn[] = [];
+/** App khai cách gom khoá thành nhóm cho core.settings.overview / values. Hàm khai sau hỏi trước; mọi hàm trả undefined ⇒ miền của khoá. */
+export function registerSettingsGroups(fn: SettingsGroupFn): void { groupFns.unshift(fn); }
+/** Chỉ cho test. */
+export function resetSettingsGroups(): void { groupFns.length = 0; }
+/** Nhóm của khoá: theo hàm app khai, không thì miền (`bizcity.<miền>.…`). */
+export function settingGroupOf(key: string, entry: SettingEntry): string {
+  for (const fn of groupFns) { const g = fn(key, entry); if (typeof g === 'string' && g) return g; }
+  return key.split('.')[1] ?? key;
+}
+
 /** Thứ tự giải: hẹp thắng trước. Bậc thêm chèn ngay sau bậc hẹp hơn của nó (mặc định branch). */
 function scopeOrder(): string[] {
   const order = [...BASE_ORDER];

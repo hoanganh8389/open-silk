@@ -10,6 +10,10 @@
 //                                                                    giá trị hiện hành (chỉ khoá có valueType và không phải bí mật), số phiên bản, thay đổi gần nhất,
 //                                                                    bản sắp hiệu lực, căn cứ đang áp (phiên bản / sổ / thiếu), nơi dùng, sức khoẻ cấu hình.
 //                                                                    Cùng khuôn với open-ketoan settings-overview.routes.ts (S030-39); nhóm = miền của khoá.
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — cho open-ketoan bỏ route cài đặt riêng:
+//   core.settings.impact   GET  /api/v1/settings/values/:key/impact  xem trước tác động một lần đổi (settingImpact; settings:write; không ghi, không chặn)
+//   core.settings.get / values nhận `scope` + `scopeId` (bậc nền hoặc bậc app khai, vd accounting_unit — app chuyển ?accountingUnitId=12 thành ?scope=accounting_unit&scopeId=12)
+//   nhóm ở values / overview theo registerSettingsGroups (app khai), không thì miền của khoá
 // Một đường đọc (getSetting), một đường ghi (setSetting) — action chỉ là cửa HTTP. Khoá chưa có valueType (có bí mật / lưu riêng) không bao giờ hiện giá trị ở đây.
 // App gắn: mountActions(app, SETTINGS_ACTIONS) — lõi không tự mở đường.
 import { z } from 'zod';
@@ -18,7 +22,7 @@ import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
 import { sql } from 'kysely';
 import { addDays, verifySeals, vnToday } from './evidence-export.js';
-import { getSetting, setSetting, settingHistory, settingsRegistry, settingsToday, type SettingBasis, type SettingEntry, type SettingRead, type SettingScope } from './settings.js';
+import { getSetting, setSetting, settingGroupOf, settingHistory, settingImpact, settingScopeKeys, settingsRegistry, settingsToday, type SettingBasis, type SettingEntry, type SettingRead, type SettingScope } from './settings.js';
 
 const Key = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/, 'khoá dạng bizcity.<miền>.<tên>');
 const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'ngày dạng YYYY-MM-DD');
@@ -31,8 +35,9 @@ const Item = z.object({
   usedBy: z.array(z.object({ kind: z.string(), ref: z.string() })), value: z.unknown(), source: Source, canWrite: z.boolean(),
 });
 
-/** Nhóm = miền của khoá (`bizcity.<miền>.…`, khoá app `<app>.<miền>.…`). Nhãn: `label` của mục sổ nếu có, không thì chính khoá. */
-const groupOf = (key: string): string => key.split('.')[1] ?? key;
+/** Nhóm = theo app khai (registerSettingsGroups), không thì miền của khoá (`bizcity.<miền>.…`, khoá app `<app>.<miền>.…`). Nhãn: `label` của mục sổ nếu có, không thì chính khoá. */
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — nhóm qua settingGroupOf (app khai được)
+const groupOf = (e: SettingEntry): string => settingGroupOf(e.key, e);
 const labelOf = (e: SettingEntry): string => (e as SettingEntry & { label?: string }).label ?? e.key;
 const userIdOf = (actorId: string): string | undefined => /^user:(\d+)$/.exec(actorId)?.[1];
 const canWriteKey = (can: (p: string) => boolean, e: SettingEntry): boolean => can('settings:write') && (!e.permission || can(e.permission));
@@ -40,24 +45,42 @@ const canWriteKey = (can: (p: string) => boolean, e: SettingEntry): boolean => c
 export const isSecretSettingKey = (key: string): boolean => /(^|\.)(connections|secret|password|token|apikey|api_key)(\.|$)/i.test(key);
 /** Số ngày tính "đổi gần đây" ở sức khoẻ cấu hình. */
 export const SETTINGS_RECENT_DAYS = 30;
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — `scope` + `scopeId` phẳng (chuỗi truy vấn không chở được `scopes` lồng): bậc phải có trong thang; user người khác ⇒ settings:write
+const ScopeKey = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
+const ScopeId = z.string().regex(/^\d+$/, 'định danh số');
+function readScope(can: (p: string) => boolean, self: string | undefined, i: { branchId?: string; userId?: string; date?: string; scopes?: Record<string, string>; scope?: string; scopeId?: string }): SettingScope {
+  const extra: Record<string, string> = { ...(i.scopes ?? {}) };
+  let branchId = i.branchId; let userId = i.userId;
+  if (i.scope !== undefined && i.scope !== 'tenant') {
+    if (!settingScopeKeys().includes(i.scope)) throw Errors.validation(`Bậc cài đặt "${i.scope}" chưa có (có: ${settingScopeKeys().join(', ')})`, { field: 'scope' });
+    if (i.scopeId === undefined) throw Errors.validation(`Bậc ${i.scope} cần scopeId`, { field: 'scopeId' });
+    if (i.scope === 'branch') branchId = i.scopeId; else if (i.scope === 'user') userId = i.scopeId; else extra[i.scope] = i.scopeId;
+  } else if (i.scopeId !== undefined && i.scope === undefined) throw Errors.validation('scopeId cần đi cùng scope', { field: 'scope' });
+  if (userId !== undefined && userId !== self && !can('settings:write')) throw Errors.forbidden('Xem cài đặt của người khác cần quyền settings:write');
+  const user = userId ?? self;
+  return { ...(branchId ? { branchId } : {}), ...(user ? { userId: user } : {}), ...(i.date ? { date: i.date } : {}), ...(Object.keys(extra).length ? { scopes: extra } : {}) };
+}
 const asRead = (r: SettingRead) => ({ key: r.key, value: r.value, source: r.source, configVersion: r.configVersion, basis: r.basis ?? null });
 
 export const settingsValuesAction = defineAction({
   id: 'core.settings.values', title: 'Cài đặt: các khoá và giá trị hiện hành', permission: 'documents:read', effect: 'read', idempotency: 'natural',
-  input: z.object({}),
+  // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — giá trị hiện hành đọc ở phạm vi cho trước (không cho ⇒ phạm vi đơn vị như trước)
+  input: z.object({ scope: ScopeKey.optional(), scopeId: ScopeId.optional() }),
   output: z.object({ items: z.array(Item), configVersion: z.number() }),
   expose: { http: { method: 'GET', path: '/api/v1/settings/values' }, mcp: true, ai: 'read' },
-  async handler(ctx) {
+  async handler(ctx, input) {
     const tx = ctx.data.tx as Db;
+    const scoped = input.scope !== undefined || input.scopeId !== undefined;
+    const scope: SettingScope = scoped ? readScope((p) => ctx.can(p as never), undefined, input) : {};
     // [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview — bỏ cả khoá có tên kiểu bí mật (trước đây chỉ lọc theo valueType)
     const entries = [...settingsRegistry().values()].filter((e) => !!e.valueType && !isSecretSettingKey(e.key)).sort((a, b) => a.key.localeCompare(b.key));
     const items = [];
     let configVersion = 0;
     for (const e of entries) {
-      const r = await getSetting(tx, ctx.tenant.id, e.key);
+      const r = await getSetting(tx, ctx.tenant.id, e.key, scope);
       configVersion = r.configVersion;
       items.push({
-        key: e.key, label: labelOf(e), group: groupOf(e.key), owner: e.owner, class: e.class ?? null, scopes: [...e.scopes], valueType: e.valueType!,
+        key: e.key, label: labelOf(e), group: groupOf(e), owner: e.owner, class: e.class ?? null, scopes: [...e.scopes], valueType: e.valueType!,
         default: e.default ?? null, permission: e.permission ?? null, basis: e.basis ?? null, usedBy: [...(e.usedBy ?? [])],
         value: r.value, source: r.source, canWrite: canWriteKey((p) => ctx.can(p as never), e),
       });
@@ -69,16 +92,16 @@ export const settingsValuesAction = defineAction({
 export const settingsGetAction = defineAction({
   id: 'core.settings.get', title: 'Cài đặt: giá trị hiệu lực của một khoá', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ key: Key, branchId: z.string().regex(/^\d+$/).optional(), userId: z.string().regex(/^\d+$/).optional(), date: DateStr.optional(),
-    scopes: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().regex(/^\d+$/)).optional() }),
+    scopes: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().regex(/^\d+$/)).optional(),
+    // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — bậc phẳng cho chuỗi truy vấn
+    scope: ScopeKey.optional(), scopeId: ScopeId.optional() }),
   output: Read,
   expose: { http: { method: 'GET', path: '/api/v1/settings/values/:key' }, mcp: true, ai: 'read' },
-  async handler(ctx, { key, branchId, userId, date, scopes }) {
+  async handler(ctx, { key, ...input }) {
     const e = settingsRegistry().get(key);
     // [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview — khoá bí mật không đọc qua đường chung
     if (!e || !e.valueType || isSecretSettingKey(key)) throw Errors.notFound(`khoá cài đặt "${key}" (hoặc khoá không đọc qua đường chung)`);
-    const self = userIdOf(ctx.actor.id);
-    if (userId !== undefined && userId !== self && !ctx.can('settings:write')) throw Errors.forbidden('Xem cài đặt của người khác cần quyền settings:write');
-    const scope: SettingScope = { ...(branchId ? { branchId } : {}), ...((userId ?? self) ? { userId: userId ?? self } : {}), ...(date ? { date } : {}), ...(scopes ? { scopes } : {}) };
+    const scope = readScope((p) => ctx.can(p as never), userIdOf(ctx.actor.id), input);
     return asRead(await getSetting(ctx.data.tx as Db, ctx.tenant.id, key, scope));
   },
 });
@@ -93,6 +116,24 @@ export const settingsHistoryAction = defineAction({
     // [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview — lịch sử của khoá bí mật cũng không lộ giá trị
     if (!e || !e.valueType || isSecretSettingKey(key)) throw Errors.notFound(`khoá cài đặt "${key}" (hoặc khoá không đọc qua đường chung)`);
     return { items: await settingHistory(ctx.data.tx as Db, ctx.tenant.id, key) };
+  },
+});
+
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — xem trước tác động (D030-12 bước 2): kỳ khoá (chặn khi lưu), phiên bản muộn hơn, mục chờ nạp, thiếu căn cứ. Không ghi gì.
+export const settingsImpactAction = defineAction({
+  id: 'core.settings.impact', title: 'Cài đặt: xem trước tác động của một lần đổi', permission: 'settings:write', effect: 'read', idempotency: 'natural',
+  description: 'Không ghi, không chặn: ngày hiệu lực lùi (retroactive), kỳ đã khoá chứa ngày hiệu lực (lưu sẽ bị PERIOD_LOCKED), phiên bản cùng phạm vi hiệu lực muộn hơn, số mục chờ nạp, khoá loại A thiếu căn cứ.',
+  input: z.object({ key: Key, scope: ScopeKey.optional(), scopeId: ScopeId.optional(), validFrom: DateStr.optional() }),
+  output: z.object({
+    key: z.string(), class: z.enum(['A', 'B', 'C']).nullable(), scope: z.string(), scopeId: z.string(), validFrom: z.string(), today: z.string(), retroactive: z.boolean(),
+    periodLocked: z.object({ year: z.number(), month: z.number() }).nullable(), laterVersions: z.array(z.object({ version: z.number(), validFrom: z.string() })),
+    pendingIntake: z.number(), missingBasis: z.boolean(),
+  }),
+  expose: { http: { method: 'GET', path: '/api/v1/settings/values/:key/impact' }, mcp: false, ai: 'deny' },
+  async handler(ctx, { key, ...input }) {
+    const e = settingsRegistry().get(key);
+    if (!e || !e.valueType || isSecretSettingKey(key)) throw Errors.notFound(`khoá cài đặt "${key}" (hoặc khoá không đọc qua đường chung)`);
+    return settingImpact(ctx.data.tx as Db, ctx.tenant.id, key, input);
   },
 });
 
@@ -146,7 +187,7 @@ export const settingsOverviewAction = defineAction({
       if (versioned && !secret) { const r = await getSetting(tx, t, e.key); current = { value: r.value, source: r.source }; vb = r.basis ?? null; configVersion = r.configVersion; }
       const l = last.get(e.key); const u = up.get(e.key);
       items.push({
-        key: e.key, label: labelOf(e), group: groupOf(e.key), class: e.class ?? null, owner: e.owner, scopes: [...e.scopes], storage: e.storage,
+        key: e.key, label: labelOf(e), group: groupOf(e), class: e.class ?? null, owner: e.owner, scopes: [...e.scopes], storage: e.storage,
         valueType: e.valueType ?? null, permission: e.permission ?? null, versioned, secret,
         basis: vb ?? e.basis ?? null, basisFrom: vb ? 'version' as const : e.basis ? 'registry' as const : null, usedBy: [...(e.usedBy ?? [])],
         current, versions: stat.get(e.key)?.versions ?? 0,
@@ -168,4 +209,4 @@ export const settingsOverviewAction = defineAction({
   },
 });
 
-export const SETTINGS_ACTIONS: readonly AnyActionDef[] = [settingsValuesAction, settingsGetAction, settingsHistoryAction, settingsSetAction, settingsOverviewAction] as AnyActionDef[];
+export const SETTINGS_ACTIONS: readonly AnyActionDef[] = [settingsValuesAction, settingsGetAction, settingsHistoryAction, settingsImpactAction, settingsSetAction, settingsOverviewAction] as AnyActionDef[];

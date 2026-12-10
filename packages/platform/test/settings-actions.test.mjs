@@ -18,11 +18,14 @@ writeFileSync(path.join(root, 'docs/contracts/bizcity-settings.registry.json'), 
   { key: 'bizcity.thu.bi_mat', owner: 'thu', scopes: ['tenant'], storage: 'tenants.settings.biMat', class: 'B' },
   // [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview — khoá tên kiểu bí mật CÓ valueType: không bao giờ lộ giá trị
   { key: 'bizcity.thu.api_key', owner: 'thu', scopes: ['tenant'], storage: 'setting_values', class: 'B', valueType: 'string', default: '' },
+  // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — khoá theo bậc app khai (don_vi_x) để thử scope / scopeId khi đọc
+  { key: 'bizcity.thu.theo_dv', owner: 'thu', scopes: ['tenant', 'don_vi_x'], storage: 'setting_values', class: 'B', valueType: 'integer', default: '3' },
 ] }));
 process.env.BIZCITY_APP_ROOT = root;
 
 const url = await csdlMoi('oc_t_settings_actions');
 const A = await import('../dist/core/settings-actions.js');
+const S = await import('../dist/core/settings.js');
 const U = await import('../dist/core/user-meta.js');
 const M = await import('../dist/core/user-meta-actions.js');
 const { runAction } = await import('../dist/core/actions.js');
@@ -47,6 +50,7 @@ test('khai action: ba đường đọc (đăng nhập), một đường ghi sett
     ['core.settings.values', 'documents:read', 'read', 'GET', '/api/v1/settings/values'],
     ['core.settings.get', 'documents:read', 'read', 'GET', '/api/v1/settings/values/:key'],
     ['core.settings.history', 'documents:read', 'read', 'GET', '/api/v1/settings/values/:key/history'],
+    ['core.settings.impact', 'settings:write', 'read', 'GET', '/api/v1/settings/values/:key/impact'],
     ['core.settings.set', 'settings:write', 'write', 'PUT', '/api/v1/settings/values/:key'],
     ['core.settings.overview', 'documents:read', 'read', 'GET', '/api/v1/settings/overview'],
   ]);
@@ -55,13 +59,13 @@ test('khai action: ba đường đọc (đăng nhập), một đường ghi sett
 
 test('values: chỉ khoá có valueType, nhãn (thiếu ⇒ khoá), nhóm, mặc định + nguồn, căn cứ, nơi dùng, ghi được không theo quyền', { skip }, async () => {
   const r = (await goi(A.settingsValuesAction, {}, doc())).data;
-  assert.deepEqual(r.items.map((x) => x.key), ['bizcity.thu.loai_a', 'bizcity.thu.so'], 'khoá bí mật / lưu riêng không hiện');
+  assert.deepEqual(r.items.map((x) => x.key), ['bizcity.thu.loai_a', 'bizcity.thu.so', 'bizcity.thu.theo_dv'], 'khoá bí mật / lưu riêng không hiện');
   const so = r.items.find((x) => x.key === 'bizcity.thu.so');
   assert.deepEqual([so.label, so.group, so.class, so.valueType, so.value, so.source, so.canWrite, so.usedBy], ['Số thử', 'thu', 'B', 'integer', 1, 'default', false, [{ kind: 'form', ref: 'thu.form' }]]);
   const a = r.items.find((x) => x.key === 'bizcity.thu.loai_a');
   assert.deepEqual([a.label, a.permission, a.basis, a.value], ['bizcity.thu.loai_a', 'thu:quyen', { doc: 'TT 99/2025', article: '5' }, 'a']);
   const q = (await goi(A.settingsValuesAction, {}, ql())).data.items;
-  assert.deepEqual(q.map((x) => [x.key, x.canWrite]), [['bizcity.thu.loai_a', false], ['bizcity.thu.so', true]], 'loại A cần thêm quyền riêng của khoá');
+  assert.deepEqual(q.map((x) => [x.key, x.canWrite]), [['bizcity.thu.loai_a', false], ['bizcity.thu.so', true], ['bizcity.thu.theo_dv', true]], 'loại A cần thêm quyền riêng của khoá');
   assert.equal((await goi(A.settingsValuesAction, {}, ql(9, 'thu:quyen'))).data.items[0].canWrite, true);
 });
 
@@ -119,7 +123,7 @@ test('overview: mọi khoá của sổ; bí mật / chưa có valueType chỉ tr
   const mai = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
   await goi(A.settingsSetAction, { key: 'bizcity.thu.so', value: 7, validFrom: mai }, ql());
   const r = (await goi(A.settingsOverviewAction, {}, doc())).data;
-  assert.deepEqual(r.items.map((x) => x.key), ['bizcity.thu.api_key', 'bizcity.thu.bi_mat', 'bizcity.thu.loai_a', 'bizcity.thu.so']);
+  assert.deepEqual(r.items.map((x) => x.key), ['bizcity.thu.api_key', 'bizcity.thu.bi_mat', 'bizcity.thu.loai_a', 'bizcity.thu.so', 'bizcity.thu.theo_dv']);
   const by = Object.fromEntries(r.items.map((x) => [x.key, x]));
   assert.deepEqual([by['bizcity.thu.api_key'].secret, by['bizcity.thu.api_key'].current, by['bizcity.thu.api_key'].versions], [true, null, 1], 'có phiên bản nhưng không lộ giá trị');
   assert.ok(!JSON.stringify(r).includes('sk-thu-khong-duoc-lo'));
@@ -128,7 +132,59 @@ test('overview: mọi khoá của sổ; bí mật / chưa có valueType chỉ tr
   assert.deepEqual([so.current.value, so.versions, so.upcoming?.validFrom, so.lastChange?.by, so.label, so.group], [5, 3, mai, 'user:9', 'Số thử', 'thu']);
   const a = by['bizcity.thu.loai_a'];
   assert.deepEqual([a.basisFrom, a.basis?.doc, a.current.value], ['registry', 'TT 99/2025', 'b']);
-  assert.deepEqual([r.health.total, r.health.versioned, r.health.upcoming, r.health.missingBasis, r.health.recentDays], [4, 3, 1, 3, 30]);
+  assert.deepEqual([r.health.total, r.health.versioned, r.health.upcoming, r.health.missingBasis, r.health.recentDays], [5, 4, 1, 4, 30]);
   assert.equal(r.health.changedRecentlyClassA, 1);
   assert.ok(r.health.sealMissing === null || Number.isInteger(r.health.sealMissing));
+});
+
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — xem trước tác động, đọc theo bậc app khai (scope + scopeId), nhóm do app khai
+test('impact: cần settings:write; ngày lùi, phiên bản muộn hơn, kỳ khoá + bể chờ theo nguồn app, thiếu căn cứ; phạm vi sai / khoá bí mật ⇒ từ chối; không ghi gì', { skip }, async () => {
+  const mai = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  assert.equal(await ma(goi(A.settingsImpactAction, { key: 'bizcity.thu.so' }, doc())), 'FORBIDDEN');
+  const r = (await goi(A.settingsImpactAction, { key: 'bizcity.thu.so', validFrom: '2020-01-01' }, ql())).data;
+  assert.deepEqual([r.scope, r.scopeId, r.retroactive, r.periodLocked, r.pendingIntake, r.missingBasis, r.class], ['tenant', '', true, null, 0, false, 'B']);
+  assert.ok(r.laterVersions.some((v) => v.validFrom === mai), 'bản sắp hiệu lực là phiên bản muộn hơn');
+  S.registerSettingImpactSource({ lockedPeriodAt: async (_t, _id, date) => (date < '2021-01-01' ? { year: 2020, month: 1 } : null), pendingIntake: async () => 2 });
+  try {
+    const k = (await goi(A.settingsImpactAction, { key: 'bizcity.thu.so', validFrom: '2020-01-15' }, ql())).data;
+    assert.deepEqual([k.periodLocked, k.pendingIntake], [{ year: 2020, month: 1 }, 2]);
+  } finally { S.resetSettingImpactSource(); }
+  assert.equal(await ma(goi(A.settingsImpactAction, { key: 'bizcity.thu.so', scope: 'branch', scopeId: '1' }, ql())), 'VALIDATION_ERROR', 'khoá không đặt theo chi nhánh');
+  assert.equal(await ma(goi(A.settingsImpactAction, { key: 'bizcity.thu.api_key' }, ql())), 'NOT_FOUND');
+  const n = (await goi(A.settingsHistoryAction, { key: 'bizcity.thu.so' }, doc())).data.items.length;
+  await goi(A.settingsImpactAction, { key: 'bizcity.thu.so', validFrom: mai }, ql());
+  assert.equal((await goi(A.settingsHistoryAction, { key: 'bizcity.thu.so' }, doc())).data.items.length, n, 'không ghi phiên bản');
+});
+
+test('đọc theo bậc app khai: get / values nhận scope + scopeId (rơi về đơn vị khi bậc chưa có giá trị); bậc lạ / thiếu scopeId ⇒ VALIDATION_ERROR', { skip }, async () => {
+  S.registerSettingScopes([{ key: 'don_vi_x', exists: async (_t, _tid, id) => id === '12' || id === '13' }]);
+  try {
+    await goi(A.settingsSetAction, { key: 'bizcity.thu.theo_dv', value: 9, scope: 'don_vi_x', scopeId: '12' }, ql());
+    const g = (await goi(A.settingsGetAction, { key: 'bizcity.thu.theo_dv', scope: 'don_vi_x', scopeId: '12' }, doc())).data;
+    assert.deepEqual([g.value, g.source.scope, g.source.scopeId], [9, 'don_vi_x', '12']);
+    assert.equal((await goi(A.settingsGetAction, { key: 'bizcity.thu.theo_dv', scope: 'don_vi_x', scopeId: '13' }, doc())).data.value, 3, 'bậc chưa có giá trị ⇒ mặc định');
+    assert.equal((await goi(A.settingsGetAction, { key: 'bizcity.thu.theo_dv' }, doc())).data.value, 3, 'không cho bậc ⇒ phạm vi đơn vị');
+    const v = (await goi(A.settingsValuesAction, { scope: 'don_vi_x', scopeId: '12' }, doc())).data.items;
+    assert.deepEqual([v.find((x) => x.key === 'bizcity.thu.theo_dv').value, v.find((x) => x.key === 'bizcity.thu.so').value], [9, 5], 'khoá không theo bậc đó rơi về đơn vị');
+    assert.equal((await goi(A.settingsValuesAction, {}, doc())).data.items.find((x) => x.key === 'bizcity.thu.theo_dv').value, 3);
+    assert.equal(await ma(goi(A.settingsGetAction, { key: 'bizcity.thu.theo_dv', scope: 'bac_la', scopeId: '1' }, doc())), 'VALIDATION_ERROR');
+    assert.equal(await ma(goi(A.settingsGetAction, { key: 'bizcity.thu.theo_dv', scope: 'don_vi_x' }, doc())), 'VALIDATION_ERROR');
+    assert.equal(await ma(goi(A.settingsGetAction, { key: 'bizcity.thu.theo_dv', scopeId: '12' }, doc())), 'VALIDATION_ERROR');
+    assert.equal(await ma(goi(A.settingsGetAction, { key: 'bizcity.thu.so', scope: 'user', scopeId: '1' }, doc(2))), 'FORBIDDEN', 'bậc user của người khác');
+    assert.equal((await goi(A.settingsGetAction, { key: 'bizcity.thu.so', scope: 'user', scopeId: '1' }, doc(1))).data.value, 42);
+    assert.deepEqual(S.settingScopeKeys(), ['user', 'branch', 'don_vi_x', 'tenant']);
+  } finally { S.resetSettingScopes(); }
+});
+
+test('nhóm do app khai: registerSettingsGroups đổi nhóm ở values + overview; hàm trả undefined ⇒ miền của khoá', { skip }, async () => {
+  S.registerSettingsGroups((key) => (key === 'bizcity.thu.loai_a' ? 'ketoan' : undefined));
+  try {
+    const v = (await goi(A.settingsValuesAction, {}, doc())).data.items;
+    assert.deepEqual(v.map((x) => [x.key, x.group]), [['bizcity.thu.loai_a', 'ketoan'], ['bizcity.thu.so', 'thu'], ['bizcity.thu.theo_dv', 'thu']]);
+    const o = (await goi(A.settingsOverviewAction, {}, doc())).data.items;
+    assert.equal(o.find((x) => x.key === 'bizcity.thu.loai_a').group, 'ketoan');
+    S.registerSettingsGroups((key) => (key.startsWith('bizcity.thu.') ? 'he-thong' : undefined));
+    assert.equal((await goi(A.settingsValuesAction, {}, doc())).data.items.find((x) => x.key === 'bizcity.thu.loai_a').group, 'he-thong', 'hàm khai sau hỏi trước');
+  } finally { S.resetSettingsGroups(); }
+  assert.equal((await goi(A.settingsValuesAction, {}, doc())).data.items[0].group, 'thu');
 });

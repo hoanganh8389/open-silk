@@ -1,6 +1,7 @@
 // @bizcity-layer P permissions
 // [2026-12-05 03:25 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3 — B8 lát 3a (PHASE-003 · 50, chủ duyệt 2026-12-04): bộ action chuẩn core.roles.* của lõi —
 //   danh sách / xem / sổ quyền / tạo / sửa / ngừng vai riêng của đơn vị, gán / thu hồi vai theo phạm vi, lịch sử hợp nhất. bizcity_users@1 1.2.0 §16.2–§16.4.
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5d-2c (open-silk #577) — core.roles.matrix (ma trận quyền × vai, cùng bộ tính với core.roles.get) và core.roles.restore (dùng lại vai riêng đã ngừng) cho open-ketoan S046-5d-2c.
 /**
  * VAI THEO ĐƠN VỊ — `ROLE_ACTIONS` (bizcity_users@1 1.2.0 §16.2). App gắn: `mountActions(app, [...ROLE_ACTIONS])` và gỡ route tự làm cùng đường dẫn (R-USER-33).
  * Lõi không tự mở đường. Không action nào mở cho trợ lý (expose.mcp false, ai 'deny' — R-USER-18, Q-U-10); action ghi chỉ cho người đăng nhập (AUTHZ_USER_ONLY).
@@ -11,6 +12,8 @@
  *   core.roles.create       POST  /api/v1/roles                                   vai riêng `r-<slug>` (job · privilege · restriction), vai gốc ≠ quản trị, luật ban đầu
  *   core.roles.update       PATCH /api/v1/roles/:key                              đổi tên; thêm / gỡ luật (gỡ: lý do); mỗi lần lưu version++ ⇒ authz_version++ (trigger 0001)
  *   core.roles.archive      POST  /api/v1/roles/:key/archive                      ngừng dùng (is_active = false; lần gán còn, không cấp gì; không xoá)
+ *   core.roles.restore      POST  /api/v1/roles/:key/restore                      dùng lại vai riêng đã ngừng (is_active = true; lý do bắt buộc; lịch sử: role_updated)
+ *   core.roles.matrix       GET   /api/v1/roles/matrix                            ma trận quyền × vai (vai hệ thống + vai riêng): Có / Cấm / — và nguồn từng ô
  *   core.roles.assign       POST  /api/v1/users/:id/roles                         người × vai × phạm vi × mục đích × hiệu lực × lý do; quyền rủi ro cao ⇒ xác thực lại
  *   core.roles.revoke       POST  /api/v1/users/:id/roles/:assignmentId/revoke    revoked_* + lý do ≥ 3 ký tự; không sửa dòng cũ
  *   core.roles.history      GET   /api/v1/roles/history                           hợp nhất user_role_assignments · tenant_role_rules · audit_logs, con trỏ keyset
@@ -35,6 +38,7 @@ import { effectivePermissionsWithTenantRoles, isHighRiskPermission, isKnownPermi
 import { CORE_PERMISSION_META, codePermissions } from './authz/catalog.js';
 import { matchPattern } from './authz/engine.js';
 import { AppError, Errors } from './errors.js';
+import { queryBool } from './http.js';
 import { ADMIN_ROLES, isKnownRole, listRoles, roleDef } from './roles.js';
 import * as P from './security/auth-policy.js';
 import { verifyPassword } from './security/password.js';
@@ -251,15 +255,19 @@ async function insertRules(tx: Db, tenantId: string, roleId: string, actor: stri
   return ids;
 }
 
+/** Một ô của ma trận: vai có quyền không, từ đâu (vai hệ thống / vai gốc / luật Cho), bị luật Cấm nào chặn. Dùng chung cho core.roles.get và core.roles.matrix. */
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5d-2c (open-silk #577) — tách từ roleDetail để core.roles.matrix tính cùng một cách
+function matrixCell(r: Resolved, g: Awaited<ReturnType<typeof grantsOf>>, key: string): { granted: boolean; from: 'role' | 'base' | 'allow' | null; deniedBy: string | null } {
+  const deniedBy = g.grants.has(key) ? g.deny.find((p) => matchPattern(p, key)) ?? null : null;
+  const from = !g.grants.has(key) ? null : r.type === 'system' ? 'role' as const : g.base.has(key) ? 'base' as const : 'allow' as const;
+  return { granted: g.grants.has(key) && !deniedBy, from, deniedBy };
+}
+
 async function roleDetail(tx: Db, tenantId: string, r: Resolved): Promise<z.infer<typeof RoleDetail>> {
   const counts = await holderCounts(tx, tenantId);
   const rules = r.type === 'tenant' ? await activeRules(tx, tenantId, r.row.id) : [];
   const g = await grantsOf(tx, tenantId, r);
-  const matrix = codePermissions().map((d) => {
-    const deniedBy = g.grants.has(d.key) ? g.deny.find((p) => matchPattern(p, d.key)) ?? null : null;
-    const from = !g.grants.has(d.key) ? null : r.type === 'system' ? 'role' as const : g.base.has(d.key) ? 'base' as const : 'allow' as const;
-    return { key: d.key, label: d.label, module: d.module, risk: d.risk === 'high' ? 'high' as const : 'low' as const, granted: g.grants.has(d.key) && !deniedBy, from, deniedBy };
-  });
+  const matrix = codePermissions().map((d) => ({ key: d.key, label: d.label, module: d.module, risk: d.risk === 'high' ? 'high' as const : 'low' as const, ...matrixCell(r, g, d.key) }));
   return {
     ...summarize(r, counts),
     rules: rules.map((x) => ({ id: x.id, permission: x.permission, effect: x.effect, note: x.note, createdBy: x.created_by, createdAt: iso(x.created_at) })),
@@ -311,6 +319,41 @@ export const rolesPermissionsAction = defineAction({
   expose: { http: { method: 'GET', path: '/api/v1/roles/permissions' }, mcp: false, ai: 'deny' },
   async handler() {
     return { permissions: codePermissions().map((d) => ({ key: d.key, label: d.label, module: d.module, risk: d.risk === 'high' ? 'high' as const : 'low' as const, impliedBy: [...(d.impliedBy ?? [])] })) };
+  },
+});
+
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5d-2c (open-silk #577) — ma trận quyền × vai cho Role Editor (thay GET /api/v1/roles/matrix của app)
+const MatrixCell = z.object({ granted: z.boolean(), from: z.enum(['role', 'base', 'allow']).nullable(), deniedBy: z.string().nullable() }).strict();
+export const rolesMatrixAction = defineAction({
+  id: 'core.roles.matrix', title: 'Ma trận quyền × vai', tags: ['roles'],
+  description: 'Mọi quyền trong sổ × mọi vai (vai hệ thống + vai riêng của đơn vị): ô = có quyền không, nguồn (role = vai hệ thống, base = vai gốc, allow = luật Cho), luật Cấm chặn nó. '
+    + 'Cùng bộ tính với core.roles.get. Vai riêng đã ngừng dùng chỉ có khi includeArchived = 1 (ô vẫn tính theo luật, vai đó không cấp gì khi còn ngừng).',
+  permission: 'users:write', effect: 'read', idempotency: 'natural',
+  input: z.object({ includeArchived: queryBool.describe('1 = kèm vai riêng đã ngừng dùng') }),
+  output: z.object({
+    roles: z.array(RoleSummary),
+    permissions: z.array(z.object({ key: z.string(), label: z.string(), module: z.string(), risk: z.enum(['low', 'high']), cells: z.record(z.string(), MatrixCell) }).strict()),
+  }),
+  expose: { http: { method: 'GET', path: '/api/v1/roles/matrix' }, mcp: false, ai: 'deny' },
+  async handler(ctx, input) {
+    const tx = ctx.data.tx as unknown as Db;
+    const t = ctx.tenant.id;
+    const archived = input.includeArchived === true;
+    const counts = await holderCounts(tx, t);
+    const tenantRows = (await sql<TenantRoleRow>`SELECT id::text, code, label, kind, base_role, is_active, version, created_by, created_at FROM tenant_roles
+      WHERE tenant_id = ${t} AND (is_active OR ${archived}) ORDER BY is_active DESC, code`.execute(tx)).rows.filter((row) => !isKnownRole(row.code));
+    const resolved: Resolved[] = [
+      ...listRoles().sort((a, b) => a.key.localeCompare(b.key)).map((d): Resolved => ({ type: 'system', key: d.key, label: d.label, app: d.app, admin: ADMIN_ROLES.has(d.key) })),
+      ...tenantRows.map((row): Resolved => ({ type: 'tenant', key: row.code, row })),
+    ];
+    const grants = await Promise.all(resolved.map((r) => grantsOf(tx, t, r)));
+    return {
+      roles: resolved.map((r) => summarize(r, counts)),
+      permissions: codePermissions().map((d) => ({
+        key: d.key, label: d.label, module: d.module, risk: d.risk === 'high' ? 'high' as const : 'low' as const,
+        cells: Object.fromEntries(resolved.map((r, i) => [r.key, matrixCell(r, grants[i]!, d.key)])),
+      })),
+    };
   },
 });
 
@@ -428,6 +471,34 @@ export const rolesArchiveAction = defineAction({
       await ctx.events.emit('core.role.changed', { key: role.code, change: 'archived', version: Number(role.version) + 1 }, { subject: `role:${role.code}` });
     } else {
       ctx.evidence.note('alreadyArchived', true);
+    }
+    return roleDetail(tx, tenantId, { type: 'tenant', key: role.code, row: (await findTenantRole(tx, tenantId, role.code))! });
+  },
+});
+
+// [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5d-2c (open-silk #577) — dùng lại vai riêng đã ngừng (app bỏ công tắc isActive riêng). Lý do bắt buộc; bằng chứng như archive; người dùng lại phải giữ mọi quyền vai cấp (chống leo thang).
+export const rolesRestoreAction = defineAction({
+  id: 'core.roles.restore', title: 'Dùng lại vai', tags: ['roles'],
+  description: 'Dùng lại vai riêng đã ngừng (is_active = true): lần gán còn giữ lại cấp quyền ngay. Người thao tác phải tự có mọi quyền vai cấp. Gọi lại khi vai đang dùng: không đổi gì.',
+  permission: 'users:write', effect: 'write', idempotency: 'natural', sideEffects: ['settings'],
+  input: z.object({ key: ROLE_KEY_PARAM, reason: Reason }),
+  output: RoleDetail,
+  expose: { http: { method: 'POST', path: '/api/v1/roles/:key/restore' }, mcp: false, ai: 'deny' },
+  errors: [ERROR_CODES.CONFLICT, ERROR_CODES.NOT_FOUND, ERROR_CODES.FORBIDDEN],
+  evidence: { objectType: 'role', objectId: (i) => i.key },
+  async handler(ctx, input) {
+    const me = caller(ctx);
+    const tx = ctx.data.tx as unknown as Db;
+    const tenantId = ctx.tenant.id;
+    const role = await editableRole(tx, tenantId, input.key, 'dùng lại');
+    if (!role.is_active) {
+      const g = await grantsOf(tx, tenantId, { type: 'tenant', key: role.code, row: role });
+      assertHolds(me, g.grants, `Vai ${role.code}`);
+      await sql`UPDATE tenant_roles SET is_active = true, version = version + 1, updated_by = ${me.actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${role.id}`.execute(tx);
+      forgetAllRoles(ctx);
+      await ctx.events.emit('core.role.changed', { key: role.code, change: 'restored', version: Number(role.version) + 1 }, { subject: `role:${role.code}` });
+    } else {
+      ctx.evidence.note('alreadyActive', true);
     }
     return roleDetail(tx, tenantId, { type: 'tenant', key: role.code, row: (await findTenantRole(tx, tenantId, role.code))! });
   },
@@ -655,15 +726,16 @@ export const rolesHistoryAction = defineAction({
             FROM tenant_role_rules x JOIN tenant_roles tr ON tr.id = x.tenant_role_id WHERE x.tenant_id = ${t} AND x.removed_at IS NOT NULL
           UNION ALL
           SELECT 'l' || l.id, l.created_at,
-                 CASE l.action WHEN 'core.roles.create' THEN 'role_created' WHEN 'core.roles.update' THEN 'role_updated' WHEN 'core.roles.archive' THEN 'role_archived' ELSE 'primary_role_changed' END,
+                 CASE l.action WHEN 'core.roles.create' THEN 'role_created' WHEN 'core.roles.update' THEN 'role_updated' WHEN 'core.roles.archive' THEN 'role_archived' WHEN 'core.roles.restore' THEN 'role_updated' ELSE 'primary_role_changed' END,
                  'audit_logs', l.actor,
                  CASE WHEN l.action = 'core.users.update' THEN l.after_data #>> '{notes,roleChange,userId}' END,
                  CASE WHEN l.action = 'core.users.update' THEN l.after_data #>> '{notes,roleChange,to}' ELSE l.object_id END,
                  CASE WHEN l.action = 'core.users.update' THEN l.after_data #>> '{notes,roleChange,from}' END,
                  NULL, NULL, NULL, NULL, NULL, NULL, NULL, coalesce(l.after_data #>> '{input,reason}', l.after_data #>> '{notes,roleChange,reason}'), coalesce(l.hash, 'evidence-' || l.id)
             FROM audit_logs l WHERE l.tenant_id = ${t} AND l.result_ok AND NOT l.dry_run
-             AND (l.action IN ('core.roles.create', 'core.roles.update', 'core.roles.archive') OR (l.action = 'core.users.update' AND l.after_data #> '{notes,roleChange}' IS NOT NULL))
+             AND (l.action IN ('core.roles.create', 'core.roles.update', 'core.roles.archive', 'core.roles.restore') OR (l.action = 'core.users.update' AND l.after_data #> '{notes,roleChange}' IS NOT NULL))
              AND NOT (l.action = 'core.roles.archive' AND l.after_data #> '{notes,alreadyArchived}' IS NOT NULL)
+             AND NOT (l.action = 'core.roles.restore' AND l.after_data #> '{notes,alreadyActive}' IS NOT NULL)
         ) h
        WHERE ${sql.join(conds, sql` AND `)}
        ORDER BY h.at DESC, h.hid DESC
@@ -693,5 +765,5 @@ type RawSql = ReturnType<typeof sql>;
 
 /** Bộ action vai theo đơn vị (lát 3a của §16.2). */
 export const ROLE_ACTIONS: readonly AnyActionDef[] = [
-  rolesListAction, rolesPermissionsAction, rolesHistoryAction, rolesGetAction, rolesCreateAction, rolesUpdateAction, rolesArchiveAction, rolesAssignAction, rolesRevokeAction,
+  rolesListAction, rolesPermissionsAction, rolesHistoryAction, rolesMatrixAction, rolesGetAction, rolesCreateAction, rolesUpdateAction, rolesArchiveAction, rolesRestoreAction, rolesAssignAction, rolesRevokeAction,
 ] as AnyActionDef[];
