@@ -6,6 +6,10 @@
 
 - L-202 covered site pools and connections borrowed from them. Core also opens raw `pg.Client`s (migrations, module migrations, runtime role, site backup / restore / create / delete / migrate, site provisioning) and a control pool. When the database closed one of them while it was idle (a site restore runs `pg_terminate_backend` on every connection to the site database; a database restart does the same), pg emitted `error` with no listener and the process exited. New `guardClient(client)` in `@bizcity/platform/db/site` attaches the same `bizcity.db.connection_lost` warn listener once; every raw client, the control pool and connections borrowed from it are wrapped. A test fails if a new unwrapped `new pg.Client(` / `new pg.Pool(` appears in core. Seen in open-ketoan `site-provisioning-trial` under load (57P01). Test `packages/platform/test/l204-client-tho.test.mjs`.
 
+### Changed (L-203 — release gate runs app migrations; lane R) <!-- [2026-12-10 07:33 PM Johnny Chu - Chu Hoàng Anh] L-203 -->
+
+- Releasing now runs open-ketoan's real migrations on the freshly packed tgz before the GitHub Release is created: a step in `release.yml` after `dong-goi`, and `pnpm run kiem-migration-app -- --tgz dist-release` for releases cut locally. A new break against the core the app pins stops the release.
+
 ### Added (L-203 — app migrations on the candidate core; lane T, owner-assigned) <!-- [2026-12-10 07:20 PM Johnny Chu - Chu Hoàng Anh] L-203 -->
 
 - `tools/migration-app-tren-ung-vien.mjs`: before releasing a core with new migrations, runs an app's real `db:migrate` (default open-ketoan, `--ref origin/dev`) on the candidate tgz (`--tgz <dir>`, or the core being edited, packed with `dong-goi --goc file:`) against a fresh database (`TEST_DATABASE_URL` needs CREATE DATABASE; the temporary database is dropped). On failure it reruns on the core the app pins to tell a new break (exit 1) from an app that is already broken (exit 3). Catches the beta.15 case: core `0025` needs a function the accounting database only gets from app migration `0041`. `--tu-kiem` runs 18 pure cases.
