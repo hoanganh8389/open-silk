@@ -11,7 +11,9 @@ import { SignJWT, jwtVerify } from 'jose';
 import { env } from '../../config/env.js';
 import { currentSiteId, ticketSiteAccepted } from '../../db/site.js';
 
-const secret = new TextEncoder().encode(env.JWT_SECRET);
+// [2026-12-10 09:14 PM Johnny Chu - Chu Hoàng Anh] L-182 — mã hoá khoá ký ở lần dùng đầu, không đọc env lúc nạp module
+let secretBytes: Uint8Array | undefined;
+const secret = (): Uint8Array => (secretBytes ??= new TextEncoder().encode(env.JWT_SECRET));
 
 export interface SessionClaims {
   sub: string; // user id
@@ -36,12 +38,12 @@ export async function signSession(claims: SessionClaims): Promise<string> {
     .setSubject(claims.sub)
     .setIssuedAt()
     .setExpirationTime(claims.ssn ? `${ACCESS_TOKEN_SECONDS}s` : `${env.JWT_TTL_HOURS}h`)
-    .sign(secret);
+    .sign(secret());
 }
 
 export async function verifySession(token: string): Promise<SessionClaims | null> {
   try {
-    const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'] });
     if (!payload.sub || typeof payload.tid !== 'string') return null;
     if (!ticketSiteAccepted(payload.sid)) return null; // vé của site khác (R-SITE-4)
     return {

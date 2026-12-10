@@ -50,9 +50,10 @@ test('nơi gọi: bỏ khung thư viện / lớp CSDL / Bàn soi, trả tệp:d�
   assert.match(callerOf() ?? '', /inspect-sql\.test\.mjs:\d+$/);
 });
 
+// [2026-12-10 09:57 PM Johnny Chu - Chu Hoàng Anh] L-182 — env nạp lười: lỗi nổ ở assertEnv() (điểm vào gọi), không còn lúc import
 test('INSPECTOR=dev bị cấm khi NODE_ENV=production (khởi động dừng, nêu tên biến)', () => {
   const envJs = fileURLToPath(new URL('../dist/config/env.js', import.meta.url));
-  const run = (extra) => spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(`file:///${envJs.replace(/\\/g, '/')}`)})`], {
+  const run = (extra) => spawnSync(process.execPath, ['--input-type=module', '-e', `(await import(${JSON.stringify(`file:///${envJs.replace(/\\/g, '/')}`)})).assertEnv()`], {
     env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: 'postgres://x@localhost/x', JWT_SECRET: 'khoa-rieng-cho-ca-kiem-0123456789abcdef', ...extra },
     encoding: 'utf8',
   });

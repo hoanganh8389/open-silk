@@ -435,6 +435,9 @@ export function getInspectorTrace(traceId: string, filter: TraceFilter = {}): Tr
 
 // Bật theo cấu hình (env.ts đã cấm 'dev' ở bản thật). Không cần app gọi gì thêm.
 // [2026-12-01 08:50 PM Johnny Chu - Chu Hoàng Anh] S006-I5 Q-I5-3 — ngưỡng "câu trùng" lấy từ INSPECTOR_DUP_MIN (mặc định 3); trước: 2, cứng
-if (env.INSPECTOR === 'dev') enableInspector({ duplicateMin: env.INSPECTOR_DUP_MIN });
-// [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — bản chạy thật: bật chế độ lấy mẫu nhưng KHÔNG thu gì cho tới khi người vận hành đặt cờ (core.inspect.sample)
-else if (env.INSPECTOR === 'sampled') enableInspector({ mode: 'sampled', duplicateMin: env.INSPECTOR_DUP_MIN });
+// [2026-12-10 09:11 PM Johnny Chu - Chu Hoàng Anh] L-182 — env sai ⇒ bỏ qua bước bật (env nạp lười; điểm vào gọi assertEnv() và báo UAR_CONFIG_MISSING), không ném lúc import
+try {
+  if (env.INSPECTOR === 'dev') enableInspector({ duplicateMin: env.INSPECTOR_DUP_MIN });
+  // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — bản chạy thật: bật chế độ lấy mẫu nhưng KHÔNG thu gì cho tới khi người vận hành đặt cờ (core.inspect.sample)
+  else if (env.INSPECTOR === 'sampled') enableInspector({ mode: 'sampled', duplicateMin: env.INSPECTOR_DUP_MIN });
+} catch (e) { if (!(e instanceof Error && e.name === 'EnvError')) throw e; } // nuot-loi: cấu hình sai được báo ở assertEnv() của điểm vào

@@ -61,12 +61,13 @@ test('AT-33 ② SBOM CycloneDX: gói @bizcity + phụ thuộc chạy thật đú
   assert.equal(s.bomFormat, 'CycloneDX'); assert.equal(s.specVersion, '1.5');
   const ver = new Map(s.components.map((c) => [c.name, c.version]));
   for (const p of PKGS) assert.equal(ver.get(`@bizcity/${p}`), VER);
-  for (const [dir, dep] of [['packages/platform', 'pg'], ['packages/platform', 'fastify'], ['packages/platform', 'kysely'], ['packages/contracts', 'zod'], ['packages/platform', 'jose']]) {
+// [2026-12-10 09:59 PM Johnny Chu - Chu Hoàng Anh] DK-080 D4 — fastify / kysely / zod / pg thành peer (app tự cài) ⇒ không còn trong SBOM như react; kiểm bằng phụ thuộc thật còn lại (jose, yaml, fastify-plugin)
+  for (const [dir, dep] of [['packages/platform', 'jose'], ['packages/platform', 'yaml'], ['packages/platform', 'fastify-plugin']]) {
     assert.equal(ver.get(dep), installed(dir, dep), `${dep} trong SBOM = bản đang cài`);
   }
-  assert.ok(s.components.some((c) => c.name === 'pg-protocol'), 'phụ thuộc bắc cầu (pg → pg-protocol) có mặt');
   const plat = s.dependencies.find((d) => d.ref === `pkg:npm/%40bizcity/platform@${VER}`);
-  assert.ok(plat.dependsOn.some((r) => r.startsWith('pkg:npm/pg@')), 'platform → pg');
+  assert.ok(plat.dependsOn.some((r) => r.startsWith('pkg:npm/jose@')), 'platform → jose');
+  assert.ok(!plat.dependsOn.some((r) => /^pkg:npm\/(pg|fastify|kysely|zod)@/.test(r)), 'platform không phụ thuộc trực tiếp vào peer (D4)');
   assert.ok(plat.dependsOn.includes(`pkg:npm/%40bizcity/contracts@${VER}`));
   assert.ok(s.components.every((c) => c.purl && c['bom-ref'] === c.purl));
   assert.ok(!s.components.some((c) => c.name === 'react'), 'peer (react của web-shell) không tính là phụ thuộc chạy thật');
@@ -98,11 +99,11 @@ test('AT-33 ④ tệp bị đổi / thiếu / SBOM thiếu phụ thuộc / manif
 
   const d4 = copy(A, 'sbom');
   const sb = JSON.parse(readFileSync(path.join(d4, 'sbom.cdx.json'), 'utf8'));
-  sb.components = sb.components.filter((c) => c.name !== 'kysely');
+  sb.components = sb.components.filter((c) => c.name !== 'jose'); // D4: kysely là peer, không còn trong SBOM
   writeFileSync(path.join(d4, 'sbom.cdx.json'), JSON.stringify(sb));
   const e4 = B.checkRelease(d4);
   assert.ok(e4.some((e) => e.includes('sha256 của sbom.cdx.json')), 'SBOM đổi ⇒ lệch checksum');
-  assert.ok(e4.some((e) => /thiếu phụ thuộc kysely/.test(e)), e4.join('\n'));
+  assert.ok(e4.some((e) => /thiếu phụ thuộc jose/.test(e)), e4.join('\n'));
 
   const d5 = copy(A, 'manifest');
   const m = JSON.parse(readFileSync(path.join(d5, 'release-manifest.json'), 'utf8'));

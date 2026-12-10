@@ -219,11 +219,11 @@ export function resolveInspectorMode(mode: '' | 'off' | 'dev' | 'sampled', nodeE
   return nodeEnv === 'development' ? 'dev' : '';
 }
 
-function loadEnv(): Env {
-  const parsed = envSchema.safeParse(envInput(process.env));
+function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = envSchema.safeParse(envInput(source));
   if (!parsed.success) {
     const fields = parsed.error.flatten().fieldErrors;
-    console.error('Cấu hình môi trường không hợp lệ:', fields);
+    // [2026-12-10 09:08 PM Johnny Chu - Chu Hoàng Anh] L-182 — không in ra stderr ở đây: EnvError mang đủ tên biến + fields; điểm vào (server ⇒ UAR_CONFIG_MISSING) in một lần
     throw new EnvError(`Cấu hình môi trường không hợp lệ: ${Object.keys(fields).join(', ')}`, fields);
   }
   if (parsed.data.NODE_ENV === 'production' && parsed.data.JWT_SECRET.startsWith('dev-secret')) {
@@ -256,7 +256,25 @@ function loadEnv(): Env {
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 export interface AppEnv {}
 
-export const env: Env & AppEnv = loadEnv() as Env & AppEnv;
+// [2026-12-10 09:08 PM Johnny Chu - Chu Hoàng Anh] L-182 — nạp LƯỜI: import lõi (module-sdk ⇒ platform) không còn đọc / kiểm env; lần đọc đầu mới kiểm và nhớ kết quả (cả lỗi).
+//   Điểm vào gọi assertEnv() trước khi dùng lõi (@bizcity/server: createServer / migrate / installModules ⇒ lỗi thành UAR_CONFIG_MISSING một dòng).
+// [2026-12-10 09:56 PM Johnny Chu - Chu Hoàng Anh] L-182 — giá trị vẫn CHỤP lúc nạp module (như trước: test / app đặt process.env rồi mới import lõi); chỉ việc NÉM lỗi được hoãn tới lần đọc đầu
+const snapshot: NodeJS.ProcessEnv = { ...process.env };
+let loaded: (Env & AppEnv) | undefined;
+try { loaded = loadEnv(snapshot) as Env & AppEnv; } catch (e) { if (!(e instanceof EnvError)) throw e; }
+function current(): Env & AppEnv {
+  if (loaded) return loaded;
+  return loadEnv(snapshot) as Env & AppEnv; // cấu hình lúc nạp sai ⇒ ném EnvError MỚI mỗi lần đọc (vết ngăn xếp đúng chỗ đọc)
+}
+/** Kiểm cấu hình môi trường của lõi ngay (đọc lần đầu). Sai ⇒ ném EnvError nêu tên biến. */
+export function assertEnv(): void { current(); }
+export const env: Env & AppEnv = new Proxy({} as Env & AppEnv, {
+  get: (_t, k) => Reflect.get(current(), k),
+  set: (_t, k, v) => Reflect.set(current(), k, v),
+  has: (_t, k) => Reflect.has(current(), k),
+  ownKeys: () => Reflect.ownKeys(current()),
+  getOwnPropertyDescriptor: (_t, k) => { const d = Reflect.getOwnPropertyDescriptor(current(), k); return d ? { ...d, configurable: true } : undefined; },
+});
 
 /** App thêm biến môi trường vào `env` (kiểm bằng zod như lõi; sai ⇒ EnvError nêu tên biến). Không được trùng biến của lõi. */
 export function extendEnv(shape: z.ZodRawShape): void {

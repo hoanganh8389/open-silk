@@ -49,7 +49,8 @@ let controlUrl: string | undefined = env.CONTROL_DATABASE_URL;
 let secretKey: string | undefined = env.SITE_SECRET_KEY;
 let control: pg.Pool | undefined;
 let schemaReady: Promise<void> | undefined;
-const byHost = new Map<string, { at: number; site: SiteRecord | null }>();
+// [2026-12-10 09:07 PM Johnny Chu - Chu Hoàng Anh] L-120 — chủ quyết 2026-12-10 "byHost miễn": đệm máy chủ → site chạy trước hệ đệm của lõi (defineCache cần site đã chọn)
+const byHost = new Map<string, { at: number; site: SiteRecord | null }>(); // kiem-dem: miễn — chủ quyết 2026-12-10: tra site theo tên máy, chạy trước hệ đệm (defineCache) của lõi
 
 /** Đổi database điều khiển (và khoá mã hoá) lúc chạy. Chỉ cho test; bản cài đọc CONTROL_DATABASE_URL, SITE_SECRET_KEY một lần. */
 export async function configureSiteRegistryForTest(url: string | undefined, key?: string): Promise<void> {
