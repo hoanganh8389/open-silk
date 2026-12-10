@@ -74,7 +74,9 @@ export function registerObservability(app: FastifyInstance, c: ObsCore, opts: { 
   });
 
   // Sau authPlugin: danh tính vào log của yêu cầu; mã đơn vị vào span.
-  app.addHook('preHandler', async (req) => {
+  // [2026-12-11 12:48 AM Johnny Chu - Chu Hoàng Anh] L-205 — preValidation thay preHandler: lượt bị từ chối ở bước kiểm dữ liệu (400) dừng trước preHandler nên span
+  //   không có mã đơn vị ⇒ Bàn soi của đơn vị lọc mất (open-ketoan đã sửa bản chép của app 09/12; bản của Runner còn sót).
+  app.addHook('preValidation', async (req) => {
     const a = req.auth;
     if (a) {
       req.log = req.log.child({ tenant: a.tenantId, actor: a.actor, actorKind: a.kind });
