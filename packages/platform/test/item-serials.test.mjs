@@ -187,3 +187,43 @@ test('I5.5-4b: sai mặt hàng, sai đơn vị, đơn vị chưa gắn mặt hà
   assert.equal(await dem('SELECT count(*) n FROM item_serial_lines'), lBefore);
   assert.equal(await dem("SELECT count(*) n FROM document_versions WHERE doc_ref LIKE 'uifdemo.dh:E%'"), 0);
 });
+
+// [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b — gắn / đổi / bỏ mặt hàng của đơn vị đã đăng ký (assignSerialItemTx; ADR-0017 D4, §3 bản sửa)
+const assignAction = defineAction({ ...base, id: 'uifdemo.serial.assign', title: 'Gắn mặt hàng cho đơn vị (thử)', input: z.object({ id: z.string(), item: z.string().nullable(), opts: z.any().optional() }),
+  async handler(ctx, { id, item, opts }) { return S.itemSerials.assign(ctx, id, item, opts ?? {}); } });
+const assign = (id, item, opts, t) => call(assignAction, { id, item, ...(opts ? { opts } : {}) }, t).then((r) => r.data);
+
+test('I5b: gắn mặt hàng cho đơn vị cách ly; cùng mặt hàng không ghi; đổi / bỏ chỉ với reassign; cờ không lọt ra ngoài; cổng, đơn vị khác, trùng số hãng', { skip }, async () => {
+  const [x, y] = [C.newId('item'), C.newId('item')];
+  const id = C.newId('item');
+  await register([{ seri_item_id: id }], { adoptExisting: true, allowMissingItem: true });
+  const a = await assign(id, x);
+  assert.equal(a.changed, true); assert.equal(a.previousItemId, null); assert.equal(a.serial.itemId, x);
+  assert.equal((await assign(id, x)).changed, false, 'cùng mặt hàng ⇒ không ghi');
+  await assert.rejects(assign(id, y), reason('SERIAL_ITEM_REASSIGN_REQUIRED'));
+  await assert.rejects(assign(id, null), reason('SERIAL_ITEM_REASSIGN_REQUIRED'));
+  const b = await assign(id, y, { reassign: true });
+  assert.equal(b.changed, true); assert.equal(b.previousItemId, x);
+  assert.equal((await c.query('SELECT item_id FROM item_serials WHERE seri_item_id = $1', [id])).rows[0].item_id, y);
+  await assert.rejects(c.query('UPDATE item_serials SET item_id = $2 WHERE seri_item_id = $1', [id, x]), /điều chỉnh có duyệt/, 'cờ reassign chỉ sống trong giao dịch của lệnh gán');
+  const n = await assign(id, null, { reassign: true });
+  assert.equal(n.serial.itemId, null); assert.equal(n.previousItemId, y);
+  // ID lạ, khuôn sai, đơn vị khác
+  await assert.rejects(assign(C.newId('item'), x), code('NOT_FOUND'));
+  await assert.rejects(assign('khong-phai-ulid', x), reason('SERIAL_ID_INVALID'));
+  await assert.rejects(assign(id, 'khong-phai-ulid'), reason('SERIAL_ITEM_INVALID'));
+  await assert.rejects(assign(id, x, undefined, t2), code('NOT_FOUND'), 'đơn vị khác không thấy, không gán được');
+  // trùng số hãng trong vùng của mặt hàng mới
+  const [p] = await register([{ item_id: x, serial_no: 'SN-77' }]);
+  await register([{ item_id: y, serial_no: 'sn 77' }]);
+  await assert.rejects(assign(p.seriItemId, y, { reassign: true }), reason('SERIAL_NO_TAKEN'));
+  assert.equal((await c.query('SELECT item_id FROM item_serials WHERE seri_item_id = $1', [p.seriItemId])).rows[0].item_id, x, 'hỏng thì không đổi gì');
+  // cổng ITEM_MASTER
+  const known = C.newId('item');
+  providePort(S.ITEM_MASTER, () => ({ async existing(ids) { return ids.filter((v) => v === known); } }));
+  await assert.rejects(assign(id, C.newId('item')), code('NOT_FOUND'));
+  assert.equal((await assign(id, known)).serial.itemId, known);
+  // tra theo ID không báo thiếu
+  const m = await read('byIds', [id, C.newId('item')]);
+  assert.deepEqual(Object.keys(m), [id]);
+});

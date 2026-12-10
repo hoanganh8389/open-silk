@@ -5,7 +5,7 @@
 //   Chạy trong giao dịch của action (ctx.data.tx; RLS theo đơn vị). Lõi không giữ tiền / tài khoản / khấu hao — đó là hồ sơ của app.
 //   `recordSerialSteps` = `recordItemSteps` (liên kết, phiên bản, sự kiện — không lặp lại) + khoá từng đơn vị + chặn trạng thái + dòng truy vết.
 import {
-  newId, normalizeSerialNo, registerSerialInputSchema, lineKeySchema,
+  newId, normalizeSerialNo, ULID_RE, registerSerialInputSchema, lineKeySchema,
   type ItemSerial, type ItemSerialLine, type RegisterSerialInput, type SerialSource,
 } from '@bizcity/contracts';
 import { sql, type Transaction } from 'kysely';
@@ -149,6 +149,56 @@ export async function registerSerialsTx(tx: Tx, tenantId: string, actor: string,
   return out;
 }
 
+// [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b — gắn / đổi / bỏ mặt hàng của một đơn vị đã đăng ký (ADR-0017 D4, §3 K2–K3 bản sửa):
+//   app có hồ sơ riêng trỏ cùng seri_item_id (vd thẻ tài sản của open-ketoan sửa được mặt hàng) giữ item_serials khớp qua đây, không UPDATE thẳng bảng lõi.
+export interface AssignItemOptions {
+  /** Đơn vị ĐÃ gắn mặt hàng khác (hoặc bỏ mặt hàng): phải nói rõ là điều chỉnh (D4). Không có ⇒ CONFLICT SERIAL_ITEM_REASSIGN_REQUIRED. */
+  reassign?: boolean;
+}
+export interface AssignedSerial { serial: ItemSerial; changed: boolean; previousItemId: string | null }
+
+/** Tra nhiều đơn vị theo ID; thiếu thì KHÔNG báo lỗi (khác `get`) — để app hỏi "đã đăng ký chưa" trước khi đăng ký với ID có sẵn. */
+export async function serialsByIdTx(tx: Tx, tenantId: string, ids: readonly string[]): Promise<Map<string, ItemSerial>> {
+  const out = new Map<string, ItemSerial>();
+  if (!ids.length) return out;
+  const rows = await tx.selectFrom('item_serials').select(COLS).where('tenant_id', '=', tenantId).where('seri_item_id', 'in', [...new Set(ids)]).execute() as Row[];
+  for (const r of rows) out.set(r.seri_item_id, toSerial(r));
+  return out;
+}
+
+/**
+ * Đặt mặt hàng của đơn vị `seriItemId` thành `itemId` (null = bỏ mặt hàng, đơn vị về cách ly). Cùng mặt hàng ⇒ không ghi (`changed:false`).
+ * Chưa gắn ⇒ gắn. Đã gắn mặt hàng khác / bỏ ⇒ cần `reassign:true` (đặt `bizcity.serial_reassign` trong giao dịch, trigger của 0025 cho qua).
+ * Có cổng ITEM_MASTER ⇒ mặt hàng lạ bị chặn. Khoá dòng (FOR UPDATE) trước khi đọc để hai phiên không đè nhau.
+ */
+export async function assignSerialItemTx(tx: Tx, tenantId: string, actor: string, seriItemId: string, itemId: string | null, opts: AssignItemOptions = {}, master?: ItemMasterPort | null): Promise<AssignedSerial> {
+  const id = String(seriItemId ?? '');
+  if (!ULID_RE.test(id)) throw Errors.validation('seri_item_id không đúng khuôn ULID', { reason: 'SERIAL_ID_INVALID' });
+  if (itemId !== null && !ULID_RE.test(String(itemId))) throw Errors.validation('item_id không đúng khuôn ULID', { reason: 'SERIAL_ITEM_INVALID' });
+  if (!actor) throw Errors.validation('Thiếu người thao tác', { reason: 'SERIAL_ACTOR_MISSING' });
+  const cur = await tx.selectFrom('item_serials').select(COLS).where('tenant_id', '=', tenantId).where('seri_item_id', '=', id).forUpdate().executeTakeFirst() as Row | undefined;
+  if (!cur) throw Errors.notFound(`đơn vị ${id} (SERIAL_UNKNOWN)`);
+  if (cur.item_id === itemId) return { serial: toSerial(cur), changed: false, previousItemId: cur.item_id };
+  if (cur.item_id !== null && !opts.reassign) {
+    throw Errors.conflict(`Đơn vị ${id} đang thuộc mặt hàng ${cur.item_id} — đổi${itemId ? ` sang ${itemId}` : ' (bỏ mặt hàng)'} là điều chỉnh, phải gọi với reassign`, { reason: 'SERIAL_ITEM_REASSIGN_REQUIRED', seriItemId: id, itemId: cur.item_id });
+  }
+  if (itemId !== null && master) {
+    const ok = new Set(await master.existing([itemId]));
+    if (!ok.has(itemId)) throw Errors.notFound(`mặt hàng ${itemId} (ITEM_UNKNOWN: serial chỉ gắn mặt hàng có trong Item Master)`);
+  }
+  if (cur.item_id !== null) await sql`SELECT set_config('bizcity.serial_reassign', 'on', true)`.execute(tx);
+  try {
+    const row = await tx.updateTable('item_serials').set({ item_id: itemId }).where('tenant_id', '=', tenantId).where('seri_item_id', '=', id).returning(COLS).executeTakeFirstOrThrow() as Row;
+    // cờ chỉ cho đúng lệnh này: tắt ngay (hỏng thì giao dịch đã huỷ — quay về savepoint cũng hoàn tác set_config cục bộ)
+    if (cur.item_id !== null) await sql`SELECT set_config('bizcity.serial_reassign', 'off', true)`.execute(tx);
+    return { serial: toSerial(row), changed: true, previousItemId: cur.item_id };
+  } catch (e) {
+    const c = (e as { code?: string; constraint?: string });
+    if (c.code === '23505') throw Errors.conflict(`Đơn vị ${id}: số serial đã có ở mặt hàng ${itemId} (${c.constraint ?? 'duy nhất'})`, { reason: 'SERIAL_NO_TAKEN', seriItemId: id });
+    throw e;
+  }
+}
+
 async function getMany(tx: Tx, tenantId: string, ids: readonly string[]): Promise<ItemSerial[]> {
   if (!ids.length) return [];
   const rows = await tx.selectFrom('item_serials').select(COLS).where('tenant_id', '=', tenantId).where('seri_item_id', 'in', [...new Set(ids)]).execute() as Row[];
@@ -246,6 +296,12 @@ export const itemSerials = {
     return registerSerialsTx(ctx.data.tx, ctx.tenant.id, ctx.actor.id, inputs, opts, hasPort(ITEM_MASTER) ? ctx.port(ITEM_MASTER) : null);
   },
   get(ctx: ActionContext, ids: readonly string[]): Promise<ItemSerial[]> { return getMany(ctx.data.tx, ctx.tenant.id, ids); },
+  /** [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b — tra theo ID, thiếu thì không báo lỗi. */
+  byIds(ctx: ActionContext, ids: readonly string[]): Promise<Map<string, ItemSerial>> { return serialsByIdTx(ctx.data.tx, ctx.tenant.id, ids); },
+  /** [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b — gắn / đổi / bỏ mặt hàng của đơn vị (đổi, bỏ ⇒ reassign). */
+  assign(ctx: ActionContext, seriItemId: string, itemId: string | null, opts: AssignItemOptions = {}): Promise<AssignedSerial> {
+    return assignSerialItemTx(ctx.data.tx, ctx.tenant.id, ctx.actor.id, seriItemId, itemId, opts, hasPort(ITEM_MASTER) ? ctx.port(ITEM_MASTER) : null);
+  },
   /** Tìm theo mã tem, hoặc theo số hãng trong vùng (`serial_ns` rỗng ⇒ cần `item_id`). Không thấy ⇒ null. */
   async find(ctx: ActionContext, q: { code: string } | { serial_no: string; serial_ns?: string; item_id?: string }): Promise<ItemSerial | null> {
     let s = ctx.data.tx.selectFrom('item_serials').select(COLS).where('tenant_id', '=', ctx.tenant.id);
