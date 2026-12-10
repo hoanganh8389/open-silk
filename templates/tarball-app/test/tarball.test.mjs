@@ -34,8 +34,11 @@ test('AT-01 app ngoài monorepo trên tarball: cài offline, migrate, cài modul
   const app = path.join(tmp, 'app');
   cpSync(TPL, app, { recursive: true, filter: (src) => !within(src, HERE) && !src.split(path.sep).includes('node_modules') });
   const pj = JSON.parse(readFileSync(path.join(app, 'package.json'), 'utf8'));
-  assert.deepEqual(Object.keys(pj.dependencies).sort(), ['@bizcity/module-sdk', '@bizcity/server'], 'app chỉ khai server + module-sdk');
-  for (const k of Object.keys(pj.dependencies)) pj.dependencies[k] = `${goc}${k.replace('@bizcity/', 'bizcity-')}-${VER}.tgz`;
+  // [2026-12-10 08:21 PM Johnny Chu - Chu Hoàng Anh] DK-080 D4 — lõi: chỉ server + module-sdk; cộng bốn thư viện dùng chung (peer của lõi, app cấp một bản)
+  assert.deepEqual(Object.keys(pj.dependencies).filter((d) => d.startsWith('@bizcity/')).sort(), ['@bizcity/module-sdk', '@bizcity/server'], 'app chỉ khai server + module-sdk của lõi');
+  assert.deepEqual(Object.keys(pj.dependencies).filter((d) => !d.startsWith('@bizcity/')).sort(), ['fastify', 'kysely', 'pg', 'zod'], 'app khai bốn thư viện dùng chung (peer của lõi)');
+  // [2026-12-10 08:21 PM Johnny Chu - Chu Hoàng Anh] DK-080 D4 — chỉ gói lõi trỏ sang tarball; fastify / kysely / zod / pg là peer, app khai bản thật
+  for (const k of Object.keys(pj.dependencies).filter((d) => d.startsWith('@bizcity/'))) pj.dependencies[k] = `${goc}${k.replace('@bizcity/', 'bizcity-')}-${VER}.tgz`;
   writeFileSync(path.join(app, 'package.json'), JSON.stringify(pj, null, 2));
   const inst = spawnSync('pnpm', ['install', '--offline', '--ignore-workspace', '--reporter=append-only'], { cwd: app, encoding: 'utf8', timeout: 400_000, shell: win });
   assert.equal(inst.status, 0, `pnpm install --offline hỏng (kho pnpm cục bộ thiếu gói?): ${(inst.stdout + inst.stderr).slice(-1500)}`);

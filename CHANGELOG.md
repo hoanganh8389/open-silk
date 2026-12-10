@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Changed — BREAKING for packaging (shared libraries are peer dependencies; lane R, DK-080 D4 + D10) <!-- [2026-12-10 08:06 PM Johnny Chu - Chu Hoàng Anh] DK-080 -->
+
+- `fastify`, `kysely`, `zod` and `pg` move from `dependencies` to `peerDependencies` in `@bizcity/platform` (all four), `@bizcity/server` (`fastify`, `kysely`), `@bizcity/catalog` and `@bizcity/module-sdk` (`kysely`, `zod`) and `@bizcity/contracts` (`zod`); ranges start at the versions the core is tested on (`^5.12.8`, `^0.28.20`, `^4.6.7`, `^8.13.1`). The app installs one copy; before, an app pinning another version got two copies and types / `instanceof` failed across the boundary. The packages keep the exact versions as `devDependencies` for the monorepo. `@bizcity/cli` and `@bizcity/testing` are unchanged.
+- `templates/tarball-app` and `templates/extension-app` declare the four libraries at the tested versions (an auto-installed peer resolves to the newest in range, e.g. `pg` 8.23.1, which the core has not been tested on and `pnpm install --offline` cannot find); their tests (and the AT-31 fixture app) point only `@bizcity/*` at the tarballs.
+- New [docs/UPGRADING-0.8.md](docs/UPGRADING-0.8.md): every 0.7 → 0.8 breaking change with the fix (peer dependencies, zod 4 / kysely 0.28, removed accounting transition code, behaviour changes, core migrations 0016–0025, apps that cover core migrations).
+
 ### Changed (L-203 — release gate runs app migrations; lane R) <!-- [2026-12-10 07:33 PM Johnny Chu - Chu Hoàng Anh] L-203 -->
 
 - Releasing now runs open-ketoan's real migrations on the freshly packed tgz before the GitHub Release is created: a step in `release.yml` after `dong-goi`, and `pnpm run kiem-migration-app -- --tgz dist-release` for releases cut locally. A new break against the core the app pins stops the release.

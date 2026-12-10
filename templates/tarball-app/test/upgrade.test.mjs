@@ -66,7 +66,8 @@ test('AT-33 cài mới từ bản đã phát hành → nâng cấp lên bộ ph�
   cpSync(TPL, app, { recursive: true, filter: (src) => !within(src, HERE) && !src.split(path.sep).includes('node_modules') });
   const setDeps = (spec) => {
     const pj = JSON.parse(readFileSync(path.join(app, 'package.json'), 'utf8'));
-    for (const k of Object.keys(pj.dependencies)) pj.dependencies[k] = spec(k.replace('@bizcity/', 'bizcity-'));
+    // [2026-12-10 08:21 PM Johnny Chu - Chu Hoàng Anh] DK-080 D4 — chỉ gói lõi trỏ sang tarball; fastify / kysely / zod / pg là peer, app khai bản thật
+  for (const k of Object.keys(pj.dependencies).filter((d) => d.startsWith('@bizcity/'))) pj.dependencies[k] = spec(k.replace('@bizcity/', 'bizcity-'));
     writeFileSync(path.join(app, 'package.json'), JSON.stringify(pj, null, 2));
   };
   const pnpm = (...a) => spawnSync('pnpm', ['install', '--reporter=append-only', ...a], { cwd: app, encoding: 'utf8', timeout: 600_000, shell: win });
