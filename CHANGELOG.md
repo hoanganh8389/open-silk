@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.17] — 2026-12-10
+<!-- [2026-12-10 04:57 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.17 — lane R (chủ duyệt "tiếp tục, xong tự merge và phát hành beta.17", 2026-12-10) -->
+
+> **Pre-release.** One addition after beta.16: DU-I5b (below), assign / change / remove the item of a registered unit. No new core migration; API only grows (0 breaking). Lets open-ketoan move asset cards onto core Item Serial (ADR-0017 K2 + K3).
+
 ### Added (assign the item of a registered unit; lane R, DU-I5b, ADR-0017 §3 revised) <!-- [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b -->
 
 - `assignSerialItemTx` / `itemSerials.assign`: attach, change or remove the item of a registered unit. Changing or removing an attached item needs `reassign: true` (ADR-0017 D4); the flag `bizcity.serial_reassign` is set only for that statement. Unknown unit ⇒ NOT_FOUND; same item ⇒ no write (`changed: false`); serial number already used under the new item ⇒ CONFLICT `SERIAL_NO_TAKEN`; ITEM_MASTER port checks the new item.
