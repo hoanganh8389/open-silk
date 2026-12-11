@@ -219,6 +219,36 @@ export function resolveInspectorMode(mode: '' | 'off' | 'dev' | 'sampled', nodeE
   return nodeEnv === 'development' ? 'dev' : '';
 }
 
+// [2026-12-11 05:44 PM Johnny Chu - Chu Hoàng Anh] T09-NO — loadEnv tách hai nhóm luật (độ phức tạp 13 > 10 ở 0.8.0-beta.19); cùng câu báo, cùng thứ tự kiểm
+/** SITE_MODE=multi: DATABASE_URL không trỏ vào database mẫu; phải có CONTROL_DATABASE_URL. */
+function assertSiteMode(data: Env): void {
+  if (data.SITE_MODE !== 'multi') return;
+  if (new URL(data.DATABASE_URL).pathname.slice(1) === data.SITE_TEMPLATE_DB) {
+    throw new EnvError('Cấu hình môi trường không hợp lệ: SITE_MODE=multi — DATABASE_URL không được trỏ vào database mẫu SITE_TEMPLATE_DB (kết nối giữ ở mẫu làm hỏng việc tạo site).', { DATABASE_URL: ['trùng SITE_TEMPLATE_DB'] });
+  }
+  if (!data.CONTROL_DATABASE_URL) {
+    throw new EnvError('Cấu hình môi trường không hợp lệ: SITE_MODE=multi cần CONTROL_DATABASE_URL (database điều khiển giữ Site Registry).', { CONTROL_DATABASE_URL: ['bắt buộc khi SITE_MODE=multi'] });
+  }
+}
+
+/** Bản thật (NODE_ENV=production) không dùng khoá JWT mặc định. */
+function assertProductionSecret(data: Env): void {
+  if (data.NODE_ENV === 'production' && data.JWT_SECRET.startsWith('dev-secret')) {
+    throw new EnvError('Cấu hình môi trường không hợp lệ: JWT_SECRET đang dùng giá trị mặc định. Hãy đặt khoá riêng ở môi trường thật.');
+  }
+}
+
+/** Bản thật (NODE_ENV=production): cấm Bàn soi chế độ dev và nạp module chưa khoá. */
+function assertProductionRuntime(data: Env): void {
+  if (data.NODE_ENV !== 'production') return;
+  if (data.INSPECTOR === 'dev') {
+    throw new EnvError('Cấu hình môi trường không hợp lệ: INSPECTOR=dev bị cấm ở bản thật (giữ câu SQL và nơi gọi trong bộ nhớ). Dùng INSPECTOR=sampled (lấy mẫu, không câu, không nơi gọi) hoặc bỏ biến này.');
+  }
+  if (data.BIZCITY_DEV_MODULES) {
+    throw new EnvError('Cấu hình môi trường không hợp lệ: BIZCITY_DEV_MODULES=true bị cấm ở bản thật: API phải chỉ nạp module đúng hash trong registry (ADR-0011 D2).');
+  }
+}
+
 function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = envSchema.safeParse(envInput(source));
   if (!parsed.success) {
@@ -226,26 +256,14 @@ function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     // [2026-12-10 09:08 PM Johnny Chu - Chu Hoàng Anh] L-182 — không in ra stderr ở đây: EnvError mang đủ tên biến + fields; điểm vào (server ⇒ UAR_CONFIG_MISSING) in một lần
     throw new EnvError(`Cấu hình môi trường không hợp lệ: ${Object.keys(fields).join(', ')}`, fields);
   }
-  if (parsed.data.NODE_ENV === 'production' && parsed.data.JWT_SECRET.startsWith('dev-secret')) {
-    throw new EnvError('Cấu hình môi trường không hợp lệ: JWT_SECRET đang dùng giá trị mặc định. Hãy đặt khoá riêng ở môi trường thật.');
-  }
+  assertProductionSecret(parsed.data);
   // [2026-11-22 12:37 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B2a: SITE_MODE=multi cần CONTROL_DATABASE_URL
   // [2026-11-22 11:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B2c: DATABASE_URL trùng database mẫu thì kiểm sống / việc nền giữ kết nối vào mẫu → CREATE DATABASE … TEMPLATE hỏng
-  if (parsed.data.SITE_MODE === 'multi' && new URL(parsed.data.DATABASE_URL).pathname.slice(1) === parsed.data.SITE_TEMPLATE_DB) {
-    throw new EnvError('Cấu hình môi trường không hợp lệ: SITE_MODE=multi — DATABASE_URL không được trỏ vào database mẫu SITE_TEMPLATE_DB (kết nối giữ ở mẫu làm hỏng việc tạo site).', { DATABASE_URL: ['trùng SITE_TEMPLATE_DB'] });
-  }
-  if (parsed.data.SITE_MODE === 'multi' && !parsed.data.CONTROL_DATABASE_URL) {
-    throw new EnvError('Cấu hình môi trường không hợp lệ: SITE_MODE=multi cần CONTROL_DATABASE_URL (database điều khiển giữ Site Registry).', { CONTROL_DATABASE_URL: ['bắt buộc khi SITE_MODE=multi'] });
-  }
+  assertSiteMode(parsed.data);
   // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi: chế độ dev giữ câu SQL + nơi gọi ⇒ không bao giờ chạy ở bản thật (Q-P6-4)
   // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — câu báo chỉ sang INSPECTOR=sampled (đã có)
   parsed.data.INSPECTOR = resolveInspectorMode(parsed.data.INSPECTOR, parsed.data.NODE_ENV);
-  if (parsed.data.NODE_ENV === 'production' && parsed.data.INSPECTOR === 'dev') {
-    throw new EnvError('Cấu hình môi trường không hợp lệ: INSPECTOR=dev bị cấm ở bản thật (giữ câu SQL và nơi gọi trong bộ nhớ). Dùng INSPECTOR=sampled (lấy mẫu, không câu, không nơi gọi) hoặc bỏ biến này.');
-  }
-  if (parsed.data.NODE_ENV === 'production' && parsed.data.BIZCITY_DEV_MODULES) {
-    throw new EnvError('Cấu hình môi trường không hợp lệ: BIZCITY_DEV_MODULES=true bị cấm ở bản thật: API phải chỉ nạp module đúng hash trong registry (ADR-0011 D2).');
-  }
+  assertProductionRuntime(parsed.data);
   return parsed.data;
 }
 

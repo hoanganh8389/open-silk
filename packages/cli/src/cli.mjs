@@ -271,25 +271,32 @@ async function local(cmd, pos, flags, env, cwd) {
     return { pending, ...(cmd === 'migrate apply' ? { dryRun: true } : {}) };
   }
   if (cmd === 'migrate apply') return { applied: await S.migrate({ migrations: app.migrations }) };
-  // [2026-12-10 11:55 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — lock của app (bizcity.lock.json) xác định bộ phát hành; không có lock ⇒ chỉ so bản lõi
-  if (cmd === 'instance export' || cmd === 'instance restore') {
-    if (pos.length !== 1) throw usage(`${cmd} needs one file`, `bizcity ${cmd} <file.dump>`);
-    const lockFile = path.join(dir, 'bizcity.lock.json');
-    const lock = existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, 'utf8')) : null;
-    const file = path.resolve(cwd, pos[0]);
-    if (cmd === 'instance export') return S.exportInstance({ file, lock });
-    return S.restoreInstance({ file, lock, allowOtherArtifact: Boolean(flags['allow-other-artifact']) });
-  }
+  // [2026-12-11 05:46 PM Johnny Chu - Chu Hoàng Anh] T09-NO — lệnh instance / module tách khỏi local() (độ phức tạp 19 > 14 của sổ nợ ở 0.8.0-beta.19); cùng hành vi
+  if (cmd.startsWith('instance ')) return instanceCmd({ S, cmd, pos, flags, dir, cwd });
+  if (cmd.startsWith('module ')) return moduleCmd({ S, app, cmd, pos, flags, env });
+  throw usage(`unknown command ${cmd}`);
+}
+
+// [2026-12-10 11:55 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — lock của app (bizcity.lock.json) xác định bộ phát hành; không có lock ⇒ chỉ so bản lõi
+async function instanceCmd({ S, cmd, pos, flags, dir, cwd }) {
+  if (pos.length !== 1) throw usage(`${cmd} needs one file`, `bizcity ${cmd} <file.dump>`);
+  const lockFile = path.join(dir, 'bizcity.lock.json');
+  const lock = existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, 'utf8')) : null;
+  const file = path.resolve(cwd, pos[0]);
+  if (cmd === 'instance export') return S.exportInstance({ file, lock });
+  return S.restoreInstance({ file, lock, allowOtherArtifact: Boolean(flags['allow-other-artifact']) });
+}
+
+async function moduleCmd({ S, app, cmd, pos, flags, env }) {
+  const dry = flags['dry-run'] ? { dryRun: true } : {};
   if (cmd === 'module install') {
     const rep = await S.installModules(app.modules, { by: byOf(flags, env), policy: policyOf(flags, env), dryRun: Boolean(flags['dry-run']) });
-    return reportOrFail('module install', { ...rep, ...(flags['dry-run'] ? { dryRun: true } : {}) });
+    return reportOrFail('module install', { ...rep, ...dry });
   }
-  if (cmd === 'module uninstall') {
-    if (!pos.length) throw usage('module uninstall needs at least one module key', 'bizcity module uninstall <key…>');
-    const rep = flags['dry-run'] ? await S.planUninstallModules(app.modules, pos) : await S.uninstallModules(app.modules, pos, { by: byOf(flags, env) });
-    return reportOrFail('module uninstall', { ...rep, ...(flags['dry-run'] ? { dryRun: true } : {}) });
-  }
-  throw usage(`unknown command ${cmd}`);
+  if (cmd !== 'module uninstall') throw usage(`unknown command ${cmd}`);
+  if (!pos.length) throw usage('module uninstall needs at least one module key', 'bizcity module uninstall <key…>');
+  const rep = flags['dry-run'] ? await S.planUninstallModules(app.modules, pos) : await S.uninstallModules(app.modules, pos, { by: byOf(flags, env) });
+  return reportOrFail('module uninstall', { ...rep, ...dry });
 }
 
 // ── doctor — [2026-12-08 11:30 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 ──────────────────────────────────────────
@@ -361,30 +368,35 @@ const match = (pos, names) => {
   return null;
 };
 
+// [2026-12-11 05:46 PM Johnny Chu - Chu Hoàng Anh] T09-NO — lệnh có đúng một cách in: tra bảng thay vì thêm `if` vào render() (độ phức tạp 47 > 44 của sổ nợ ở 0.8.0-beta.19)
+const RENDER = {
+  'version': (data) => `bizcity ${data.cli} · core ${data.core ?? '(no @bizcity/server installed here)'} · node ${data.node}`,
+  'uif check': (data) => data.written ? `wrote bizcity.uif-no.json: ${data.written.total} violation(s) in the ledger` : [...data.lines, data.summary].join('\n'),
+  'template list': (data) => data.templates.length ? data.templates.map((t) => `${t.ok ? '✓' : '✗'} ${String(t.id).padEnd(20)} ${String(t.version ?? '').padEnd(8)} core ${t.coreRange ?? '?'}  ${t.dir}`).join('\n') : 'no templates',
+  'template check': (data) => `✓ ${data.id}@${data.version}: ${data.files} file(s), digest matches, core ${data.core} fits ${data.coreRange}`,
+  'template digest': (data) => `${data.digest}${data.written ? '  (written to bizcity.template.json)' : data.digest === data.previous ? '  (matches the manifest)' : '  (differs from the manifest — --write to store it)'}`,
+  'template create': (data) => [`${data.dryRun ? 'plan (dry run, nothing written)' : 'created'}: ${data.template}@${data.version} → ${data.to}`, ...data.files.map((f) => `  ${f.file}${f.render ? '   (params filled)' : ''}`), '  bizcity.template.lock.json   (where it came from)'].join('\n'),
+  'module new': (data) => [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n'),
+  'module check': (data) => [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n'),
+  'repair list': (data) => data.recipes.length ? data.recipes.map((r) => `${r.risk} ${r.id}@${r.version}  fixes ${r.matchChecks.join(', ')}  changes ${r.mutates.join(', ')}  (${r.permission})`).join('\n') : 'no repair recipes',
+  'repair apply': (data) => `${data.state} ${data.recipeId}: ${data.before.count} → ${data.after?.count ?? '?'} finding(s) (re-checked on ${data.instance})`,
+  'module list': (data) => data.modules.map((m) => `${m.enabled ? '●' : '○'} ${m.key.padEnd(24)} ${m.version.padEnd(14)} installed ${m.installed ?? '—'}${m.requiredBy.length ? `  needed by ${m.requiredBy.join(', ')}` : ''}`).join('\n'),
+  'status': (data) => `${data.state ?? 'ok'} — ${Object.entries(data.checks ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}`,
+  'instance export': (data) => `exported ${Object.keys(data.rows).length} table(s), ${Object.values(data.rows).reduce((a, n) => a + n, 0)} row(s) → ${data.dump.file} (+ .manifest.json, sha256 ${data.dump.sha256.slice(0, 12)})`,
+  'instance restore': (data) => `restored ${data.restoredTables} table(s), ${data.restoredRows} row(s); schema and row counts match the export${data.artifactDiff.length ? `\n  other artifact: ${data.artifactDiff.join('; ')}` : ''}\nnext: bizcity migrate apply (with APP_RUNTIME_ROLE) to grant the runtime role`,
+};
+
 function render(cmd, data) {
-  if (cmd === 'version') return `bizcity ${data.cli} · core ${data.core ?? '(no @bizcity/server installed here)'} · node ${data.node}`;
+  if (Object.hasOwn(RENDER, cmd)) return RENDER[cmd](data);
   if (cmd === 'doctor' && data.tool) return [`tim-loi "${data.query}" — open-silk${data.core_head ? ` @ ${data.core_head}` : ''}: ${data.total} result(s)`, ...data.items.map((it) => `  ${it.kind.padEnd(9)} ${it.name}${it.title ? ` — ${it.title}` : ''}   ${it.file}:${it.line}${it.import ? `\n            ${it.import}` : ''}`)].join('\n');
   if (cmd === 'doctor') return printDoctor(data);
-  if (cmd === 'uif check') return data.written ? `wrote bizcity.uif-no.json: ${data.written.total} violation(s) in the ledger` : [...data.lines, data.summary].join('\n');
-  if (cmd === 'template list') return data.templates.length ? data.templates.map((t) => `${t.ok ? '✓' : '✗'} ${String(t.id).padEnd(20)} ${String(t.version ?? '').padEnd(8)} core ${t.coreRange ?? '?'}  ${t.dir}`).join('\n') : 'no templates';
-  if (cmd === 'template check') return `✓ ${data.id}@${data.version}: ${data.files} file(s), digest matches, core ${data.core} fits ${data.coreRange}`;
-  if (cmd === 'template digest') return `${data.digest}${data.written ? '  (written to bizcity.template.json)' : data.digest === data.previous ? '  (matches the manifest)' : '  (differs from the manifest — --write to store it)'}`;
-  if (cmd === 'template create') return [`${data.dryRun ? 'plan (dry run, nothing written)' : 'created'}: ${data.template}@${data.version} → ${data.to}`, ...data.files.map((f) => `  ${f.file}${f.render ? '   (params filled)' : ''}`), '  bizcity.template.lock.json   (where it came from)'].join('\n');
-  if (cmd === 'module new') return [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n');
-  if (cmd === 'module check') return [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n');
-  if (cmd === 'repair list') return data.recipes.length ? data.recipes.map((r) => `${r.risk} ${r.id}@${r.version}  fixes ${r.matchChecks.join(', ')}  changes ${r.mutates.join(', ')}  (${r.permission})`).join('\n') : 'no repair recipes';
   if (cmd === 'repair plan') return data.plan
     ? [`${data.state} ${data.plan.recipeId} (${data.plan.risk}) for ${data.recheck}: ${data.plan.before.count} finding(s) — ${data.plan.before.sample.join(', ')}`, `  will change: ${data.mutates.join(', ')}`, `  expires ${data.plan.expiresAt}`, `  ${data.applicable ? 'apply with: bizcity repair apply <plan file>' : 'cannot be applied here (risk or permission) — plan only'}`].join('\n')
     : `${data.state}${data.reason ? ` — ${data.reason}` : ''}`;
-  if (cmd === 'repair apply') return `${data.state} ${data.recipeId}: ${data.before.count} → ${data.after?.count ?? '?'} finding(s) (re-checked on ${data.instance})`;
   if (cmd === 'dev link-core' && data.undo) return data.restored.length || data.reinstalled.length ? [...data.restored.map((r) => `restored ${r.name} ${r.version ?? ''}`), ...data.reinstalled.map((n) => `${n}: already reinstalled`)].join('\n') : data.note;
   if (cmd === 'dev link-core') return [`linked to ${data.core}`, ...data.linked.map((l) => `  ${l.name} ${l.from ?? '?'} → ${l.to} (local)`), ...data.already.map((n) => `  ${n} already linked`), data.note].join('\n');
-  if (cmd === 'module list') return data.modules.map((m) => `${m.enabled ? '●' : '○'} ${m.key.padEnd(24)} ${m.version.padEnd(14)} installed ${m.installed ?? '—'}${m.requiredBy.length ? `  needed by ${m.requiredBy.join(', ')}` : ''}`).join('\n');
-  if (cmd === 'status') return `${data.state ?? 'ok'} — ${Object.entries(data.checks ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}`;
   if (cmd === 'migrate plan' || data?.pending) return data.pending.length ? `${data.pending.length} migration(s) pending:\n  ${data.pending.join('\n  ')}` : 'no pending migrations';
   if (cmd === 'migrate apply') return `applied ${data.applied.length} migration(s)`;
-  if (cmd === 'instance export') return `exported ${Object.keys(data.rows).length} table(s), ${Object.values(data.rows).reduce((a, n) => a + n, 0)} row(s) → ${data.dump.file} (+ .manifest.json, sha256 ${data.dump.sha256.slice(0, 12)})`;
-  if (cmd === 'instance restore') return `restored ${data.restoredTables} table(s), ${data.restoredRows} row(s); schema and row counts match the export${data.artifactDiff.length ? `\n  other artifact: ${data.artifactDiff.join('; ')}` : ''}\nnext: bizcity migrate apply (with APP_RUNTIME_ROLE) to grant the runtime role`;
   return JSON.stringify(data, null, 2);
 }
 

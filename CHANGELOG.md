@@ -5,7 +5,16 @@
 ## [0.8.0-beta.20] — 2026-12-11
 <!-- [2026-12-11 05:44 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.20 — lane R (chủ duyệt "ok, phát hành beta.20", 2026-12-11) -->
 
-> **Pre-release.** Contains every change merged into `main` after the beta.19 tag (`556406c5`, base `eb1f838a`), up to `a410384b`: SSO-CORE-1 (SSO sign-in gets a core session that logout can revoke; core migration **0026**, add-only) and S046-6 core part (`@bizcity/testing/conformance`, a shared check runner). Both are for open-ketoan (PHASE-045 S045-23, PHASE-046 S046-6). No breaking change.
+> **Pre-release.** Contains every change merged into `main` after the beta.19 tag (`556406c5`, base `eb1f838a`), up to `1f7fb6fe`: SSO-CORE-1 (SSO sign-in gets a core session that logout can revoke; core migration **0026**, add-only) and S046-6 core part (`@bizcity/testing/conformance`, a shared check runner), and the code-quality debt of beta.19 and of these two changes paid back (T09-NO #646, #648). Both are for open-ketoan (PHASE-045 S045-23, PHASE-046 S046-6). No breaking change.
+
+### Changed (code-quality debt from 0.8.0-beta.19 paid back; lane R, T09-NO) <!-- [2026-12-11 05:56 PM Johnny Chu - Chu Hoàng Anh] T09-NO -->
+
+- beta.19 failed trust check `T09.code-quality` with 2 new and 5 worse findings. All 7 are gone, and 3 ledger entries are paid off. No behaviour change:
+  - New `@bizcity/platform/db/pg-tools` holds `runTool` and `pgConnArgs`. `@bizcity/server` `instance-transfer` (export / restore) had copied both from `db/site-backup`. `db/site-backup` still exports `runTool` with the same signature.
+  - `restoreInstanceFrom` is split into its checks (manifest, empty target, restored schema / row counts). Same error codes and messages, same order.
+  - `loadEnv` is split into helpers for the production rules and the `SITE_MODE=multi` rules. Same messages, same order. New test `packages/platform/test/t09-env-luat.test.mjs` (9 cases); putting the site rules before the JWT rule turns one case red.
+  - `@bizcity/cli`: `instance` and `module` commands move out of `local()`. Commands with a single output form are printed from a lookup table, own keys only, so an app command named like an `Object` property is not caught.
+- The findings in code merged after beta.19 (`issueSession`, `packages/testing/src/conformance/{baseline,discover,run}.ts`) are paid by #648: functions split, no behaviour change. <!-- [2026-12-11 06:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.20 -->
 
 ### Added (shared check runner for apps — open-ketoan PHASE-046 S046-6 core part; lane R) <!-- [2026-12-11 05:37 PM Johnny Chu - Chu Hoàng Anh] S046-6 -->
 
