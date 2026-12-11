@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Added (shared check runner for apps — open-ketoan PHASE-046 S046-6 core part; lane R) <!-- [2026-12-11 05:37 PM Johnny Chu - Chu Hoàng Anh] S046-6 -->
+
+- `@bizcity/testing/conformance`: `runChecks({ root, dirs, baselineFile?, contextModule?, db?, only?, lane?, jobs?, timeoutMs?, strict? })` finds `*.check.mjs` / `*.diag.mjs` (`bizcity_check@1`), runs static checks on worker threads (a check that hangs past `timeoutMs` is cut and reported as `error`), runs database checks on the main thread (skipped without a database; `planned` ones still run), and judges each check against a ratchet baseline (`bizcity_check_baseline@1`): `pass` · `debt` · `warn` · `fail` · `error` · `planned` · `skip`, `exitCode` 1 on `fail` / `error` (or, with `strict`, a fixed debt still listed). `updateBaseline(report, file, { allowIncrease? })` only shrinks the baseline unless an increase is allowed, keeps `why` / `ref`, and refuses partial runs and runs with errors. The app keeps its checks, baseline and context (`contextModule` exports `createContext(base)`).
+- Moved from open-ketoan `tests/conformance/lib` (baseline, discover, pool, worker, judge). Proof: open-ketoan's 100 real checks run through this runner with the app's context give the same status and finding count as the app's own `selfcheck.mjs` (100/100). Test `packages/testing/test/conformance.test.mjs` (7 cases); turning off the "only shrinks" rule turns the ratchet case red.
+
 ### Added (SSO sign-in gets a core session that logout can revoke; lane R, SSO-CORE-1 for open-ketoan S045-23) <!-- [2026-12-11 01:14 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 -->
 
 - `@bizcity/platform/core/auth-actions`: `issueExternalSession({ tenantId, userId, source, perms?, transport?, http?, requestId?, tx? })`. The app checks the external ticket itself (signature, expiry, audience, user match), then calls this to open a **core session**: a `user_sessions` row, a 30-minute access token with `ssn`, a rotating refresh token (cookie when `http` is given, JSON body otherwise). Before this an app signed an old-style token with no session row, so logout could not revoke a session that came in through SSO.

@@ -1,0 +1,65 @@
+// [2026-12-11 05:31 PM Johnny Chu - Chu Hoàng Anh] S046-6 — baseline nợ đã biết (bánh cóc), chuyển từ open-ketoan tests/conformance/lib/baseline.mjs
+/**
+ * Baseline = danh sách nợ đã biết. Cơ chế "bánh cóc":
+ *  - phát hiện có trong baseline  → known (nợ, không làm đỏ)
+ *  - phát hiện mới                → new (đỏ, trừ check enforce=info)
+ *  - mục baseline không còn thấy  → fixed (nhắc cập nhật baseline để bánh cóc chặt lại)
+ * Dấu vân tay không chứa số dòng, nên thêm / bớt dòng phía trên không làm đổi.
+ */
+import type { Baseline, BaselineDebt, Finding, JudgedCheck } from './types.js';
+
+export const BASELINE_CONTRACT = 'bizcity_check_baseline@1';
+const NOTE = 'Nợ đã biết. Chỉ được BỚT khi đã sửa (chạy cập nhật baseline). Thêm nợ mới cần người duyệt và trường "why"/"ref".';
+
+/** Dấu vân tay của một phát hiện: `<check>|<tệp>|<key hoặc message chuẩn hoá>` (không số dòng, không dấu thời gian). */
+export function fingerprint(checkId: string, f: Finding): string {
+  const what = f.key ?? String(f.message).replace(/\s+/g, ' ').replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z?/g, '').trim();
+  return `${checkId}|${f.file ?? '-'}|${what}`;
+}
+
+/** Gắn `fp` + `known` cho từng phát hiện; trả các mục baseline không còn thấy. */
+export function applyBaseline(checkId: string, findings: Finding[], baseline: Baseline | null | undefined): { fixed: string[] } {
+  const allowed = new Map((baseline?.checks?.[checkId]?.debts ?? []).map((d) => [d.fp, d] as const));
+  const seen = new Set<string>();
+  for (const f of findings) {
+    f.fp = fingerprint(checkId, f);
+    f.known = allowed.has(f.fp);
+    seen.add(f.fp);
+  }
+  return { fixed: [...allowed.keys()].filter((fp) => !seen.has(fp)) };
+}
+
+/** Dựng baseline mới từ kết quả: giữ ghi chú (`why`, `ref`) của mục cũ. Chỉ lane selfcheck, check bắt buộc, có phát hiện. */
+export function buildBaseline(results: JudgedCheck[], previous: Baseline | null | undefined, today = new Date().toISOString().slice(0, 10)): Baseline {
+  const checks: Baseline['checks'] = {};
+  for (const r of results) {
+    if (r.lane !== 'selfcheck' || r.enforce === 'info' || r.enforce === 'planned' || !r.findings.length) continue;
+    const prev = previous?.checks?.[r.id];
+    const old = new Map((prev?.debts ?? []).map((d) => [d.fp, d] as const));
+    checks[r.id] = {
+      title: r.title,
+      ...(prev?.ref ? { ref: prev.ref } : {}),
+      debts: r.findings.map((f): BaselineDebt => {
+        const fp = f.fp ?? fingerprint(r.id, f);
+        const o = old.get(fp);
+        return { fp, file: f.file ?? null, message: f.message, ...(o?.why ? { why: o.why } : {}), ...(o?.ref ? { ref: o.ref } : {}) };
+      }),
+    };
+  }
+  return { contract: BASELINE_CONTRACT, note: previous?.note ?? NOTE, updatedAt: today, checks };
+}
+
+/** Các nợ có trong `next` mà `previous` chưa có (bánh cóc: không được tăng nếu không cho phép). */
+export function addedDebts(previous: Baseline | null | undefined, next: Baseline): Array<{ check: string; fp: string }> {
+  const out: Array<{ check: string; fp: string }> = [];
+  for (const [id, c] of Object.entries(next.checks)) {
+    const had = new Set((previous?.checks?.[id]?.debts ?? []).map((d) => d.fp));
+    for (const d of c.debts) if (!had.has(d.fp)) out.push({ check: id, fp: d.fp });
+  }
+  return out;
+}
+
+/** Tổng số nợ trong một baseline (0 khi chưa có). */
+export function countDebts(b: Baseline | null | undefined): number {
+  return Object.values(b?.checks ?? {}).reduce((a, c) => a + c.debts.length, 0);
+}
