@@ -444,6 +444,24 @@ export async function exportInstance(opts: import('./instance-transfer.js').Expo
   const { exportInstanceAt } = await import('./instance-transfer.js');
   return exportInstanceAt(opts);
 }
+// [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 — sao lưu dùng chung (thay sao-luu / khoi-phuc-thu / kiem-khoi-phuc riêng của app)
+/** Sao lưu vào thư mục (instance export, tên theo giờ UTC), giữ `keep` bản mới nhất. Đóng pool bằng closeDatabase(). */
+export async function createBackup(opts: import('./backup.js').CreateBackupOptions): Promise<import('./backup.js').CreateBackupReport> {
+  await preflightCore();
+  const { createBackupAt } = await import('./backup.js');
+  return createBackupAt(opts);
+}
+/** Kiểm một bản sao lưu không cần CSDL: manifest + kích thước + sha256. */
+export async function checkBackup(file: string): Promise<import('./backup.js').CheckBackupReport> {
+  const { checkBackupFile } = await import('./backup.js');
+  return checkBackupFile(file);
+}
+/** Khôi phục vào CSDL TẠM (tạo bằng adminUrl), chạy móc verify của app, rồi xoá CSDL tạm. Không đụng CSDL đang chạy. */
+export async function verifyBackup(opts: import('./backup.js').VerifyBackupOptions): Promise<import('./backup.js').VerifyBackupReport> {
+  const { verifyBackupAt } = await import('./backup.js');
+  return verifyBackupAt(opts);
+}
+export { backupPrefixOf, latestInstanceBackup, listInstanceBackups, type CheckBackupReport, type CreateBackupOptions, type CreateBackupReport, type VerifyBackupOptions, type VerifyBackupReport, type VerifyHook } from './backup.js';
 /** Khôi phục vào CSDL TRỐNG của DATABASE_URL: kiểm sha256, cùng bộ phát hành (UAR_ARTIFACT_MISMATCH), rồi đối soát lược đồ + số dòng. */
 export async function restoreInstance(opts: import('./instance-transfer.js').RestoreInstanceOptions): Promise<import('./instance-transfer.js').RestoreInstanceReport> {
   await preflightCore();

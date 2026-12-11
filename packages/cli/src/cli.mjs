@@ -4,6 +4,8 @@
 //   Lệnh TRIỂN KHAI (migrate plan / apply, module install / uninstall) chạy tại chỗ bằng vai migration, gọi hàm của @bizcity/server mà app ĐÃ CÀI (không bản lõi thứ hai).
 //   Mọi lệnh: --json in MỘT dòng theo khuôn của API ({ ok: true, data } / { ok: false, error: { code, message, remedy?, details? } }); thoát 0 đạt · 1 thao tác lỗi · 2 dùng sai.
 //   Lệnh của app cắm vào qua package.json "bizcity": { "cli": "./bizcity.cli.mjs" } (D3). Rút từ open-ketoan packages/cli @ d2311968: khuôn cờ, mã thoát, BIZCITY_SERVER / BIZCITY_API_KEY.
+// [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 — lệnh instance backup | check | verify
+import { BACKUP_COMMANDS, BACKUP_RENDER } from './backup.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { run as uifRun, summaryLine as uifSummary, writeLedger as uifWriteLedger } from './uif-check.mjs';
 import { userInfo } from 'node:os';
@@ -34,8 +36,8 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'version', 'help'];
-const VALUE_FLAGS = new Set(['--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform']);
+const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'version', 'help'];
+const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
@@ -63,6 +65,13 @@ Deploy time, in the app folder, with the migration role (DATABASE_URL):
   instance restore <file.dump> [--allow-other-artifact]
                                            restore into an EMPTY database (DATABASE_URL) of the same release artifact,
                                            then check schema + row counts; run migrate apply afterwards for the runtime role
+  instance backup [--dir backups] [--keep 14] [--prefix <name>]
+                                           export into the backup folder (name = prefix + UTC time), keep the newest N, remove older ones
+  instance check <file.dump> | --latest    check a backup without a database: manifest readable, dump complete, sha256 matches
+  instance verify <file.dump> | --latest --admin-url <url>   (or BACKUP_ADMIN_URL)
+                                           restore into a NEW scratch database, compare schema + row counts, run the app's verify
+                                           command on it (package.json "bizcity.backup.verify", DATABASE_URL = scratch), drop it
+                                           (--keep-db keeps it). Never touches the running database.
     --app <dir>      app folder (default: current folder); modules from package.json "bizcity.modules" or ./modules.mjs
     --by <name>      who did it (history; default INSTALLED_BY or cli:<user>)
     --policy dev|production   same version + changed code: production refuses (default from NODE_ENV)
@@ -272,19 +281,27 @@ async function local(cmd, pos, flags, env, cwd) {
   }
   if (cmd === 'migrate apply') return { applied: await S.migrate({ migrations: app.migrations }) };
   // [2026-12-11 05:46 PM Johnny Chu - Chu Hoàng Anh] T09-NO — lệnh instance / module tách khỏi local() (độ phức tạp 19 > 14 của sổ nợ ở 0.8.0-beta.19); cùng hành vi
-  if (cmd.startsWith('instance ')) return instanceCmd({ S, cmd, pos, flags, dir, cwd });
+  if (cmd.startsWith('instance ')) return instanceCmd({ S, cmd, pos, flags, dir, cwd, env });
   if (cmd.startsWith('module ')) return moduleCmd({ S, app, cmd, pos, flags, env });
   throw usage(`unknown command ${cmd}`);
 }
 
 // [2026-12-10 11:55 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — lock của app (bizcity.lock.json) xác định bộ phát hành; không có lock ⇒ chỉ so bản lõi
-async function instanceCmd({ S, cmd, pos, flags, dir, cwd }) {
-  if (pos.length !== 1) throw usage(`${cmd} needs one file`, `bizcity ${cmd} <file.dump>`);
+// [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1: instanceCmd tra bảng (export / restore + backup / check / verify), không thêm nhánh vào local()
+const fail = (message, details) => new CliError('CLI_OPERATION_FAILED', message, { details });
+const INSTANCE_COMMANDS = {
+  'instance export': ({ S, lock, file }) => S.exportInstance({ file: file(), lock }),
+  'instance restore': ({ S, lock, file, flags }) => S.restoreInstance({ file: file(), lock, allowOtherArtifact: Boolean(flags['allow-other-artifact']) }),
+  ...BACKUP_COMMANDS,
+};
+async function instanceCmd({ S, cmd, pos, flags, dir, cwd, env }) {
   const lockFile = path.join(dir, 'bizcity.lock.json');
   const lock = existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, 'utf8')) : null;
-  const file = path.resolve(cwd, pos[0]);
-  if (cmd === 'instance export') return S.exportInstance({ file, lock });
-  return S.restoreInstance({ file, lock, allowOtherArtifact: Boolean(flags['allow-other-artifact']) });
+  const file = () => {
+    if (pos.length !== 1) throw usage(`${cmd} needs one file`, `bizcity ${cmd} <file.dump>`);
+    return path.resolve(cwd, pos[0]);
+  };
+  return INSTANCE_COMMANDS[cmd]({ S, pkg: pkgOf(dir), cmd, pos, flags, dir, cwd, env, lock, file, usage, fail });
 }
 
 async function moduleCmd({ S, app, cmd, pos, flags, env }) {
@@ -383,6 +400,7 @@ const RENDER = {
   'module list': (data) => data.modules.map((m) => `${m.enabled ? '●' : '○'} ${m.key.padEnd(24)} ${m.version.padEnd(14)} installed ${m.installed ?? '—'}${m.requiredBy.length ? `  needed by ${m.requiredBy.join(', ')}` : ''}`).join('\n'),
   'status': (data) => `${data.state ?? 'ok'} — ${Object.entries(data.checks ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}`,
   'instance export': (data) => `exported ${Object.keys(data.rows).length} table(s), ${Object.values(data.rows).reduce((a, n) => a + n, 0)} row(s) → ${data.dump.file} (+ .manifest.json, sha256 ${data.dump.sha256.slice(0, 12)})`,
+  ...BACKUP_RENDER,
   'instance restore': (data) => `restored ${data.restoredTables} table(s), ${data.restoredRows} row(s); schema and row counts match the export${data.artifactDiff.length ? `\n  other artifact: ${data.artifactDiff.join('; ')}` : ''}\nnext: bizcity migrate apply (with APP_RUNTIME_ROLE) to grant the runtime role`,
 };
 
