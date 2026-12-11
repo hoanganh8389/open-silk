@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 10:29 AM Johnny Chu - Chu Hoàng Anh] PHASE-003 — tự chẩn đoán L1 / L3, diagnostic_runs, khoá kỳ chặn khi sổ lỗi (PHASES 2.10).
 // [2026-10-30 11:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-003 — runtime action defineAction, idempotency, dry-run (PHASES 2.5).
@@ -9,6 +11,7 @@
  * Thất bại:    { "ok": false, "error": { "code": "...", "message": "...", "details": ... } }
  *
  * Mọi endpoint trả đúng một trong hai dạng này, để phía gọi chỉ cần một cách xử lý.
+ * @bizcity-role CTR
  */
 
 export interface ApiSuccess<T> {
@@ -17,6 +20,10 @@ export interface ApiSuccess<T> {
   meta?: PageMeta | Record<string, unknown>;
 }
 
+/**
+ * Failed API response: `ok: false` with an error code, a user-facing message, the request id and optional details and remedy.
+ * @bizcity-role CTR
+ */
 export interface ApiFailure {
   ok: false;
   error: {
@@ -30,15 +37,26 @@ export interface ApiFailure {
   };
 }
 
+/**
+ * Envelope of every API response: `ApiSuccess<T>` or `ApiFailure`.
+ * @bizcity-role CTR
+ */
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 
+/**
+ * Paging metadata of a list response: page number, page size and total row count.
+ * @bizcity-role CTR
+ */
 export interface PageMeta {
   page: number;
   pageSize: number;
   total: number;
 }
 
-/** Mã lỗi ổn định, phía gọi dựa vào mã này để xử lý (không dựa vào câu chữ). */
+/**
+ * Mã lỗi ổn định, phía gọi dựa vào mã này để xử lý (không dựa vào câu chữ).
+ * @bizcity-role CTR
+ */
 export const ERROR_CODES = {
   VALIDATION: 'VALIDATION_ERROR',
   UNAUTHORIZED: 'UNAUTHORIZED',
@@ -63,9 +81,16 @@ export const ERROR_CODES = {
   /** Quá hạn mức gọi (khoá API, AI). */
   RATE_LIMITED: 'RATE_LIMITED',
 } as const;
+/**
+ * One of the stable error codes in `ERROR_CODES`.
+ * @bizcity-role CTR
+ */
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
-/** Mục menu. Dùng cho menu lõi lẫn menu do add-in khai báo. */
+/**
+ * Mục menu. Dùng cho menu lõi lẫn menu do add-in khai báo.
+ * @bizcity-role CTR
+ */
 export interface MenuItem {
   key: string;
   label: string;

@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-09 08:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b (B5b, PHASE-030 · 26 §4.2): bảng gắn trường chứng từ ↔ thư viện dùng chung và khuôn kết quả `libraryFindings[]` của tiền kiểm — chỉ cảnh báo, kênh riêng, không vào IN-* / điểm
 /**
  * BẢNG GẮN TRƯỜNG ↔ THƯ VIỆN (bizcity_library@1, 26 §4.2). Nằm ở hợp đồng, không ở module: thêm một gắn là thêm một dòng ở đây (K1).
@@ -5,7 +7,10 @@
  * (không bao giờ chặn), đi kênh `libraryFindings[]` cạnh `findings[]` — không đổi IntakeCode, điểm hay bút toán.
  */
 
-/** Một gắn: giá trị ở `path` của chứng từ phải là mã của `library` tại ngày chứng từ. */
+/**
+ * Một gắn: giá trị ở `path` của chứng từ phải là mã của `library` tại ngày chứng từ.
+ * @bizcity-role CTR GRD
+ */
 export interface LibraryBinding {
   /** Định danh ổn định (đơn vị hạ / tắt theo id này, 26 §7.1). */
   id: string;
@@ -17,20 +22,38 @@ export interface LibraryBinding {
   at: 'docDate';
 }
 
+/**
+ * Bindings between document fields and code libraries: the value at each path must be a code of that library on the document date.
+ * @bizcity-role CTR GRD
+ */
 export const LIBRARY_BINDINGS: readonly LibraryBinding[] = [
   { id: 'taxcode-line', path: 'lines[].taxCode', library: 'vn.loai-thue', label: 'Mã thuế trên dòng chứng từ', at: 'docDate' },
   { id: 'reason', path: 'reasonCode', library: 'core.ly-do-dinh-khoan', label: 'Lý do nghiệp vụ (chi / chính)', at: 'docDate' },
   { id: 'reason-to', path: 'toReasonCode', library: 'core.ly-do-dinh-khoan', label: 'Lý do nghiệp vụ phía nhận (chuyển tiền)', at: 'docDate' },
 ];
 
+/**
+ * Pattern of a binding field path: names joined by dots, with `[]` for arrays (for example `lines[].taxCode`).
+ * @bizcity-role CTR GRD
+ */
 export const BINDING_PATH_RE = /^[A-Za-z][A-Za-z0-9]*(\[\])?(\.[A-Za-z][A-Za-z0-9]*(\[\])?)*$/;
 
+/**
+ * The library bindings that point to the given library.
+ * @bizcity-role GRD
+ */
 export const bindingsOfLibrary = (library: string): LibraryBinding[] => LIBRARY_BINDINGS.filter((b) => b.library === library);
 
-/** Gợi ý sửa — khuôn của thư viện (không phụ thuộc Platform). */
+/**
+ * Gợi ý sửa — khuôn của thư viện (không phụ thuộc Platform).
+ * @bizcity-role CTR GRD
+ */
 export interface LibraryFindingSuggestion { value: unknown; label: string; why: string; confidence: 'cao' | 'vua' | 'thap' }
 
-/** Một cảnh báo / nhắc theo thư viện của chứng từ. `level` không bao giờ là `block` (hạ xuống `warn`, `blockedBy` = true). */
+/**
+ * Một cảnh báo / nhắc theo thư viện của chứng từ. `level` không bao giờ là `block` (hạ xuống `warn`, `blockedBy` = true).
+ * @bizcity-role CTR GRD
+ */
 export interface LibraryFindingEntry {
   binding: string;
   library: string;
@@ -51,6 +74,7 @@ export interface LibraryFindingEntry {
 /**
  * Các giá trị chuỗi không rỗng ở `path` của chứng từ, kèm đường cụ thể. Khuôn đường: BINDING_PATH_RE.
  * Không phải chuỗi (số, đối tượng) thì bỏ qua — gắn chỉ áp cho mã.
+ * @bizcity-role GRD
  */
 export function bindingValues(doc: unknown, path: string): { path: string; value: string }[] {
   if (!BINDING_PATH_RE.test(path)) return [];

@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-30 12:10 PM Johnny Chu - Chu Hoàng Anh] ADR-0007 — chuẩn hoá mã lỗi, quan sát, bộ giám sát, cài nhanh, kiến trúc, đóng góp.
 /**
  * Danh mục mã lỗi (bizcity_errors@1) — NGUỒN DUY NHẤT cho: HTTP status, có thử lại được không, thông báo mặc định, gợi ý.
@@ -7,8 +9,16 @@
 import type { ErrorCode } from './api.js';
 import { registerRemedyData, type Remedy } from './remedy.js';
 
+/**
+ * Category of an error code: input, auth, state, ledger, platform or server.
+ * @bizcity-role CTR TRS
+ */
 export type ErrorCategory = 'input' | 'auth' | 'state' | 'ledger' | 'platform' | 'server';
 
+/**
+ * How an error code behaves: HTTP status, category, whether it can be retried, owning layer, default user message and hint.
+ * @bizcity-role CTR TRS
+ */
 export interface ErrorSpec {
   http: number;
   category: ErrorCategory;
@@ -21,6 +31,10 @@ export interface ErrorSpec {
 }
 
 // prettier-ignore
+/**
+ * Specification of every error code: HTTP status, category, retryable flag, owner, user message and hint.
+ * @bizcity-role CTR TRS
+ */
 export const ERROR_CATALOG: Record<ErrorCode, ErrorSpec> = {
   VALIDATION_ERROR: { http: 400, category: 'input', retryable: false, owner: 'core', message: 'Dữ liệu gửi lên không hợp lệ', hint: 'Sửa các trường nêu trong error.details rồi gửi lại; gửi y nguyên sẽ bị từ chối tiếp.' },
   UNAUTHORIZED: { http: 401, category: 'auth', retryable: false, owner: 'core', message: 'Chưa đăng nhập hoặc phiên đã hết hạn', hint: 'Đăng nhập lại, hoặc kiểm khoá API còn hiệu lực.' },
@@ -40,15 +54,25 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorSpec> = {
   INTERNAL_ERROR: { http: 500, category: 'server', retryable: true, owner: 'core', message: 'Lỗi hệ thống', hint: 'Thử lại sau ít phút; lặp lại thì gửi requestId cho bộ phận hỗ trợ.' },
 };
 
-/** Mã của giao thức MCP (trong kết quả công cụ, không phải HTTP) — bizcity_mcp@1 STD-MCP-4. */
+/**
+ * Mã của giao thức MCP (trong kết quả công cụ, không phải HTTP) — bizcity_mcp@1 STD-MCP-4.
+ * @bizcity-role CTR TRS
+ */
 // prettier-ignore
 export const MCP_ERROR_CATALOG = {
   MCP_CONFIRM_INVALID: { retryable: false, message: 'Token xác nhận sai, hết hạn, đã dùng, hoặc không thuộc công cụ / người gọi này', hint: 'Gọi lại không kèm confirm_token để xem trước và xin xác nhận lại.' },
   MCP_CONFIRM_ARGS_CHANGED: { retryable: false, message: 'Tham số khác bản đã xem trước', hint: 'Gọi lại không kèm confirm_token để xem trước bản mới.' },
 } as const;
+/**
+ * Error code returned over MCP; a key of `MCP_ERROR_CATALOG`.
+ * @bizcity-role CTR TRS
+ */
 export type McpErrorCode = keyof typeof MCP_ERROR_CATALOG;
 
-/** Mã chi tiết `details.reason` của Core (BIZCITY-ERRORS-v1 §4); module khai thêm với tiền tố key module. */
+/**
+ * Mã chi tiết `details.reason` của Core (BIZCITY-ERRORS-v1 §4); module khai thêm với tiền tố key module.
+ * @bizcity-role CTR TRS
+ */
 export const ERROR_REASONS = {
   LEDGER_DIAGNOSTICS_FAILED: 'Khoá kỳ bị chặn vì tự chẩn đoán L3 có lỗi trong kỳ (R-DIAG-4)',
   LEDGER_APPEND_ONLY: 'Trigger chặn sửa / xoá sổ cái hoặc bằng chứng',
@@ -245,16 +269,38 @@ export const ERROR_REASONS = {
   SYNC_NOT_RETRYABLE: 'Gói không ở trạng thái thử lại được: gói đến phải đang lỗi xử lý; gói đi phải hết lượt vì lỗi tạm — lỗi vĩnh viễn sửa ở nguồn',
   SYNC_NOT_QUARANTINED: 'Gói không ở cách ly nên không mở lại được',
 } as const;
+/**
+ * Machine-readable reason attached to an error; a key of `ERROR_REASONS`.
+ * @bizcity-role CTR TRS
+ */
 export type ErrorReason = keyof typeof ERROR_REASONS;
 
 // [2026-11-10 10:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-022 — S022-17 (RV-R1-06, chữ chốt BIZCITY-ERRORS-v1 §4b, 1.4.0-draft): ngữ cảnh chuẩn + phương án khắc phục của lỗi Kernel
-/** Bước của đường ghi sổ nơi lỗi xảy ra (`details.context.step`). */
+/**
+ * Bước của đường ghi sổ nơi lỗi xảy ra (`details.context.step`).
+ * @bizcity-role CTR TRS
+ */
 export const ERROR_STEPS = ['intake', 'posting-rules', 'ledger-validate', 'ledger-insert', 'period-check', 'db-trigger'] as const;
+/**
+ * Step of the posting path where an error happened; one of `ERROR_STEPS`.
+ * @bizcity-role CTR TRS
+ */
 export type ErrorStep = (typeof ERROR_STEPS)[number];
 
-/** Khoá được phép của `details.context` (mọi khoá tuỳ chọn; không SQL, tên bảng, đường dẫn, dữ liệu cá nhân — R-ERR-3). */
+/**
+ * Khoá được phép của `details.context` (mọi khoá tuỳ chọn; không SQL, tên bảng, đường dẫn, dữ liệu cá nhân — R-ERR-3).
+ * @bizcity-role CTR TRS
+ */
 export const ERROR_CONTEXT_KEYS = ['docKey', 'docType', 'docNo', 'eventId', 'version', 'entryNo', 'period', 'branchCode', 'postingDate', 'step'] as const;
+/**
+ * Allowed key of `details.context` in an error; one of `ERROR_CONTEXT_KEYS`.
+ * @bizcity-role CTR TRS
+ */
 export type ErrorContextKey = (typeof ERROR_CONTEXT_KEYS)[number];
+/**
+ * Standard context of an error (document key, type and number, event, version, entry, period, branch, posting date, step), with no SQL or personal data.
+ * @bizcity-role CTR TRS
+ */
 export interface ErrorContext {
   docKey?: string;
   docType?: string;
@@ -269,15 +315,22 @@ export interface ErrorContext {
   step?: ErrorStep;
 }
 
-/** Khoá bị khoá của `PERIOD_LOCKED.details.scope`. */
+/**
+ * Khoá bị khoá của `PERIOD_LOCKED.details.scope`.
+ * @bizcity-role CTR TRS
+ */
 export type PeriodLockScope = 'period' | 'branch' | 'doc-type';
 
 /**
  * Phương án khắc phục theo `reason` (thắng) hoặc `code` — một nguồn cho mọi nơi trả lỗi (§4b mục 2). Màn dẫn tới là SCREENS (SC-FIX-1).
  * Không chứa lệnh sửa dữ liệu (R-FIX-2).
+ * @bizcity-role CTR TRS
  */
 // [2026-11-29 10:55 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 — mục của sổ kế toán (UNBALANCED_ENTRY, PERIOD_LOCKED, POSTING_FAILED, LEDGER_APPEND_ONLY) do gói kế toán đăng ký (registerErrorRemedies).
 export const ERROR_REMEDY: Partial<Record<ErrorCode | ErrorReason, Remedy>> = {};
-/** Gói nội dung đăng ký phương án khắc phục + nhãn vai + vai bước dừng ghi sổ vào lõi (một lần lúc nạp). */
+/**
+ * Gói nội dung đăng ký phương án khắc phục + nhãn vai + vai bước dừng ghi sổ vào lõi (một lần lúc nạp).
+ * @bizcity-role TRS
+ */
 export const registerErrorRemedies = (d: { roles?: Record<string, string>; remedies?: Partial<Record<ErrorCode | ErrorReason, Remedy>>; stopTheLineRole?: string }): void =>
   registerRemedyData({ ...d, remedies: d.remedies as Record<string, Remedy> | undefined }, ERROR_REMEDY as Record<string, Remedy>);

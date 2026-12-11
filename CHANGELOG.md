@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Docs (library metadata for `@bizcity/contracts`; META-2 step 2, bizcity-platform LCL-META) <!-- [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 -->
+
+- Every public symbol of `@bizcity/contracts` (417) now has a TSDoc summary and a `@bizcity-role` tag (roles of bizcity_code_quality@1 §10.1), and every source file carries `// @bizcity-layer`. The 210 missing summaries are written in English (Q-LCL-20); existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N). Comments only, no behaviour change (K0).
+
 ### Docs (library metadata for `@bizcity/module-sdk` and `@bizcity/server`; META-2 step 1, bizcity-platform LCL-META) <!-- [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 -->
 
 - Every public symbol of `@bizcity/module-sdk` and `@bizcity/server` (95) now has a TSDoc summary and a `@bizcity-role` tag (roles of bizcity_code_quality@1 §10.1). The 42 missing summaries are written in English, the canonical language of the library (Q-LCL-20). Existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N).

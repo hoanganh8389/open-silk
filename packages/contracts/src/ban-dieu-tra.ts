@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-02 10:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W4: màn của Bàn điều tra và bộ lọc trên địa chỉ; Kịch bản TH-01…TH-14 → màn có bộ lọc điền sẵn (T019-5).
 /**
  * Bàn điều tra phía web — phần thuần (PHASE-019 W4, 20-KIEN-TRUC §4.1).
@@ -10,6 +12,7 @@
  *
  * Ở hợp đồng (không DOM / React) để web dùng và API kiểm được bằng vitest (apps/api/test/kich-ban.test.ts, ca T019-5: mọi TH của Sổ tay
  * có kịch bản, mọi link trỏ tới màn có thật, mọi tham số điền sẵn được màn đích đọc lại đúng).
+ * @bizcity-role CTR TRS
  */
 
 export interface DevParam {
@@ -26,6 +29,10 @@ const REQUEST = /^[A-Za-z0-9._:-]{4,128}$/;
 /** Ô lọc của Nhật ký: mã lỗi VIẾT_HOA, evt chữ thường, hoặc route bắt đầu bằng / (xem nhatKyFilter). */
 const LOG_Q = /^(\/[A-Za-z0-9/_:.-]{0,200}|[A-Z][A-Z0-9_]{1,63}|[a-z0-9][a-z0-9._-]{0,63})$/;
 
+/**
+ * Screens of the developer investigation desk (`/dev/*`) and the query parameters each one accepts, with allowed values or patterns and defaults.
+ * @bizcity-role CTR TRS
+ */
 export const DEV_SCREENS = {
   '/dev/tong-quan': { window: { values: ['1h', '24h'], def: '1h' } },
   '/dev/tra-ma': { ma: { pattern: /^([0-9a-fA-F]{32}|[A-Za-z0-9._:-]{4,128})$/ }, traceId: { pattern: TRACE }, requestId: { pattern: REQUEST }, tab: { values: ['cay', 'log', 'bang-chung'], def: 'cay' } },
@@ -39,15 +46,29 @@ export const DEV_SCREENS = {
   '/dev/van-hanh': {},
 } as const satisfies Record<string, Record<string, DevParam>>;
 
+/**
+ * Path of a developer investigation screen; a key of `DEV_SCREENS`.
+ * @bizcity-role CTR TRS
+ */
 export type DevPath = keyof typeof DEV_SCREENS;
+/**
+ * All developer investigation screen paths, in declaration order.
+ * @bizcity-role CTR TRS
+ */
 export const DEV_PATHS = Object.keys(DEV_SCREENS) as DevPath[];
 
-/** Đọc được bằng URLSearchParams của trình duyệt hoặc bất kỳ thứ gì có get(). */
+/**
+ * Đọc được bằng URLSearchParams của trình duyệt hoặc bất kỳ thứ gì có get().
+ * @bizcity-role CTR TRS
+ */
 export interface ParamSource { get(key: string): string | null }
 
 const ok = (p: DevParam, v: string) => (p.values ? p.values.includes(v) : p.pattern ? p.pattern.test(v) : false);
 
-/** Bộ lọc của một màn từ địa chỉ: chỉ khoá màn đó đọc; sai khuôn → mặc định (hoặc bỏ). */
+/**
+ * Bộ lọc của một màn từ địa chỉ: chỉ khoá màn đó đọc; sai khuôn → mặc định (hoặc bỏ).
+ * @bizcity-role TRS
+ */
 export function devParams(path: DevPath, src: ParamSource): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, p] of Object.entries(DEV_SCREENS[path]) as [string, DevParam][]) {
@@ -58,7 +79,10 @@ export function devParams(path: DevPath, src: ParamSource): Record<string, strin
   return out;
 }
 
-/** Link tới màn với bộ lọc — bỏ tham số bằng mặc định; tham số lạ / sai khuôn là lỗi của người viết (ném). */
+/**
+ * Link tới màn với bộ lọc — bỏ tham số bằng mặc định; tham số lạ / sai khuôn là lỗi của người viết (ném).
+ * @bizcity-role TRS
+ */
 export function devLink(path: DevPath, filter: Record<string, string> = {}): string {
   const spec = DEV_SCREENS[path] as Record<string, DevParam>;
   const q = new URLSearchParams();
@@ -71,7 +95,10 @@ export function devLink(path: DevPath, filter: Record<string, string> = {}): str
   return s ? `${path}?${s}` : path;
 }
 
-/** Ô lọc chung của Nhật ký → đúng một bộ lọc của API; sai khuôn → null (báo người dùng, không gửi). */
+/**
+ * Ô lọc chung của Nhật ký → đúng một bộ lọc của API; sai khuôn → null (báo người dùng, không gửi).
+ * @bizcity-role TRS
+ */
 export function nhatKyFilter(q: string): { errCode?: string; evt?: string; route?: string } | null {
   const v = q.trim();
   if (!v) return {};
@@ -81,6 +108,10 @@ export function nhatKyFilter(q: string): { errCode?: string; evt?: string; route
   return null;
 }
 
+/**
+ * One case from the incident investigation handbook: id, title, symptom line and markdown body.
+ * @bizcity-role CTR TRS
+ */
 export interface TinhHuong {
   id: string;
   title: string;
@@ -90,7 +121,10 @@ export interface TinhHuong {
   body: string;
 }
 
-/** Tách Sổ tay điều tra lỗi thành các tình huống theo tiêu đề `### TH-xx · Tên` (khuôn §1 của Sổ tay). */
+/**
+ * Tách Sổ tay điều tra lỗi thành các tình huống theo tiêu đề `### TH-xx · Tên` (khuôn §1 của Sổ tay).
+ * @bizcity-role TRS
+ */
 export function tachSoTay(md: string): TinhHuong[] {
   const out: TinhHuong[] = [];
   const re = /^### (TH-\d{2}) · (.+)$/gm;
@@ -107,19 +141,30 @@ export function tachSoTay(md: string): TinhHuong[] {
   return out;
 }
 
+/**
+ * A link from an investigation case to a developer screen, with optional query filters.
+ * @bizcity-role CTR TRS
+ */
 export interface KichBanLink {
   label: string;
   path: DevPath;
   filter?: Record<string, string>;
 }
 
+/**
+ * The investigation steps for a case: links to developer screens, and a note on what the desk cannot answer yet.
+ * @bizcity-role CTR TRS
+ */
 export interface KichBan {
   links: KichBanLink[];
   /** Phần Bàn điều tra chưa trả lời được (số đo toàn hệ, Grafana) — nói thẳng thay vì im lặng. */
   note?: string;
 }
 
-/** Tình huống → màn (Sổ tay điều tra lỗi §2). Thêm TH mới vào Sổ tay thì thêm ở đây — ca T019-5 bắt thiếu. */
+/**
+ * Tình huống → màn (Sổ tay điều tra lỗi §2). Thêm TH mới vào Sổ tay thì thêm ở đây — ca T019-5 bắt thiếu.
+ * @bizcity-role CTR TRS
+ */
 export const KICH_BAN: Record<string, KichBan> = {
   'TH-01': { links: [{ label: 'Tra mã', path: '/dev/tra-ma' }] },
   'TH-02': {
@@ -170,7 +215,10 @@ export const KICH_BAN: Record<string, KichBan> = {
 
 // [2026-11-02 02:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W5: "Chép cho AI" — một khối markdown từ trace đã lọc để dán vào công cụ AI code
 
-/** Phần của một trace (khớp output core.devtools.trace) mà nội dung cho AI dùng. */
+/**
+ * Phần của một trace (khớp output core.devtools.trace) mà nội dung cho AI dùng.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceChoAI {
   traceId: string;
   durationMs: number;
@@ -200,6 +248,7 @@ const MAX_SPANS = 60;
 /**
  * Khối markdown "Chép cho AI" ở màn Tra mã: tóm tắt, cây span rút gọn, chỉ dẫn tìm mã theo tên span, việc phải làm (test tái hiện
  * trước — Sổ tay §4; không sửa Kernel / sổ — AGENTS.md). Đầu vào đã qua lọc của API (D019-7); hàm lọc thêm lần nữa theo AI_ATTRS.
+ * @bizcity-role TRS
  */
 export function noiDungChoAI(t: TraceChoAI): string {
   const s = t.summary;

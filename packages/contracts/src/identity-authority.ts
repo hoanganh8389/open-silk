@@ -1,12 +1,25 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — hợp đồng định danh + chủ dữ liệu dưới dạng hàm thuần, chạy bằng vector chung
 // (vectors/identity-authority.vectors.json) TRƯỚC khi viết sổ nhận / feed / chuyển chủ (T-10, T-11). Một bản luật, mọi hiện thực (TS, PHP, SQL) chạy cùng vector.
 //   resolveCodeAt        ADR-0008 D5: (mã, ngày) ⇒ đúng một khoảng hiệu lực — current · superseded · not_yet · not_found · conflict (vi phạm D4)
 //   decideLocalWrite     ADR-0002 §2: ai được ghi một trục ở bản cài này (local + đúng instance)
 //   decideIncomingChange ADR-0002 §5 + ADR-0008 D5.5: bản chiếu nhận thay đổi từ chủ — đúng chủ, đúng epoch; sai ⇒ lý do để cách ly, không ghi đè
 
-/** Một khoảng hiệu lực của mã: `ref` là bản ghi mà mã trỏ tới; ngày dạng `YYYY-MM-DD`, `validTo` không gồm (null = đang dùng). */
+/**
+ * Một khoảng hiệu lực của mã: `ref` là bản ghi mà mã trỏ tới; ngày dạng `YYYY-MM-DD`, `validTo` không gồm (null = đang dùng).
+ * @bizcity-role CTR EVT
+ */
 export interface CodeRange<R = string> { ref: R; validFrom: string; validTo: string | null }
+/**
+ * What a code means on a given date: current, superseded, not yet valid, not found, or conflicting ranges.
+ * @bizcity-role CTR EVT
+ */
 export type CodeAtStatus = 'current' | 'superseded' | 'not_yet' | 'not_found' | 'conflict';
+/**
+ * Result of resolving a code on a date: status, the validity range found, and the conflicting references when there is a conflict.
+ * @bizcity-role CTR EVT
+ */
 export interface CodeAt<R = string> { status: CodeAtStatus; range: CodeRange<R> | null; refs?: R[] }
 
 const covers = (r: CodeRange<unknown>, day: string) => r.validFrom <= day && (r.validTo === null || r.validTo > day);
@@ -16,6 +29,7 @@ const covers = (r: CodeRange<unknown>, day: string) => r.validFrom <= day && (r.
  * - có khoảng phủ `day` ⇒ `current` (hai khoảng phủ cùng ngày mà khác bản ghi ⇒ `conflict`, kèm `refs` — mã bị cấp lại, trái D4);
  * - mọi khoảng bắt đầu sau `day` ⇒ `not_yet`, trả khoảng bắt đầu sớm nhất;
  * - còn lại ⇒ `superseded`, trả khoảng đã bắt đầu GẦN `day` nhất (không lấy khoảng tương lai, kể cả khi mã tạm ngừng rồi dùng lại).
+ * @bizcity-role GRD EVT
  */
 export function resolveCodeAt<R>(ranges: readonly CodeRange<R>[], day: string): CodeAt<R> {
   if (!ranges.length) return { status: 'not_found', range: null };
@@ -30,11 +44,21 @@ export function resolveCodeAt<R>(ranges: readonly CodeRange<R>[], day: string): 
   return { status: 'superseded', range: started.reduce((a, b) => (b.validFrom > a.validFrom ? b : a)) };
 }
 
-/** Chủ một trục như bản cài này thấy (khớp `DataAuthority` của master-data-core). */
+/**
+ * Chủ một trục như bản cài này thấy (khớp `DataAuthority` của master-data-core).
+ * @bizcity-role CTR EVT
+ */
 export interface AuthorityView { ownerInstance: string; epoch: number; state: 'local' | 'transferring' | 'replica' }
+/**
+ * Why this installation may not write an identity axis now: it is being transferred, or this installation only holds a read-only copy.
+ * @bizcity-role CTR EVT
+ */
 export type LocalWriteReason = 'AXIS_TRANSFERRING' | 'AXIS_READ_ONLY';
 
-/** Bản cài `instance` có được ghi trục này không. Chưa có dòng chủ ⇒ được (app đứng riêng, ensureLocal tạo sau). */
+/**
+ * Bản cài `instance` có được ghi trục này không. Chưa có dòng chủ ⇒ được (app đứng riêng, ensureLocal tạo sau).
+ * @bizcity-role GRD EVT
+ */
 export function decideLocalWrite(a: AuthorityView | undefined, instance: string): { ok: true } | { ok: false; reason: LocalWriteReason } {
   if (!a) return { ok: true };
   if (a.state === 'transferring') return { ok: false, reason: 'AXIS_TRANSFERRING' };
@@ -42,6 +66,10 @@ export function decideLocalWrite(a: AuthorityView | undefined, instance: string)
   return { ok: true };
 }
 
+/**
+ * Why an incoming change from the owner is quarantined: not a replica, not from the owner, stale epoch, or epoch ahead.
+ * @bizcity-role CTR EVT
+ */
 export type IncomingReason = 'NOT_REPLICA' | 'NOT_OWNER' | 'STALE_EPOCH' | 'EPOCH_AHEAD';
 
 /**
@@ -51,6 +79,7 @@ export type IncomingReason = 'NOT_REPLICA' | 'NOT_OWNER' | 'STALE_EPOCH' | 'EPOC
  * - `NOT_OWNER`: người gửi không phải chủ ⇒ đẩy trái phép;
  * - `STALE_EPOCH`: epoch cũ ⇒ chủ cũ sau khi chuyển, bỏ (ghi bằng chứng);
  * - `EPOCH_AHEAD`: epoch mới hơn mình biết ⇒ chưa nhận bản ghi chuyển chủ, cách ly chờ đối soát — không tự nâng epoch.
+ * @bizcity-role GRD EVT
  */
 export function decideIncomingChange(a: AuthorityView | undefined, change: { fromInstance: string; epoch: number }): { accept: true } | { accept: false; reason: IncomingReason } {
   if (!a || a.state !== 'replica') return { accept: false, reason: 'NOT_REPLICA' };
@@ -68,6 +97,10 @@ export function decideIncomingChange(a: AuthorityView | undefined, change: { fro
 // [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — mô hình chu-du-lieu (tools/kiem-mo-hinh.mjs) tìm ra: kích hoạt TỰ đặt epoch = epoch A + 1 trong khi chủ mới vẫn phát epoch của nó ⇒ bản chiếu cách ly
 //   MỌI thay đổi của chủ mới (STALE_EPOCH) vĩnh viễn. Sửa: chủ mới NHẬN trước (accept: epoch = max(epoch mình, epoch bên giao) + 1, công bố epoch đó),
 //   bản chiếu kích hoạt với ĐÚNG epoch chủ mới công bố (phải lớn hơn epoch của mình).
+/**
+ * An ownership transition of an identity axis: freeze, cancel, activate, accept, or follow the new owner (replicas).
+ * @bizcity-role CTR EVT
+ */
 export type TransitionOp =
   | { op: 'freeze'; instance: string; to: string }
   | { op: 'cancel'; instance: string }
@@ -75,7 +108,15 @@ export type TransitionOp =
   | { op: 'accept'; instance: string; fromEpoch: number }
   // [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 — bản chiếu KHÔNG tham gia chuyển chủ theo chủ mới (chủ duyệt 2026-12-01: bước thủ công)
   | { op: 'follow'; instance: string; to: string; epoch: number };
+/**
+ * Why an ownership transition was refused (no authority, not owner, not local, not transferring, same owner, wrong target, final replica, epoch not ahead…).
+ * @bizcity-role CTR EVT
+ */
 export type TransitionReason = 'NO_AUTHORITY' | 'NOT_OWNER' | 'NOT_LOCAL' | 'NOT_TRANSFERRING' | 'SAME_OWNER' | 'TARGET_MISMATCH' | 'REPLICA_FINAL' | 'EPOCH_NOT_AHEAD' | 'NOT_REPLICA';
+/**
+ * Decide an ownership transition of an identity axis and return the next authority view, or the reason it is refused. Epochs only move forward. Pure function.
+ * @bizcity-role GRD EVT
+ */
 export function decideTransition(a: AuthorityView | undefined, x: TransitionOp, target?: string | null):
   { ok: true; next: AuthorityView } | { ok: false; reason: TransitionReason } {
   if (!a) return { ok: false, reason: 'NO_AUTHORITY' };
@@ -107,7 +148,15 @@ export function decideTransition(a: AuthorityView | undefined, x: TransitionOp, 
   return { ok: true, next: { ownerInstance: x.to, epoch: x.epoch, state: 'replica' } };
 }
 
+/**
+ * A record to map between two installations: id, code and optional kind.
+ * @bizcity-role CTR EVT
+ */
 export interface MappingRecord { id: string; code: string; kind?: string }
+/**
+ * Proposed mapping of local records to the new owner's records, by exact (kind, code) match only: exact pairs, ambiguous codes for a person to choose, and records found on one side only.
+ * @bizcity-role CTR EVT
+ */
 export interface MappingProposal {
   /** cặp khớp đúng một-một theo (kind, code) */
   exact: { localId: string; remoteId: string; code: string; kind: string }[];
@@ -118,7 +167,10 @@ export interface MappingProposal {
   /** chủ mới có mà local không có ⇒ chỉ là dữ liệu mới, nhận qua feed */
   remoteOnly: string[];
 }
-/** Đề xuất ánh xạ theo (kind, code) khớp CHÍNH XÁC (phân biệt hoa thường, ADR-0008 Q-ID-1). Kết quả sắp theo id để chạy lại ra giống nhau. */
+/**
+ * Đề xuất ánh xạ theo (kind, code) khớp CHÍNH XÁC (phân biệt hoa thường, ADR-0008 Q-ID-1). Kết quả sắp theo id để chạy lại ra giống nhau.
+ * @bizcity-role GRD EVT
+ */
 export function proposeMapping(local: readonly MappingRecord[], remote: readonly MappingRecord[]): MappingProposal {
   const key = (r: MappingRecord) => `${r.kind ?? ''}\u0000${r.code}`;
   const group = (rs: readonly MappingRecord[]) => { const m = new Map<string, MappingRecord[]>(); for (const r of rs) { const k = key(r); (m.get(k) ?? m.set(k, []).get(k)!).push(r); } return m; };
