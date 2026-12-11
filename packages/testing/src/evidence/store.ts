@@ -1,5 +1,6 @@
 // @bizcity-layer P testing
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 (ADR-0016 D3) — Sổ bằng chứng cục bộ: mỗi lượt một thư mục, manifest là nguồn sự thật.
 //   .bizcity/evidence/runs/<run_id>/manifest.json   bất biến: ghi tệp tạm → fsync → link sang tên cuối (tên đã có ⇒ lỗi, không ghi đè; mẫu STD-EVD-9)
 //   .bizcity/evidence/runs/<run_id>/running.json    lượt dang dở; còn mà không có manifest và tiến trình đã mất ⇒ ABORTED (suy ra, không đoán PASS)
@@ -19,36 +20,72 @@ import { checkRunWith, runStamp } from './validate.js';
 
 const checkRun = (run: unknown) => checkRunWith(VR_SCHEMA, run);
 
+/**
+ * Pattern of an evidence run id: UTC time to the millisecond, then 16 random hex digits.
+ * @bizcity-role TST CTR
+ */
 export const RUN_ID_RE = /^[0-9]{8}T[0-9]{9}Z-[0-9a-f]{16}$/;
 const REL_PATH_RE = /^(?![/\\])(?![A-Za-z]:)(?!.*(^|[/\\])\.\.([/\\]|$))[A-Za-z0-9._/-]{1,200}$/;
 const RELATION_KEYS = ['parent_run_id', 'retry_of', 'comparison_run_id', 'supersedes'] as const;
 
-/** Lỗi của sổ có mã ổn định (bên gọi in mã + lời, cổng đọc mã). */
+/**
+ * Lỗi của sổ có mã ổn định (bên gọi in mã + lời, cổng đọc mã).
+ * @bizcity-role TST
+ */
 export class EvidenceError extends Error {
   constructor(public readonly code: string, message: string) { super(`${code}: ${message}`); this.name = 'EvidenceError'; }
 }
 
+/**
+ * Manifest of one evidence run (`bizcity_verification_run@1`).
+ * @bizcity-role TST CTR
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Manifest = Record<string, any> & { run_id: string; status: string; started_at?: string; kind: string; scope: { mode: string; name?: string } };
+/**
+ * One artifact of an evidence run: path, media type, hash, size, visibility and availability.
+ * @bizcity-role TST CTR
+ */
 export interface Artifact { path: string; media_type: string; sha256: string; bytes: number; visibility: 'private' | 'internal' | 'public'; availability: 'present' | 'expired' | 'deleted' }
+/**
+ * One line of the evidence history index: run id, kind, scope, status, times and manifest hash.
+ * @bizcity-role TST CTR
+ */
 export interface HistoryEntry { run_id: string; kind: string; scope: { mode: string; name?: string }; status: string; started_at?: string; finished_at?: string; commit?: string | null; manifest_sha256: string }
 
+/**
+ * SHA-256 of a string or buffer, prefixed `sha256:`.
+ * @bizcity-role TST
+ */
 export const sha256Of = (data: string | Buffer): string => `sha256:${createHash('sha256').update(data).digest('hex')}`;
-/** Thẻ máy không định danh (băm tên máy) — chỉ để biết running.json có phải của máy này không. */
+/**
+ * Thẻ máy không định danh (băm tên máy) — chỉ để biết running.json có phải của máy này không.
+ * @bizcity-role TST
+ */
 export const hostTag = (): string => createHash('sha256').update(hostname()).digest('hex').slice(0, 12);
 
 function assertRunId(id: string): void {
   if (!RUN_ID_RE.test(id)) throw new EvidenceError('BAD_RUN_ID', `run_id không đúng khuôn: ${JSON.stringify(id).slice(0, 80)}`);
 }
+/**
+ * Directory of an evidence run; throws when the run id is malformed.
+ * @bizcity-role TST
+ */
 export function runDir(root: string, id: string): string { assertRunId(id); return path.join(root, 'runs', id); }
 
-/** run_id = <giờ UTC tới mili giây>-<16 hex ngẫu nhiên> (D3). */
+/**
+ * run_id = <giờ UTC tới mili giây>-<16 hex ngẫu nhiên> (D3).
+ * @bizcity-role TST
+ */
 export function newRunId(at: Date = new Date()): { run_id: string; started_at: string } {
   const started_at = at.toISOString();
   return { started_at, run_id: `${runStamp(started_at)}-${randomBytes(8).toString('hex')}` };
 }
 
-/** Ghi một lần: tạm → fsync → link. Tên cuối đã có ⇒ EEXIST (không ghi đè). */
+/**
+ * Ghi một lần: tạm → fsync → link. Tên cuối đã có ⇒ EEXIST (không ghi đè).
+ * @bizcity-role TST
+ */
 export function writeOnce(file: string, data: string | Buffer): void {
   const tmp = `${file}.tmp-${process.pid}-${randomBytes(4).toString('hex')}`;
   const fd = openSync(tmp, 'wx');
@@ -63,7 +100,10 @@ export function writeOnce(file: string, data: string | Buffer): void {
 
 const sleepSync = (ms: number): void => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
 
-/** Khoá tệp cho history.jsonl: mở `wx`; chờ tối đa timeoutMs; khoá cũ hơn staleMs (tiến trình chết giữa chừng) thì gỡ. */
+/**
+ * Khoá tệp cho history.jsonl: mở `wx`; chờ tối đa timeoutMs; khoá cũ hơn staleMs (tiến trình chết giữa chừng) thì gỡ.
+ * @bizcity-role TST
+ */
 export function withLock<T>(root: string, fn: () => T, { timeoutMs = 10_000, staleMs = 60_000 } = {}): T {
   const lock = path.join(root, 'history.lock');
   const t0 = Date.now();
@@ -79,7 +119,10 @@ export function withLock<T>(root: string, fn: () => T, { timeoutMs = 10_000, sta
   try { writeSync(fd, String(process.pid)); return fn(); } finally { closeSync(fd); try { unlinkSync(lock); } catch { /* đã gỡ */ } }
 }
 
-/** Mở lượt: tạo thư mục (không đệ quy ở bậc cuối ⇒ trùng mã là lỗi) + running.json. */
+/**
+ * Mở lượt: tạo thư mục (không đệ quy ở bậc cuối ⇒ trùng mã là lỗi) + running.json.
+ * @bizcity-role TST
+ */
 export function beginRun(root: string, info: { run_id: string; started_at: string; kind: string; scope: { mode: string; name?: string } }): string {
   const dir = runDir(root, info.run_id);
   mkdirSync(path.join(root, 'runs'), { recursive: true });
@@ -91,7 +134,10 @@ export function beginRun(root: string, info: { run_id: string; started_at: strin
   return dir;
 }
 
-/** Ghi một artifact (đã lọc) vào lượt đang mở. Trả mục artifact cho manifest. */
+/**
+ * Ghi một artifact (đã lọc) vào lượt đang mở. Trả mục artifact cho manifest.
+ * @bizcity-role TST
+ */
 export function addArtifact(root: string, runId: string, rel: string, data: string | Buffer, opts: { media_type: string; visibility?: Artifact['visibility'] }): Artifact {
   const stored = `artifacts/${rel}`;
   if (!REL_PATH_RE.test(rel) || !REL_PATH_RE.test(stored)) throw new EvidenceError('BAD_ARTIFACT_PATH', rel);
@@ -102,6 +148,10 @@ export function addArtifact(root: string, runId: string, rel: string, data: stri
   return { path: stored, media_type: opts.media_type, sha256: sha256Of(buf), bytes: buf.length, visibility: opts.visibility ?? 'private', availability: 'present' };
 }
 
+/**
+ * A problem found when verifying an evidence run: code, level (error, unavailable or warn) and message.
+ * @bizcity-role TST CTR
+ */
 export interface Problem { code: string; level: 'error' | 'unavailable' | 'warn'; message: string }
 
 /** Kiểm một artifact trên đĩa: đường dẫn trong thư mục lượt, không symlink, băm + cỡ khớp. Mất tệp ⇒ `unavailable` (không phải giả mạo). */
@@ -130,9 +180,16 @@ function relationsMustExist(root: string, m: Manifest): void {
   }
 }
 
+/**
+ * Result of `commitRun`: the manifest path, its hash and whether the history index was updated.
+ * @bizcity-role TST CTR
+ */
 export interface CommitResult { manifestPath: string; manifest_sha256: string; history: 'ok' | string }
 
-/** Chốt lượt: bộ kiểm khuôn phải rỗng lỗi, artifact khớp đĩa, quan hệ trỏ lượt có thật; rồi ghi-một-lần manifest và thêm dòng chỉ mục. */
+/**
+ * Chốt lượt: bộ kiểm khuôn phải rỗng lỗi, artifact khớp đĩa, quan hệ trỏ lượt có thật; rồi ghi-một-lần manifest và thêm dòng chỉ mục.
+ * @bizcity-role TST
+ */
 export function commitRun(root: string, manifest: Manifest): CommitResult {
   const errs = checkRun(manifest);
   if (errs.length) throw new EvidenceError('INVALID_MANIFEST', errs.map((e) => `${e.rule} ${e.message}`).join('; '));
@@ -157,6 +214,10 @@ export function historyEntry(m: Manifest, manifest_sha256: string): HistoryEntry
   };
 }
 
+/**
+ * Append one entry to the evidence history index under a file lock, with fsync.
+ * @bizcity-role TST
+ */
 export function appendHistory(root: string, entry: HistoryEntry): void {
   withLock(root, () => {
     const fd = openSync(path.join(root, 'history.jsonl'), 'a');
@@ -164,7 +225,10 @@ export function appendHistory(root: string, entry: HistoryEntry): void {
   });
 }
 
-/** Đọc chỉ mục; dòng hỏng được đếm, không làm sập. */
+/**
+ * Đọc chỉ mục; dòng hỏng được đếm, không làm sập.
+ * @bizcity-role TST
+ */
 export function readHistory(root: string): { entries: HistoryEntry[]; broken: number } {
   const f = path.join(root, 'history.jsonl');
   if (!existsSync(f)) return { entries: [], broken: 0 };
@@ -181,7 +245,10 @@ function runIds(root: string): string[] {
   return existsSync(d) ? readdirSync(d).filter((n) => RUN_ID_RE.test(n)).sort() : [];
 }
 
-/** Dựng lại history.jsonl từ manifest (thay nguyên tử bằng rename). Lượt gốc không bao giờ mất vì chỉ mục hỏng. */
+/**
+ * Dựng lại history.jsonl từ manifest (thay nguyên tử bằng rename). Lượt gốc không bao giờ mất vì chỉ mục hỏng.
+ * @bizcity-role TST
+ */
 export function rebuildHistory(root: string): number {
   return withLock(root, () => {
     const lines: string[] = [];
@@ -203,9 +270,16 @@ function pidAlive(pid: number): boolean {
   try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; }
 }
 
+/**
+ * State of one run in the evidence store: committed, running, aborted or broken, with its manifest if any.
+ * @bizcity-role TST CTR
+ */
 export interface RunInfo { run_id: string; state: 'COMMITTED' | 'RUNNING' | 'ABORTED' | 'BROKEN'; status: string; manifest?: Manifest; problem?: string }
 
-/** Mọi lượt trong sổ. Không có manifest: tiến trình còn sống trên máy này ⇒ RUNNING; không thì ABORTED (suy ra, D3). */
+/**
+ * Mọi lượt trong sổ. Không có manifest: tiến trình còn sống trên máy này ⇒ RUNNING; không thì ABORTED (suy ra, D3).
+ * @bizcity-role TST
+ */
 export function listRuns(root: string): RunInfo[] {
   const out: RunInfo[] = [];
   for (const id of runIds(root)) {
@@ -228,7 +302,10 @@ export function listRuns(root: string): RunInfo[] {
   return out;
 }
 
-/** Lượt mới nhất đã chốt theo kind + phạm vi. `mode: 'full'` không bao giờ trả lượt partial (EL-AT-04). */
+/**
+ * Lượt mới nhất đã chốt theo kind + phạm vi. `mode: 'full'` không bao giờ trả lượt partial (EL-AT-04).
+ * @bizcity-role TST
+ */
 export function latestRun(root: string, q: { kind: string; mode?: 'full' | 'partial'; name?: string; status?: string }): Manifest | null {
   const mode = q.mode ?? 'full';
   const hits = listRuns(root)
@@ -237,7 +314,10 @@ export function latestRun(root: string, q: { kind: string; mode?: 'full' | 'part
   return hits.length ? (hits[hits.length - 1] as Manifest) : null; // run_id sắp theo giờ bắt đầu
 }
 
-/** Kiểm thư mục một lượt (không cần chỉ mục): manifest đúng khuôn, đúng mã, không symlink, artifact khớp. */
+/**
+ * Kiểm thư mục một lượt (không cần chỉ mục): manifest đúng khuôn, đúng mã, không symlink, artifact khớp.
+ * @bizcity-role TST
+ */
 export function verifyRunDir(dir: string, expectId?: string): { manifest?: Manifest; manifestText?: string; problems: Problem[] } {
   const problems: Problem[] = [];
   const mf = path.join(dir, 'manifest.json');
@@ -252,7 +332,10 @@ export function verifyRunDir(dir: string, expectId?: string): { manifest?: Manif
   return { manifest: m, manifestText, problems };
 }
 
-/** Kiểm một lượt trong sổ, đối chiếu cả băm manifest trong chỉ mục (sửa tay manifest ⇒ MANIFEST_TAMPERED). */
+/**
+ * Kiểm một lượt trong sổ, đối chiếu cả băm manifest trong chỉ mục (sửa tay manifest ⇒ MANIFEST_TAMPERED).
+ * @bizcity-role TST
+ */
 export function verifyRun(root: string, id: string): { ok: boolean; complete: boolean; problems: Problem[] } {
   const dir = runDir(root, id);
   const { manifestText, problems } = existsSync(dir) ? verifyRunDir(dir, id) : { manifestText: undefined, problems: [{ code: 'NOT_FOUND', level: 'error' as const, message: `không có lượt ${id}` }] };
@@ -264,7 +347,10 @@ export function verifyRun(root: string, id: string): { ok: boolean; complete: bo
   return { ok: !problems.some((p) => p.level === 'error'), complete: !problems.some((p) => p.level === 'unavailable'), problems };
 }
 
-/** Nhập một lượt từ thư mục khác (máy / worktree khác). Cùng mã + cùng băm ⇒ không làm gì (idempotent); cùng mã khác băm ⇒ chặn. */
+/**
+ * Nhập một lượt từ thư mục khác (máy / worktree khác). Cùng mã + cùng băm ⇒ không làm gì (idempotent); cùng mã khác băm ⇒ chặn.
+ * @bizcity-role TST
+ */
 export function importRun(root: string, srcDir: string): { run_id: string; imported: boolean } {
   const { manifest, manifestText, problems } = verifyRunDir(srcDir);
   const bad = problems.filter((p) => p.level !== 'warn');
@@ -295,7 +381,10 @@ export function importRun(root: string, srcDir: string): { run_id: string; impor
   return { run_id: id, imported: true };
 }
 
-/** Ghim một lượt (gói phát hành) — gc không đụng. Ghim lại là không làm gì. */
+/**
+ * Ghim một lượt (gói phát hành) — gc không đụng. Ghim lại là không làm gì.
+ * @bizcity-role TST
+ */
 export function pinRun(root: string, id: string, reason: string): void {
   if (!existsSync(path.join(runDir(root, id), 'manifest.json'))) throw new EvidenceError('NOT_FOUND', `không có lượt đã chốt ${id}`);
   mkdirSync(path.join(root, 'pins'), { recursive: true });
@@ -303,9 +392,16 @@ export function pinRun(root: string, id: string, reason: string): void {
     if (!(e instanceof EvidenceError && e.code === 'ALREADY_COMMITTED')) throw e;
   }
 }
+/**
+ * Whether an evidence run is pinned, so garbage collection keeps its artifacts.
+ * @bizcity-role TST
+ */
 export const isPinned = (root: string, id: string): boolean => existsSync(path.join(root, 'pins', `${id}.json`));
 
-/** Hạn giữ: xoá artifacts/ của lượt cũ hơn N ngày, chưa ghim. Manifest và chỉ mục giữ nguyên (lịch sử không mất); verify sau đó báo unavailable. */
+/**
+ * Hạn giữ: xoá artifacts/ của lượt cũ hơn N ngày, chưa ghim. Manifest và chỉ mục giữ nguyên (lịch sử không mất); verify sau đó báo unavailable.
+ * @bizcity-role TST
+ */
 export function gc(root: string, opt: { olderThanDays: number; dryRun?: boolean; now?: Date }): { run_id: string; bytes: number; removed: boolean }[] {
   if (!(opt.olderThanDays >= 0)) throw new EvidenceError('BAD_ARG', 'olderThanDays phải ≥ 0');
   const cutoff = (opt.now ?? new Date()).getTime() - opt.olderThanDays * 86_400_000;

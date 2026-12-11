@@ -1,3 +1,5 @@
+// @bizcity-layer P testing
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-11 05:31 PM Johnny Chu - Chu Hoàng Anh] S046-6 — chạy check song song trên worker_threads, chuyển từ open-ketoan tests/conformance/lib/pool.mjs
 /**
  * Mỗi worker nhận một check, dựng ngữ cảnh riêng, trả kết quả thuần JSON.
@@ -8,9 +10,16 @@ import type { WorkerTask } from './worker.js';
 
 const WORKER = new URL('./worker.js', import.meta.url);
 
+/**
+ * Result of one check run in a worker: success flag, result or error, duration and whether the worker crashed.
+ * @bizcity-role TST CTR
+ */
 export interface PoolResult { ok: boolean; result?: any; error?: string; ms: number; crashed?: boolean }
 
-/** Chạy các check trên `size` worker song song; giữ thứ tự kết quả theo `tasks`. */
+/**
+ * Chạy các check trên `size` worker song song; giữ thứ tự kết quả theo `tasks`.
+ * @bizcity-role TST
+ */
 export async function runPool(tasks: WorkerTask[], { size = 4, timeoutMs = 120_000 }: { size?: number; timeoutMs?: number } = {}): Promise<PoolResult[]> {
   const results: PoolResult[] = new Array(tasks.length);
   let next = 0;

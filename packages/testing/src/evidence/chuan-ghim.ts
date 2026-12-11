@@ -1,11 +1,28 @@
 // @bizcity-layer P testing
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // TỆP SINH RA bởi tools/el-sync-chuan.mjs từ bizcity-platform schema/verification-run/ (bizcity_verification_run@1 0.1.0-draft) — KHÔNG sửa tay.
 // [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P1 — bản ghim của chuẩn (ADR-0016 Q-EL-4): nguồn chuẩn là bizcity-platform; băm = sha256 của JSON chuẩn hoá (bỏ $comment, khoá sắp xếp).
 
+/**
+ * Identity of the pinned verification-run standard: id, version and source in bizcity-platform.
+ * @bizcity-role TST CTR
+ */
 export const VR_STANDARD = { id: 'bizcity_verification_run@1', version: "0.1.0-draft", source: 'hoanganh8389/bizcity-platform schema/verification-run/' } as const;
+/**
+ * SHA-256 of the canonical pinned schema, to detect drift from bizcity-platform.
+ * @bizcity-role TST CTR
+ */
 export const VR_SCHEMA_SHA256 = 'sha256:4dbf789e8907dc544402d4e6be22543251fbd3d6346997684ccc2989d05769df';
+/**
+ * SHA-256 of the canonical pinned test vectors.
+ * @bizcity-role TST CTR
+ */
 export const VR_VECTORS_SHA256 = 'sha256:c5d73248b75507ddeb1293dac9608a1aae09ec13c6431b92b2458684005e89fd';
+/**
+ * Pinned JSON Schema of `bizcity_verification_run@1`, copied from bizcity-platform.
+ * @bizcity-role TST CTR
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const VR_SCHEMA: any = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -787,6 +804,10 @@ export const VR_SCHEMA: any = {
     }
   }
 };
+/**
+ * Pinned test vectors of `bizcity_verification_run@1`, used to check the validator.
+ * @bizcity-role TST CTR
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const VR_VECTORS: any = {
   "bases": {

@@ -1,5 +1,6 @@
 // @bizcity-layer P testing
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P1 (ADR-0016) — bộ kiểm bizcity_verification_run@1 của open-silk: cùng tập từ khoá JSON Schema với
 //   bizcity-platform tools/lib/json-schema.mjs + luật R-VR-6…11 ngoài schema. Đúng nghĩa = cho cùng kết quả trên BỘ VECTOR GHIM (test el-chuan).
 //   Chỉ node:crypto — không nạp pg / platform / server (subpath @bizcity/testing/evidence dùng được ở app mà không kéo lõi).
@@ -9,15 +10,25 @@ type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Schema = any;
 
-/** Một lỗi kiểm: `rule` = 'schema' | 'R-VR-n'. */
+/**
+ * Một lỗi kiểm: `rule` = 'schema' | 'R-VR-n'.
+ * @bizcity-role TST CTR
+ */
 export interface RunError { rule: string; message: string }
 
-/** JSON chuẩn hoá (khoá sắp xếp, không khoảng trắng) ⇒ sha256 — cùng cách băm của tools/el-sync-chuan.mjs. */
+/**
+ * JSON chuẩn hoá (khoá sắp xếp, không khoảng trắng) ⇒ sha256 — cùng cách băm của tools/el-sync-chuan.mjs.
+ * @bizcity-role TST
+ */
 export function canonicalJson(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
   if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson((v as Record<string, unknown>)[k])}`).join(',')}}`;
   return JSON.stringify(v);
 }
+/**
+ * SHA-256 of a value's canonical JSON, prefixed `sha256:`.
+ * @bizcity-role TST
+ */
 export const canonicalSha = (v: unknown): string => `sha256:${createHash('sha256').update(canonicalJson(v)).digest('hex')}`;
 
 function typeOf(v: unknown): string {
@@ -73,7 +84,10 @@ export function validateSchema(root: Schema, schema: Schema, value: unknown, pat
   return errs;
 }
 
-/** R-VR-9: dấu hiệu bí mật / đường dẫn máy (cùng danh sách với bizcity-platform tools/verification-run-check.mjs). */
+/**
+ * R-VR-9: dấu hiệu bí mật / đường dẫn máy (cùng danh sách với bizcity-platform tools/verification-run-check.mjs).
+ * @bizcity-role TST CTR
+ */
 export const LEAKS: [RegExp, string][] = [
   [/[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i, 'DSN / URL có mật khẩu'],
   [/\b[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY|ACCESS_KEY)[A-Z0-9_]*=\S/i, 'gán bí mật'],
@@ -93,7 +107,10 @@ export function publishedStrings(run: Record<string, Schema>): [string, string][
   return out;
 }
 
-/** Dấu giờ của run_id theo started_at: yyyymmddThhmmssmmmZ. */
+/**
+ * Dấu giờ của run_id theo started_at: yyyymmddThhmmssmmmZ.
+ * @bizcity-role TST
+ */
 export function runStamp(iso: string): string {
   const ms = (/\.(\d{1,3})Z$/.exec(iso)?.[1] ?? '').padEnd(3, '0');
   return `${iso.slice(0, 4)}${iso.slice(5, 7)}${iso.slice(8, 10)}T${iso.slice(11, 13)}${iso.slice(14, 16)}${iso.slice(17, 19)}${ms}Z`;
@@ -130,7 +147,10 @@ export function checkRunWith(schema: Schema, run: unknown): RunError[] {
   return [...errs, ...semanticErrors(run as Record<string, Schema>)];
 }
 
-/** JSON Merge Patch (RFC 7386) — để dựng ca vector từ bản ghi gốc. */
+/**
+ * JSON Merge Patch (RFC 7386) — để dựng ca vector từ bản ghi gốc.
+ * @bizcity-role TST
+ */
 export function mergePatch(target: unknown, patch: Json): Json {
   if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) return structuredClone(patch);
   const out: Record<string, Json> = target && typeof target === 'object' && !Array.isArray(target) ? structuredClone(target as Record<string, Json>) : {};
@@ -138,7 +158,10 @@ export function mergePatch(target: unknown, patch: Json): Json {
   return out;
 }
 
-/** Chạy bộ vector với một hàm kiểm: trả các ca sai (sai kết quả hoặc sai luật). */
+/**
+ * Chạy bộ vector với một hàm kiểm: trả các ca sai (sai kết quả hoặc sai luật).
+ * @bizcity-role TST
+ */
 export function runVectors(check: (run: unknown) => RunError[], vectors: Schema): string[] {
   const bad: string[] = [];
   for (const v of vectors.cases) {

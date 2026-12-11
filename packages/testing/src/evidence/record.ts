@@ -1,5 +1,6 @@
 // @bizcity-layer P testing
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 · EL-AT-02/03/05/07 (ADR-0016 D4, D5) — bọc mỏng một lệnh kiểm chứng có sẵn: chạy nguyên lệnh, giữ mã thoát,
 //   đọc báo cáo của reporter có sẵn của node:test (khối tổng kết trên stdout; JUnit nếu lệnh tự ghi ra --report-file), rồi ghi MỘT lượt bizcity_verification_run@1.
 //   KHÔNG tiêm gì vào NODE_OPTIONS: reporter tiêm vào sẽ lan sang công cụ con tự gọi `node --test --test-reporter=tap` và làm chúng sập (đã thử thật).
@@ -13,14 +14,25 @@ import { parseNodeJunit, parseRunnerSummaries, type CaseCounts } from './junit.j
 import { redactCommand, redactText, type RedactOptions } from './redact.js';
 import { addArtifact, beginRun, commitRun, EvidenceError, newRunId, sha256Of, type Artifact, type Manifest } from './store.js';
 
+/**
+ * Tool name written into evidence manifests by `recordCommand`.
+ * @bizcity-role TST CTR
+ */
 export const TOOL = '@bizcity/testing/evidence';
-/** Cùng mẫu với trust-scoreboard (L-165): công cụ tự báo không đạt dù thoát 0. */
+/**
+ * Cùng mẫu với trust-scoreboard (L-165): công cụ tự báo không đạt dù thoát 0.
+ * @bizcity-role TST CTR
+ */
 export const SAYS_FAIL = /KẾT LUẬN:\s*KHÔNG ĐẠT|—\s*KHÔNG ĐẠT\s*$/;
 /** Dòng kết quả / tổng kết của reporter node:test (spec, tap): tên test có thể chứa chữ "KHÔNG ĐẠT" — không phải công cụ tự báo. */
 const RUNNER_LINE = /^\s*(?:[✔✖﹣▶ℹ]|(?:not )?ok \d|# (?:Subtest|tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\b)/;
 const NOT_FOUND = /is not recognized as an internal or external command|command not found|: not found$/;
 const LOG_CAP = 2 * 1024 * 1024;
 
+/**
+ * Options for `recordCommand`: the command, evidence root, repo, kind, scope and how to read its test report.
+ * @bizcity-role TST CTR
+ */
 export interface RecordOptions {
   /** Lệnh gốc, như gõ sau `--`. */
   argv: string[];
@@ -48,6 +60,10 @@ export interface RecordOptions {
   signal?: AbortSignal;
 }
 
+/**
+ * Result of `recordCommand`: run id, status, reason, the command's exit code, case counts and any evidence error.
+ * @bizcity-role TST CTR
+ */
 export interface RecordResult {
   run_id: string;
   status: string;
@@ -75,7 +91,10 @@ function killTree(pid: number | undefined): void {
 
 const same = (a: CaseCounts, b: CaseCounts): boolean => a.total === b.total && a.passed === b.passed && a.failed === b.failed && a.skipped === b.skipped && a.todo === b.todo && a.cancelled === b.cancelled;
 
-/** Chạy lệnh và ghi một lượt. Không ném lỗi vì sổ hỏng — trả evidenceError để bọc báo riêng (D5). */
+/**
+ * Chạy lệnh và ghi một lượt. Không ném lỗi vì sổ hỏng — trả evidenceError để bọc báo riêng (D5).
+ * @bizcity-role TST
+ */
 export async function recordCommand(o: RecordOptions): Promise<RecordResult> {
   const cwd = path.resolve(o.cwd ?? process.cwd());
   const gitRoot = git(cwd, ['rev-parse', '--show-toplevel']);
