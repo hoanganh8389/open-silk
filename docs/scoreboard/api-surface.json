@@ -1,10 +1,10 @@
 {
  "schema": "bizcity_api_surface@1",
  "$comment": "UAR-AT-10 — sinh bằng tools/api-surface.mjs --write; KHÔNG sửa tay. Phá vỡ ⇒ --check thoát 1.",
- "coreVersion": "0.8.0-beta.20",
+ "coreVersion": "0.8.0-beta.21",
  "consumers": {
   "open-ketoan": {
-   "ref": "6669ba7b@6669ba7b",
+   "ref": "2fdee05f@2fdee05f",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
