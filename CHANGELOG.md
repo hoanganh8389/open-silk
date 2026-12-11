@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.20] — 2026-12-11
+<!-- [2026-12-11 05:44 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.20 — lane R (chủ duyệt "ok, phát hành beta.20", 2026-12-11) -->
+
+> **Pre-release.** Contains every change merged into `main` after the beta.19 tag (`556406c5`, base `eb1f838a`), up to `a410384b`: SSO-CORE-1 (SSO sign-in gets a core session that logout can revoke; core migration **0026**, add-only) and S046-6 core part (`@bizcity/testing/conformance`, a shared check runner). Both are for open-ketoan (PHASE-045 S045-23, PHASE-046 S046-6). No breaking change.
+
 ### Added (shared check runner for apps — open-ketoan PHASE-046 S046-6 core part; lane R) <!-- [2026-12-11 05:37 PM Johnny Chu - Chu Hoàng Anh] S046-6 -->
 
 - `@bizcity/testing/conformance`: `runChecks({ root, dirs, baselineFile?, contextModule?, db?, only?, lane?, jobs?, timeoutMs?, strict? })` finds `*.check.mjs` / `*.diag.mjs` (`bizcity_check@1`), runs static checks on worker threads (a check that hangs past `timeoutMs` is cut and reported as `error`), runs database checks on the main thread (skipped without a database; `planned` ones still run), and judges each check against a ratchet baseline (`bizcity_check_baseline@1`): `pass` · `debt` · `warn` · `fail` · `error` · `planned` · `skip`, `exitCode` 1 on `fail` / `error` (or, with `strict`, a fixed debt still listed). `updateBaseline(report, file, { allowIncrease? })` only shrinks the baseline unless an increase is allowed, keeps `why` / `ref`, and refuses partial runs and runs with errors. The app keeps its checks, baseline and context (`contextModule` exports `createContext(base)`).
