@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Fixed (app templates pin the current core release; BAS-08, bizcity-platform PHASE-006 pilot finding 1) <!-- [2026-12-11 11:59 PM Johnny Chu - Chu Hoàng Anh] BAS-08 -->
+
+- `templates/tarball-app` pinned core 0.8.0-beta.6 and `templates/extension-app` 0.8.0-beta.7 at the beta.20 tag, so a copied template installed an old core. Both now pin the current release; `extension-app` checked on 0.8.0-beta.20 from the release tarballs (migrate 27, install, READY).
+- `tools/kiem-mau-ghim.mjs`: `--check` (first step of `test:chuoi`) fails when a template URL differs from the root version; `--write` updates them in the release PR.
+
 ### Docs (library metadata for `@bizcity/module-sdk` and `@bizcity/server`; META-2 step 1, bizcity-platform LCL-META) <!-- [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 -->
 
 - Every public symbol of `@bizcity/module-sdk` and `@bizcity/server` (95) now has a TSDoc summary and a `@bizcity-role` tag (roles of bizcity_code_quality@1 §10.1). The 42 missing summaries are written in English, the canonical language of the library (Q-LCL-20). Existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N).
