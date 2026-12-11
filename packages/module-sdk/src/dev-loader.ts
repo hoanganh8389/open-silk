@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-04 08:18 PM Johnny Chu - Chu Hoàng Anh] DX-LOADER — bộ nạp module "drop-in" KHI DEV, một chỗ cho mọi app (PHASE-005 · 50 §7, chủ chốt 2026-12-04):
 //   gom hai bản modules.mjs của personal-assets + minimal-app. Hành vi giữ nguyên (L-3): chỉ thư mục có trong lock, chỉ từ `dir`, băm khớp TRƯỚC khi import,
 //   module nhận SDK công khai; install cần người duyệt, dry-run không ghi; chặn khi NODE_ENV=production (L-4). Lõi không đổi (L-5).
@@ -22,15 +23,29 @@ import { z } from 'zod';
 import { defineModule, type ModuleDef } from './index.js';
 import { ENTRY_FILE, MANIFEST_FILE, inspectModuleDir, type InspectReport } from './discover.js';
 
-/** Một dòng của sổ cài (modules.lock.json). Khuôn giữ nguyên như hai app mẫu đã ghi (L-3). */
+/**
+ * Một dòng của sổ cài (modules.lock.json). Khuôn giữ nguyên như hai app mẫu đã ghi (L-3).
+ * @bizcity-role DEV
+ */
 export interface DropInLockEntry {
   key: string; id: string; version: string; dir: string; hash: string;
   installedBy: string; installedAt: string; migrations?: string[];
   previous?: { version: string; hash: string };
 }
+/**
+ * Content of `modules.lock.json`: the drop-in modules a person approved, each with its code hash.
+ * @bizcity-role DEV
+ */
 export interface DropInLock { modules: DropInLockEntry[]; [k: string]: unknown }
-/** Module đã nạp: định nghĩa (defineModule) + thư mục + dòng lock — đưa thẳng cho registerModules / installModules của lõi. */
+/**
+ * Module đã nạp: định nghĩa (defineModule) + thư mục + dòng lock — đưa thẳng cho registerModules / installModules của lõi.
+ * @bizcity-role DEV RNT
+ */
 export type LoadedDropIn = ModuleDef & { dir: string; lock: DropInLockEntry };
+/**
+ * Outcome of installing a drop-in module: the inspection report, and whether the lock was written, only planned (dry run) or already up to date.
+ * @bizcity-role DEV
+ */
 export interface InstallResult {
   report: InspectReport;
   /** 'written' = đã ghi lock; 'dry-run' = chỉ kế hoạch; 'unchanged' = cùng bản + cùng băm đã cài. */
@@ -38,7 +53,10 @@ export interface InstallResult {
   entry?: DropInLockEntry;
 }
 
-/** SDK công khai đưa cho mỗi module (`export default (sdk) => defineModule(…)`): module không import gì từ lõi. */
+/**
+ * SDK công khai đưa cho mỗi module (`export default (sdk) => defineModule(…)`): module không import gì từ lõi.
+ * @bizcity-role RNT
+ */
 export const DROP_IN_SDK = Object.freeze({ defineEntity, field, defineScreen, defineModule, defineAction, z, Errors });
 
 /** L-4: bộ nạp thư mục thả chỉ dùng khi dev. Production nạp module đã khai trong mã đã build (ADR-0011 D3). */
@@ -48,6 +66,10 @@ function assertDev(what: string): void {
   }
 }
 
+/**
+ * Create a loader for drop-in modules during development. Only folders listed in the lock are loaded, and only when their code hash matches; it refuses to run when `NODE_ENV=production`.
+ * @bizcity-role DEV RNT
+ */
 export function createDropInLoader(opts: { dir: string; lockFile: string }) {
   const dir = path.resolve(opts.dir);
   const lockFile = path.resolve(opts.lockFile);
@@ -126,4 +148,8 @@ export function createDropInLoader(opts: { dir: string; lockFile: string }) {
 
   return { dir, lockFile, readLock, writeLock, folders, inspect, install, load };
 }
+/**
+ * The drop-in module loader returned by `createDropInLoader`: inspect, install and load modules from a folder during development.
+ * @bizcity-role DEV RNT
+ */
 export type DropInLoader = ReturnType<typeof createDropInLoader>;

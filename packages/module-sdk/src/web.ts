@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — rút nguyên văn từ open-ketoan packages/module-sdk/src/web.ts @ 0237a4d (R-CORE-10, đường A).
 // [2026-11-02 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.18 (ADR-0015 Q5): @bizcity/module-sdk/web — defineWebModule, kiểu menu / màn / slot của module phía giao diện; kiểm khai báo ngay lúc nạp
 /**
@@ -14,10 +15,21 @@
  * Web nạp module theo danh sách này ở PR-6 (launcher, trang Phân hệ).
  */
 
-/** Điểm cắm giao diện (BIZCITY-EXTENSION §3) — danh sách đóng. */
+/**
+ * Điểm cắm giao diện (BIZCITY-EXTENSION §3) — danh sách đóng.
+ * @bizcity-role UIX CTR
+ */
 export const WEB_SLOTS = ['partner.detail.tab', 'product.detail.tab', 'document.detail.panel', 'dashboard.widget', 'ledger.drilldown.source'] as const;
+/**
+ * Name of a web extension point; one of `WEB_SLOTS`.
+ * @bizcity-role UIX CTR
+ */
 export type WebSlot = (typeof WEB_SLOTS)[number];
 
+/**
+ * A menu entry of a module's web part: label, path under `/app/<key>/`, optional permission and child entries.
+ * @bizcity-role UIX
+ */
 export interface WebMenuItem {
   key: string;
   label: string;
@@ -29,6 +41,10 @@ export interface WebMenuItem {
   children?: WebMenuItem[];
 }
 
+/**
+ * A screen route of a module: path under `/app/<key>/`, the component, and an optional permission.
+ * @bizcity-role UIX
+ */
 export interface WebRoute<C> { path: string; component: C; permission?: string }
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G5): nhãn thẻ (tab) + props mỗi điểm cắm nhận
 /**
@@ -38,6 +54,7 @@ export interface WebRoute<C> { path: string; component: C; permission?: string }
  *   dashboard.widget        {}               ô trên trang Tổng quan
  *   document.detail.panel   { docRef }       (chưa vẽ)
  *   ledger.drilldown.source { docKey }       (chưa vẽ)
+ * @bizcity-role UIX CTR
  */
 export interface SlotProps {
   'partner.detail.tab': { code: string; name: string };
@@ -46,8 +63,16 @@ export interface SlotProps {
   'document.detail.panel': { docRef: string };
   'ledger.drilldown.source': { docKey: string };
 }
+/**
+ * A component that a module plugs into a web slot, with an optional permission and tab label.
+ * @bizcity-role UIX
+ */
 export interface WebSlotDef<C> { slot: WebSlot; component: C; permission?: string; /** Nhãn thẻ / tiêu đề ô (mặc định nhãn module). */ label?: string }
 
+/**
+ * The web part of a module: key, label, menu, routes and slots, as checked by `defineWebModule`.
+ * @bizcity-role UIX CTR
+ */
 export interface WebModuleDef<C = unknown> {
   key: string;
   label: string;
@@ -59,6 +84,10 @@ export interface WebModuleDef<C = unknown> {
 const KEY_RE = /^[a-z][a-z0-9-]{1,31}$/;
 const PERM_RE = /^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$/;
 
+/**
+ * Declare the web part of a module and check it at load time: key format, paths under `/app/<key>/`, slots from the closed list and permission format. Throws listing every problem found.
+ * @bizcity-role UIX GRD
+ */
 export function defineWebModule<C>(def: WebModuleDef<C>): Readonly<WebModuleDef<C>> {
   const bad: string[] = [];
   if (!KEY_RE.test(def.key)) bad.push(`key "${def.key}" sai khuôn`);
@@ -81,9 +110,16 @@ export function defineWebModule<C>(def: WebModuleDef<C>): Readonly<WebModuleDef<
 }
 
 // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W2: webModuleParts — khung giao diện dựng mục Tổng quan, nhóm menu, route từ một web module (thuần, không React)
-/** Phần trình bày manifest khai (`ui`: biểu tượng lucide, màu, thứ tự) + mô tả. */
+/**
+ * Phần trình bày manifest khai (`ui`: biểu tượng lucide, màu, thứ tự) + mô tả.
+ * @bizcity-role UIX
+ */
 export interface WebModuleUi { description?: string; icon?: string; color?: string; order?: number }
 
+/**
+ * What the web shell builds from a web module: its overview entry, its menu group and its routes.
+ * @bizcity-role UIX
+ */
 export interface WebModuleParts<C> {
   /** Mục ở trang Tổng quan / thanh phân hệ (khớp ModuleMeta + groups của khung giao diện). */
   meta: { key: string; label: string; description: string; icon: string; color: string; order: number; groups: string[] };
@@ -92,6 +128,10 @@ export interface WebModuleParts<C> {
   routes: WebRoute<C>[];
 }
 
+/**
+ * Build the overview entry, menu group and routes of a web module (pure function, no React).
+ * @bizcity-role UIX
+ */
 export function webModuleParts<C>(def: WebModuleDef<C>, ui: WebModuleUi = {}): WebModuleParts<C> {
   const group = `mod-${def.key}`;
   return {

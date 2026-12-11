@@ -1,5 +1,6 @@
 // @bizcity-layer S server
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 09:00 PM Johnny Chu - Chu Hoàng Anh] UAR-02a (ADR-0012 D4, docs/uar/20 §2) — lockfile `bizcity_app_lock@1`: SINH ra từ đúng tham số chạy app
 //   (module + nguồn migration), không viết tay. Băm module = hashModuleDir của lõi (cùng phép decideLoad / installModules dùng); dấu vân migration =
 //   migrationChecksum của lõi (CRLF ⇒ LF); danh sách tệp = planMigrations của lõi. digest = sha256 của JSON canonical, không gồm generatedAt.
@@ -11,6 +12,10 @@ import { fileURLToPath } from 'node:url';
 
 export interface LockModule { key: string; version: string; hash: string | null; requires: Record<string, string> }
 export interface LockMigration { source: string; file: string; sha256: string }
+/**
+ * The app lock (`bizcity_app_lock@1`, stored as `bizcity.lock.json`): core version, modules with code hashes, migrations with checksums, toolchain, and a digest over all of it.
+ * @bizcity-role TRS CTR
+ */
 export interface AppLock {
   schema: 'bizcity_app_lock@1';
   app: { id: string; version: string };
@@ -31,6 +36,10 @@ export interface AppLock {
 
 export interface LockDistribution { id: string; version: string; digest?: string }
 
+/**
+ * Input for `computeLock`: app id and version, modules, migration sources, the distribution the app is built on, and the registry digest.
+ * @bizcity-role TRS
+ */
 export interface LockInput {
   app: { id: string; version: string };
   modules?: readonly { manifest: { key: string; version: string }; requires?: { modules?: Record<string, string> }; dir?: string }[];
@@ -41,14 +50,20 @@ export interface LockInput {
   registry?: string;
 }
 
-/** JSON canonical (khoá đối tượng sắp xếp). */
+/**
+ * JSON canonical (khoá đối tượng sắp xếp).
+ * @bizcity-role FND
+ */
 export function canonicalJson(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
   if (v && typeof v === 'object') return `{${Object.keys(v as object).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonicalJson((v as Record<string, unknown>)[k])}`).join(',')}}`;
   return JSON.stringify(v);
 }
 
-/** digest của lock: mọi khối trừ `digest` và `generatedAt`. */
+/**
+ * digest của lock: mọi khối trừ `digest` và `generatedAt`.
+ * @bizcity-role TRS
+ */
 export function lockDigest(lock: Omit<AppLock, 'digest'> & { digest?: string }): string {
   const { digest: _d, generatedAt: _g, ...body } = lock;
   return `sha256:${createHash('sha256').update(canonicalJson(body)).digest('hex')}`;
@@ -67,7 +82,10 @@ function coreDigest(platformDir: string, hash: (dir: string) => string): string 
   return parts.length ? `sha256:${createHash('sha256').update(parts.join('\n')).digest('hex')}` : undefined;
 }
 
-/** Tính lock từ tham số chạy app trên lõi đang cài. Không chạm CSDL. */
+/**
+ * Tính lock từ tham số chạy app trên lõi đang cài. Không chạm CSDL.
+ * @bizcity-role TRS
+ */
 export async function computeLock(input: LockInput, opts: { now?: () => Date } = {}): Promise<AppLock> {
   const [{ planMigrations, migrationChecksum }, { PLATFORM_MIGRATIONS_DIR }, { hashModuleDir }, { BUILD_VERSION }, { PACKAGE_DIR }] = await Promise.all([
     import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths'), import('@bizcity/platform/core/module-registry'), import('@bizcity/platform/core/version'),
@@ -93,6 +111,7 @@ export async function computeLock(input: LockInput, opts: { now?: () => Date } =
 /**
  * So lock đã khoá (`locked`, đọc từ bizcity.lock.json) với lock tính lại lúc chạy (`actual`). Trả danh sách lệch (rỗng = khớp).
  * Lock bị sửa tay (digest không khớp nội dung) cũng là lệch.
+ * @bizcity-role TRS GRD
  */
 export function verifyLock(locked: AppLock, actual: AppLock): string[] {
   const out: string[] = [];

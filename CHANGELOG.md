@@ -5,7 +5,26 @@
 ## [0.8.0-beta.21] — 2026-12-11
 <!-- [2026-12-11 11:14 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.21 — lane R (chủ duyệt "ok, phát hành nhé", 2026-12-11) -->
 
-> **Pre-release.** Contains every change merged into `main` after the beta.20 tag (`de17fea2`), up to `d9a8cba3`: shared scheduled backup for apps (`bizcity instance backup | check | verify`, S046-8 step 3c-1, #656) and L-206 (a restore with `--no-owner` no longer breaks module migrations, #653). No new core migration, no breaking change.
+> **Pre-release.** Contains every change merged into `main` after the beta.20 tag (`de17fea2`), up to `faf75f23`: shared scheduled backup for apps (`bizcity instance backup | check | verify`, S046-8 step 3c-1, #656 + fix #664), English TSDoc and roles on public symbols (META-2 #658, #662), app templates pinned to the released core (BAS-08 #661) and L-206 (a restore with `--no-owner` no longer breaks module migrations, #653). No new core migration, no breaking change.
+
+### Fixed (importing `@bizcity/server` read the core configuration too early; lane R, S046-8 step 3c-1 follow-up) <!-- [2026-12-12 12:31 AM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 sửa -->
+
+- The shared backup added in #656 imported `@bizcity/platform/db/scratch-db` at load time, which loads the core configuration (it snapshots `process.env` on import). An app or test that imports `@bizcity/server` and sets `DATABASE_URL` afterwards then ran against the wrong database setting. `verifyBackup` now loads it only when called. Found by `server.test.mjs`, `server-app-hooks.test.mjs` and `server-production.test.mjs` in the beta.21 release run (not run before #656 was merged).
+
+### Docs (library metadata for `@bizcity/contracts`; META-2 step 2, bizcity-platform LCL-META) <!-- [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 -->
+
+- Every public symbol of `@bizcity/contracts` (417) now has a TSDoc summary and a `@bizcity-role` tag (roles of bizcity_code_quality@1 §10.1), and every source file carries `// @bizcity-layer`. The 210 missing summaries are written in English (Q-LCL-20); existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N). Comments only, no behaviour change (K0).
+
+### Fixed (app templates pin the current core release; BAS-08, bizcity-platform PHASE-006 pilot finding 1) <!-- [2026-12-11 11:59 PM Johnny Chu - Chu Hoàng Anh] BAS-08 -->
+
+- `templates/tarball-app` pinned core 0.8.0-beta.6 and `templates/extension-app` 0.8.0-beta.7 at the beta.20 tag, so a copied template installed an old core. Both now pin the current release; `extension-app` checked on 0.8.0-beta.20 from the release tarballs (migrate 27, install, READY).
+- `tools/kiem-mau-ghim.mjs`: `--check` (first step of `test:chuoi`) fails when a template URL differs from the root version; `--write` updates them in the release PR.
+
+### Docs (library metadata for `@bizcity/module-sdk` and `@bizcity/server`; META-2 step 1, bizcity-platform LCL-META) <!-- [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 -->
+
+- Every public symbol of `@bizcity/module-sdk` and `@bizcity/server` (95) now has a TSDoc summary and a `@bizcity-role` tag (roles of bizcity_code_quality@1 §10.1). The 42 missing summaries are written in English, the canonical language of the library (Q-LCL-20). Existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N).
+- `migrate`, `installModules`, `pendingMigrationFiles`: an English summary line is added above the change stamp that used to open their TSDoc, so the library no longer shows the stamp as the description.
+- Comments only; no behaviour change (K0). The pages at bizcity.vn/open-library/ pick this up with the next release.
 
 ### Added (shared scheduled backup for apps: backup / check / verify; lane R, S046-8 step 3c-1 for open-ketoan PHASE-046 DOT-3C) <!-- [2026-12-11 10:53 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 -->
 

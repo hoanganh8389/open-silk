@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-11-06 06:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-19: roundMoney (nửa xa số 0), allocate (dư lớn nhất, Σ = tổng), schedule (lịch đều, kỳ cuối nhận dư) — R-MONEY-1..6, tài liệu PHASE-030 · 18; roundDong đánh dấu @deprecated.
 /**
@@ -11,17 +13,26 @@
 
 const SCALE = 100;
 
-/** Đổi đồng → xu (số nguyên) để cộng trừ không sai số. */
+/**
+ * Đổi đồng → xu (số nguyên) để cộng trừ không sai số.
+ * @bizcity-role FND
+ */
 export function toCents(amount: number): number {
   return Math.round(amount * SCALE);
 }
 
-/** Đổi xu → đồng. */
+/**
+ * Đổi xu → đồng.
+ * @bizcity-role FND
+ */
 export function fromCents(cents: number): number {
   return cents / SCALE;
 }
 
-/** Cộng một dãy số tiền chính xác tới xu. */
+/**
+ * Cộng một dãy số tiền chính xác tới xu.
+ * @bizcity-role FND
+ */
 export function sumMoney(values: readonly number[]): number {
   return fromCents(values.reduce((acc, v) => acc + toCents(v), 0));
 }
@@ -30,12 +41,16 @@ export function sumMoney(values: readonly number[]): number {
  * Làm tròn về đồng.
  * @deprecated dùng `roundMoney` (nửa xa số 0, R-MONEY-2): `Math.round` làm tròn −2,5 thành −2 nhưng 2,5 thành 3, lệch đối xứng.
  * Giữ nguyên hành vi cho tới khi chẩn đoán xác nhận không có số tiền ,5 âm trên sổ (PHASE-030 · 18 §5).
+ * @bizcity-role FND
  */
 export function roundDong(amount: number): number {
   return Math.round(amount);
 }
 
-/** So sánh bằng nhau tới xu. */
+/**
+ * So sánh bằng nhau tới xu.
+ * @bizcity-role FND
+ */
 export function moneyEquals(a: number, b: number): boolean {
   return toCents(a) === toCents(b);
 }
@@ -46,6 +61,7 @@ export function moneyEquals(a: number, b: number): boolean {
 /**
  * Làm tròn nửa xa số 0 về bội số của `unit` (R-MONEY-2): `roundMoney(2.5) = 3`, `roundMoney(-2.5) = -3`,
  * `roundMoney(1_234_567, 1000) = 1_235_000`. Khác `Math.round` (−2,5 → −2) và `round()` của Python (về chẵn: 2,5 → 2).
+ * @bizcity-role FND
  */
 export function roundMoney(amount: number, unit = 1): number {
   const r = Math.floor(Math.abs(amount) / unit + 0.5) * unit;
@@ -59,6 +75,7 @@ export function roundMoney(amount: number, unit = 1): number {
  * - Đối xứng dấu: chia −100 là đảo dấu của chia 100.
  * - Trọng số toàn 0 → coi như bằng nhau; dòng trọng số 0 nhận 0 khi còn dòng dương.
  * - Đầu vào sai thì ném `RangeError`, không đoán (R-MONEY-6): tổng không nguyên, trọng số âm / không hữu hạn, không có dòng mà tổng ≠ 0.
+ * @bizcity-role FND
  */
 export function allocate(total: number, weights: readonly number[], opts: { unit?: number } = {}): number[] {
   const unit = opts.unit ?? 1;
@@ -89,6 +106,7 @@ export function allocate(total: number, weights: readonly number[], opts: { unit
  * - `monthly = roundMoney(total / periods, unit)`.
  * - Kỳ đầu lẻ ngày (`firstDays < daysInFirstMonth`) = `roundMoney(monthly · firstDays / daysInFirstMonth, unit)`; khi đó lịch có `periods + 1` kỳ.
  * - Các kỳ giữa = `monthly` (tối thiểu 1, không quá phần còn lại); **kỳ cuối = phần còn lại**, nên Σ kỳ = `total`.
+ * @bizcity-role FND
  */
 export function schedule(
   total: number,
@@ -116,22 +134,37 @@ export function schedule(
 // [2026-11-28 07:52 PM Johnny Chu - Chu Hoàng Anh] S003-19 — chủ chốt Q-ERP-1 (có đa tiền tệ): mã ISO 4217, số chữ số lẻ theo tiền, quy đổi về tiền hạch toán.
 // Số tiền vẫn là number theo quy ước trên (R-MONEY); mỗi số tiền đi kèm mã tiền tệ ở API / sự kiện / xuất JSON (R-FX-1).
 
-/** Mã tiền tệ ISO 4217 (ba chữ hoa). */
+/**
+ * Mã tiền tệ ISO 4217 (ba chữ hoa).
+ * @bizcity-role CTR FND
+ */
 export const CURRENCY_RE = /^[A-Z]{3}$/;
-/** Tiền hạch toán mặc định của sổ. */
+/**
+ * Tiền hạch toán mặc định của sổ.
+ * @bizcity-role CTR FND
+ */
 export const BASE_CURRENCY = 'VND';
-/** Số tiền kèm tiền tệ. */
+/**
+ * Số tiền kèm tiền tệ.
+ * @bizcity-role CTR FND
+ */
 export interface Money { amount: number; currency: string }
 
 const ZERO_DIGIT = new Set(['VND', 'JPY', 'KRW', 'CLP', 'ISK', 'PYG', 'UGX', 'XAF', 'XOF']);
 const THREE_DIGIT = new Set(['BHD', 'JOD', 'KWD', 'OMR', 'TND', 'LYD', 'IQD']);
-/** Số chữ số lẻ của tiền (ISO 4217 minor unit): VND 0, USD 2, KWD 3; mã lạ → 2. */
+/**
+ * Số chữ số lẻ của tiền (ISO 4217 minor unit): VND 0, USD 2, KWD 3; mã lạ → 2.
+ * @bizcity-role FND
+ */
 export function currencyDigits(code: string): number {
   if (!CURRENCY_RE.test(code)) throw new Error(`Mã tiền tệ không hợp lệ: ${code}`);
   return ZERO_DIGIT.has(code) ? 0 : THREE_DIGIT.has(code) ? 3 : 2;
 }
 
-/** Làm tròn số tiền theo chữ số lẻ của tiền đó (nửa xa số 0, R-MONEY-2). */
+/**
+ * Làm tròn số tiền theo chữ số lẻ của tiền đó (nửa xa số 0, R-MONEY-2).
+ * @bizcity-role FND
+ */
 export function roundCurrency(amount: number, currency: string): number {
   const scale = 10 ** currencyDigits(currency);
   return roundMoney(Number((amount * scale).toPrecision(15))) / scale;
@@ -140,6 +173,7 @@ export function roundCurrency(amount: number, currency: string): number {
 /**
  * Quy nguyên tệ về tiền hạch toán: `amountFc × fxRate`, làm tròn theo tiền hạch toán (R-FX-2: không cộng hai tiền tệ trước khi quy đổi).
  * `fxRate` > 0 (R-FX-3). Cùng tiền thì trả lại số tiền đã làm tròn.
+ * @bizcity-role FND
  */
 export function toBaseAmount(amountFc: number, fxRate: number, baseCurrency: string = BASE_CURRENCY): number {
   if (!(fxRate > 0)) throw new Error(`Tỷ giá phải > 0: ${fxRate}`);

@@ -1,12 +1,16 @@
 // @bizcity-layer P module-sdk
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 (PHASE-005 · 50 §3–§4, lane R) — phần mở rộng của defineModule:
 //   requires (bản lõi + module khác theo khoảng semver), vòng đời (onInstall / onUpgrade / onEnable / onDisable / health), kiểm khai báo
 //   entities / screens / settings / permissions theo tiền tố khoá module, và planModules() — thứ tự cài theo đồ thị phụ thuộc.
 //   Không thêm phụ thuộc (R-PLAT-5): bộ so semver tối giản ở đây (^ ~ >= > <= < =, khoảng trắng = và, || = hoặc, * / x).
 import { createRequire } from 'node:module';
 
-/** Phiên bản lõi mà gói này đi cùng (module-sdk phát hành lockstep với @bizcity/platform). */
+/**
+ * Phiên bản lõi mà gói này đi cùng (module-sdk phát hành lockstep với @bizcity/platform).
+ * @bizcity-role CTR
+ */
 export const CORE_VERSION: string = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
 
 // [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 — semver, kiểu phụ thuộc / vòng đời, planModules, dependentsOf dời xuống @bizcity/platform/core/module-plan
@@ -16,7 +20,10 @@ export type { ModuleRequires, LifecycleCtx, ModuleLifecycle, PlannableModule } f
 
 const LIFECYCLE_KEYS = ['onInstall', 'onUpgrade', 'onEnable', 'onDisable', 'onUninstall', 'health'] as const; // [2026-12-07 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7: onUninstall
 
-/** Phần khai báo mở rộng (đặc tả 50 §3). Thực thể / màn nhận đối tượng có `key` (defineEntity / defineScreen của @bizcity/platform/entity). */
+/**
+ * Phần khai báo mở rộng (đặc tả 50 §3). Thực thể / màn nhận đối tượng có `key` (defineEntity / defineScreen của @bizcity/platform/entity).
+ * @bizcity-role CTR
+ */
 export interface ModuleExtension {
   requires?: ModuleRequires;
   entities?: readonly { key: string }[];
@@ -32,7 +39,10 @@ export interface ModuleExtension {
 
 const MODULE_KEY_RE = /^[a-z][a-z0-9-]*$/;
 
-/** Lỗi khai báo mở rộng (rỗng = đúng). `coreVersion` mặc định = CORE_VERSION. */
+/**
+ * Lỗi khai báo mở rộng (rỗng = đúng). `coreVersion` mặc định = CORE_VERSION.
+ * @bizcity-role GRD
+ */
 export function extensionErrors(key: string, x: ModuleExtension, coreVersion = CORE_VERSION): string[] {
   const bad: string[] = [];
   const under = key.replace(/-/g, '_');

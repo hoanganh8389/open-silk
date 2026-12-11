@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-03 02:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — ADR-0020 / R-GATE-11: căn cứ của từng mã trong thư viện phát hiện — trỏ văn bản trong danh mục căn cứ pháp lý của repo
 /**
  * CĂN CỨ CỦA MÃ PHÁT HIỆN (R-GATE-11, ADR-0020). Mỗi mã của `bizcity_findings@1` khai một hoặc vài căn cứ:
@@ -6,6 +8,7 @@
  *   - `NOI-BO` = quy ước phần mềm (khuôn dữ liệu, phiên bản, chủ chứng từ…) — không gán bừa vào luật.
  * SC-FIND-1 kiểm: mọi mã có dòng ở FINDING_BASIS, khoá có trong LEGAL_BASES, tên văn bản (trừ NOI-BO) có trong trang danh mục.
  * Mỗi mã một dòng (bộ kiểm đọc bằng regex).
+ * @bizcity-role CTR GRD
  */
 
 export interface LegalBasis {
@@ -30,11 +33,17 @@ const BASIS: Record<string, readonly string[]> = {
   'LIB-VALUE-001': ['NOI-BO'],
   'LIB-UNVERIFIED-001': ['NOI-BO'],
 };
-/** Thêm văn bản căn cứ + căn cứ theo mã (gọi qua registerFindingsData). Mã khai lại ⇒ bản sau thay bản trước. */
+/**
+ * Thêm văn bản căn cứ + căn cứ theo mã (gọi qua registerFindingsData). Mã khai lại ⇒ bản sau thay bản trước.
+ * @bizcity-role GRD
+ */
 export function addLegalBases(bases: Record<string, LegalBasis>, byCode: Record<string, readonly string[]>): void {
   Object.assign(LEGAL, bases); Object.assign(BASIS, byCode);
 }
-/** Căn cứ của một mã (tên văn bản + trang tra). Mã chưa khai → rỗng (SC-FIND-1 báo). Khoá văn bản chưa đăng ký ⇒ bỏ qua. */
+/**
+ * Căn cứ của một mã (tên văn bản + trang tra). Mã chưa khai → rỗng (SC-FIND-1 báo). Khoá văn bản chưa đăng ký ⇒ bỏ qua.
+ * @bizcity-role GRD
+ */
 export function basisOf(code: string): { key: string; title: string; page: string }[] {
   return (BASIS[code] ?? []).filter((key) => LEGAL[key]).map((key) => ({ key, ...LEGAL[key]! }));
 }

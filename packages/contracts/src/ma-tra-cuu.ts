@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-09 09:43 PM Johnny Chu - Chu Hoàng Anh] PHASE-022 — S022-18 (RV-R1-06): mã tra cứu mang step + remedy của details (BIZCITY-ERRORS §4b); chép / báo lỗi thêm dòng Bước
 // [2026-11-01 09:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W1: mã tra cứu (requestId, traceId) cho mọi lỗi API; nội dung Báo lỗi chỉ gồm mã (D019-6).
 /**
@@ -18,6 +20,10 @@ import type { ErrorCode } from './api.js';
 import { ERROR_CATALOG, ERROR_REASONS, ERROR_STEPS } from './errors.js';
 import type { Remedy } from './remedy.js';
 
+/**
+ * What a user can copy about an error for support: error code, HTTP status, request id, trace id and reason code.
+ * @bizcity-role CTR TRS
+ */
 export interface LoiTraCuu {
   code: string;
   status: number;
@@ -37,7 +43,10 @@ export interface LoiTraCuu {
   at: string;
 }
 
-/** Từ chối đúng luật (người dùng sửa được) hay lỗi kỹ thuật (cần dev) — U2. Mã lạ / không có thân → kỹ thuật. */
+/**
+ * Từ chối đúng luật (người dùng sửa được) hay lỗi kỹ thuật (cần dev) — U2. Mã lạ / không có thân → kỹ thuật.
+ * @bizcity-role CTR TRS
+ */
 export type LoaiLoi = 'tu-choi' | 'ky-thuat';
 
 const REQ_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -45,7 +54,10 @@ const TRACE_ID_RE = /^[0-9a-f]{32}$/;
 const REASON_RE = /^[A-Z][A-Z0-9_.]{1,63}$/;
 const PLAIN_SEG_RE = /^[a-z][a-z0-9-]*$/;
 
-/** Bỏ query / hash; đoạn nào không phải chữ thường (mã, số, uuid, số chứng từ) thay bằng `:x`. */
+/**
+ * Bỏ query / hash; đoạn nào không phải chữ thường (mã, số, uuid, số chứng từ) thay bằng `:x`.
+ * @bizcity-role TRS
+ */
 export function lamSachDuongDan(path: string): string {
   const bare = path.split(/[?#]/)[0] ?? '';
   return bare.split('/').map((s) => (s === '' || PLAIN_SEG_RE.test(s) ? s : ':x')).join('/') || '/';
@@ -59,7 +71,10 @@ function docRemedy(v: unknown): Remedy | undefined {
   return r as Remedy;
 }
 
-/** Đọc phần `error` của thân phản hồi lỗi (và header X-Request-Id khi thân hỏng) thành mã tra cứu. Mã sai khuôn thì bỏ. */
+/**
+ * Đọc phần `error` của thân phản hồi lỗi (và header X-Request-Id khi thân hỏng) thành mã tra cứu. Mã sai khuôn thì bỏ.
+ * @bizcity-role TRS
+ */
 export function docMaTuPhanHoi(input: {
   status: number;
   method: string;
@@ -90,24 +105,37 @@ export function docMaTuPhanHoi(input: {
   };
 }
 
+/**
+ * Classify an error as `tu-choi` (refused by the rules) or `ky-thuat` (technical failure), using the error catalog or the HTTP status.
+ * @bizcity-role TRS
+ */
 export function loaiLoi(e: Pick<LoiTraCuu, 'code' | 'status'>): LoaiLoi {
   const spec = ERROR_CATALOG[e.code as ErrorCode];
   if (spec) return spec.category === 'server' || spec.category === 'platform' ? 'ky-thuat' : 'tu-choi';
   return e.status >= 400 && e.status < 500 ? 'tu-choi' : 'ky-thuat';
 }
 
-/** Câu mặc định của mã (danh mục lỗi, không chứa dữ liệu) — thay cho câu của máy chủ trong nội dung chép. */
+/**
+ * Câu mặc định của mã (danh mục lỗi, không chứa dữ liệu) — thay cho câu của máy chủ trong nội dung chép.
+ * @bizcity-role TRS
+ */
 export function cauMacDinh(code: string): string {
   return ERROR_CATALOG[code as ErrorCode]?.message ?? 'Lỗi không có trong danh mục';
 }
 
-/** "req-1a2b… · 0af76519…" — rút gọn để hiện trên khay. */
+/**
+ * "req-1a2b… · 0af76519…" — rút gọn để hiện trên khay.
+ * @bizcity-role TRS
+ */
 export function tomTatMa(e: LoiTraCuu): string {
   const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
   return [e.requestId && cut(e.requestId, 16), e.traceId && cut(e.traceId, 8)].filter(Boolean).join(' · ') || '(không có mã)';
 }
 
-/** Nội dung nút **Chép**: đủ để dev tra (Sổ tay TH-01), không dữ liệu. */
+/**
+ * Nội dung nút **Chép**: đủ để dev tra (Sổ tay TH-01), không dữ liệu.
+ * @bizcity-role TRS
+ */
 export function noiDungChep(e: LoiTraCuu): string {
   return [
     `Mã lỗi: ${e.code}${e.reason ? ` (${e.reason})` : ''} — HTTP ${e.status}`,
@@ -120,9 +148,16 @@ export function noiDungChep(e: LoiTraCuu): string {
   ].join('\n');
 }
 
+/**
+ * Versions of the running system shown with an error: app, kernel and standard.
+ * @bizcity-role CTR TRS
+ */
 export interface PhienBan { version?: string; kernel?: string; standard?: string }
 
-/** Nội dung nút **Báo lỗi** theo các ô của `bao-loi.yml`; phần người báo tự điền để trống có gợi ý. */
+/**
+ * Nội dung nút **Báo lỗi** theo các ô của `bao-loi.yml`; phần người báo tự điền để trống có gợi ý.
+ * @bizcity-role TRS
+ */
 export function noiDungBaoLoi(e: LoiTraCuu, pb?: PhienBan): string {
   const v = pb ? [pb.version, pb.kernel, pb.standard].map((x) => x || '?').join(' / ') : '(xem GET /api/v1/system/health)';
   return [
@@ -145,7 +180,10 @@ export function noiDungBaoLoi(e: LoiTraCuu, pb?: PhienBan): string {
   ].join('\n');
 }
 
-/** Mã lý do có trong danh mục Core thì kèm mô tả (dùng cho tooltip). */
+/**
+ * Mã lý do có trong danh mục Core thì kèm mô tả (dùng cho tooltip).
+ * @bizcity-role TRS
+ */
 export function moTaLyDo(reason?: string): string | undefined {
   return reason ? (ERROR_REASONS as Record<string, string>)[reason] : undefined;
 }
