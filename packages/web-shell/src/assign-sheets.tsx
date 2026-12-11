@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 06:45 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4c — hai sheet mặc định của lõi cho "Vai theo đơn vị" ở màn Chi tiết người dùng (mockup u4 + u8):
 //   AssignRoleSheet: vai (mọi vai đang dùng trừ Chủ sở hữu) × phạm vi (chi nhánh / kho của app) × mục đích × hiệu lực × lý do; vai rủi ro cao ⇒ ô mật khẩu khi lõi đòi.
 //   RevokeRoleSheet: nói rõ lần gán nào, hậu quả (mất quyền của vai này từ lần gọi kế; phiên không bị ngắt), lý do bắt buộc.
@@ -18,10 +20,18 @@ import { EMPTY_ASSIGN_FORM, assignProblems, isAssignDirty, runAssign, runRevoke,
 import { validity } from './user-detail-model.js';
 import { ProblemBox } from './account-sheets.js';
 
+/**
+ * Minimal user shape (`id`, `email`, optional `fullName`) used by the role assign / revoke sheets.
+ * @bizcity-role CTR UIX
+ */
 export interface AssignUser { id: string; fullName?: string; email: string }
 const nameOf = (u: AssignUser) => u.fullName || u.email;
 
 
+/**
+ * Props of `AssignRoleSheet`: `open`, `call`, target `user`, `onDone`, optional preloaded `roles`, selectable `scopeOptions`, `today` and initial form / problem.
+ * @bizcity-role CTR UIX
+ */
 export interface AssignRoleSheetProps {
   open: boolean; call: Call; user: AssignUser; onClose: () => void;
   /** Đã gán (created=false: lần gán đó đã có sẵn) — màn tải lại. */ onDone?: (r: { id: string; created: boolean }) => void;
@@ -31,6 +41,10 @@ export interface AssignRoleSheetProps {
   initialForm?: Partial<AssignForm>; initialProblem?: LockProblem;
 }
 
+/**
+ * Sheet that assigns a role to a user with scope and validity dates, loading `core.roles.list` when needed and asking for step-up password when the server requires it.
+ * @bizcity-role UIX GRD
+ */
 export function AssignRoleSheet({ open, call, user, onClose, onDone, roles: roles0, scopeOptions = [], today: today0, initialForm, initialProblem }: AssignRoleSheetProps): ReactElement | null {
   const { t } = useT();
   const today = today0 ?? todayIso();
@@ -114,12 +128,20 @@ export function AssignRoleSheet({ open, call, user, onClose, onDone, roles: role
   );
 }
 
+/**
+ * Props of `RevokeRoleSheet`: `open`, `call`, the user and `assignment` to revoke, `onClose`, `onDone` and optional initial reason / problem.
+ * @bizcity-role CTR UIX
+ */
 export interface RevokeRoleSheetProps {
   open: boolean; call: Call; user: AssignUser; assignment: UserAssignment; onClose: () => void;
   onDone?: (r: { assignmentId: string }) => void;
   initialReason?: string; initialProblem?: LockProblem;
 }
 
+/**
+ * Sheet that revokes one role assignment of a user after a required reason, then calls `onDone` with the assignment id.
+ * @bizcity-role UIX GRD
+ */
 export function RevokeRoleSheet({ open, call, user, assignment: a, onClose, onDone, initialReason, initialProblem }: RevokeRoleSheetProps): ReactElement | null {
   const { t } = useT();
   const [reason, setReason] = useState(initialReason ?? '');

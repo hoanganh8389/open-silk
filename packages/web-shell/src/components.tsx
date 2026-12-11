@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — web-shell lớp hiện (ADR-0005): ListScreen / FormSheet / DetailScreen / ScreenRenderer vẽ từ metadata
 // defineScreen (mockup f1 danh sách, f3 tấm form, f2 chi tiết). Mọi đọc / ghi qua `call(actionId, input)` của app; không fetch, không router riêng — trạng thái
 // danh sách nằm trên URL (`search`, `onSearch`). className tiền tố `bz-` để app gắn CSS / token bizcity_ux@1.
@@ -25,6 +27,10 @@ import { canPin, readFilterPinned, saveFilterPinned } from './filter-pin-model.j
 import { exportColumns, hiddenColumnsOf, runExport, nextColumnsValue } from './column-prefs-model.js';
 import { applyColumnDraft, applyFilterDraft, clearColumnFilter, countTotal, draftOfPreset, draftPreset, filterDraft, hasPeriod, opLabel, pageSizeOf, PAGE_SIZES, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
+/**
+ * Function type that invokes a core action by id with an input object and resolves to its result.
+ * @bizcity-role CTR RNT
+ */
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 type Err = { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[]; remedy?: { hint?: string } } } | null;
 
@@ -41,6 +47,10 @@ function StateBox({ state, error, empty }: { state: ViewState; error?: Err; empt
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — `t` tuỳ chọn để chữ của kiểu (vd Có / Không) theo ngôn ngữ
 const show = (v: unknown, type?: string, scale?: number, t?: ShellT): string => fieldKind(type).display(v, { scale }, t);
 
+/**
+ * Props of `ListScreen`: screen `meta`, `call`, URL `search` and `onSearch`, optional initial data, open / create / export callbacks and personal view / column preference keys.
+ * @bizcity-role CTR UIX
+ */
 export interface ListProps {
   meta: ScreenMeta; call: Call; search: string; onSearch: (search: string) => void;
   /** Dữ liệu sẵn (render lần đầu / máy chủ); có thì không gọi action ở lần đầu. */
@@ -61,7 +71,10 @@ export interface ListProps {
 //   là khối nằm trong dòng trang (đẩy bảng xuống, form thay cả danh sách). Một khung chung cho MỌI sheet của view framework: lớp phủ cố định, panel bên phải (điện thoại: từ dưới lên),
 //   Esc ở bất kỳ đâu + bấm nền để đóng (không đóng khi đang lưu), khoá cuộn trang, đưa con trỏ vào ô đầu, aria-modal. Ruột sheet giữ nguyên (bz-sheet, bz-f-*), như ui-kit Sheet về hành vi;
 //   gộp hẳn mã vẽ với ui-kit Sheet là bước sau của Q-DT-5 (PHASE-005 · 42).
-/** Khung lớp phủ cho một sheet: đặt `<aside className="bz-sheet">` vào trong. */
+/**
+ * Khung lớp phủ cho một sheet: đặt `<aside className="bz-sheet">` vào trong.
+ * @bizcity-role UIX
+ */
 export function SheetFrame({ onClose, busy, children }: { onClose: () => void; busy?: boolean; children?: ReactNode }): ReactElement {
   // [2026-12-09 09:32 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2a — hành vi lấy từ ui-kit (useSheetBehavior) — một mã cho mọi sheet; khung + CSS .bz-sheet-overlay giữ (L-99: màn trông như nhau dù có ui-kit hay không)
   const ref = useRef<HTMLDivElement>(null);
@@ -71,7 +84,10 @@ export function SheetFrame({ onClose, busy, children }: { onClose: () => void; b
 
 // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — chủ báo "xuất xlsx / csv / json chưa dùng được": ListScreen chỉ đưa kết quả cho onExported, app mẫu không truyền ⇒ bấm không có gì.
 //   App không tự xử lý ⇒ trình duyệt TẢI TỆP về (csv / json / ndjson: chữ; xlsx: base64 ⇒ byte). App vẫn có thể truyền onExported để tự làm.
-/** Tải tệp xuất của lõi (`<entity>.export`) về máy người dùng. Không có `document` (SSR / test) ⇒ không làm gì. */
+/**
+ * Tải tệp xuất của lõi (`<entity>.export`) về máy người dùng. Không có `document` (SSR / test) ⇒ không làm gì.
+ * @bizcity-role UIX
+ */
 export function downloadExport(file: { filename?: string; content?: string; contentType?: string; encoding?: string; format: string }): void {
   if (typeof document === 'undefined' || !file.content) return;
   const body = file.encoding === 'base64' ? Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0)) : file.content;
@@ -81,6 +97,10 @@ export function downloadExport(file: { filename?: string; content?: string; cont
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/**
+ * Metadata-driven list screen: search, filters, sorting, paging, hidden columns, saved views, bulk actions (including archive) and export, with state kept in the URL.
+ * @bizcity-role UIX DAT
+ */
 export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey, initialPicked, initialPinned, columnsKey, initialColumns }: ListProps): ReactElement {
   const { t, locale } = useT();
   const st = parseListUrl(search, meta);
@@ -307,6 +327,10 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
 
 // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô chọn tham chiếu (kind ref, PHASE-005 · 40 §2b): tải LƯỜI khi mở, gọi ref.list với q + cursor (quyền do action kiểm), "Tải thêm" theo con trỏ.
 //   Không tải cả bảng; không tự kiểm quyền — FORBIDDEN của máy chủ hiện thành câu báo trong ô.
+/**
+ * Reference picker that lazily calls the target's `list` action with search and cursor when opened, with "load more"; server permission errors show inside the box.
+ * @bizcity-role UIX DAT
+ */
 export function RefPicker({ id, target: ref, value, call, disabled, onChange, initialOptions }: {
   id?: string; /** ref của trường (không dùng tên prop 'ref' — React giữ riêng). */ target: RefMeta; value: unknown; call: Call; disabled?: boolean; onChange: (v: string) => void;
   /** Danh sách sẵn (render máy chủ / test); có thì ô mở sẵn. */ initialOptions?: Record<string, unknown>[];
@@ -349,6 +373,10 @@ export function RefPicker({ id, target: ref, value, call, disabled, onChange, in
 }
 
 // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — nhãn của một tham chiếu: đọc qua ref.get (quyền do action kiểm); chưa đọc xong / lỗi ⇒ hiện mã
+/**
+ * Render the display label of a referenced record read via the target's `get` action, falling back to the raw id while loading or on error.
+ * @bizcity-role UIX DAT
+ */
 export function RefLabel({ target: ref, id, call, initial }: { target: RefMeta; id: string; call: Call; initial?: string }): ReactElement {
   const [text, setText] = useState<string | null>(initial ?? null);
   useEffect(() => {
@@ -373,12 +401,20 @@ function Input({ f, value, onChange, call }: { f: FieldMeta; value: unknown; onC
   return <input id={`bz-f-${f.name}`} type={kind === 'date' ? 'date' : 'text'} readOnly={ro} value={value == null ? '' : String(value)} maxLength={f.max} onChange={(e) => onChange(e.target.value)} />;
 }
 
+/**
+ * Props of `FormSheet`: screen `meta`, `call`, `mode` (`create` / `edit`), record `id`, initial values, done / close callbacks and preloaded extension values.
+ * @bizcity-role CTR UIX
+ */
 export interface FormProps {
   meta: ScreenMeta; call: Call; mode: 'create' | 'edit'; id?: string; initialValues?: Record<string, unknown>;
   onDone?: (row: Record<string, unknown>) => void; onClose?: () => void;
   // [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — "Thông tin thêm" đã đọc (form sửa): giá trị + ô bị che, hoặc lỗi đọc (nhóm báo lỗi, phần chính vẫn sửa được)
   initialExt?: { values: Record<string, unknown>; masked: string[] } | { error: Err };
 }
+/**
+ * Create / edit form sheet built from `meta.form.fields`, with validation errors per field and an optional extension group saved after the main record.
+ * @bizcity-role UIX
+ */
 export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose, initialExt }: FormProps): ReactElement {
   const { t } = useT();
   const fields = meta.form?.fields ?? [];
@@ -451,7 +487,15 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
 }
 
 // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — initialArchiveConfirm: mở sẵn hộp xác nhận lưu trữ (render máy chủ / test)
+/**
+ * Props of `DetailScreen`: screen `meta`, `call`, record `id`, optional initial record or error, initial activities, `onEdit` and a preopened archive confirm.
+ * @bizcity-role CTR UIX
+ */
 export interface DetailProps { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown> | { error: Err }; initialActivities?: EntityActivity[]; onEdit?: () => void; initialArchiveConfirm?: boolean }
+/**
+ * Record detail screen: fields, row actions, archive (with confirmation) / restore, extension section and activity feed; reloads the record after each action.
+ * @bizcity-role UIX DOC
+ */
 export function DetailScreen({ meta, call, id, initial, initialActivities, onEdit, initialArchiveConfirm }: DetailProps): ReactElement {
   const { t } = useT();
   const [row, setRow] = useState<Record<string, unknown> | null>(initial && !('error' in initial) ? initial : null);
@@ -514,6 +558,10 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
 }
 
 // [2026-11-30 10:26 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-37 — form sửa: đọc bản ghi qua detail.action rồi mới vẽ FormSheet với giá trị hiện có; bốn trạng thái khi đang đọc / lỗi
+/**
+ * Load a record (and its extension values) via the detail action, then render `FormSheet` in edit mode with the current values, showing loading / error states meanwhile.
+ * @bizcity-role UIX
+ */
 export function EditForm({ meta, call, id, initial, onClose, onDone }: { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown>; onClose?: () => void; onDone?: (row: Record<string, unknown>) => void }): ReactElement {
   const { t } = useT();
   const [row, setRow] = useState<Record<string, unknown> | null>(initial ?? null);
@@ -534,11 +582,18 @@ export function EditForm({ meta, call, id, initial, onClose, onDone }: { meta: S
   return <FormSheet meta={meta} call={call} mode="edit" id={id} initialValues={values} onClose={onClose} onDone={onDone} {...(ext && extRes ? { initialExt: extRes } : {})} />;
 }
 
-/** Tuyến của một màn — app giữ trên URL (R-ROUTE): view + id + chuỗi lọc danh sách. */
+/**
+ * Tuyến của một màn — app giữ trên URL (R-ROUTE): view + id + chuỗi lọc danh sách.
+ * @bizcity-role CTR UIX
+ */
 // [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — `search`: chuỗi query KHÔNG kèm "?" đầu (vd "q=x&f.loai.in=xe"); app tự đặt "?" khi dựng URL
 export interface ScreenRoute { view: 'list' | 'form' | 'detail'; id?: string; search?: string }
 // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — viewsKey chuyển xuống ListScreen (bộ lọc đã lưu theo người)
 // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — columnsKey đi cùng viewsKey xuống ListScreen
+/**
+ * Render the list, detail or form view of a screen from `route`, opening forms as sheets over the list or detail and reporting navigation via `onRoute`.
+ * @bizcity-role UIX RNT
+ */
 export function ScreenRenderer({ meta, call, route, onRoute, viewsKey, columnsKey }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void; viewsKey?: string; columnsKey?: string }): ReactElement {
   const back = () => onRoute({ view: 'list', search: route.search ?? '' });
   const list = () => <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s.replace(/^\?/, '') })}
@@ -564,6 +619,10 @@ export function ScreenRenderer({ meta, call, route, onRoute, viewsKey, columnsKe
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — chi tiết chứng từ (ảnh "DB-2026-0142"): số + nhãn trạng thái + phiên bản @n, nút workflow
 // NGƯỜI GỌI được phép (máy chủ tính bằng workflow.allowed), lý do nhập ngay trên màn (không window.prompt), Thông tin, Chuỗi chứng từ, Hoạt động + ghi chú.
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Data of a document detail view: header (number, date, status, version, total), status label, allowed transitions, activities, document chain and `canNote`.
+ * @bizcity-role CTR DOC
+ */
 export interface DocumentDetailData {
   header: { docRef: string; docNo: string; date: string | null; title: string; partnerRef: string; status: string; version: number; total: number; currency: string; createdBy: string; createdByName?: string | null; archived: boolean };
   statusLabel: string;
@@ -574,6 +633,10 @@ export interface DocumentDetailData {
 }
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — tên loại hoạt động chứng từ là khoá `doc.act.*`
 const ACT_KINDS = new Set(['create', 'transition', 'note', 'meta', 'archive', 'restore', 'system']);
+/**
+ * Document detail screen showing header, status and version, workflow transition buttons allowed by the server (with inline reason input), document chain and activity.
+ * @bizcity-role UIX DOC
+ */
 export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMeta; call: Call; docRef: string; initial?: DocumentDetailData | { error: Err } }): ReactElement {
   const { t } = useT();
   const [d, setD] = useState<DocumentDetailData | null>(initial && !('error' in initial) ? initial : null);
@@ -636,10 +699,18 @@ export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMe
 
 // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — khối Hoạt động cho mọi thực thể (entity_activities): tạo / sửa (trường đổi trước ⇒ sau) /
 // lưu trữ / khôi phục / ghi chú; ô ghi chú chỉ khi metadata có action note (máy chủ đã lọc quyền).
+/**
+ * One activity entry of an entity (create, update, archive, restore, note, system) with body, data, actor and timestamp.
+ * @bizcity-role CTR UIX
+ */
 export interface EntityActivity { kind: string; body: string; data: Record<string, unknown>; actor: string; actorName?: string | null; at: string }
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — tên loại hoạt động là khoá `activity.kind.*`; taskLine nhận `t` tuỳ chọn (mặc định tiếng Việt)
 const ENT_KINDS = new Set(['create', 'update', 'archive', 'restore', 'note', 'system']);
 // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — dòng việc trong Hoạt động (ảnh: "Việc: Gọi xác nhận địa chỉ giao — giao Hùng · hạn 29/11")
+/**
+ * Return the localized activity line for a task event (`task.created`, `task.done`, `task.cancelled`), or an empty string for other data.
+ * @bizcity-role UIX
+ */
 export function taskLine(d: Record<string, unknown>, t: ShellT = shellT): string {
   if (d.event === 'task.created') return `${t('task.line_created', { title: String(d.title), assignee: String(d.assignee) })}${d.due ? t('task.line_due', { due: String(d.due) }) : ''}`;
   if (d.event === 'task.done') return t('task.line_done', { title: String(d.title) });
@@ -649,6 +720,10 @@ export function taskLine(d: Record<string, unknown>, t: ShellT = shellT): string
 // [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — chủ báo 2026-12-04 "View framework có vẻ chưa chuẩn hoá" (ảnh khối Hoạt động: ô ghi chú thô, nút lệch,
 //   danh sách đánh số, "user:1", giờ UTC). MỘT khối ActivityFeed cho chi tiết bản ghi + chứng từ: thẻ có viền như .bz-info, ô ghi chú kiểu ô nhập chuẩn + nút Gửi
 //   (màu chính, Ctrl+Enter) bên phải + đếm ký tự, dòng thời gian (chấm theo loại, không số thứ tự), tên người (actorName của lõi) và giờ ĐỊA PHƯƠNG dd/mm/yyyy HH:mm.
+/**
+ * Format an ISO timestamp as local `dd/mm/yyyy HH:mm`; return the input unchanged when it is not a valid date.
+ * @bizcity-role FND UIX
+ */
 export function activityTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -656,14 +731,26 @@ export function activityTime(iso: string): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+/**
+ * Return a display name for an activity actor: the given name, a localized "system" label, a "user #id" label for `user:<n>`, or the raw actor.
+ * @bizcity-role UIX
+ */
 export function actorLabel(actor: string, name: string | null, t: ShellT = shellT): string {
   if (name) return name;
   if (actor === 'system') return t('activity.actor_system');
   if (/^user:\d+$/.test(actor)) return t('activity.actor_user', { id: actor.slice(5) });
   return actor;
 }
+/**
+ * Display item of `ActivityFeed`: kind, title, text, actor, actor name and timestamp.
+ * @bizcity-role CTR UIX
+ */
 export interface ActivityItem { kind: string; title: string; text: string; actor: string; actorName: string | null; at: string }
 const NOTE_MAX = 2000;
+/**
+ * Activity timeline card with an optional note box (`canNote`, Ctrl+Enter, character counter) that sends notes through `onNote`.
+ * @bizcity-role UIX
+ */
 export function ActivityFeed({ items, canNote, onNote, error, loading }: { items: ActivityItem[] | null; canNote: boolean; onNote: (body: string) => Promise<unknown>; error: Err; loading?: boolean }): ReactElement {
   const { t } = useT();
   const [note, setNote] = useState('');
@@ -704,6 +791,10 @@ export function ActivityFeed({ items, canNote, onNote, error, loading }: { items
     </aside>
   );
 }
+/**
+ * Load an entity's activities via `meta.detail.activityList` and render them in `ActivityFeed`, describing updates as field before / after changes.
+ * @bizcity-role UIX DAT
+ */
 export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta; call: Call; id: string; initial?: EntityActivity[] }): ReactElement {
   const { t } = useT();
   const [list, setList] = useState<EntityActivity[] | null>(initial ?? null);
@@ -724,8 +815,16 @@ export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta
 }
 
 // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — "Việc của tôi" (core.task.mine): quá hạn lên đầu, nút Xong (core.task.complete), mở bản ghi theo ref.
+/**
+ * One task returned by `core.task.mine`: id, record `ref`, title, assignee, due date, status, creator and `overdue` flag.
+ * @bizcity-role CTR UIX
+ */
 export interface TaskRow { id: string; ref: string; title: string; assignee: string; due: string | null; status: string; createdBy: string; overdue: boolean }
 // [2026-12-10 12:04 AM Johnny Chu - Chu Hoàng Anh] S003-9 — nút Xong là Btn (data-act="task-done"); kiểu .bz-tasks/.bz-task ở screen-css
+/**
+ * "My tasks" list loaded from `core.task.mine`, highlighting overdue tasks, with a Done button (`core.task.complete`) and `onOpen` for the task's record.
+ * @bizcity-role UIX DAT
+ */
 export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskRow[]; onOpen?: (ref: string) => void }): ReactElement {
   const { t } = useT();
   const [tasks, setTasks] = useState<TaskRow[] | null>(initial ?? null);
@@ -749,7 +848,15 @@ export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskR
 }
 
 // [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — chuông trên shell (core.notify.mine / core.notify.read): số chưa đọc, danh sách, mở đường dẫn, đánh dấu đã đọc.
+/**
+ * One notification from `core.notify.mine`: id, source, title, body, link, creation time and `read` flag.
+ * @bizcity-role CTR UIX
+ */
 export interface NotificationItem { id: string; source: string; title: string; body: string | null; link: string | null; createdAt: string; read: boolean }
+/**
+ * Notification bell showing the unread count and a dropdown list from `core.notify.mine`, marking items read via `core.notify.read` and opening their links.
+ * @bizcity-role UIX DAT
+ */
 export function NotificationBell({ call, initial, open: open0 = false, onOpen }: { call: Call; initial?: { items: NotificationItem[]; unread: number }; open?: boolean; onOpen?: (link: string) => void }): ReactElement {
   const { t } = useT();
   const [data, setData] = useState<{ items: NotificationItem[]; unread: number } | null>(initial ?? null);
@@ -815,7 +922,11 @@ function filterValueInput(r: FilterDraftRow, patch: (p: Partial<FilterDraftRow>)
   return <input id={id} type={typ} inputMode={['number', 'money', 'qty'].includes(r.type) ? 'decimal' : undefined} value={r.value} onChange={(e) => patch({ value: e.target.value })} />;
 }
 
-/** [2026-12-09 10:21 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — ô nổi lọc MỘT cột (mở từ nút phễu ở tiêu đề): cùng phép + ô nhập với sheet lọc; Áp dụng / Bỏ lọc cột này ghi URL f.<cột>.<phép>, giữ bộ lọc cột khác. */
+/**
+ * Popover that filters a single list column (operator and value), applying or clearing that column's filter in the list state.
+ * [2026-12-09 10:21 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — ô nổi lọc MỘT cột (mở từ nút phễu ở tiêu đề): cùng phép + ô nhập với sheet lọc; Áp dụng / Bỏ lọc cột này ghi URL f.<cột>.<phép>, giữ bộ lọc cột khác.
+ * @bizcity-role UIX
+ */
 export function ColumnFilterPop({ meta, st, field, onApply, onClose, today }: { meta: ScreenMeta; st: ListState; field: string; onApply: (next: ListState) => void; onClose: () => void; today?: Date }): ReactElement | null {
   const { t } = useT();
   const [now] = useState<Date>(() => today ?? new Date());
@@ -833,6 +944,10 @@ export function ColumnFilterPop({ meta, st, field, onApply, onClose, today }: { 
   </div>;
 }
 
+/**
+ * Filter sheet for a list with one operator / value row per filterable field; can be pinned as a side panel via `pinned` / `onPin`.
+ * @bizcity-role UIX
+ */
 export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void; today?: Date; pinned?: boolean; onPin?: (pinned: boolean) => void }): ReactElement {
   const { t } = useT();
   const [now] = useState<Date>(() => today ?? new Date());
@@ -866,6 +981,10 @@ export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin }
 
 // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi ▾" + "💾 Lưu bộ lọc" (mockup f1, f16): bộ lọc đã lưu theo NGƯỜI qua core.me.meta.
 //   App truyền khoá tuỳ chọn cá nhân đã khai (registerUserMetaKeys, kiểu json). Lõi chưa gắn core.me.meta (NOT_FOUND) ⇒ không vẽ phần "Của tôi"; phần dùng chung: G4 bên dưới.
+/**
+ * Saved-filters menu: personal views stored under `viewsKey` via `core.me.meta` and shared tenant views from `core.views.shared.list`, with save and apply.
+ * @bizcity-role UIX DAT
+ */
 export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: ScreenMeta; call: Call; viewsKey: string; search: string; onSearch: (s: string) => void }): ReactElement | null {
   const { t } = useT();
   const [value, setValue] = useState<unknown>(undefined);
@@ -989,6 +1108,10 @@ export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: S
 // [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — mục "Thông tin thêm · <app>" trên chi tiết (mockup e2 / e3): giá trị + nhãn nguồn theo bậc (Q-E-2),
 //   bốn trạng thái (đang tải · chưa nhập · lỗi có thử lại · không có quyền), sheet "Sửa thông tin thêm" có "Áp cho". Bậc tổ chức / chi nhánh: khoá kèm lý do
 //   tới khi lõi có danh sách tổ chức / chi nhánh (hỏi lane T) — chỉ lưu bậc "Cả đơn vị".
+/**
+ * Detail section showing a record's extension fields with their source level, loading / empty / error / forbidden states and an edit sheet; renders nothing without an extension.
+ * @bizcity-role UIX DAT
+ */
 export function ExtensionSection({ meta, call, id, initial }: { meta: ScreenMeta; call: Call; id: string; initial?: ExtValues | { error: Err } }): ReactElement | null {
   const { t } = useT();
   const ext = extInfo(meta);

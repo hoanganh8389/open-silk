@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 12:26 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3b — thành phần vẽ `DataGrid` chuyển từ open-ketoan (133 tệp): cùng props,
 //   mọi phép tính ở grid-model.ts (3a). Phần dính app thành chỗ cắm: xuất tệp (`onExport`, Q-UI-2), tiền tố khoá lưu (`storagePrefix`), khung tự vừa
 //   (`fitWithin`). Không react-dom (ADR-0005): hộp lọc nhanh là lớp nổi `position:fixed` trong bảng, không portal. Chữ qua i18n `shell` (grid.*).
@@ -15,6 +17,10 @@ import {
 
 export type { Column, ColType, RowKind, ExportSheet } from './grid-model.js';
 
+/**
+ * Props of `DataGrid`: rows, columns, row key, storage key and prefix, row click, row kind and class, grouping, top rows, footer and format options.
+ * @bizcity-role CTR UIX
+ */
 export interface DataGridProps<T> {
   rows: T[];
   columns: Column<T>[];
@@ -83,7 +89,10 @@ export interface DataGridProps<T> {
   columnsRef?: { current: (() => void) | null };
 }
 
-/** Từ số dòng này trở lên chỉ vẽ phần đang thấy. */
+/**
+ * Từ số dòng này trở lên chỉ vẽ phần đang thấy.
+ * @bizcity-role UIX
+ */
 export const VIRTUAL_FROM = 400;
 const OVERSCAN = 30;
 
@@ -95,12 +104,19 @@ const blankEl = (x: unknown): boolean => {
 const wordsOf = (t: ShellT): GridWords => ({ yes: t('grid.yes'), no: t('grid.no'), blank: t('grid.blank'), total: t('grid.total') });
 const cx = (...a: (string | false | null | undefined)[]): string | undefined => a.filter(Boolean).join(' ') || undefined;
 
-/** Ô tiền: số âm tô màu (lớp `bz-neg`), 0 để trống trừ khi showZero. */
+/**
+ * Ô tiền: số âm tô màu (lớp `bz-neg`), 0 để trống trừ khi showZero.
+ * @bizcity-role UIX FND
+ */
 export function Money({ value, blankZero = true, bold, format }: { value: number | null | undefined; blankZero?: boolean; bold?: boolean; format?: FormatOptions }) {
   const v = value ?? 0;
   return <span className={cx(v < 0 && 'bz-neg', bold && 'bz-strong')}>{money(v, { ...format, blankZero })}</span>;
 }
 
+/**
+ * Data table with sortable, filterable and groupable columns, value pickers, column chooser, persisted widths and hidden columns, and virtualization for large row counts.
+ * @bizcity-role UIX
+ */
 export function DataGrid<T>(p: DataGridProps<T>) {
   const { t } = useT();
   const words = useMemo(() => wordsOf(t), [t]);
@@ -375,6 +391,10 @@ export function DataGrid<T>(p: DataGridProps<T>) {
 }
 
 // [2026-12-09 10:20 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-2 — vỏ ô nổi dùng chung: vị trí cố định dưới tiêu đề, Esc / bấm ra ngoài để đóng; ruột do màn đưa.
+/**
+ * Positioned popover dialog at `x`/`y` that closes on outside click or Escape, used as the shell for grid pickers.
+ * @bizcity-role UIX
+ */
 export function PopShell({ x, y, label, onClose, children }: { x: number; y: number; label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -387,7 +407,10 @@ export function PopShell({ x, y, label, onClose, children }: { x: number; y: num
   return <div className="bz-grid-picker bz-grid-colpop" ref={ref} role="dialog" aria-label={label} style={{ left: x, top }}>{children}</div>;
 }
 
-/** Hộp lọc nhanh: tích các giá trị của cột (có ô tìm, chọn tất cả). Esc / bấm ra ngoài để đóng. */
+/**
+ * Hộp lọc nhanh: tích các giá trị của cột (có ô tìm, chọn tất cả). Esc / bấm ra ngoài để đóng.
+ * @bizcity-role UIX
+ */
 export function ValuePicker({ x, y, values, selected, onApply, onClose }: {
   x: number; y: number; values: [string, number][]; selected?: ReadonlySet<string>; onApply: (sel: Set<string> | null) => void; onClose: () => void;
 }) {
@@ -424,6 +447,10 @@ export function ValuePicker({ x, y, values, selected, onApply, onClose }: {
 }
 
 // [2026-12-08 12:26 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3b — CSS bảng chỉ đọc token; bản in ẩn công cụ, vẽ đủ dòng.
+/**
+ * CSS string for `DataGrid`: toolbar, group-by bar, chips, column chooser, value picker, footer and table cells.
+ * @bizcity-role UIX
+ */
 export const DATA_GRID_CSS = `
 .bz-grid{display:grid;min-width:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
 .bz-grid-tools,.bz-grid-groupby{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-3);border-bottom:1px solid var(--border);font-size:var(--fs-sm)}
@@ -496,5 +523,8 @@ thead .bz-grid-pin{z-index:4}
 @media (max-width:640px){.bz-grid-table thead{display:none}.bz-grid-table,.bz-grid-table tbody,.bz-grid-table tfoot,.bz-grid-table tr,.bz-grid-table td{display:block;width:auto;max-width:none}.bz-grid-table tr{border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-3)}.bz-grid-table td{border:0;padding:2px 0;text-align:left;white-space:normal}.bz-grid-table td[data-l]::before{content:attr(data-l) ": ";color:var(--muted-foreground);font-size:var(--fs-xs)}.bz-grid-table tfoot td:not([data-l]):empty,.bz-grid-table td.bz-grid-sel:empty{display:none}.bz-grid-pin{position:static}}
 @media print{.bz-grid-tools,.bz-grid-groupby,.bz-grid-filter,.bz-grid-resize,.bz-grid-funnel{display:none}.bz-grid-wrap{max-height:none!important;overflow:visible}.bz-grid-table{width:100%}.bz-grid-table td{white-space:normal;max-width:none}.bz-grid-table thead{position:static}}
 `;
-/** Gắn CSS bảng (một lần mỗi trang). */
+/**
+ * Gắn CSS bảng (một lần mỗi trang).
+ * @bizcity-role UIX
+ */
 export function DataGridStyles(): ReactElement { return styleEl('data-grid', DATA_GRID_CSS); }

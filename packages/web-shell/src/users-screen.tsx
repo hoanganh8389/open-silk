@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 05:51 PM Johnny Chu - Chu Hoàng Anh] S003-21 u2 — màn "Người dùng" mặc định của lõi (mockup u2, chủ duyệt 2026-12-07; Q-UI-5: dựng trên DataGrid chế độ máy chủ).
 //   Danh sách từ `core.users.list` (lọc / sắp / con trỏ trên URL — R-ROUTE; bộ lọc đã lưu; xuất CSV qua `core.users.export`): người dùng + email, vai chính, vai theo đơn vị
 //   (phạm vi, hạn), đăng nhập gần nhất + số phiên đang mở, trạng thái lõi suy ra, nút theo trạng thái. Màn TỰ gọi: gửi lại / thu hồi lời mời, gỡ tạm khoá (hỏi lại bằng Confirm).
@@ -27,6 +29,10 @@ import {
 
 type Err = { code?: string; message?: string; hint?: string; requestId?: string } | null;
 
+/**
+ * Props of `UsersScreen`: `call`, URL `search` / `onSearch`, current user id, `canWrite`, open / invite / create / lock / unlock / export callbacks and preloaded data.
+ * @bizcity-role CTR UIX GRD
+ */
 export interface UsersScreenProps {
   call: Call;
   /** Chuỗi query đang mở (`?q=&f.status.in=…&sort=`) — app giữ trên URL. */
@@ -56,6 +62,10 @@ export interface UsersScreenProps {
   format?: FormatOptions;
 }
 
+/**
+ * Users list screen driven by the URL query: search, filters and saved views, role labels from `core.roles.list`, and invite, create, open, lock / unlock and export actions.
+ * @bizcity-role UIX GRD
+ */
 export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onOpen, onInvite, onCreate, onLock, onUnlock, onSignIn, onExported, viewsKey = 'core.users', initial, initialRoles, reloadKey, format }: UsersScreenProps): ReactElement {
   const { t } = useT();
   const [roles, setRoles] = useState(initialRoles ?? null);
@@ -207,6 +217,10 @@ export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onO
 }
 
 // [2026-12-08 05:51 PM Johnny Chu - Chu Hoàng Anh] S003-21 u2 — CSS chỉ token, lớp `bz-user*` / `bz-users*` riêng (L-99)
+/**
+ * CSS string for the Users screen: user and role cells, action buttons, dimmed and current-user rows, and mobile touch targets.
+ * @bizcity-role UIX
+ */
 export const USERS_CSS = `
 .bz-users{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
 .bz-user-cell{display:flex;flex-direction:column;min-width:0}
@@ -221,5 +235,8 @@ export const USERS_CSS = `
 /* [2026-12-08 08:50 PM Johnny Chu - Chu Hoàng Anh] S003-21 u8a — điện thoại: nút chạm 44 px (danh sách đã thành thẻ ở DataGrid) */
 @media (max-width:640px){.bz-users .bz-btn{min-height:var(--control)}}
 `;
-/** CSS màn Người dùng: một lần mỗi trang (ScreenStyles đã kèm). */
+/**
+ * CSS màn Người dùng: một lần mỗi trang (ScreenStyles đã kèm).
+ * @bizcity-role UIX
+ */
 export function UsersStyles() { return styleEl('users', USERS_CSS); }

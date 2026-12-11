@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — bộ chuỗi giao diện của khung web-shell (vùng tên `shell`): tiếng Việt là NGUỒN, tiếng Anh là bản dịch.
 /**
  * Mọi chữ người dùng thấy trên thành phần chung của web-shell (danh sách, form, chi tiết, bộ lọc, ui-kit, Tổng quan, chân trang) có MỘT khoá ở đây.
@@ -7,6 +9,7 @@
  *   - bản `en` có ĐÚNG bộ khoá của bản `vi` và cùng bộ tham số `{tên}` cho mỗi khoá;
  *   - đổi câu tiếng Việt ở đây là đổi chữ trên màn — giữ nguyên từng ký tự khi chỉ chuyển chỗ chuỗi.
  * Màn lane I (chuyển chủ, đồng bộ, ghép cặp, thanh soi) KHÔNG nằm ở đây — lane I tự chuyển.
+ * @bizcity-role UIX
  */
 export const SHELL_NS = 'shell';
 
@@ -1367,6 +1370,10 @@ const vi = {
   'auth.link.request': 'Gửi yêu cầu đặt lại mới',
 } as const;
 
+/**
+ * Key of a web-shell UI message in the `shell` i18n namespace (keys of the Vietnamese catalogue).
+ * @bizcity-role CTR UIX
+ */
 export type ShellMessageKey = keyof typeof vi;
 
 const en: Record<ShellMessageKey, string> = {
@@ -2705,5 +2712,8 @@ const en: Record<ShellMessageKey, string> = {
   'auth.link.request': 'Send a new reset request',
 };
 
-/** Bộ chuỗi `shell` theo ngôn ngữ. */
+/**
+ * Bộ chuỗi `shell` theo ngôn ngữ.
+ * @bizcity-role UIX
+ */
 export const SHELL_MESSAGES: { vi: Record<ShellMessageKey, string>; en: Record<ShellMessageKey, string> } = { vi, en };

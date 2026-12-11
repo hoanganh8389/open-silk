@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 12:58 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 5a — khung lọc + ô ngày của open-ketoan về lõi (`@bizcity/web-shell/filter-kit`):
 //   DateInput / TimeInput / DateTimeInput (open-ketoan NgayInput 68 tệp: dd/mm/yyyy, 24 giờ, tự chèn dấu, lịch tháng, phím), DateRange (47 tệp: kỳ chọn nhanh +
 //   từ / đến, nhớ kỳ trong phiên), FilterLayout (49 tệp: bảng lọc bên trái, Tìm kiếm áp mọi bản nháp, In), CollapsibleFilter (open-ketoan KhoiGon),
@@ -18,7 +20,10 @@ const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).jo
 
 // ---------- ô ngày / giờ ----------
 
-/** Ô giờ: ↑ / ↓ tăng giảm giờ (con trỏ ở phần giờ) hoặc phút, vòng qua nửa đêm. Thuần — test được. */
+/**
+ * Ô giờ: ↑ / ↓ tăng giảm giờ (con trỏ ở phần giờ) hoặc phút, vòng qua nửa đêm. Thuần — test được.
+ * @bizcity-role UIX FND
+ */
 export function stepTime(text: string, atHour: boolean, delta: number): string {
   const r = parseByKind('time', text, { final: true });
   const [h, m] = (r.ok && r.value ? r.value : '00:00').split(':').map(Number) as [number, number];
@@ -26,8 +31,15 @@ export function stepTime(text: string, atHour: boolean, delta: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`; // kiem-tien: bỏ qua — đổi phút ra giờ:phút của ô giờ, không phải tiền
 }
 
-/** Sự kiện đổi giá trị cùng dạng ô gốc (`e.target.value`) để thay `<input type="date">` máy móc. */
+/**
+ * Sự kiện đổi giá trị cùng dạng ô gốc (`e.target.value`) để thay `<input type="date">` máy móc.
+ * @bizcity-role CTR UIX
+ */
 export interface DateChangeEvent { target: { value: string; name: string; id: string }; currentTarget: { value: string; name: string; id: string } }
+/**
+ * Props of `DateInput`, `TimeInput` and `DateTimeInput`: ISO `value`, `onChange` / `onValueChange`, `min` / `max` and optional `today`, plus native input attributes.
+ * @bizcity-role CTR UIX
+ */
 export interface DateInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'defaultValue' | 'onChange' | 'min' | 'max'> {
   /** 'yyyy-mm-dd' · 'HH:mm' · 'yyyy-mm-ddTHH:mm'; '' = trống. */ value?: string;
   onChange?: (e: DateChangeEvent) => void; onValueChange?: (value: string) => void;
@@ -130,7 +142,10 @@ function TimeField({ kind, value, onChange, onValueChange, min, max, className, 
   );
 }
 
-/** Lịch tháng bật ra dưới ô (position:fixed — không bị khung cuộn / bảng cắt, không cần react-dom). Bấm trong lịch không làm ô mất con trỏ. */
+/**
+ * Lịch tháng bật ra dưới ô (position:fixed — không bị khung cuộn / bảng cắt, không cần react-dom). Bấm trong lịch không làm ô mất con trỏ.
+ * @bizcity-role UIX
+ */
 export function Calendar({ anchor, view, setView, pick, min, max, selected, clearable, today }: {
   anchor?: { current: HTMLElement | null }; view: string; setView: (v: string) => void; pick: (iso: string) => void;
   min?: string | number; max?: string | number; selected: string; clearable: boolean; today: string;
@@ -180,20 +195,39 @@ export function Calendar({ anchor, view, setView, pick, min, max, selected, clea
   );
 }
 
-/** Ô ngày dd/mm/yyyy — thay `<input type="date">`; value / onChange 'yyyy-mm-dd'. open-ketoan: NgayInput. */
+/**
+ * Ô ngày dd/mm/yyyy — thay `<input type="date">`; value / onChange 'yyyy-mm-dd'. open-ketoan: NgayInput.
+ * @bizcity-role UIX
+ */
 export function DateInput(p: DateInputProps) { return <TimeField {...p} kind="date" />; }
-/** Ô giờ HH:mm 24 giờ — thay `<input type="time">`. open-ketoan: GioInput. */
+/**
+ * Ô giờ HH:mm 24 giờ — thay `<input type="time">`. open-ketoan: GioInput.
+ * @bizcity-role UIX
+ */
 export function TimeInput(p: DateInputProps) { return <TimeField {...p} kind="time" />; }
-/** Ô ngày giờ dd/mm/yyyy HH:mm — thay `<input type="datetime-local">`. open-ketoan: NgayGioInput. */
+/**
+ * Ô ngày giờ dd/mm/yyyy HH:mm — thay `<input type="datetime-local">`. open-ketoan: NgayGioInput.
+ * @bizcity-role UIX
+ */
 export function DateTimeInput(p: DateInputProps) { return <TimeField {...p} kind="datetime-local" />; }
 
 // ---------- bảng lọc ----------
 
-/** Ô lọc giữ BẢN NHÁP đăng ký một hàm áp dụng; bấm Tìm kiếm thì mọi hàm chạy (trả false ⇒ dừng, ô tự báo lỗi). */
+/**
+ * Ô lọc giữ BẢN NHÁP đăng ký một hàm áp dụng; bấm Tìm kiếm thì mọi hàm chạy (trả false ⇒ dừng, ô tự báo lỗi).
+ * @bizcity-role CTR UIX
+ */
 export interface FilterPanelContext { register(apply: () => boolean | void): () => void }
 const FilterPanelCtx = createContext<FilterPanelContext | null>(null);
+/**
+ * Return the enclosing `FilterLayout` panel context (for registering draft-apply functions), or null outside a filter panel.
+ * @bizcity-role UIX
+ */
 export const useFilterPanel = () => useContext(FilterPanelCtx);
-/** Chạy các hàm áp dụng theo thứ tự đăng ký; một hàm trả false ⇒ dừng, trả false. Thuần — test được. */
+/**
+ * Chạy các hàm áp dụng theo thứ tự đăng ký; một hàm trả false ⇒ dừng, trả false. Thuần — test được.
+ * @bizcity-role UIX
+ */
 export function applyDrafts(appliers: Iterable<() => boolean | void>): boolean {
   for (const fn of appliers) if (fn() === false) return false;
   return true;
@@ -203,6 +237,7 @@ export function applyDrafts(appliers: Iterable<() => boolean | void>): boolean {
  * Khung màn có bảng lọc bên trái (như màn báo cáo của phần mềm kế toán để bàn). `filters`: các ô lọc (DateRange, Field…), trong bảng tự xếp dọc.
  * Tìm kiếm: áp mọi bản nháp đã đăng ký, gửi các form tìm trong bảng (trừ form `data-no-search`), rồi gọi `onSearch` (app tải lại số liệu).
  * `print`: nút In của màn; bỏ trống ⇒ In nguyên trang; `false` ⇒ không có nút. Không `pinned` ⇒ có nút thu gọn / mở bảng lọc.
+ * @bizcity-role UIX
  */
 export function FilterLayout({ filters, children, onSearch, print, side, pinned, defaultOpen = true, label }: {
   filters: ReactNode; children?: ReactNode; onSearch?: () => void; print?: ReactNode | false; side?: ReactNode; pinned?: boolean; defaultOpen?: boolean; label?: string;
@@ -237,7 +272,10 @@ export function FilterLayout({ filters, children, onSearch, print, side, pinned,
   );
 }
 
-/** Một bộ lọc nhiều lựa chọn: mặc định một dòng (nhãn + đang chọn gì), bấm mới mở. Phần chọn luôn được dựng (chỉ ẩn) nên không mất giá trị. open-ketoan: KhoiGon. */
+/**
+ * Một bộ lọc nhiều lựa chọn: mặc định một dòng (nhãn + đang chọn gì), bấm mới mở. Phần chọn luôn được dựng (chỉ ẩn) nên không mất giá trị. open-ketoan: KhoiGon.
+ * @bizcity-role UIX
+ */
 export function CollapsibleFilter({ label, summary, children, defaultOpen = false }: { label: string; summary: string; children?: ReactNode; defaultOpen?: boolean }) {
   const { t } = useT();
   const [open, setOpen] = useState(defaultOpen);
@@ -251,7 +289,10 @@ export function CollapsibleFilter({ label, summary, children, defaultOpen = fals
   );
 }
 
-/** Khoảng ngày kèm ô Kỳ chọn nhanh. Kỳ vừa chọn được nhớ trong phiên (chỗ nhớ + khoá truyền vào được; `remember={false}` ⇒ không đọc, không ghi). */
+/**
+ * Khoảng ngày kèm ô Kỳ chọn nhanh. Kỳ vừa chọn được nhớ trong phiên (chỗ nhớ + khoá truyền vào được; `remember={false}` ⇒ không đọc, không ghi).
+ * @bizcity-role UIX
+ */
 export function DateRange({ from, to, onChange, remember = true, store, storeKey, now, today }: {
   from: string; to: string; onChange: (from: string, to: string) => void; remember?: boolean; store?: PeriodStore | null; storeKey?: string;
   /** Giờ máy cho kỳ chọn nhanh (test). */ now?: Date; today?: string;
@@ -275,6 +316,10 @@ export function DateRange({ from, to, onChange, remember = true, store, storeKey
 }
 
 // [2026-12-08 12:58 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 5a — CSS chỉ token, lớp `bz-` riêng (L-99)
+/**
+ * CSS string for the filter kit: date / time inputs, the popup calendar and the filter panel layout.
+ * @bizcity-role UIX
+ */
 export const FILTER_KIT_CSS = `
 .bz-date{display:inline-flex;align-items:center;position:relative;max-width:100%;vertical-align:middle}
 .bz-date input{height:var(--control-sm);padding:0 var(--space-2);border:1px solid var(--input);border-radius:var(--radius-sm);background:var(--card);color:var(--foreground);font:inherit;font-variant-numeric:tabular-nums;min-width:0;width:100%}
@@ -320,5 +365,8 @@ export const FILTER_KIT_CSS = `
 @media (max-width:900px){.bz-fpane{grid-template-columns:minmax(0,1fr)}.bz-fpane-panel{position:static}}
 @media print{.bz-fpane{grid-template-columns:minmax(0,1fr)}.bz-fpane-panel,.bz-fpane-toggle,.bz-date-btn,.bz-cal{display:none}}
 `;
-/** CSS của filter-kit: một lần mỗi trang (ScreenStyles đã kèm). */
+/**
+ * CSS của filter-kit: một lần mỗi trang (ScreenStyles đã kèm).
+ * @bizcity-role UIX
+ */
 export function FilterKitStyles() { return styleEl('filter-kit', FILTER_KIT_CSS); }

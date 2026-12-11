@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 05:47 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — kiểu thanh + bảng Bàn soi theo mockup ban-soi.html #i1…#i5
 /**
  * CSS của Bàn soi, xuất dạng CHUỖI (như dashboard-css: gói xuất `./* → dist/*.js`).
@@ -19,6 +21,10 @@ const primary = v('primary'), primarySoft = v('primary-soft');
 const mono = v('font-mono', '"IBM Plex Mono", ui-monospace, monospace');
 
 // [2026-12-01 02:24 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — .bz-chip · .bz-btn trong phạm vi .bz-ins (lớp của ui-kit). Trước: nút của Bàn soi mượn kiểu .bz-btn của dashboard-css — app không nạp DashboardStyles thì nút không có kiểu.
+/**
+ * CSS for the inspector bar and its panels (`.bz-ins*`), with chip and button styles scoped under `.bz-ins`.
+ * @bizcity-role UIX TRS
+ */
 export const INSPECTOR_CSS = `
 .bz-ins{position:relative;font-family:${v('font-sans', 'Manrope, "Segoe UI", sans-serif')};color:${fg};z-index:30}
 .bz-ins .bz-mono{font-family:${mono}}
@@ -108,7 +114,10 @@ button.bz-ins-it:hover,.bz-ins-it.bz-on{background:color-mix(in srgb,${card} 14%
 }
 `;
 
-/** Chèn INSPECTOR_CSS một lần. */
+/**
+ * Chèn INSPECTOR_CSS một lần.
+ * @bizcity-role UIX
+ */
 export function InspectorStyles(): ReactElement {
   // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
   return styleEl('inspector', INSPECTOR_CSS);

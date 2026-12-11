@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 06:20 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4a — màn "Chi tiết người dùng" mặc định của lõi (mockup u4, chủ duyệt 2026-12-07), đọc core.users.get:
 //   đầu màn (tên, trạng thái, nút theo trạng thái) · hồ sơ (email, vai chính, tạo lúc, đăng nhập gần nhất) · vai theo đơn vị (phạm vi, mục đích, hiệu lực) · phiên đang mở
 //   (tên máy, IP rút gọn, dùng lúc nào; thu hồi từng phiên / đăng xuất mọi máy). Khoá / mở khoá dùng LockUserSheet; việc ghi khác hỏi lại bằng Confirm.
@@ -24,6 +26,10 @@ import {
 
 type Err = { code?: string; message?: string; details?: Record<string, unknown>; requestId?: string } | null;
 
+/**
+ * Props of `UserDetail`: `call`, user `id`, `meId`, `canWrite`, navigation callbacks, optional app sheets for password / role / assignments, scope options and preloaded data.
+ * @bizcity-role CTR UIX GRD
+ */
 export interface UserDetailProps {
   call: Call;
   id: string;
@@ -48,6 +54,10 @@ export interface UserDetailProps {
   format?: FormatOptions;
 }
 
+/**
+ * User detail screen loaded from `core.users.get`: status, primary role, scoped role assignments, open sessions and status-dependent admin actions with built-in sheets as fallbacks.
+ * @bizcity-role UIX GRD
+ */
 export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, onHistory, onPermissions, onResetPassword, onChangeRole, onAssign, onRevokeAssignment, scopeOptions, roleLabels = {}, reloadKey, initial, now: now0, format }: UserDetailProps): ReactElement {
   const { t } = useT();
   const first = initial && !(typeof initial === 'object' && 'error' in (initial as object)) ? toDetail(initial) : null;
@@ -166,9 +176,16 @@ export function UserDetail({ call, id, meId, canWrite = true, onBack, onSignIn, 
 }
 
 // [2026-12-08 06:20 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4a — CSS chỉ token, lớp `bz-udetail*` riêng (L-99)
-/** "users.clear_lockout" + "done" ⇒ "users.done_clear_lockout"; "detail.logout_all" + "confirm" + "_title" ⇒ "detail.confirm_logout_all_title". */
+/**
+ * "users.clear_lockout" + "done" ⇒ "users.done_clear_lockout"; "detail.logout_all" + "confirm" + "_title" ⇒ "detail.confirm_logout_all_title".
+ * @bizcity-role UIX
+ */
 export const noteKey = (ns: string, kind: 'done' | 'failed' | 'confirm', suffix = ''): string => { const i = ns.indexOf('.'); return `${ns.slice(0, i)}.${kind}_${ns.slice(i + 1)}${suffix}`; };
 
+/**
+ * Token-only CSS for the user detail screen (`.bz-udetail*` classes).
+ * @bizcity-role UIX
+ */
 export const USER_DETAIL_CSS = `
 .bz-udetail{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
 .bz-udetail-status{display:inline-flex;align-items:center;gap:var(--space-2)}
@@ -193,5 +210,8 @@ export const USER_DETAIL_CSS = `
 /* [2026-12-08 08:50 PM Johnny Chu - Chu Hoàng Anh] S003-21 u8a — điện thoại: nút chạm 44 px */
 @media (max-width:640px){.bz-udetail .bz-btn{min-height:var(--control)}}
 `;
-/** CSS màn chi tiết người dùng: một lần mỗi trang (ScreenStyles đã kèm). */
+/**
+ * CSS màn chi tiết người dùng: một lần mỗi trang (ScreenStyles đã kèm).
+ * @bizcity-role UIX
+ */
 export function UserDetailStyles() { return styleEl('user-detail', USER_DETAIL_CSS); }

@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 11:57 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 — màn "Cài đặt chung" (mockup f9, chủ duyệt 2026-11-28) vẽ từ sổ cài đặt: phần THUẦN.
 //   Lõi: core.settings.values (khoá có valueType, không bí mật) ⇒ { key, label, group, class, scopes, valueType, value, source, canWrite, basis, usedBy };
 //   core.settings.get { key } ⇒ giá trị hiệu lực cho NGƯỜI ĐANG XEM (bậc cá nhân). Bậc nền của lõi: user → branch → tenant (app khai thêm bậc riêng).
@@ -6,14 +8,29 @@
 // [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — hàm dịch của web-shell (khoá `shell`, mặc định tiếng Việt)
 import { shellT, type ShellT } from './i18n-core.js';
 
+/**
+ * Where a setting value comes from: a stored version (scope, scope id, valid-from date, version), `'legacy'` or `'default'`.
+ * @bizcity-role CTR POL
+ */
 export type SettingSource = { scope: string; scopeId: string; validFrom: string; version: number } | 'legacy' | 'default';
+/**
+ * Legal or policy basis of a setting value: document, optional article / clause / point, URL and effective date.
+ * @bizcity-role CTR POL
+ */
 export interface SettingBasis { doc: string; article?: string; clause?: string; point?: string; url?: string; effectiveFrom?: string }
+/**
+ * Setting as listed by the core: key, label, group, owner, class A/B/C, allowed scopes, value type, default, permission, basis, usages, current value, source and `canWrite`.
+ * @bizcity-role CTR POL UIX
+ */
 export interface SettingItem {
   key: string; label: string; group: string; owner: string; class: 'A' | 'B' | 'C' | null; scopes: string[]; valueType: string;
   default: string | null; permission: string | null; basis: SettingBasis | null; usedBy: { kind: string; ref: string }[];
   value: unknown; source: SettingSource; canWrite: boolean;
 }
-/** Bậc đang xem (f9 "Đang xem ở bậc"). */
+/**
+ * Bậc đang xem (f9 "Đang xem ở bậc").
+ * @bizcity-role CTR UIX
+ */
 export type SettingView = 'tenant' | 'branch' | 'user';
 
 // [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — mọi chữ người dùng thấy của phần thuần đi qua khoá `shell` (settings.*):
@@ -22,7 +39,10 @@ export type SettingView = 'tenant' | 'branch' | 'user';
 const SCOPES = new Set(['tenant', 'branch', 'user']);
 const scopeName = (s: string, t: ShellT) => (SCOPES.has(s) ? t(`settings.scope.${s}`) : s);
 
-/** Giá trị ⇒ chữ người đọc, theo valueType của sổ (cùng bộ kiểu checkSettingValue của lõi). */
+/**
+ * Giá trị ⇒ chữ người đọc, theo valueType của sổ (cùng bộ kiểu checkSettingValue của lõi).
+ * @bizcity-role UIX
+ */
 export function settingValueText(valueType: string, v: unknown, t: ShellT = shellT): string {
   if (v === null || v === undefined) return '—';
   if (valueType === 'boolean') return v === true ? t('settings.value.on') : v === false ? t('settings.value.off') : String(v);
@@ -42,7 +62,10 @@ export function settingValueText(valueType: string, v: unknown, t: ShellT = shel
   return typeof v === 'object' ? JSON.stringify(v) : String(v);
 }
 
-/** Nguồn của giá trị (f9: "đặt ở chuỗi", "kế thừa từ bản cài", "mặc định"). Xem ở bậc hẹp hơn mà giá trị đến từ bậc rộng ⇒ "kế thừa từ …". */
+/**
+ * Nguồn của giá trị (f9: "đặt ở chuỗi", "kế thừa từ bản cài", "mặc định"). Xem ở bậc hẹp hơn mà giá trị đến từ bậc rộng ⇒ "kế thừa từ …".
+ * @bizcity-role UIX
+ */
 export function settingSourceLabel(source: SettingSource, view: SettingView = 'tenant', t: ShellT = shellT): string {
   if (source === 'default') return t('settings.source.default');
   if (source === 'legacy') return t('settings.source.legacy');
@@ -51,7 +74,10 @@ export function settingSourceLabel(source: SettingSource, view: SettingView = 't
 }
 const dmy = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
 
-/** Dòng phụ dưới nhãn (f9: "bizcity.core.currency · lớp A · chỉ bậc bản cài", "· có căn cứ pháp lý", "· từng cửa hàng ghi đè"). */
+/**
+ * Dòng phụ dưới nhãn (f9: "bizcity.core.currency · lớp A · chỉ bậc bản cài", "· có căn cứ pháp lý", "· từng cửa hàng ghi đè").
+ * @bizcity-role UIX
+ */
 export function settingNote(i: Pick<SettingItem, 'key' | 'class' | 'scopes' | 'basis'>, t: ShellT = shellT): string {
   const narrower = i.scopes.filter((s) => s !== 'tenant');
   const parts = [i.key, i.class ? t('settings.note.class', { cls: i.class }) : null,
@@ -62,7 +88,10 @@ export function settingNote(i: Pick<SettingItem, 'key' | 'class' | 'scopes' | 'b
 
 // [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — nhãn nhóm quen thuộc là khoá settings.group.*; nhóm lạ giữ nguyên mã nhóm
 const GROUPS = new Set(['core', 'ui', 'list', 'sync', 'ketoan', 'pos', 'cake']);
-/** Nhóm theo miền của khoá (lõi trả `group`), giữ thứ tự khoá; nhãn nhóm quen thuộc, nhóm lạ giữ nguyên. */
+/**
+ * Nhóm theo miền của khoá (lõi trả `group`), giữ thứ tự khoá; nhãn nhóm quen thuộc, nhóm lạ giữ nguyên.
+ * @bizcity-role UIX
+ */
 export function groupSettings(items: SettingItem[], t: ShellT = shellT): { group: string; label: string; items: SettingItem[] }[] {
   const out: { group: string; label: string; items: SettingItem[] }[] = [];
   for (const i of items) {
@@ -76,11 +105,18 @@ export function groupSettings(items: SettingItem[], t: ShellT = shellT): { group
 // [2026-12-03 12:21 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — sheet "Sửa cài đặt" + "Lịch sử" (mockup s1…s4, chủ duyệt 2026-12-03 cùng Q-S-1…3 theo đề xuất):
 //   ô theo valueType (cùng bộ kiểu checkSettingValue của lõi), luật theo lớp (A: lý do + căn cứ + gõ lại mã khoá; B: lý do; C: tự do), ngày hiệu lực
 //   (tương lai được — "sắp hiệu lực"; quá khứ ⇒ lõi đòi lý do), câu lỗi theo mã lõi; lịch sử đánh dấu "đang áp" / "sắp hiệu lực".
+/**
+ * Input control for editing a setting by value type: bool, enum, multi-enum, int with bounds, string, string list, or read-only with a reason.
+ * @bizcity-role CTR UIX
+ */
 export type SettingInput =
   | { kind: 'bool' } | { kind: 'enum'; options: string[] } | { kind: 'enum[]'; options: string[] }
   | { kind: 'int'; min: number | null; max: number | null } | { kind: 'string' } | { kind: 'string[]' } | { kind: 'readonly'; why: string };
 
-/** Ô nhập theo valueType. Kiểu không sửa được bằng ô đơn (saved-views, kiểu lạ) ⇒ readonly kèm lý do. */
+/**
+ * Ô nhập theo valueType. Kiểu không sửa được bằng ô đơn (saved-views, kiểu lạ) ⇒ readonly kèm lý do.
+ * @bizcity-role UIX
+ */
 // [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — lý do chỉ đọc, câu lỗi ô, lỗi sheet, lỗi ghi / đọc qua khoá settings.* (`t` tuỳ chọn ở cuối)
 export function settingInput(valueType: string, t: ShellT = shellT): SettingInput {
   if (valueType === 'boolean') return { kind: 'bool' };
@@ -94,7 +130,10 @@ export function settingInput(valueType: string, t: ShellT = shellT): SettingInpu
   return { kind: 'readonly', why: t('settings.input.type_readonly', { type: valueType }) };
 }
 
-/** Chữ người gõ ⇒ giá trị gửi lõi, hoặc câu lỗi (kiểm trước, lõi vẫn kiểm lại). `raw` là chuỗi (ô chữ / số), mảng chuỗi (nhiều giá trị), hay boolean. */
+/**
+ * Chữ người gõ ⇒ giá trị gửi lõi, hoặc câu lỗi (kiểm trước, lõi vẫn kiểm lại). `raw` là chuỗi (ô chữ / số), mảng chuỗi (nhiều giá trị), hay boolean.
+ * @bizcity-role GRD UIX
+ */
 export function parseSettingInput(valueType: string, raw: unknown, t: ShellT = shellT): { value: unknown } | { error: string } {
   const inp = settingInput(valueType, t);
   switch (inp.kind) {
@@ -114,13 +153,23 @@ export function parseSettingInput(valueType: string, raw: unknown, t: ShellT = s
   }
 }
 
-/** Luật theo lớp (Q-S-1, Q-S-2 chủ chốt): A ⇒ lý do + căn cứ + gõ lại mã khoá; B ⇒ lý do; C ⇒ không bắt buộc. Hiệu lực lùi về trước hôm nay ⇒ lõi đòi lý do ở mọi lớp. */
+/**
+ * Luật theo lớp (Q-S-1, Q-S-2 chủ chốt): A ⇒ lý do + căn cứ + gõ lại mã khoá; B ⇒ lý do; C ⇒ không bắt buộc. Hiệu lực lùi về trước hôm nay ⇒ lõi đòi lý do ở mọi lớp.
+ * @bizcity-role POL GRD
+ */
 export function editRules(cls: SettingItem['class'], validFrom: string, today: string): { reasonRequired: boolean; basisRequired: boolean; confirmKey: boolean } {
   return { reasonRequired: cls === 'A' || cls === 'B' || validFrom < today, basisRequired: cls === 'A', confirmKey: cls === 'A' };
 }
 
+/**
+ * Draft of the edit-setting sheet: raw input value, valid-from date, reason and basis fields (doc, article, clause, URL).
+ * @bizcity-role CTR UIX
+ */
 export interface EditDraft { raw: unknown; validFrom: string; reason: string; basis: { doc: string; article: string; clause: string; url: string } }
-/** Kiểm cả sheet trước khi gửi ⇒ lỗi theo ô (rỗng = được gửi). */
+/**
+ * Kiểm cả sheet trước khi gửi ⇒ lỗi theo ô (rỗng = được gửi).
+ * @bizcity-role GRD UIX
+ */
 export function editProblems(item: Pick<SettingItem, 'valueType' | 'class'>, d: EditDraft, today: string, t: ShellT = shellT): Record<string, string> {
   const out: Record<string, string> = {};
   const v = parseSettingInput(item.valueType, d.raw, t); if ('error' in v) out.value = v.error;
@@ -132,7 +181,10 @@ export function editProblems(item: Pick<SettingItem, 'valueType' | 'class'>, d: 
   return out;
 }
 
-/** Đầu vào core.settings.set từ bản nháp đã kiểm (bậc đơn vị — chi nhánh chờ danh sách chi nhánh). */
+/**
+ * Đầu vào core.settings.set từ bản nháp đã kiểm (bậc đơn vị — chi nhánh chờ danh sách chi nhánh).
+ * @bizcity-role UIX DAT
+ */
 export function editInput(key: string, item: Pick<SettingItem, 'valueType'>, d: EditDraft): Record<string, unknown> {
   const v = parseSettingInput(item.valueType, d.raw) as { value: unknown };
   const b = d.basis;
@@ -140,7 +192,10 @@ export function editInput(key: string, item: Pick<SettingItem, 'valueType'>, d: 
   return { key, value: v.value, scope: 'tenant', validFrom: d.validFrom, ...(d.reason.trim() ? { reason: d.reason.trim() } : {}), ...(basis ? { basis } : {}) };
 }
 
-/** Lỗi ghi ⇒ câu trong sheet (R-ERROR-UX: câu + cách sửa + mã). */
+/**
+ * Lỗi ghi ⇒ câu trong sheet (R-ERROR-UX: câu + cách sửa + mã).
+ * @bizcity-role UIX TRS
+ */
 export function setError(e: unknown, t: ShellT = shellT): { field?: string; message: string } {
   const x = (e ?? {}) as { code?: string; message?: string; requestId?: string; details?: { field?: string } };
   const ma = `${x.code ?? t('settings.set.unknown_code')}${x.requestId ? ` · ${x.requestId}` : ''}`;
@@ -149,8 +204,15 @@ export function setError(e: unknown, t: ShellT = shellT): { field?: string; mess
   return { ...(x.details?.field ? { field: x.details.field } : {}), message: t('settings.set.with_code', { message: x.message ?? t('settings.set.failed'), code: ma }) };
 }
 
+/**
+ * One stored version of a setting from `core.settings.history`: scope, scope id, value, valid-from date, version number, reason, basis, author and time.
+ * @bizcity-role CTR POL
+ */
 export interface SettingVersion { scope: string; scopeId: string; value: unknown; validFrom: string; version: number; reason: string | null; basis: SettingBasis | null; by: string; at: string }
-/** Lịch sử (core.settings.history) ⇒ dòng mới nhất trước, đánh dấu "đang áp" (bản hiệu lực ≤ hôm nay mới nhất của từng phạm vi) và "sắp hiệu lực". */
+/**
+ * Lịch sử (core.settings.history) ⇒ dòng mới nhất trước, đánh dấu "đang áp" (bản hiệu lực ≤ hôm nay mới nhất của từng phạm vi) và "sắp hiệu lực".
+ * @bizcity-role UIX POL
+ */
 export function historyRows(items: SettingVersion[], today: string): (SettingVersion & { mark: 'current' | 'upcoming' | null })[] {
   const sorted = [...items].sort((a, b) => (b.validFrom.localeCompare(a.validFrom)) || (b.version - a.version));
   const cur = new Set<string>();
@@ -161,12 +223,21 @@ export function historyRows(items: SettingVersion[], today: string): (SettingVer
     return { ...v, mark: null };
   });
 }
-/** Căn cứ ⇒ một dòng ngắn ("TT 99/2025 · Đ4 · K1"). */
+/**
+ * Căn cứ ⇒ một dòng ngắn ("TT 99/2025 · Đ4 · K1").
+ * @bizcity-role UIX
+ */
 export const basisText = (b: SettingBasis | null | undefined) => !b ? '—' : [b.doc, b.article ? `Đ${b.article.replace(/^Điều\s*/i, '')}` : null, b.clause ? `K${b.clause.replace(/^Khoản\s*/i, '')}` : null].filter(Boolean).join(' · ');
-/** Hôm nay theo giờ Việt Nam (YYYY-MM-DD) — cùng mốc settingsToday của lõi. */
+/**
+ * Hôm nay theo giờ Việt Nam (YYYY-MM-DD) — cùng mốc settingsToday của lõi.
+ * @bizcity-role FND
+ */
 export const vnToday = (now = Date.now()) => new Date(now + 7 * 3600_000).toISOString().slice(0, 10);
 
-/** Lỗi đọc ⇒ câu + gợi ý (R-ERROR-UX). */
+/**
+ * Lỗi đọc ⇒ câu + gợi ý (R-ERROR-UX).
+ * @bizcity-role UIX TRS
+ */
 export function settingsError(e: unknown, t: ShellT = shellT): { message: string; hint?: string; code: string; requestId?: string } {
   const x = (e ?? {}) as { code?: string; message?: string; requestId?: string };
   const rid = x.requestId ? { requestId: x.requestId } : {};

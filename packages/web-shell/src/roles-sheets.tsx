@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:17 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5c — hai sheet của màn Vai & quyền (mockup u5):
 //   CreateRoleSheet: tên → mã r-<slug> gợi ý (sửa được, không đổi sau khi tạo) · loại (Công việc · Đặc quyền · Hạn chế) · vai gốc (vai hệ thống không quản trị; Hạn chế không có) · lý do.
 //   ArchiveRoleSheet: hậu quả (lần gán còn để tra cứu, không cấp gì, không xoá) · lý do bắt buộc.
@@ -16,12 +18,20 @@ import {
   EMPTY_CREATE_FORM, ROLE_KINDS, baseChoices, createInput, createProblems, editCreate, isCreateDirty, runArchive, runCreate, type CreateForm,
 } from './roles-create-model.js';
 
+/**
+ * Props of `CreateRoleSheet`: open flag, `call`, existing roles for base choices and duplicate checks, close and done callbacks, and preset form / problem.
+ * @bizcity-role CTR UIX GRD
+ */
 export interface CreateRoleSheetProps {
   open: boolean; call: Call; /** Vai đang có (core.roles.list) — để chọn vai gốc và báo trùng mã. */ roles: readonly RoleSummary[];
   onClose: () => void; /** Lõi trả vai vừa tạo (RoleDetail). */ onDone?: (role: unknown) => void;
   initialForm?: Partial<CreateForm>; initialProblem?: LockProblem;
 }
 
+/**
+ * Sheet to create a tenant role: label with auto-generated `r-` code, kind, base role and reason, validated locally before calling `core.roles.create`.
+ * @bizcity-role UIX GRD
+ */
 export function CreateRoleSheet({ open, call, roles, onClose, onDone, initialForm, initialProblem }: CreateRoleSheetProps): ReactElement | null {
   const { t } = useT();
   const [f, setF] = useState<CreateForm>({ ...EMPTY_CREATE_FORM, ...initialForm });
@@ -83,12 +93,20 @@ export function CreateRoleSheet({ open, call, roles, onClose, onDone, initialFor
   );
 }
 
+/**
+ * Props of `ArchiveRoleSheet`: open flag, `call`, the role (key, label, holders, assignments), close and done callbacks, and preset reason / problem.
+ * @bizcity-role CTR UIX GRD
+ */
 export interface ArchiveRoleSheetProps {
   open: boolean; call: Call; role: Pick<RoleSummary, 'key' | 'label' | 'holders' | 'assignments'>;
   onClose: () => void; /** Lõi trả vai sau khi ngừng (RoleDetail). */ onDone?: (role: unknown) => void;
   initialReason?: string; initialProblem?: LockProblem;
 }
 
+/**
+ * Sheet to archive a tenant role: shows holders and assignments affected, requires a reason, calls `core.roles.archive` and shows core problems.
+ * @bizcity-role UIX GRD
+ */
 export function ArchiveRoleSheet({ open, call, role, onClose, onDone, initialReason, initialProblem }: ArchiveRoleSheetProps): ReactElement | null {
   const { t } = useT();
   const [reason, setReason] = useState(initialReason ?? '');

@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-10 06:26 PM Johnny Chu - Chu Hoàng Anh] S046-9 #597 — KpiStrip: dải thẻ số liệu đầu màn danh sách, chỉ VẼ (màn đã có số từ truy vấn của mình).
 //   Chuyển từ open-ketoan KpiCards (14 tệp, quyết định Q046-17): cùng props; react-router ⇒ href + onNavigate (Q-UI-3), lucide ⇒ ký tự,
 //   chữ qua i18n `shell` (kpi.*), CSS chỉ token. Khác `dashboard` KpiCard: thẻ đó tự gọi action lấy số.
@@ -7,8 +9,16 @@ import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
 import { money, type FormatOptions } from './format.js';
 
+/**
+ * Tone of a KPI card: `bad`, `warn`, `ok` or `info`.
+ * @bizcity-role CTR UIX
+ */
 export type KpiTone = 'bad' | 'warn' | 'ok' | 'info';
 
+/**
+ * KPI card: key, label, numeric value (`null` while loading), tone, icon, optional `href` or `onClick`, hover hint and money formatting flag.
+ * @bizcity-role CTR UIX
+ */
 export interface KpiStripItem {
   key: string;
   label: string;
@@ -29,6 +39,10 @@ export interface KpiStripItem {
   sub?: string;
 }
 
+/**
+ * Props of `KpiStrip`: `items`, computation time `at`, `onNavigate` for in-app links, collapse `storageKey` and `format`.
+ * @bizcity-role CTR UIX
+ */
 export interface KpiStripProps {
   items: KpiStripItem[];
   /** Giờ tính số — hiện ở mỗi thẻ. */
@@ -40,19 +54,29 @@ export interface KpiStripProps {
   format?: FormatOptions;
 }
 
+/**
+ * Default `localStorage` key (`bz.kpi.collapsed`) remembering whether the KPI strip is collapsed.
+ * @bizcity-role CTR UIX
+ */
 export const KPI_DEFAULT_KEY = 'bz.kpi.collapsed';
 
 const readFlag = (key: string): boolean => { try { return typeof window !== 'undefined' && window.localStorage.getItem(key) === '1'; } catch { return false; } };
 const writeFlag = (key: string, on: boolean): void => { try { window.localStorage.setItem(key, on ? '1' : '0'); } catch { /* bộ nhớ máy bị chặn: chỉ nhớ trong phiên */ } };
 
-/** Số hiện trên thẻ (thuần, có test). */
+/**
+ * Số hiện trên thẻ (thuần, có test).
+ * @bizcity-role UIX FND
+ */
 export function kpiValueText(it: Pick<KpiStripItem, 'value' | 'money'>, format?: FormatOptions): string {
   if (it.value === null || it.value === undefined) return '…';
   if (it.money) return money(it.value, { ...format, blankZero: false });
   return it.value.toLocaleString(format?.locale ?? 'vi-VN', { maximumFractionDigits: 0 });
 }
 
-/** Giờ:phút tính số (thuần, có test). */
+/**
+ * Giờ:phút tính số (thuần, có test).
+ * @bizcity-role UIX FND
+ */
 export function kpiTimeText(at: KpiStripProps['at'], format?: FormatOptions): string | null {
   if (at === null || at === undefined || at === '') return null;
   const d = new Date(at);
@@ -60,6 +84,10 @@ export function kpiTimeText(at: KpiStripProps['at'], format?: FormatOptions): st
   return new Intl.DateTimeFormat(format?.locale ?? 'vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: format?.timeZone ?? 'Asia/Ho_Chi_Minh' }).format(d);
 }
 
+/**
+ * Row of KPI cards with tone colours, values, computation time and links or click handlers, collapsible with the state remembered per device.
+ * @bizcity-role UIX
+ */
 export function KpiStrip({ items, at, onNavigate, storageKey = KPI_DEFAULT_KEY, format }: KpiStripProps) {
   const { t } = useT();
   const [collapsed, setCollapsed] = useState(() => readFlag(storageKey));
@@ -93,6 +121,10 @@ export function KpiStrip({ items, at, onNavigate, storageKey = KPI_DEFAULT_KEY, 
   </div>;
 }
 
+/**
+ * Token-only CSS for the KPI strip and its cards (`.bz-kpi*` classes).
+ * @bizcity-role UIX
+ */
 export const KPI_STRIP_CSS = `
 .bz-kpi{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-2);margin-bottom:var(--space-2)}
 .bz-kpi-collapsed{display:flex;justify-content:center;margin-bottom:var(--space-1)}
@@ -116,5 +148,8 @@ export const KPI_STRIP_CSS = `
 .bz-kpi-collapsed .bz-kpi-toggle{position:static;transform:none}
 `;
 
-/** Chèn KPI_STRIP_CSS (ScreenStyles đã gồm; dùng riêng khi app không nạp ScreenStyles). */
+/**
+ * Chèn KPI_STRIP_CSS (ScreenStyles đã gồm; dùng riêng khi app không nạp ScreenStyles).
+ * @bizcity-role UIX
+ */
 export function KpiStripStyles(): ReactElement { return styleEl('kpi-strip', KPI_STRIP_CSS); }

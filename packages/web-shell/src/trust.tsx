@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 06:48 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — thành phần Dual Trust UI dùng chung (DTUI §6; mockup t01, t03, t06 chủ duyệt 2026-12-05): TrustBadge, AppTrustEntry, TrustCenter, TrustPanel, useTrustChecks.
 /**
  * App KHAI nguồn phép kiểm; thành phần chỉ vẽ. Không thành phần nào tự đặt trạng thái — mọi trạng thái đi qua trust-model.ts.
@@ -32,13 +34,19 @@ function Icon({ status }: { status: TrustStatus }): ReactElement {
   );
 }
 
-/** Một nhãn trạng thái: biểu tượng + chữ. Màu xanh chỉ có ở `verified` (TRUST_TONE). */
+/**
+ * Một nhãn trạng thái: biểu tượng + chữ. Màu xanh chỉ có ở `verified` (TRUST_TONE).
+ * @bizcity-role UIX TRS
+ */
 export function TrustBadge({ status }: { status: TrustStatus }): ReactElement {
   const { t } = useT();
   return <span className={`bz-trust-badge bz-trust-${TRUST_TONE[status]}`} data-status={status}><Icon status={status} />{t(`trust.status.${status}` as never)}</span>;
 }
 
-/** Nút Tin cậy gọn trên thanh trên của app (DTUI-02). */
+/**
+ * Nút Tin cậy gọn trên thanh trên của app (DTUI-02).
+ * @bizcity-role UIX TRS
+ */
 export function AppTrustEntry({ status, onOpen }: { status: TrustStatus; onOpen: () => void }): ReactElement {
   const { t } = useT();
   const label = t(`trust.status.${status}` as never);
@@ -49,6 +57,10 @@ export function AppTrustEntry({ status, onOpen }: { status: TrustStatus; onOpen:
   );
 }
 
+/**
+ * State returned by `useTrustChecks`: checks, time of the last result, loading flag, technical / business / overall status and `reload`.
+ * @bizcity-role CTR TRS UIX
+ */
 export interface TrustState {
   checks: TrustCheck[];
   /** ms lúc có kết quả gần nhất (để suy "quá hạn"); undefined khi đang tải lần đầu. */
@@ -64,16 +76,26 @@ export interface TrustState {
  * Tải phép kiểm qua `load` của app. Lỗi ⇒ một phép kiểm "Không có nguồn" thay cho danh sách cũ (không giữ xanh cũ).
  * `applicability` quyết định lớp nghiệp vụ khi chưa có phép kiểm nghiệp vụ nào.
  */
-/** Kết quả `load`: chỉ danh sách phép kiểm, hoặc kèm `serverTime` (ISO) — mốc để suy "mới / quá hạn / ở tương lai". Có `serverTime` thì dùng nó, KHÔNG dùng đồng hồ máy khách (L-169: máy khách lệch giờ làm lượt vừa tạo bị coi là "quan sát ở tương lai" ⇒ không bao giờ xanh). */
+/**
+ * Kết quả `load`: chỉ danh sách phép kiểm, hoặc kèm `serverTime` (ISO) — mốc để suy "mới / quá hạn / ở tương lai". Có `serverTime` thì dùng nó, KHÔNG dùng đồng hồ máy khách (L-169: máy khách lệch giờ làm lượt vừa tạo bị coi là "quan sát ở tương lai" ⇒ không bao giờ xanh).
+ * @bizcity-role CTR TRS
+ */
 export type TrustLoad = TrustCheck[] | { checks: TrustCheck[]; serverTime?: string };
 
-/** Hàm thuần: tách danh sách phép kiểm và mốc thời gian. `serverTime` không đọc được ⇒ dùng đồng hồ máy khách (`clientNow`). */
+/**
+ * Hàm thuần: tách danh sách phép kiểm và mốc thời gian. `serverTime` không đọc được ⇒ dùng đồng hồ máy khách (`clientNow`).
+ * @bizcity-role TRS
+ */
 export function resolveTrustLoad(result: TrustLoad, clientNow: number): { checks: TrustCheck[]; at: number } {
   if (Array.isArray(result)) return { checks: result, at: clientNow };
   const t = result.serverTime ? Date.parse(result.serverTime) : NaN;
   return { checks: result.checks, at: Number.isFinite(t) ? t : clientNow };
 }
 
+/**
+ * Hook that loads trust checks via `load`, summarizes technical, business and overall status (using server time when given) and returns a `TrustState` with `reload`.
+ * @bizcity-role UIX TRS
+ */
 export function useTrustChecks(load: () => Promise<TrustLoad>, applicability?: AccountingApplicability, now: () => number = Date.now): TrustState {
   const [checks, setChecks] = useState<TrustCheck[]>([]);
   const [at, setAt] = useState<number | undefined>(undefined);
@@ -90,7 +112,10 @@ export function useTrustChecks(load: () => Promise<TrustLoad>, applicability?: A
   return { checks, at, loading, reload, ...summarize(checks, applicability, at ?? now(), loading) };
 }
 
-/** Hàm thuần: ba trạng thái gộp từ danh sách phép kiểm. Đang tải lần đầu ⇒ chưa kiểm chứng. */
+/**
+ * Hàm thuần: ba trạng thái gộp từ danh sách phép kiểm. Đang tải lần đầu ⇒ chưa kiểm chứng.
+ * @bizcity-role TRS
+ */
 export function summarize(checks: readonly TrustCheck[], applicability: AccountingApplicability | undefined, now: number, loading = false): { technical: TrustStatus; business: TrustStatus; overall: TrustStatus } {
   if (loading && checks.length === 0) return { technical: 'not_verified', business: applicabilityStatus(applicability), overall: 'not_verified' };
   const tech = checks.filter((c) => c.layer === 'technical');
@@ -143,7 +168,10 @@ function Layer({ title, status, checks, now, children, onOpenReceipt }: { title:
   );
 }
 
-/** Nội dung Trung tâm tin cậy: hai lớp, kiểm kê từng phép kiểm, phạm vi kế toán. Đặt trong Sheet (TrustPanel) hoặc một trang riêng. */
+/**
+ * Nội dung Trung tâm tin cậy: hai lớp, kiểm kê từng phép kiểm, phạm vi kế toán. Đặt trong Sheet (TrustPanel) hoặc một trang riêng.
+ * @bizcity-role UIX TRS
+ */
 export function TrustCenter({ trust, applicability = 'undetermined', now, onOpenReceipt, onOpenSetup }: { trust: Omit<TrustState, 'reload'> & { reload?: () => void }; applicability?: AccountingApplicability; now?: number; onOpenReceipt?: (runId: string) => void; onOpenSetup?: () => void }): ReactElement {
   const { t } = useT();
   const at = now ?? trust.at ?? Date.now();
@@ -167,7 +195,10 @@ export function TrustCenter({ trust, applicability = 'undetermined', now, onOpen
   );
 }
 
-/** Trung tâm tin cậy trong Sheet trượt phải của ui-kit. */
+/**
+ * Trung tâm tin cậy trong Sheet trượt phải của ui-kit.
+ * @bizcity-role UIX TRS
+ */
 export function TrustPanel({ open, onClose, trust, applicability, onOpenReceipt, onOpenSetup }: { open: boolean; onClose: () => void; trust: TrustState; applicability?: AccountingApplicability; onOpenReceipt?: (runId: string) => void; onOpenSetup?: () => void }): ReactElement | null {
   const { t } = useT();
   return <Sheet open={open} title={t('trust.center.title')} onClose={onClose}><TrustCenter trust={trust} applicability={applicability} onOpenReceipt={onOpenReceipt} onOpenSetup={onOpenSetup} /></Sheet>;

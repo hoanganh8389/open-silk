@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 01:11 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 6a (Q-UI-3) — khung app của open-ketoan về lõi (`@bizcity/web-shell/nav-kit`):
 //   SideNav (nhóm → bung danh sách màn, thu gọn, ghim), MenuSearch (Ctrl + K, gõ mã hoặc tên), MobileNav (☰ trên màn hẹp), AppFrame (đầu · menu · nội dung).
 //   Q-UI-3: lõi KHÔNG kéo react-router — mục menu là `<a href>` thật (R-ROUTE: F5 / mở tab mới đúng chỗ), bấm thường thì gọi `onNavigate(href)` của app.
@@ -12,14 +14,29 @@ import { navOrder, RECORD_DEBOUNCE_MS, runRecordSearch, searchCommands, wantsRec
 
 const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ') || undefined;
 
+/**
+ * Menu entry: key, label, optional quick code (e.g. `ACC65`) and `href`; entries without `href` render as not yet available.
+ * @bizcity-role CTR UIX
+ */
 export interface NavItem { key: string; label: string; /** Mã gọi nhanh (ACC65, DM05…). */ code?: string; /** Không có ⇒ chức năng chưa làm (hiện mờ). */ href?: string }
+/**
+ * Optional labelled section of `NavItem`s inside a `NavGroup`.
+ * @bizcity-role CTR UIX
+ */
 export interface NavSection { label?: string; items: NavItem[] }
+/**
+ * Top-level menu group: key, label, optional icon, optional home screen and label, and its sections of items.
+ * @bizcity-role CTR UIX
+ */
 export interface NavGroup { key: string; label: string; icon?: ReactNode; /** Màn chính của nhóm (bấm tên nhóm). Không có ⇒ bấm tên nhóm là bung danh sách. */ home?: string; homeLabel?: string; sections: NavSection[] }
 
 // ---------- hàm thuần ----------
 
 const bare = (href: string) => href.split(/[?#]/)[0]!.replace(/\/+$/, '') || '/';
-/** Độ khớp của một mục với địa chỉ đang mở: dài nhất thắng; mục có tham số (?loai=…) chỉ khớp khi địa chỉ có đúng tham số đó, và sát hơn mục không tham số. 0 = không khớp. */
+/**
+ * Độ khớp của một mục với địa chỉ đang mở: dài nhất thắng; mục có tham số (?loai=…) chỉ khớp khi địa chỉ có đúng tham số đó, và sát hơn mục không tham số. 0 = không khớp.
+ * @bizcity-role UIX
+ */
 export function matchScore(href: string | undefined, current: string): number {
   if (!href) return 0;
   const p = bare(href); const cur = bare(current);
@@ -30,7 +47,10 @@ export function matchScore(href: string | undefined, current: string): number {
   for (const [k, v] of new URLSearchParams(q)) if (have.get(k) !== v) return 0;
   return n + 1;
 }
-/** Mục đang mở: khớp sát nhất trên toàn menu (một màn có thể ở nhiều nhóm — nhóm đang chọn được ưu tiên khi bằng điểm). */
+/**
+ * Mục đang mở: khớp sát nhất trên toàn menu (một màn có thể ở nhiều nhóm — nhóm đang chọn được ưu tiên khi bằng điểm).
+ * @bizcity-role UIX
+ */
 export function activeOf(groups: NavGroup[], current: string, preferGroup?: string): { group?: string; item?: string } {
   let best = 0; let out: { group?: string; item?: string } = {};
   for (const g of groups) {
@@ -42,13 +62,23 @@ export function activeOf(groups: NavGroup[], current: string, preferGroup?: stri
   }
   return out;
 }
-/** Số cột của danh sách bung theo số dòng, để danh mục dài không phải cuộn. */
+/**
+ * Số cột của danh sách bung theo số dòng, để danh mục dài không phải cuộn.
+ * @bizcity-role UIX
+ */
 export function flyColumns(g: NavGroup): 1 | 2 | 3 {
   const rows = g.sections.reduce((n, s) => n + s.items.length + (s.label ? 1 : 0), 0);
   return rows > 26 ? 3 : rows > 14 ? 2 : 1;
 }
+/**
+ * Menu search hit: a `NavItem` with its group key, group label and resolved `href`.
+ * @bizcity-role CTR UIX
+ */
 export interface FoundItem extends NavItem { group: string; groupLabel: string; href: string }
-/** Tìm chức năng: chỉ gõ số ⇒ khớp phần số của mã (gõ "6" ra ACC6 trước ACC65); có chữ ⇒ mã hoặc tên chứa chữ gõ, không dấu. Tối đa `limit` dòng. */
+/**
+ * Tìm chức năng: chỉ gõ số ⇒ khớp phần số của mã (gõ "6" ra ACC6 trước ACC65); có chữ ⇒ mã hoặc tên chứa chữ gõ, không dấu. Tối đa `limit` dòng.
+ * @bizcity-role UIX
+ */
 export function searchMenu(groups: NavGroup[], text: string, limit = 8): FoundItem[] {
   const q = fold(text.trim());
   if (!q) return [];
@@ -60,11 +90,17 @@ export function searchMenu(groups: NavGroup[], text: string, limit = 8): FoundIt
     .sort((a, b) => (digits ? (a.code ?? '').length - (b.code ?? '').length : 0))
     .slice(0, limit);
 }
-/** Menu của lõi (`core.meta.menu` ⇒ `{ groups: [{ group, items: [{ screen, label }] }] }`) thành NavGroup[]; app đưa nhãn nhóm và đường dẫn của màn. */
+/**
+ * Menu của lõi (`core.meta.menu` ⇒ `{ groups: [{ group, items: [{ screen, label }] }] }`) thành NavGroup[]; app đưa nhãn nhóm và đường dẫn của màn.
+ * @bizcity-role UIX ADP
+ */
 export function menuFromMeta(meta: { groups: { group: string; items: { screen: string; label: string }[] }[] }, hrefOf: (screen: string) => string, groupLabel: (group: string) => string = (g) => g): NavGroup[] {
   return meta.groups.map((g) => ({ key: g.group, label: groupLabel(g.group), sections: [{ items: g.items.map((i) => ({ key: i.screen, label: i.label, href: hrefOf(i.screen) })) }] }));
 }
-/** Bấm thường (chuột trái, không phím bổ trợ, không target) ⇒ app tự điều hướng; Ctrl / Shift / chuột giữa ⇒ để trình duyệt mở tab mới như link thật. */
+/**
+ * Bấm thường (chuột trái, không phím bổ trợ, không target) ⇒ app tự điều hướng; Ctrl / Shift / chuột giữa ⇒ để trình duyệt mở tab mới như link thật.
+ * @bizcity-role UIX
+ */
 export function isPlainClick(e: { button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean; defaultPrevented: boolean }, target?: string | null): boolean {
   return !e.defaultPrevented && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && (!target || target === '_self');
 }
@@ -77,7 +113,9 @@ function NavLink({ href, onNavigate, className, title, children, onClick, style 
 }
 
 /** Thanh menu bên trái: mỗi nhóm một dòng; bấm tên nhóm vào màn chính của nhóm, rê chuột (hoặc bấm ›) bung danh sách màn sang phải.
- *  `current`: địa chỉ đang mở (pathname + search) để tô mục đang chọn. Ghim màn hay dùng: `isPinned` / `onTogglePin` (không truyền ⇒ không có nút ghim). */
+ *  `current`: địa chỉ đang mở (pathname + search) để tô mục đang chọn. Ghim màn hay dùng: `isPinned` / `onTogglePin` (không truyền ⇒ không có nút ghim).
+ * @bizcity-role UIX
+ */
 export function SideNav({ groups, current, onNavigate, collapsed = false, onCollapse, isPinned, onTogglePin, extra, top, preferGroup }: Nav & {
   groups: NavGroup[]; current: string; collapsed?: boolean; onCollapse?: (v: boolean) => void;
   isPinned?: (key: string) => boolean; onTogglePin?: (key: string) => void;
@@ -156,11 +194,17 @@ export function SideNav({ groups, current, onNavigate, collapsed = false, onColl
 }
 
 /** Ô tìm chức năng (Ctrl + K): gõ mã ("65", "ACC65") hoặc một phần tên ("thuế ra"); ↑ ↓ chọn, Enter mở, Esc xoá.
- *  `records` (tuỳ chọn): tìm thêm BẢN GHI qua `core.search.query` của lõi (khách, mặt hàng, số chứng từ…) — gộp theo nguồn dưới các màn. */
+ *  `records` (tuỳ chọn): tìm thêm BẢN GHI qua `core.search.query` của lõi (khách, mặt hàng, số chứng từ…) — gộp theo nguồn dưới các màn.
+ * @bizcity-role CTR UIX DAT
+ */
 // [2026-12-08 10:13 PM Johnny Chu - Chu Hoàng Anh] S003-20a — bảng lệnh Ctrl K tìm cả bản ghi (PHASE-005 · 80 §2): ≥ 2 ký tự, ngừng gõ 250 ms mới gọi, kết quả cũ (gõ tiếp) bị bỏ;
 //   kết quả có đường ⇒ bấm / Enter mở; không đường ⇒ hiện mờ; không quyền đọc ⇒ chỉ tìm màn; lỗi ⇒ câu trong danh sách thả, ô vẫn tìm màn.
 export interface RecordSearchOpts { call: (id: string, input: Record<string, unknown>) => Promise<any>; hrefOf?: HrefOf; limit?: number }
 // [2026-12-08 11:57 PM Johnny Chu - Chu Hoàng Anh] S003-20c — `commands`: lệnh "Thêm …" (commandsFromScreens) tìm cùng ô, hiện dưới màn, trước bản ghi
+/**
+ * Function search box (Ctrl+K) that matches menu screens by code or accent-insensitive name, plus optional commands and record search, with arrow-key navigation.
+ * @bizcity-role UIX
+ */
 export function MenuSearch({ groups, onNavigate, hotkey = true, records, commands }: Nav & { groups: NavGroup[]; hotkey?: boolean; records?: RecordSearchOpts; commands?: NavCommand[] }) {
   const { t } = useT();
   const [text, setText] = useState('');
@@ -210,7 +254,10 @@ export function MenuSearch({ groups, onNavigate, hotkey = true, records, command
   );
 }
 
-/** Danh sách thả của ô tìm (tách ra để vẽ ở máy chủ / test): màn của menu, rồi từng nhóm bản ghi; `index` đánh theo `navOrder` (chỉ mục có đường). */
+/**
+ * Danh sách thả của ô tìm (tách ra để vẽ ở máy chủ / test): màn của menu, rồi từng nhóm bản ghi; `index` đánh theo `navOrder` (chỉ mục có đường).
+ * @bizcity-role UIX
+ */
 // [2026-12-08 10:13 PM Johnny Chu - Chu Hoàng Anh] S003-20a — nhóm bản ghi có tiêu đề nguồn, dòng phụ, "còn nữa"; đang tìm / lỗi là một dòng chữ, không chặn phần màn
 export function MenuSearchDrop({ menu, commands = [], rec, index, onGo, onHover }: { menu: FoundItem[]; commands?: NavCommand[]; rec: RecordState; index: number; onGo: (href: string) => void; onHover: (i: number) => void }) {
   const { t } = useT();
@@ -259,7 +306,10 @@ export function MenuSearchDrop({ menu, commands = [], rec, index, onGo, onHover 
   );
 }
 
-/** Menu trên điện thoại / máy tính bảng dọc: khung trượt từ bên trái, cùng bộ nhóm với menu trái; bấm mục thì mở màn và đóng khung. */
+/**
+ * Menu trên điện thoại / máy tính bảng dọc: khung trượt từ bên trái, cùng bộ nhóm với menu trái; bấm mục thì mở màn và đóng khung.
+ * @bizcity-role UIX
+ */
 export function MobileNav({ groups, current, onNavigate, onClose, extra, preferGroup }: Nav & { groups: NavGroup[]; current: string; onClose: () => void; extra?: ReactNode; preferGroup?: string }) {
   const { t } = useT();
   const act = activeOf(groups, current, preferGroup);
@@ -295,7 +345,10 @@ export function MobileNav({ groups, current, onNavigate, onClose, extra, preferG
   );
 }
 
-/** Khung app: thanh đầu (header) · menu trái (nav) · nội dung · chân. Màn hẹp: menu trái ẩn, nút ☰ ở thanh đầu mở MobileNav (app truyền `mobileNav`). */
+/**
+ * Khung app: thanh đầu (header) · menu trái (nav) · nội dung · chân. Màn hẹp: menu trái ẩn, nút ☰ ở thanh đầu mở MobileNav (app truyền `mobileNav`).
+ * @bizcity-role UIX
+ */
 export function AppFrame({ header, nav, children, footer, mobileNav, onMenu }: { header?: ReactNode; nav?: ReactNode; children?: ReactNode; footer?: ReactNode; mobileNav?: ReactNode; onMenu?: () => void }) {
   const { t } = useT();
   return (
@@ -308,7 +361,10 @@ export function AppFrame({ header, nav, children, footer, mobileNav, onMenu }: {
   );
 }
 
-/** Ctrl + B thu gọn / mở menu trái (dùng cùng SideNav.onCollapse). */
+/**
+ * Ctrl + B thu gọn / mở menu trái (dùng cùng SideNav.onCollapse).
+ * @bizcity-role UIX
+ */
 export function useCollapseHotkey(collapsed: boolean, onCollapse: (v: boolean) => void) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); onCollapse(!collapsed); } };
@@ -318,6 +374,10 @@ export function useCollapseHotkey(collapsed: boolean, onCollapse: (v: boolean) =
 }
 
 // [2026-12-08 01:11 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 6a — CSS chỉ token, lớp `bz-nav*` / `bz-mnav*` / `bz-msearch*` / `bz-app*` riêng (L-99)
+/**
+ * CSS string for the nav kit: app frame, header, side navigation, flyout lists, mobile drawer and menu search.
+ * @bizcity-role UIX
+ */
 export const NAV_KIT_CSS = `
 .bz-app{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;background:var(--background);color:var(--foreground)}
 .bz-app-head{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:40}
@@ -373,5 +433,8 @@ a.bz-nav-item:hover{background:var(--accent)}
 @media (max-width:900px){.bz-app-body>.bz-nav{display:none}.bz-app-burger{display:inline-flex}.bz-msearch input{width:120px}}
 @media print{.bz-app-head,.bz-nav,.bz-mnav,.bz-mnav-mask{display:none}.bz-app-main{padding:0}}
 `;
-/** CSS của nav-kit: một lần mỗi trang (ScreenStyles đã kèm). */
+/**
+ * CSS của nav-kit: một lần mỗi trang (ScreenStyles đã kèm).
+ * @bizcity-role UIX
+ */
 export function NavKitStyles() { return styleEl('nav-kit', NAV_KIT_CSS); }

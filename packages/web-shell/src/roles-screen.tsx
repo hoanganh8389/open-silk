@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 06:55 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5a — màn "Vai & quyền" mặc định của lõi (mockup u5, chủ duyệt 2026-12-07), phần CHỈ XEM:
 //   cột trái danh sách vai (liên kết thật, vai đang xem trên URL), bên phải ma trận quyền của vai đó nhóm theo module với cột Rủi ro · Từ vai gốc · Cho · Cấm,
 //   lọc Tất cả / Chỉ khác vai gốc / Rủi ro cao + tìm quyền (trên URL). Bốn trạng thái. Sửa / tạo / ngừng vai: lát u5b · u5c.
@@ -26,6 +28,10 @@ import { ArchiveRoleSheet, CreateRoleSheet } from './roles-sheets.js';
 
 type Err = { code?: string; message?: string; details?: Record<string, unknown>; requestId?: string } | null;
 
+/**
+ * Props of `RolesScreen`: `call`, URL `search` and `onSearch`, link base, sign-in callback, `canWrite`, history link builder and preloaded state for rendering.
+ * @bizcity-role CTR UIX GRD
+ */
 export interface RolesScreenProps {
   call: Call;
   /** Chuỗi tìm của URL (`?role=…&view=…&q=…`). */ search: string;
@@ -42,6 +48,10 @@ export interface RolesScreenProps {
 
 const isErr = (v: unknown): v is { error: Err } => !!v && typeof v === 'object' && 'error' in (v as object);
 
+/**
+ * Roles & permissions screen: role list and selected role's permission matrix driven by the URL, with edits saved via a reason sheet, plus create and archive role sheets.
+ * @bizcity-role UIX GRD
+ */
 export function RolesScreen({ call, search, onSearch, hrefBase = '', onSignIn, canWrite = true, initialRoles, initialDetail, initialEdits, initialSaveOpen, initialProblem, initialCreateOpen, initialArchiveOpen, historyHref }: RolesScreenProps): ReactElement {
   const { t } = useT();
   const url = parseRolesUrl(search);
@@ -257,6 +267,10 @@ function SaveSheet({ d, edits, name, labelChanged, reason, shown, problem, busy,
 }
 
 // [2026-12-08 06:55 PM Johnny Chu - Chu Hoàng Anh] S003-21 u5a — CSS chỉ token, lớp `bz-roles*` riêng (L-99); điện thoại: danh sách trên, ma trận dưới, cuộn ngang trong khung
+/**
+ * CSS string for the Roles & permissions screen: role list, detail panel and permission matrix.
+ * @bizcity-role UIX
+ */
 export const ROLES_CSS = `
 .bz-roles{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
 .bz-roles-body{display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:var(--space-3);align-items:start;min-width:0}
@@ -301,5 +315,8 @@ export const ROLES_CSS = `
 /* [2026-12-08 08:50 PM Johnny Chu - Chu Hoàng Anh] S003-21 u8a — điện thoại: nút, liên kết dạng nút, ô Cho / Cấm và ô nhập 44 px; thanh thay đổi xuống dòng */
 @media (max-width:640px){.bz-roles .bz-btn,.bz-roles-facts input,.bz-roles .bz-search input{min-height:var(--control)}.bz-roles-tg{min-width:var(--control);min-height:var(--control)}.bz-roles-bar{flex-wrap:wrap}.bz-roles-bar>span{flex-basis:100%}}
 `;
-/** CSS màn Vai & quyền: một lần mỗi trang (ScreenStyles đã kèm). */
+/**
+ * CSS màn Vai & quyền: một lần mỗi trang (ScreenStyles đã kèm).
+ * @bizcity-role UIX
+ */
 export function RolesStyles() { return styleEl('roles', ROLES_CSS); }

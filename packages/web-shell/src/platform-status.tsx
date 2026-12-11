@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-09 11:36 PM Johnny Chu - Chu Hoàng Anh] S003-13 — màn "Cài đặt hệ thống › Tình trạng nền tảng" (mockup web-shell f5): thẻ % theo app, bảng mục dùng chung × app (mức 0–4, bằng chứng khi trỏ chuột),
 //   chú giải mức, chỗ trống lớn nhất. App đưa dữ liệu: `board` (đã có) hoặc `load` (vd đọc tệp scoreboard.json đi kèm bản cài) — màn không tự gọi mạng.
 //   Bốn trạng thái: đang tải · lỗi đọc (có cách sửa) · tệp sai hình dạng (chỉ đúng chỗ) · trống. Dùng kèm <UiKitStyles /> + <PlatformStatusStyles />.
@@ -7,6 +9,10 @@ import { styleEl } from './style-el.js';
 import { useT } from './i18n.js';
 import { appPercent, parseScoreboard, SCORE_LEVELS, type Scoreboard } from './scoreboard-model.js';
 
+/**
+ * Props of `PlatformStatus`: preloaded scoreboard `board`, optional `load` function and header links.
+ * @bizcity-role CTR UIX TRS
+ */
 export interface PlatformStatusProps {
   /** Dữ liệu scoreboard đã có (render máy chủ / test). */
   board?: unknown;
@@ -16,6 +22,10 @@ export interface PlatformStatusProps {
   links?: { label: string; href: string }[];
 }
 
+/**
+ * Platform status screen that renders a scoreboard (given or loaded via `load`) as per-app percent tiles, a capability-by-app level table (0-4) and top gaps.
+ * @bizcity-role UIX TRS
+ */
 export function PlatformStatus({ board, load, links }: PlatformStatusProps): ReactElement {
   const { t, locale } = useT();
   const [raw, setRaw] = useState<unknown>(board);
@@ -56,6 +66,10 @@ export function PlatformStatus({ board, load, links }: PlatformStatusProps): Rea
   </>);
 }
 
+/**
+ * CSS string for the platform status screen: per-app percent tiles, the shared-capability level table, legend and top gaps list.
+ * @bizcity-role UIX TRS
+ */
 export const PLATFORM_STATUS_CSS = `
 .bz-ps{display:grid;gap:var(--space-4);font-family:var(--font-sans);color:var(--foreground);min-width:0}
 .bz-ps-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.bz-ps-head h1{margin:0 auto 0 0;font-size:var(--fs-xl, 24px)}
@@ -75,4 +89,8 @@ export const PLATFORM_STATUS_CSS = `
 .bz-ps-gaps{padding:var(--space-3) var(--space-4)}.bz-ps-gaps h2{margin:0 0 var(--space-2);font-size:var(--fs-md, 16px)}.bz-ps-gaps ol{margin:0;padding-left:var(--space-5, 20px);display:grid;gap:var(--space-1)}
 @media (max-width:640px){.bz-ps-table thead{display:none}.bz-ps-table tr{display:grid;grid-template-columns:repeat(4,auto);gap:var(--space-1)}.bz-ps-table td:first-child,.bz-ps-gap{grid-column:1/-1}}
 `;
+/**
+ * Inject the platform status screen CSS (`PLATFORM_STATUS_CSS`) once per page via `styleEl`.
+ * @bizcity-role UIX
+ */
 export function PlatformStatusStyles(): ReactElement { return styleEl('platform-status', PLATFORM_STATUS_CSS); }

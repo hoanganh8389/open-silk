@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — CSS dùng chung cho màn danh sách / form / chi tiết của web-shell (trước: mỗi app tự viết)
 /**
  * Kiểu cho các lớp `bz-*` của ListScreen / FormSheet / DetailScreen / RefPicker / trạng thái, xuất dạng CHUỖI (như dashboard-css).
@@ -45,6 +47,10 @@ const bad = v('destructive'), badSoft = v('destructive-soft'), ok = v('success')
 // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — .bz-sheet-overlay: mọi sheet của view framework mở thành lớp phủ (panel phải; điện thoại từ dưới lên). Màu nền phủ = token --overlay (ui-kit).
 // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — chủ báo nút chính "+ Thêm …" nhạt khi rê chuột: `.bz-list button:hover` (0,2,1) mạnh hơn `.bz-list .bz-primary` (0,2,0) ⇒ nền
 //   muted + chữ trắng. Hover chung bỏ qua .bz-primary; nút chính hover = --primary-hover (mọi app dùng web-shell).
+/**
+ * CSS for the generic list, detail, form sheet and filter screens (`.bz-list`, `.bz-detail`, `.bz-sheet` and related classes), scoped so it works with or without the UI kit.
+ * @bizcity-role UIX
+ */
 export const SCREEN_CSS = `
 .bz-list,.bz-detail,.bz-sheet{color:${fg};font-family:${v('font-sans', 'Manrope, "Segoe UI", sans-serif')}}
 .bz-toolbar,.bz-detail>header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -285,7 +291,10 @@ export const SCREEN_CSS = `
 }
 `;
 
-/** Chèn SCREEN_CSS một lần. */
+/**
+ * Chèn SCREEN_CSS một lần.
+ * @bizcity-role UIX
+ */
 export function ScreenStyles(): ReactElement {
   // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
   return createElement(Fragment, null, styleEl('screens', SCREEN_CSS), styleEl('data-grid', DATA_GRID_CSS), styleEl('kpi-strip', KPI_STRIP_CSS), styleEl('form-kit', FORM_KIT_CSS), styleEl('filter-kit', FILTER_KIT_CSS), styleEl('picker-kit', PICKER_KIT_CSS), styleEl('nav-kit', NAV_KIT_CSS), styleEl('dock-kit', DOCK_KIT_CSS), styleEl('users', USERS_CSS), styleEl('invite', INVITE_CSS), styleEl('user-detail', USER_DETAIL_CSS), styleEl('roles', ROLES_CSS), styleEl('role-history', ROLE_HISTORY_CSS));
