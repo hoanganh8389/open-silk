@@ -513,6 +513,8 @@ export interface UserSessionsTable {
   revoked_reason: ColumnType<string | null, string | null | undefined, string | null>;
   user_agent: ColumnType<string | null, string | null | undefined, string | null>;
   ip_prefix: ColumnType<string | null, string | null | undefined, string | null>;
+  // [2026-12-11 01:07 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 — 0026: quyền do hệ thống ngoài cấp, lưu theo phiên
+  granted_perms: ColumnType<string[] | null, string[] | null | undefined, string[] | null>;
   step_up_at: TsNull;
   second_factor_at: TsNull;
 }

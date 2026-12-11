@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (SSO sign-in gets a core session that logout can revoke; lane R, SSO-CORE-1 for open-ketoan S045-23) <!-- [2026-12-11 01:14 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 -->
+
+- `@bizcity/platform/core/auth-actions`: `issueExternalSession({ tenantId, userId, source, perms?, transport?, http?, requestId?, tx? })`. The app checks the external ticket itself (signature, expiry, audience, user match), then calls this to open a **core session**: a `user_sessions` row, a 30-minute access token with `ssn`, a rotating refresh token (cookie when `http` is given, JSON body otherwise). Before this an app signed an old-style token with no session row, so logout could not revoke a session that came in through SSO.
+- `perms` given ⇒ the session's permissions are exactly that list (the external system decides). They are stored on the session (`user_sessions.granted_perms`, core migration **0026**, add-only) and every `core.auth.refresh` signs the same list again — never taken from the client. `perms` left out ⇒ permissions follow the user's roles as in a password sign-in; an empty array ⇒ no permissions.
+- An inactive, pending, missing or other-tenant user ⇒ `AUTH_ACCOUNT_DISABLED`, no session opened. A malformed permission (more than 1 000, or outside `[A-Za-z0-9_.:*-]{1,120}`), a source that is not a short lowercase name, or a non-numeric id ⇒ `VALIDATION_ERROR`. Evidence `core.auth.external` records the session, transport, source and the number of granted permissions — no email, token or permission list.
+- Test `packages/platform/test/auth-external.test.mjs` (8 cases on real Postgres, RLS role); removing the refresh carry-over turns the refresh case red.
+
 ## [0.8.0-beta.19] — 2026-12-11
 <!-- [2026-12-11 01:06 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.19 — lane R (chủ duyệt "ok, phát hành beta.19", 2026-12-11) -->
 

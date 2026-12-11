@@ -93,7 +93,8 @@ void dummy(); // dựng sẵn lúc nạp: lần đăng nhập đầu với email
 /** Tên cookie vé làm mới (Path=/api/v1/auth). */
 export const REFRESH_COOKIE = 'bizcity_rt';
 const COOKIE_TAIL = 'Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict';
-function setRefreshCookie(ctx: ActionContext, raw: string, maxAgeSec: number): void {
+// [2026-12-11 01:07 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 — chỉ cần ctx.http: issueExternalSession gọi từ route của app (không phải action)
+function setRefreshCookie(ctx: Pick<ActionContext, 'http'>, raw: string, maxAgeSec: number): void {
   ctx.http?.setHeader('set-cookie', `${REFRESH_COOKIE}=${raw}; Max-Age=${maxAgeSec}; ${COOKIE_TAIL}`);
 }
 export function clearRefreshCookie(ctx: ActionContext): void {
@@ -111,10 +112,16 @@ export const LoginResultSchema = z.object({
 export type LoginResult = z.infer<typeof LoginResultSchema>;
 export const Transport = z.enum(['cookie', 'body']).optional().describe('Vé làm mới ở cookie HttpOnly (trình duyệt cùng gốc, mặc định khi gọi qua HTTP) hay ở thân JSON (app di động)');
 
-export interface SessionUser { id: string; tenant_id: string; email: string; full_name: string; role: string; session_version: number; must_change_password: boolean }
+// [2026-12-11 01:07 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 — granted_perms: quyền do hệ thống ngoài cấp (0026); có ⇒ lưu ở phiên + ký vào vé (claim perms)
+export interface SessionUser {
+  id: string; tenant_id: string; email: string; full_name: string; role: string; session_version: number; must_change_password: boolean;
+  /** Phiên SSO: quyền cố định cho cả họ phiên (NULL / bỏ trống = theo vai trò). */
+  granted_perms?: string[] | null;
+}
 
 /** Tạo một dòng user_sessions + vé truy cập (ssn) + vé làm mới. `family` có ⇒ dòng xoay (cùng họ, cùng đầu họ). */
-export async function issueSession(tx: Db, ctx: ActionContext, u: SessionUser, transport: 'cookie' | 'body', family?: { id: string; startedSec: number }): Promise<{ result: LoginResult; sessionId: string }> {
+export async function issueSession(tx: Db, ctx: Pick<ActionContext, 'http'>, u: SessionUser, transport: 'cookie' | 'body', family?: { id: string; startedSec: number }): Promise<{ result: LoginResult; sessionId: string }> {
+  const perms = u.granted_perms ?? null;
   const now = P.unixSec();
   const raw = P.newRawToken();
   const famStart = family?.startedSec ?? now;
@@ -123,10 +130,10 @@ export async function issueSession(tx: Db, ctx: ActionContext, u: SessionUser, t
   const ipp = ctx.http?.ip ? P.ipPrefix(ctx.http.ip) : undefined;
   const row = await tx.insertInto('user_sessions').values({
     tenant_id: u.tenant_id, user_id: u.id, refresh_hash: P.tokenHash(raw), family_id: family?.id ?? randomUUID(), family_started_at: new Date(famStart * 1000),
-    session_version: u.session_version, expires_at: new Date(exp * 1000), user_agent: ua ?? null, ip_prefix: ipp ?? null,
+    session_version: u.session_version, expires_at: new Date(exp * 1000), user_agent: ua ?? null, ip_prefix: ipp ?? null, granted_perms: perms,
   }).returning('id').executeTakeFirstOrThrow();
   const sessionId = String(row.id);
-  const accessToken = await signSession({ sub: u.id, tid: u.tenant_id, role: u.role, name: u.full_name, sv: u.session_version, ssn: sessionId });
+  const accessToken = await signSession({ sub: u.id, tid: u.tenant_id, role: u.role, name: u.full_name, sv: u.session_version, ssn: sessionId, ...(perms ? { perms } : {}) });
   const useCookie = transport === 'cookie' && !!ctx.http;
   if (useCookie) setRefreshCookie(ctx, raw, exp - now);
   return {
