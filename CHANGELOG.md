@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (shared scheduled backup for apps: backup / check / verify; lane R, S046-8 step 3c-1 for open-ketoan PHASE-046 DOT-3C) <!-- [2026-12-11 10:53 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 -->
+
+- `@bizcity/server`: `createBackup({ dir, keep, prefix })` exports the app (instance export: dump + manifest) into a folder, named `<prefix>-<UTC time>.dump`, keeps the newest `keep` (default 14) and removes older ones with their manifests. `checkBackup(file)` checks a backup without a database (manifest readable, dump complete, sha256 matches). `verifyBackup({ file, adminUrl, verify })` creates a NEW scratch database, restores into it (schema and row counts compared with the manifest), runs the app's verify command on it with `DATABASE_URL` pointing at it, and drops it — also when the restore fails. Never touches the running database.
+- `@bizcity/cli`: `bizcity instance backup | check | verify` (`--latest`, `--admin-url` or `BACKUP_ADMIN_URL`, `--keep-db`); configuration in `package.json` `bizcity.backup`. A failing verify command exits 1.
+- `@bizcity/platform/db/scratch-db`: `createScratchDatabase(adminUrl)` (template0, random name, `drop()` with FORCE).
+- Tests: `packages/server/test/backup-3c1.test.mjs` (4 cases, real Postgres, PostgreSQL tools in the test container); removing the scratch drop on a failed restore turns the last case red. `packages/cli/test/backup-cli.test.mjs` (3 cases without a database). Runbook: `docs/uar/AT-32-XUAT-KHOI-PHUC.md` §5.
+
 ### Fixed (module migrations after a restore with `--no-owner` / `--no-acl`; lane R, L-206) <!-- [2026-12-11 07:46 PM Johnny Chu - Chu Hoàng Anh] L-206 -->
 
 - Bug: a database restored with `pg_restore --no-owner` (as `bizcity instance restore` does, with `--no-acl`) left schema `mod_<key>` and its tables owned by whoever ran the restore. The next module migration, which runs as `mod_<key>_owner`, then stopped with `permission denied`. After `--no-acl`, `mod_<key>_rw` also lost its grants on existing tables.

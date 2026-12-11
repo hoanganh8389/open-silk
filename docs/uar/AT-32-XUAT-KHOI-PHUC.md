@@ -47,3 +47,15 @@ ghi chen giữa lúc xuất ⇒ `UAR_STATE`, không còn tệp. Đột biến b�
 - Open-Setup (repo bizcity-open-setup, hiện là ứng dụng Frappe quản lý site) chưa có đường nhận một bộ phát hành UAR: cần (a) cài bộ phát hành theo digest, (b) gọi `bizcity instance export` ở nguồn và `bizcity instance restore` ở môi trường thử, (c) bật trung hoà staging trước khi start, (d) ghi kết quả đối soát vào lịch sử triển khai.
 - Ca VERIFIED: cùng một bộ phát hành chạy ở self-host và ở môi trường thử Open-Setup, xuất ⇄ khôi phục hai chiều, `ready` 200 ở cả hai.
 - Chưa có: nén / mã hoá bản xuất (người vận hành tự lo ở bước 2), xuất theo đơn vị (tenant) — mỗi bản xuất là cả CSDL của app.
+
+## 5. Sao lưu định kỳ dùng chung (S046-8 lát 3c-1) <!-- [2026-12-11 10:53 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 -->
+
+Cùng định dạng với §1 (dump + manifest), thêm ba lệnh để thay các script sao lưu riêng của từng app:
+
+| Lệnh | Việc | Cần CSDL |
+|---|---|---|
+| `bizcity instance backup [--dir backups] [--keep 14] [--prefix <tên>]` | xuất vào thư mục, tên `<tiền tố>-<giờ UTC>.dump`, giữ N bản mới nhất (bản cũ xoá cả manifest) | CSDL đang chạy (đọc) |
+| `bizcity instance check <tệp> \| --latest` | manifest đọc được, dump đủ byte, sha256 khớp | không |
+| `bizcity instance verify <tệp> \| --latest --admin-url <url>` | tạo CSDL **tạm** mới, khôi phục, đối soát lược đồ + số dòng, chạy lệnh `verify` của app trên CSDL tạm (`DATABASE_URL` trỏ vào nó), xoá CSDL tạm | kết nối có quyền `CREATE DATABASE` (`BACKUP_ADMIN_URL`) |
+
+Cấu hình của app trong `package.json`: `"bizcity": { "backup": { "dir": "backups", "keep": 14, "prefix": "<tên>", "verify": "<lệnh>" } }` — cờ thắng cấu hình. open-ketoan sẽ đặt `verify` là làn diagnostics của bộ kiểm (Nợ = Có, số dư ngày, chuỗi bằng chứng) ở lát 3c-2. Không lệnh nào ghi vào CSDL đang chạy; verify hỏng (mã thoát khác 0) ⇒ lệnh thoát 1.

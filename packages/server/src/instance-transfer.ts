@@ -168,7 +168,7 @@ function artifactDiff(a: InstanceArtifact, b: InstanceArtifact): string[] {
 }
 
 // [2026-12-11 05:43 PM Johnny Chu - Chu Hoàng Anh] T09-NO — restoreInstanceFrom tách bốn bước kiểm (độ phức tạp 18 > 10 ở 0.8.0-beta.19); cùng mã lỗi, cùng câu, cùng thứ tự
-async function readExportManifest(file: string): Promise<InstanceExportManifest> {
+export async function readExportManifest(file: string): Promise<InstanceExportManifest> {
   let manifest: InstanceExportManifest;
   try { manifest = JSON.parse(await readFile(`${file}.manifest.json`, 'utf8')) as InstanceExportManifest; } catch {
     throw new UarError('UAR_BACKUP_INVALID', 'the export has no readable manifest', [`${file}.manifest.json`], 'Copy the .manifest.json file that was written next to the dump.');
