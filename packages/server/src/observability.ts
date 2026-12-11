@@ -1,5 +1,6 @@
 // @bizcity-layer S server
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-06 01:00 AM Johnny Chu - Chu Hoàng Anh] UAR-01b (Q-UAR-6 R1b, ADR-0012 D2, R-CORE-10 đường A) — quan sát cho mọi yêu cầu, RÚT LÊN LÕI từ hai bản gần như giống hệt:
 //   open-cake `apps/api/src/observability.ts` (114 dòng) và open-ketoan `apps/api/src/core/observability.ts` (81 dòng) + `modules/system/metrics.routes.ts`. App xoá bản riêng khi lên bản có gói này.
 //   Dùng NGUYÊN các mảnh của lõi (tracing / metrics / logger / errors); không import @opentelemetry/* ở đây (R-OBS-7: chỉ tracing.ts của lõi).
@@ -35,14 +36,20 @@ const incomingTraceId = (req: FastifyRequest): string | undefined => {
   return typeof tp === 'string' ? TRACEPARENT.exec(tp)?.[1] : undefined;
 };
 
-/** Mã yêu cầu: nhận X-Request-Id hợp lệ của bên gọi (nginx, Hub), không thì sinh mới. Truyền vào Fastify `genReqId`. */
+/**
+ * Mã yêu cầu: nhận X-Request-Id hợp lệ của bên gọi (nginx, Hub), không thì sinh mới. Truyền vào Fastify `genReqId`.
+ * @bizcity-role TRS
+ */
 export function genReqId(raw: { headers: Record<string, string | string[] | undefined> }): string {
   const h = raw.headers['x-request-id'];
   const v = Array.isArray(h) ? h[0] : h;
   return v && /^[A-Za-z0-9._:-]{8,128}$/.test(v) ? v : `req-${crypto.randomUUID().slice(0, 13)}`;
 }
 
-/** Bearer so sánh thời gian không đổi; chưa đặt METRICS_TOKEN ⇒ mở (như open-cake / open-ketoan: /metrics chỉ nên nằm sau mạng nội bộ). */
+/**
+ * Bearer so sánh thời gian không đổi; chưa đặt METRICS_TOKEN ⇒ mở (như open-cake / open-ketoan: /metrics chỉ nên nằm sau mạng nội bộ).
+ * @bizcity-role GRD
+ */
 export function metricsTokenOk(header: string | undefined, want: string | undefined): boolean {
   if (!want) return true;
   const given = Buffer.from(header?.startsWith('Bearer ') ? header.slice(7) : '');

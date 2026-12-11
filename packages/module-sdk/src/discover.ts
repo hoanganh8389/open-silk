@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — "drop-in" module, bước KHÁM: đọc thư mục module + bizcity.module.json, KHÔNG import / chạy mã của module.
 /**
  *   const r = inspectModuleDir('./modules/insurance', { installed: [{ id: 'personal.insurance', key: 'insurance', version: '1.0.0' }], takenActions, takenPermissions });
@@ -22,7 +23,15 @@ import path from 'node:path';
 import { hashModuleDir } from '@bizcity/platform/core/module-registry';
 import { planModules, satisfies, validRange, type PlannableModule } from '@bizcity/platform/core/module-plan';
 
+/**
+ * File name of a module manifest (`bizcity.module.json`).
+ * @bizcity-role CTR
+ */
 export const MANIFEST_FILE = 'bizcity.module.json';
+/**
+ * File name of a drop-in module's entry point (`module.mjs`).
+ * @bizcity-role CTR
+ */
 export const ENTRY_FILE = 'module.mjs';
 const MAX_MANIFEST = 256 * 1024;
 const MAX_FILES = 500;
@@ -39,7 +48,15 @@ const destructive = (stmt: string): boolean =>
   || (/\bDELETE\s+FROM\b/i.test(stmt) && !/\bWHERE\b/i.test(stmt)) || /\bALTER\s+COLUMN\s+\S+\s+(SET\s+DATA\s+)?TYPE\b/i.test(stmt);
 const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall', 'prepare'];
 
+/**
+ * A module already installed in the app: id, key and version.
+ * @bizcity-role CTR
+ */
 export interface InstalledModule { id: string; key: string; version: string }
+/**
+ * Context for inspecting a module folder: modules already installed, other modules inspected in the same pass, action ids and permissions the app already uses, and the drop folder the module must stay inside.
+ * @bizcity-role CTR
+ */
 export interface InspectContext {
   /** Module đã cài (từ sổ cài của app / module_registry). */
   installed?: readonly InstalledModule[];
@@ -51,6 +68,10 @@ export interface InspectContext {
   /** Thư mục "thả module": thư mục module phải nằm trong đây (chặn thoát ra ngoài bằng ../ hoặc symlink). */
   root?: string;
 }
+/**
+ * What installing an inspected module would do (install, upgrade or nothing), with its migrations, actions, permissions and requirements.
+ * @bizcity-role CTR
+ */
 export interface InspectPlan {
   action: 'install' | 'upgrade' | 'unchanged';
   from?: string;
@@ -60,6 +81,10 @@ export interface InspectPlan {
   permissions: string[];
   requires: Record<string, string>;
 }
+/**
+ * Result of inspecting a module folder: errors, warnings, the install plan and the code hash. Only files are read; module code is never run.
+ * @bizcity-role CTR
+ */
 export interface InspectReport {
   ok: boolean;
   dir: string;
@@ -74,7 +99,10 @@ export interface InspectReport {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const keyOfId = (id: string): string => id.slice(id.indexOf('.') + 1);
 
-/** Khám một thư mục module. Không import, không chạy gì trong thư mục; chỉ đọc tệp. */
+/**
+ * Khám một thư mục module. Không import, không chạy gì trong thư mục; chỉ đọc tệp.
+ * @bizcity-role GRD
+ */
 export function inspectModuleDir(dirIn: string, ctx: InspectContext = {}): InspectReport {
   const errors: string[] = []; const warnings: string[] = [];
   const notChecked = ['bản lõi tương thích: kiểm khi nạp mã (defineModule, requires.core) sau khi cài', 'requires.capabilities: open-silk chưa có bảng năng lực'];

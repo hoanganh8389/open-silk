@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 (open-ketoan PHASE-046 DOT-3C, Q046-21…24) — sao lưu dùng chung trên instance export / restore
 /**
  * Sao lưu định kỳ của một app trên lõi — thay `sao-luu.sh` / `khoi-phuc-thu.sh` / `kiem-khoi-phuc.sh` riêng của từng app:
@@ -19,7 +20,10 @@ import type { AppLock } from './lock.js';
 
 const STAMP = /^\d{8}-\d{6}$/;
 
-/** Tiền tố tên tệp: chữ thường, số, `-` `_` (tên app). */
+/**
+ * Tiền tố tên tệp: chữ thường, số, `-` `_` (tên app).
+ * @bizcity-role TRS
+ */
 export function backupPrefixOf(name: string | undefined): string {
   const p = String(name ?? 'instance').toLowerCase().replace(/^@[^/]+\//, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
   return p || 'instance';
@@ -27,20 +31,30 @@ export function backupPrefixOf(name: string | undefined): string {
 
 const stampOf = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
 
-/** Các bản sao lưu của tiền tố trong thư mục, cũ → mới. */
+/**
+ * Các bản sao lưu của tiền tố trong thư mục, cũ → mới.
+ * @bizcity-role TRS
+ */
 export async function listInstanceBackups(dir: string, prefix: string): Promise<string[]> {
   const names = await readdir(dir).catch(() => [] as string[]);
   const re = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-(\\d{8}-\\d{6})\\.dump$`);
   return names.filter((n) => re.test(n) && STAMP.test(re.exec(n)![1]!)).sort().map((n) => path.join(dir, n));
 }
 
-/** Bản mới nhất, hoặc lỗi rõ khi thư mục chưa có bản nào. */
+/**
+ * Bản mới nhất, hoặc lỗi rõ khi thư mục chưa có bản nào.
+ * @bizcity-role TRS
+ */
 export async function latestInstanceBackup(dir: string, prefix: string): Promise<string> {
   const all = await listInstanceBackups(dir, prefix);
   if (!all.length) throw new UarError('UAR_STATE', `no backup ${prefix}-*.dump in ${dir}`, [], 'Run bizcity backup create first, or pass the file.');
   return all[all.length - 1]!;
 }
 
+/**
+ * Options for `createBackup`: target folder, file name prefix, how many backups to keep, the app lock and replaceable pg tools.
+ * @bizcity-role TRS
+ */
 export interface CreateBackupOptions {
   dir: string;
   prefix?: string;
@@ -50,6 +64,10 @@ export interface CreateBackupOptions {
   tools?: InstancePgTools;
   now?: () => Date;
 }
+/**
+ * Result of `createBackup`: the new dump file, its manifest and the older backups that were removed.
+ * @bizcity-role TRS
+ */
 export interface CreateBackupReport { file: string; manifest: InstanceExportManifest; removed: string[] }
 
 export async function createBackupAt(o: CreateBackupOptions): Promise<CreateBackupReport> {
@@ -66,6 +84,10 @@ export async function createBackupAt(o: CreateBackupOptions): Promise<CreateBack
   return { file, manifest, removed };
 }
 
+/**
+ * What `checkBackup` found in a backup: creation time, table and row counts, size and schema version.
+ * @bizcity-role TRS
+ */
 export interface CheckBackupReport { file: string; createdAt: string; tables: number; rows: number; bytes: number; schemaVersion: string | null }
 
 /** Kiểm một bản sao lưu không cần CSDL: manifest + kích thước + sha256 (lỗi: UAR_BACKUP_INVALID). */
@@ -77,11 +99,19 @@ export async function checkBackupFile(file: string): Promise<CheckBackupReport> 
   };
 }
 
+/**
+ * The app's own verify command, run through the shell against the scratch database (`DATABASE_URL` points to it); exit code 0 means it passed.
+ * @bizcity-role TRS
+ */
 export interface VerifyHook {
   /** Lệnh chạy qua shell trên CSDL tạm (DATABASE_URL trỏ vào nó); mã thoát 0 = đạt. */
   command: string;
   cwd?: string;
 }
+/**
+ * Options for `verifyBackup`: the backup file, an admin connection that can create the scratch database, the app's verify hook, and whether to keep the scratch database.
+ * @bizcity-role TRS
+ */
 export interface VerifyBackupOptions {
   file: string;
   /** Kết nối có quyền CREATE DATABASE (thường là vai quản trị) — chỉ dùng để tạo / xoá CSDL tạm. */
@@ -94,6 +124,10 @@ export interface VerifyBackupOptions {
   /** Giữ CSDL tạm để soi (mặc định xoá). */
   keepDatabase?: boolean;
 }
+/**
+ * Result of `verifyBackup`: the scratch database used, and what was restored and checked.
+ * @bizcity-role TRS
+ */
 export interface VerifyBackupReport {
   file: string;
   database: string;

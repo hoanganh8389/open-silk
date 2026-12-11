@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — RÚT LÊN LÕI từ open-ketoan packages/module-sdk @ 0237a4d (đường A, R-CORE-10 Lõi trước; S004-W3-2): đổi @ketoan/contracts → @bizcity/contracts;
 //   defineModule mở rộng theo PHASE-005 · 50 (requires core / modules, entities, screens, settings, permissions, migrations, lifecycle) + planModules.
 // [2026-11-02 12:45 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — @bizcity/module-sdk v0.1 (PHASES 3.1, ADR-0011 D6): mặt tiền chọn lọc của Platform + defineModule; không mở db / Kernel
@@ -82,7 +83,10 @@ export type { DocTarget, MoneyLine, LedgerLine, MoneyRule } from '@bizcity/platf
 //   (gói cổng sổ / @bizcity/accounting-contracts). Đo open-ketoan @ 0237a4d: không module nào lấy ba kiểu này từ @bizcity/module-sdk (Kernel lấy từ @ketoan/contracts).
 export type { DocRef } from '@bizcity/contracts';
 
-/** docRef của chứng từ module: `<module>.<loại>:<id>` (bizcity_document@1 §3) — dùng cho ctx.documents.*, sự kiện, liên kết. */
+/**
+ * docRef của chứng từ module: `<module>.<loại>:<id>` (bizcity_document@1 §3) — dùng cho ctx.documents.*, sự kiện, liên kết.
+ * @bizcity-role DOC FND
+ */
 export function docRef(type: string, id: string | number): string {
   const ref = `${type}:${id}`;
   if (!DOC_REF_RE.test(ref)) throw new Error(`docRef "${ref}" sai khuôn <module>.<loại>:<id>`);
@@ -103,6 +107,10 @@ export type { ModuleRequires, ModuleLifecycle, LifecycleCtx, ModuleExtension, Pl
 export { inspectModuleDir, MANIFEST_FILE, ENTRY_FILE } from './discover.js';
 export type { InspectContext, InspectReport, InspectPlan, InstalledModule } from './discover.js';
 
+/**
+ * A checked module definition, ready to register: manifest, actions, subscribers, hooks, entities, screens, settings, permissions, migrations and lifecycle.
+ * @bizcity-role CTR RNT
+ */
 export interface ModuleDef {
   manifest: ModuleManifestLike;
   actions: AnyActionDef[];
@@ -124,6 +132,7 @@ export interface ModuleDef {
  *   - mỗi action có id `<key>.…` (STD-ACT-6; miễn bằng waiver STD-ACT-6 còn hạn) và nằm trong `manifest.actions`;
  *   - mỗi subscriber có module = key, id `<key>.…`.
  * Schema đầy đủ, năng lực, docType: bộ kiểm (SC-CON-2) — không lặp ở đây.
+ * @bizcity-role RNT GRD
  */
 export function defineModule(def: { manifest: ModuleManifestLike; actions?: AnyActionDef[]; subscribers?: SubscriberDef[]; hooks?: HookDef[] } & ModuleExtension): ModuleDef {
   const m = def.manifest;
