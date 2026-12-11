@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Changed (code-quality debt from 0.8.0-beta.19 paid back; lane R, T09-NO) <!-- [2026-12-11 05:56 PM Johnny Chu - Chu Hoàng Anh] T09-NO -->
+
+- beta.19 failed trust check `T09.code-quality` with 2 new and 5 worse findings. All 7 are gone, and 3 ledger entries are paid off. No behaviour change:
+  - New `@bizcity/platform/db/pg-tools` holds `runTool` and `pgConnArgs`. `@bizcity/server` `instance-transfer` (export / restore) had copied both from `db/site-backup`. `db/site-backup` still exports `runTool` with the same signature.
+  - `restoreInstanceFrom` is split into its checks (manifest, empty target, restored schema / row counts). Same error codes and messages, same order.
+  - `loadEnv` is split into helpers for the production rules and the `SITE_MODE=multi` rules. Same messages, same order. New test `packages/platform/test/t09-env-luat.test.mjs` (9 cases); putting the site rules before the JWT rule turns one case red.
+  - `@bizcity/cli`: `instance` and `module` commands move out of `local()`. Commands with a single output form are printed from a lookup table, own keys only, so an app command named like an `Object` property is not caught.
+- Still red on `main`, not part of this change: findings in code merged after beta.19 (`packages/testing/src/conformance/{baseline,discover,run}.ts`, `packages/platform/src/core/auth-session.ts`).
+
 ### Added (shared check runner for apps — open-ketoan PHASE-046 S046-6 core part; lane R) <!-- [2026-12-11 05:37 PM Johnny Chu - Chu Hoàng Anh] S046-6 -->
 
 - `@bizcity/testing/conformance`: `runChecks({ root, dirs, baselineFile?, contextModule?, db?, only?, lane?, jobs?, timeoutMs?, strict? })` finds `*.check.mjs` / `*.diag.mjs` (`bizcity_check@1`), runs static checks on worker threads (a check that hangs past `timeoutMs` is cut and reported as `error`), runs database checks on the main thread (skipped without a database; `planned` ones still run), and judges each check against a ratchet baseline (`bizcity_check_baseline@1`): `pass` · `debt` · `warn` · `fail` · `error` · `planned` · `skip`, `exitCode` 1 on `fail` / `error` (or, with `strict`, a fixed debt still listed). `updateBaseline(report, file, { allowIncrease? })` only shrinks the baseline unless an increase is allowed, keeps `why` / `ref`, and refuses partial runs and runs with errors. The app keeps its checks, baseline and context (`contextModule` exports `createContext(base)`).

@@ -15,12 +15,12 @@
  * Lược đồ của bản khôi phục cũ hơn ứng dụng → cổng lược đồ chặn (SITE_UPGRADING) tới khi chạy `site migrate` (kết quả báo).
  * Công cụ pg_dump / pg_restore thay được (`setPgToolsForTest`: ca kiểm chạy công cụ trong container của database).
  */
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
+import { pgConnArgs, runTool } from './pg-tools.js';
 import { guardClient } from './site.js'; // [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204
 import { appliedSchemaVersion } from './migrate.js';
 import { schemaFingerprint, schemaSnapshot } from './schema-snapshot.js';
@@ -38,30 +38,9 @@ export interface PgTools {
   restore(connectionString: string, file: string): Promise<void>;
 }
 
-/**
- * Chạy một lệnh, gom stdout / stderr thành chuỗi. Không tìm thấy lệnh → mã -1, không ném. Tệp sao lưu do chính pg_dump ghi
- * (`--file`), không đẩy luồng qua đây.
- */
-export function runTool(cmd: string, args: string[], opts: { env?: NodeJS.ProcessEnv } = {}): Promise<{ code: number; out: string; err: string }> {
-  return new Promise((resolve) => {
-    let out = '';
-    let err = '';
-    const p = spawn(cmd, args, { env: opts.env ?? process.env, stdio: ['ignore', 'pipe', 'pipe'] });
-    p.stdout?.on('data', (d: Buffer) => { out += d.toString(); });
-    p.stderr?.on('data', (d: Buffer) => { err += d.toString(); });
-    p.on('error', (e) => resolve({ code: -1, out, err: e.message }));
-    p.on('close', (code) => resolve({ code: code ?? -1, out, err }));
-  });
-}
-
-const connArgs = (connectionString: string) => {
-  const u = new URL(connectionString);
-  return {
-    args: [`--host=${u.hostname}`, `--port=${u.port || '5432'}`, `--username=${decodeURIComponent(u.username)}`],
-    db: decodeURIComponent(u.pathname.slice(1)),
-    env: { ...process.env, PGPASSWORD: decodeURIComponent(u.password) },
-  };
-};
+// [2026-12-11 05:43 PM Johnny Chu - Chu Hoàng Anh] T09-NO — runTool / tham số kết nối chuyển sang db/pg-tools (dùng chung với instance-transfer); runTool vẫn xuất ở đây như trước
+export { runTool };
+const connArgs = pgConnArgs;
 const fail = (what: string, r: { code: number; err: string }) => new Error(`${what} lỗi (mã ${r.code}): ${r.err.trim().slice(0, 300)}`);
 
 /** pg_dump / pg_restore trên máy chạy lệnh (ảnh api có bản 16). Mật khẩu qua PGPASSWORD, không nằm trên dòng lệnh. */
