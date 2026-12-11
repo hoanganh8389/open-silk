@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-08 03:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-48 (B2, PHASE-030 · 26 §8): bộ đếm lượt dùng thư viện — gom trong bộ nhớ theo lượt (không hẹn giờ — SC-EVT-1), ghi một câu cộng dồn vào library_usage_daily; chỉ mã, không giá trị nhập
 /**
  * Lượt dùng thư viện là QUAN SÁT (eventual, ECP — "strong trong giao dịch, eventual sau commit"): mất vài lượt khi tiến trình
@@ -16,10 +17,22 @@ import type { ValidateResult } from './types.js';
 import { appendRunLog, readRunLog, runLogSite } from '../run-log.js';
 // [2026-11-22 03:11 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B7b-2: bộ đệm lượt dùng thư viện mang site (ghi dồn sau, có thể ngoài ngữ cảnh của yêu cầu) — ghi vào nhật ký đúng site
 
+/**
+ * Maximum time (30 000 ms) buffered library-usage rows wait before `shouldFlush` returns true.
+ * @bizcity-role TRS
+ */
 export const FLUSH_AFTER_MS = 30_000;
+/**
+ * Buffered row count (200) at which `shouldFlush` returns true regardless of elapsed time.
+ * @bizcity-role TRS
+ */
 export const FLUSH_AT_ROWS = 200;
 const SOURCE_RE = /^[a-z0-9][a-z0-9._/:-]{0,79}$/;
 
+/**
+ * Outcome of one library validation run: `pass`, `warn` or `block`.
+ * @bizcity-role CTR TRS
+ */
 export type UsageOutcome = 'pass' | 'warn' | 'block';
 
 interface Row {
@@ -39,10 +52,16 @@ interface Row {
 const buffer = new Map<string, Row>();
 let lastFlush = Date.now();
 
-/** Nguồn hợp lệ (module / action / kênh) — chuỗi lạ thành 'api' để không ai nhét dữ liệu vào cột nguồn. */
+/**
+ * Nguồn hợp lệ (module / action / kênh) — chuỗi lạ thành 'api' để không ai nhét dữ liệu vào cột nguồn.
+ * @bizcity-role GRD TRS
+ */
 export const normalizeSource = (s: unknown): string => (typeof s === 'string' && SOURCE_RE.test(s.trim().toLowerCase()) ? s.trim().toLowerCase() : 'api');
 
-/** Kết quả một lượt: block nếu có chặn, warn nếu có cảnh báo, còn lại pass; kèm mã nặng nhất (mức nhắc không tính). */
+/**
+ * Kết quả một lượt: block nếu có chặn, warn nếu có cảnh báo, còn lại pass; kèm mã nặng nhất (mức nhắc không tính).
+ * @bizcity-role TRS
+ */
 export function outcomeOf(r: Pick<ValidateResult, 'findings'>): { outcome: UsageOutcome; findingCode: string } {
   const block = r.findings.find((f) => f.level === 'block');
   if (block) return { outcome: 'block', findingCode: block.code };
@@ -59,7 +78,10 @@ function itemCodeOf(r: ValidateResult, input: unknown): string {
   return typeof code === 'string' && code.trim() ? code.trim().slice(0, 80) : '?';
 }
 
-/** Cộng một lượt vào bộ nhớ. */
+/**
+ * Cộng một lượt vào bộ nhớ.
+ * @bizcity-role TRS
+ */
 export function recordLibraryUsage(tenantId: string | number, result: ValidateResult, input: unknown, source?: unknown, now = new Date()): void {
   const { outcome, findingCode } = outcomeOf(result);
   const row: Row = {
@@ -72,10 +94,21 @@ export function recordLibraryUsage(tenantId: string | number, result: ValidateRe
   else buffer.set(key, row);
 }
 
+/**
+ * Return the number of aggregated library-usage rows buffered in memory and not yet flushed.
+ * @bizcity-role TRS
+ */
 export const pendingUsageRows = (): number => buffer.size;
+/**
+ * Return true when the usage buffer is non-empty and has reached `FLUSH_AT_ROWS` rows or `FLUSH_AFTER_MS` has passed since the last flush.
+ * @bizcity-role TRS
+ */
 export const shouldFlush = (now = Date.now()): boolean => buffer.size > 0 && (buffer.size >= FLUSH_AT_ROWS || now - lastFlush >= FLUSH_AFTER_MS);
 
-/** Ghi hết bộ nhớ (một câu). Lỗi ghi: bỏ lô, trả lỗi cho nơi gọi ghi nhật ký — không ném vào luồng nghiệp vụ. */
+/**
+ * Ghi hết bộ nhớ (một câu). Lỗi ghi: bỏ lô, trả lỗi cho nơi gọi ghi nhật ký — không ném vào luồng nghiệp vụ.
+ * @bizcity-role TRS DAT
+ */
 export async function flushLibraryUsage(db: Db): Promise<{ rows: number; error?: string }> {
   lastFlush = Date.now();
   if (!buffer.size) return { rows: 0 };
@@ -91,14 +124,25 @@ export async function flushLibraryUsage(db: Db): Promise<{ rows: number; error?:
   }
 }
 
-/** Xoá bộ nhớ (test). */
+/**
+ * Xoá bộ nhớ (test).
+ * @bizcity-role TST TRS
+ */
 export function resetLibraryUsage(): void {
   buffer.clear();
   lastFlush = Date.now();
 }
 
+/**
+ * Filter for library usage reads: `from` / `to` dates plus optional library id and source.
+ * @bizcity-role CTR TRS
+ */
 export interface UsageQuery { from: string; to: string; library?: string; source?: string }
 
+/**
+ * Library usage report for a date range: pass / warn / block totals, breakdowns by library and by source, top finding codes and unknown library references.
+ * @bizcity-role CTR TRS
+ */
 export interface UsageReport {
   from: string;
   to: string;
@@ -110,7 +154,10 @@ export interface UsageReport {
 }
 
 
-/** Số liệu bảng đánh giá trong khoảng ngày (đã lọc theo đơn vị bằng RLS + điều kiện tenant_id). */
+/**
+ * Số liệu bảng đánh giá trong khoảng ngày (đã lọc theo đơn vị bằng RLS + điều kiện tenant_id).
+ * @bizcity-role TRS DAT
+ */
 export async function libraryUsage(db: Db, tenantId: string | number, q: UsageQuery): Promise<UsageReport> {
   void db;
   type Acc = { pass: number; warn: number; block: number; deprecated: number };
@@ -148,7 +195,10 @@ export async function libraryUsage(db: Db, tenantId: string | number, q: UsageQu
 
 const USAGE_STREAM = 'thu-vien';
 type UsageData = Omit<Row, 'tenantId' | 'site'>;
-/** Số đếm (đã cộng theo khoá ngày × thư viện × bản × nguồn × mã × kết quả × mã phát hiện) của đơn vị trong khoảng ngày. */
+/**
+ * Số đếm (đã cộng theo khoá ngày × thư viện × bản × nguồn × mã × kết quả × mã phát hiện) của đơn vị trong khoảng ngày.
+ * @bizcity-role TRS DAT
+ */
 export async function libraryUsageRows(tenantId: string | number, q: UsageQuery): Promise<UsageData[]> {
   const sum = new Map<string, UsageData>();
   for (const e of await readRunLog<UsageData>(USAGE_STREAM, { tenantId: String(tenantId) })) {

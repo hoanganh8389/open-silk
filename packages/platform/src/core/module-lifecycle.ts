@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (PHASE-005 · 50 §2, §4, §6; S004-W3-1) — chạy VÒNG ĐỜI module:
 //   cài / nâng (bản cài: migration riêng của module + module_registry + onInstall / onUpgrade, theo thứ tự phụ thuộc),
 //   bật / tắt theo đơn vị (tenant_modules + onEnable / onDisable; bật cần module phụ thuộc đang bật; tắt bị chặn khi module khác cần),
@@ -17,7 +18,10 @@ import { Errors } from './errors.js';
 import { dependentsOf, planModules, type LifecycleCtx, type ModuleLifecycle, type ModuleRequires } from './module-plan.js';
 import { disabledModules, forgetTenantModules, gateModule, hashModuleDir, moduleDirEscapes, resetGatedModules } from './module-registry.js';
 
-/** Module chạy được vòng đời: khoá + phiên bản + (tuỳ chọn) phụ thuộc, migration, hook, thư mục mã (để băm — decideLoad so băm này lúc khởi động). ModuleDef của @bizcity/module-sdk thoả kiểu này. */
+/**
+ * Module chạy được vòng đời: khoá + phiên bản + (tuỳ chọn) phụ thuộc, migration, hook, thư mục mã (để băm — decideLoad so băm này lúc khởi động). ModuleDef của @bizcity/module-sdk thoả kiểu này.
+ * @bizcity-role CTR RNT
+ */
 export interface LifecycleModule {
   manifest: { key: string; version: string; label?: string };
   requires?: ModuleRequires;
@@ -33,20 +37,34 @@ export interface LifecycleModule {
 }
 
 const registered = new Map<string, LifecycleModule>();
-/** App đăng ký module đã import tĩnh (một lần lúc khởi động). Khoá trùng ⇒ lỗi. */
+/**
+ * App đăng ký module đã import tĩnh (một lần lúc khởi động). Khoá trùng ⇒ lỗi.
+ * @bizcity-role RNT
+ */
 export function registerModules(mods: readonly LifecycleModule[]): void {
   for (const m of mods) {
     if (registered.has(m.manifest.key) && registered.get(m.manifest.key) !== m) throw new Error(`registerModules: module "${m.manifest.key}" đăng ký hai lần`);
     registered.set(m.manifest.key, m); gateModule(m.manifest.key); // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — action / màn của module theo bật / tắt ở đơn vị (runAction, core.meta.*)
   }
 }
+/**
+ * Return all modules registered at startup via `registerModules`.
+ * @bizcity-role RNT
+ */
 export const registeredModules = (): LifecycleModule[] => [...registered.values()];
-/** Chỉ cho test. */
+/**
+ * Chỉ cho test.
+ * @bizcity-role TST
+ */
 export function resetModules(): void { registered.clear(); resetGatedModules(); }
 
 const ctxOf = (m: LifecycleModule, conn: Db, log: (s: string) => void): LifecycleCtx => ({ moduleKey: m.manifest.key, db: conn, log });
 const dirOf = (x: URL | string): string => (x instanceof URL || x.startsWith('file:') ? fileURLToPath(x) : x);
 
+/**
+ * Options for `installModules`: installer id, code-hash function, connection string, logger, dry-run and install policy.
+ * @bizcity-role CTR RNT
+ */
 export interface InstallOptions {
   /** Ai cài (ghi vào history). */
   by: string;
@@ -63,12 +81,22 @@ export interface InstallOptions {
   /** Chỉ lập kế hoạch: `planned` nêu bước của từng module (install / reinstall / upgrade / unchanged / rehash); không ghi gì. */
   dryRun?: boolean;
 }
-/** `blocked`: module không cài vì module nó cần (requires.modules) vừa lỗi ở lượt này — `by` là các module đó. Mỗi module bị chặn vẫn có một dòng `errors` mở đầu bằng `<khoá>: `. */
+/**
+ * `blocked`: module không cài vì module nó cần (requires.modules) vừa lỗi ở lượt này — `by` là các module đó. Mỗi module bị chặn vẫn có một dòng `errors` mở đầu bằng `<khoá>: `.
+ * @bizcity-role CTR RNT
+ */
 export interface InstallReport { /** UAR-AT-35: chỉ có khi `dryRun` — bước sẽ làm cho từng module. */ planned?: { key: string; step: InstallStep }[]; order: string[]; installed: string[]; /** UAR-AT-15: dòng đã gỡ được cài lại. */ reinstalled?: string[]; upgraded: { key: string; from: string; to: string }[]; unchanged: string[]; errors: string[]; blocked: { key: string; by: string[] }[] }
 
 // [2026-12-05 04:20 PM Johnny Chu - Chu Hoàng Anh] UAR-03 (R-PLAT-6) — luật chọn bước cài là hàm thuần có vector (test module-lifecycle-uar); trước đây rải if trong vòng lặp.
+/**
+ * Step chosen for a module during install: `install`, `reinstall`, `upgrade`, `unchanged`, `rehash` or `immutable`.
+ * @bizcity-role CTR RNT
+ */
 export type InstallStep = 'install' | 'reinstall' | 'upgrade' | 'unchanged' | 'rehash' | 'immutable';
-/** Chọn bước cho một module từ dòng sổ hiện có (hoặc không có), phiên bản + băm mới, chính sách. */
+/**
+ * Chọn bước cho một module từ dòng sổ hiện có (hoặc không có), phiên bản + băm mới, chính sách.
+ * @bizcity-role RNT POL
+ */
 export function decideInstall(row: { version: string; build_hash: string | null; status?: string } | undefined, ver: string, hash: string, policy: 'dev' | 'production'): InstallStep {
   if (!row) return 'install';
   // [2026-12-07 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 — dòng đã GỠ (status 'disabled') ⇒ cài lại: về 'active', chạy onInstall lần nữa, dữ liệu cũ còn nguyên (bản / băm theo mã hiện tại).
@@ -83,6 +111,7 @@ export function decideInstall(row: { version: string; build_hash: string | null;
  * (lần đầu: onInstall; đổi phiên bản: onUpgrade { from, to }) rồi MỚI ghi module_registry (history chỉ thêm). Cùng bản khác băm: dev ghi băm mới, production từ chối.
  * Module lỗi kế hoạch (thiếu / sai bản / vòng) không cài; module lỗi lúc chạy (băm, migration, hook, băm đổi ở production) ⇒ module cần nó (trực tiếp hay gián tiếp) bị chặn.
  * Lỗi của một module được báo trong `errors`, không ném — các module độc lập vẫn cài.
+ * @bizcity-role RNT
  */
 export async function installModules(mods: readonly LifecycleModule[], opts: InstallOptions): Promise<InstallReport> {
   const log = opts.log ?? (() => {});
@@ -144,6 +173,10 @@ export async function installModules(mods: readonly LifecycleModule[], opts: Ins
 }
 
 // [2026-12-07 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-15 Q-UAR-7 (ADR-0012 §6, chủ duyệt 2026-12-07) — GỠ MỀM: không DROP schema / bảng / vai / dữ liệu; không có purge ở lõi.
+/**
+ * Result of `uninstallModules`: modules uninstalled, already uninstalled, blocked by dependants (with the blockers) and errors.
+ * @bizcity-role CTR RNT
+ */
 export interface UninstallReport {
   uninstalled: string[];
   /** Đã gỡ từ trước ⇒ không làm gì (gỡ lại an toàn). */
@@ -161,6 +194,7 @@ export interface UninstallReport {
  * Mỗi module: chưa cài ⇒ lỗi; đã gỡ ⇒ unchanged; module ĐANG CÀI khác cần nó mà không gỡ cùng lượt ⇒ blocked (nêu tên);
  * onUninstall (ném ⇒ sổ giữ nguyên) rồi ghi `status = 'disabled'` + history. Lần start sau Runner không nạp module (decideLoad), mọi mặt ẩn nó (L-179).
  * Chạy bằng vai migration như installModules, không chạy lúc start. Không ném — lỗi nằm trong `errors`.
+ * @bizcity-role RNT
  */
 export async function uninstallModules(mods: readonly LifecycleModule[], keys: readonly string[], opts: { by: string; log?: (s: string) => void; /** UAR-AT-35: chỉ lập kế hoạch, không chạy hook / ghi sổ. */ dryRun?: boolean }): Promise<UninstallReport> {
   const log = opts.log ?? (() => {});
@@ -196,12 +230,16 @@ export async function uninstallModules(mods: readonly LifecycleModule[], keys: r
   return rep;
 }
 
-/** Băm cho module không có thư mục (test / module ảo): sha256 của khoá@phiên bản. CHỈ dùng khi không có mã trên đĩa. */
+/**
+ * Băm cho module không có thư mục (test / module ảo): sha256 của khoá@phiên bản. CHỈ dùng khi không có mã trên đĩa.
+ * @bizcity-role RNT FND
+ */
 export const hashOfIdentity = (m: LifecycleModule): string => `sha256:${createHash('sha256').update(`${m.manifest.key}@${m.manifest.version}`).digest('hex')}`;
 
 /**
  * Bật / tắt module cho đơn vị (tenant_modules; không có dòng = bật). Bật: mọi module trong requires.modules phải đang bật ở đơn vị.
  * Tắt: module đang bật khác cần nó ⇒ chặn, nêu tên (đặc tả 50 §4). Gọi onEnable / onDisable sau khi ghi (tắt KHÔNG xoá dữ liệu).
+ * @bizcity-role RNT GRD
  */
 export async function setModuleEnabled(trx: Db, input: { tenantId: string; key: string; enabled: boolean; by: string; reason?: string }, mods: readonly LifecycleModule[] = registeredModules(), after?: { afterCommit(fn: () => void | Promise<void>): void }): Promise<void> { // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — `after` (ctx của action) ⇒ xoá đệm phân hệ tắt lại SAU commit (trước: chỉ xoá trong giao dịch — cùng loại lỗi S006-C1-4); dấu đặt cuối dòng để không xê dòng sổ nợ kiem-bao-mat
   const m = mods.find((x) => x.manifest.key === input.key);
@@ -222,7 +260,10 @@ export async function setModuleEnabled(trx: Db, input: { tenantId: string; key: 
   await hook?.(ctxOf(m, trx, () => {}), input.tenantId);
 }
 
-/** Sức khoẻ từng module (health): quá `timeoutMs` hoặc lỗi ⇒ { ok: false, detail }. Module không khai health ⇒ không có dòng. */
+/**
+ * Sức khoẻ từng module (health): quá `timeoutMs` hoặc lỗi ⇒ { ok: false, detail }. Module không khai health ⇒ không có dòng.
+ * @bizcity-role TRS RNT
+ */
 export async function moduleHealth(mods: readonly LifecycleModule[] = registeredModules(), timeoutMs = 3000): Promise<Record<string, { ok: boolean; detail?: string }>> {
   const out: Record<string, { ok: boolean; detail?: string }> = {};
   await Promise.all(mods.filter((m) => m.lifecycle?.health).map(async (m) => {
@@ -243,6 +284,10 @@ const ModuleRow = z.object({
   key: z.string(), label: z.string(), version: z.string(), installed: z.string().nullable(), registryStatus: z.string().nullable(),
   enabled: z.boolean(), required: z.boolean(), requires: z.record(z.string(), z.string()), requiredBy: z.array(z.string()), health: z.object({ ok: z.boolean(), detail: z.string().optional() }).nullable(),
 });
+/**
+ * Action `core.module.list` (`GET /api/v1/modules`) listing registered modules with installed version, registry status and whether each is enabled for the tenant.
+ * @bizcity-role RNT TRS
+ */
 export const moduleListAction = defineAction({
   id: 'core.module.list', title: 'Phân hệ', permission: 'conformance:read', effect: 'read', idempotency: 'natural',
   input: z.object({}), output: z.object({ modules: z.array(ModuleRow) }), expose: { http: { method: 'GET', path: '/api/v1/modules' }, mcp: true, ai: 'read' },
@@ -271,7 +316,18 @@ const toggle = (enabled: boolean) => defineAction({
     return { key, enabled };
   },
 });
+/**
+ * Action `core.module.enable` (`POST /api/v1/modules/:key/enable`) turning a module on for the current tenant; AI may only propose it.
+ * @bizcity-role RNT
+ */
 export const moduleEnableAction = toggle(true);
+/**
+ * Action `core.module.disable` (`POST /api/v1/modules/:key/disable`) turning a module off for the current tenant; AI may only propose it.
+ * @bizcity-role RNT
+ */
 export const moduleDisableAction = toggle(false);
-/** Action của màn Phân hệ — app gắn cùng action lõi khác (mountActions). */
+/**
+ * Action của màn Phân hệ — app gắn cùng action lõi khác (mountActions).
+ * @bizcity-role RNT
+ */
 export const MODULE_ACTIONS = [moduleListAction, moduleEnableAction, moduleDisableAction];

@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 03:06 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — cổng thư giao dịch của lõi (bizcity_users@1 1.2.0 §12, PHASE-003 · 50 §4.3, Q-U-13):
 //   thư mời / đặt lại mật khẩu / xác nhận đăng ký tới MỘT địa chỉ, không qua tuỳ chọn tắt thông báo, không gộp. Lõi không giữ máy chủ thư, không giữ khoá.
 /**
@@ -13,8 +14,15 @@ import type { Db } from '../db/client.js';
 import { notificationChannelSender } from './notify-rules.js';
 import { egressPermit } from './egress.js';
 
+/**
+ * Kind of transactional mail: `'invite'`, `'password_reset'` or `'signup_verify'`.
+ * @bizcity-role CTR INT
+ */
 export type MailKind = 'invite' | 'password_reset' | 'signup_verify';
-/** Một thư giao dịch (đã dựng nội dung theo ngôn ngữ đơn vị). `link` chứa mã một lần — bộ gửi chỉ đưa vào thư. */
+/**
+ * Một thư giao dịch (đã dựng nội dung theo ngôn ngữ đơn vị). `link` chứa mã một lần — bộ gửi chỉ đưa vào thư.
+ * @bizcity-role CTR INT
+ */
 export interface TransactionalMail {
   tenantId: string; userId: string; to: string; kind: MailKind; locale: string;
   /** Tên người gửi hiển thị = tên đơn vị (Q-U-13). */
@@ -23,6 +31,10 @@ export interface TransactionalMail {
   /** `<kind>:<mã dòng user_tokens>` — bộ gửi chuyển cho nhà cung cấp để chống gửi trùng khi thử lại. */
   idempotencyKey: string;
 }
+/**
+ * Transactional mail sender an app registers: `configured()` reports whether a tenant can send, `send()` delivers one mail and throws on failure.
+ * @bizcity-role CTR INT
+ */
 export interface Mailer {
   /** Đơn vị này gửi thư được chưa (đã cấu hình). false ⇒ EMAIL_CHANNEL_MISSING cho quản trị. */
   configured(trx: Db, tenantId: string): Promise<boolean>;
@@ -31,10 +43,16 @@ export interface Mailer {
 }
 
 let mailer: Mailer | null = null;
-/** App đăng ký bộ gửi thư giao dịch (null = gỡ). */
+/**
+ * App đăng ký bộ gửi thư giao dịch (null = gỡ).
+ * @bizcity-role INT
+ */
 export function registerMailer(m: Mailer | null): void { mailer = m; }
 
-/** Bộ gửi đang dùng: đã đăng ký ⇒ bộ đó; không thì kênh `email` của thông báo (nếu có); không thì null. */
+/**
+ * Bộ gửi đang dùng: đã đăng ký ⇒ bộ đó; không thì kênh `email` của thông báo (nếu có); không thì null.
+ * @bizcity-role INT
+ */
 export function currentMailer(): Mailer | null {
   const m = baseMailer();
   return m && neutralized(m);
@@ -58,11 +76,15 @@ function baseMailer(): Mailer | null {
   };
 }
 
-/** Thư đã "gửi" của bộ gửi chỉ ghi (bản sao trong bộ nhớ, tối đa 100 thư gần nhất). */
+/**
+ * Thư đã "gửi" của bộ gửi chỉ ghi (bản sao trong bộ nhớ, tối đa 100 thư gần nhất).
+ * @bizcity-role CTR TST
+ */
 export interface RecordedMail extends TransactionalMail { at: string }
 /**
  * Bộ gửi CHỈ GHI cho máy dev / test: không gửi ra ngoài, giữ thư trong bộ nhớ (`mails`), ghi một dòng cảnh báo KHÔNG có liên kết / mã.
  * Không dùng ở bản thật (không ai nhận được thư).
+ * @bizcity-role TST INT
  */
 export function createRecordingMailer(o: { configured?: boolean; quiet?: boolean } = {}): Mailer & { mails: RecordedMail[] } {
   const mails: RecordedMail[] = [];
@@ -77,5 +99,8 @@ export function createRecordingMailer(o: { configured?: boolean; quiet?: boolean
   };
 }
 
-/** Che địa chỉ thư cho log: `a***@a.vn`. */
+/**
+ * Che địa chỉ thư cho log: `a***@a.vn`.
+ * @bizcity-role FND TRS
+ */
 export const maskEmail = (e: string): string => { const i = e.indexOf('@'); return i > 0 ? `${e[0]}***${e.slice(i)}` : '***'; };

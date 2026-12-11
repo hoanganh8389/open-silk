@@ -1,4 +1,5 @@
 // @bizcity-layer P entity
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 01:17 AM Johnny Chu - Chu Hoàng Anh] S005-F1 — Entity Registry (PHASE-005 · 20): một khai báo defineEntity ⇒ schema kiểm dữ liệu, danh sách / xuất
 // (defineListAction), đọc theo ID, metadata giao diện; lớp config / record sinh thêm thêm / sửa / lưu trữ / nhập chạy thử — đều là defineAction (idempotency,
 // quyền, audit, sự kiện <key>.changed). Lớp master / replica / document / ledger KHÔNG sinh ghi (Q-P5-4, SC-ENT-1).
@@ -30,7 +31,15 @@ import { asModuleRole, moduleRoles } from '../db/module-db.js';
 import type { Db } from '../db/client.js';
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — 'ref': trường tham chiếu tới bản ghi của một thực thể khác (lưu id); ô chọn ở giao diện gọi đúng <to>.list (tải lười, phân trang, theo quyền)
+/**
+ * Entity field kind: text, code, number, money, bool, enum, date or ref.
+ * @bizcity-role CTR DAT
+ */
 export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date' | 'ref';
+/**
+ * Entity field declaration: kind, label, optional / default, min / max, pattern, enum values and labels, uniqueness, search / sort / list flags, reference target and sensitivity.
+ * @bizcity-role CTR DAT
+ */
 export interface FieldDef {
   kind: FieldKind;
   label: string;
@@ -72,6 +81,10 @@ export interface FieldDef {
   display?: string;
 }
 type Opts = Omit<FieldDef, 'kind' | 'label' | 'values' | 'to'>;
+/**
+ * Builders for `FieldDef` values by kind: `text`, `code` (sortable, searchable), `number`, `money`, `bool`, `enum`, `date` and `ref`.
+ * @bizcity-role CTR DAT
+ */
 export const field = {
   text: (label: string, o: Opts = {}): FieldDef => ({ kind: 'text', label, ...o }),
   code: (label: string, o: Opts = {}): FieldDef => ({ kind: 'code', label, sort: true, search: true, ...o }),
@@ -84,11 +97,22 @@ export const field = {
   ref: (label: string, to: string, o: Opts = {}): FieldDef => ({ kind: 'ref', label, to, ...o }),
 };
 
-/** Sáu lớp thực thể (PHASE-005 · 20 §4). Ghi sinh tự động chỉ cho config / record (Q-P5-4). */
+/**
+ * Sáu lớp thực thể (PHASE-005 · 20 §4). Ghi sinh tự động chỉ cho config / record (Q-P5-4).
+ * @bizcity-role CTR DAT
+ */
 export const ENTITY_CLASSES = ['config', 'record', 'master', 'replica', 'document', 'ledger'] as const;
+/**
+ * Entity class from `ENTITY_CLASSES`: config, record, master, replica, document or ledger; generated writes exist only for config and record.
+ * @bizcity-role CTR DAT
+ */
 export type EntityClass = (typeof ENTITY_CLASSES)[number];
 const WRITABLE: readonly EntityClass[] = ['config', 'record'];
 
+/**
+ * Input for `defineEntity`: `<module>.<entity>` key, label, class, storage table (optionally in a module schema), fields, read / write permissions, lifecycle, REST path and replica axis.
+ * @bizcity-role CTR DAT
+ */
 export interface EntityInput {
   /** `<module>.<thực thể>` (gạch nối, như mã action). */
   key: string;
@@ -107,8 +131,16 @@ export interface EntityInput {
 }
 
 // [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b — cột đồng bộ của bảng bản sao (cùng tên với sync_inbox); trường của thực thể bản sao không được trùng
+/**
+ * Sync system columns every replica-class entity table carries (peer, remote id, version, deleted, owner epoch…); entity fields may not reuse these names.
+ * @bizcity-role CTR EVT
+ */
 export const REPLICA_SYSTEM_COLUMNS = ['peer_instance', 'remote_id', 'version', 'deleted', 'ref_code', 'ref_as_of', 'owner_epoch', 'owner_unverified', 'remote_updated_at', 'applied_at'] as const;
 
+/**
+ * Registered entity returned by `defineEntity`: the input plus generated zod schemas, `ListDef`, generated actions (list, get, create, update, import…) and optional importer.
+ * @bizcity-role CTR DAT
+ */
 export interface EntityDef extends EntityInput {
   schemas: { create: z.ZodObject; patch: z.ZodObject; output: z.ZodObject };
   listDef: ListDef;
@@ -118,11 +150,30 @@ export interface EntityDef extends EntityInput {
 }
 
 // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — một bộ kiểm cho hai đường nhập (không chép luật)
+/**
+ * One import validation error: 1-based file row, field and message.
+ * @bizcity-role CTR GRD
+ */
 export interface ImportError { row: number; field: string; message: string }
+/**
+ * Mapping of one entity field in an import plan: field, label, matched file header, how it was matched (mapping, auto, none) and whether it is required.
+ * @bizcity-role CTR DAT
+ */
 export interface ImportColumn { field: string; label: string; header: string | null; source: 'mapping' | 'auto' | 'none'; required: boolean }
+/**
+ * Import column plan: field-to-column index map, per-field `ImportColumn` details and file headers that matched no field.
+ * @bizcity-role CTR DAT
+ */
 export interface ImportPlan { col: Record<string, number>; columns: ImportColumn[]; unmatched: string[] }
-/** Số dòng mỗi lô khi kiểm (một câu hỏi trùng / trường / lô; báo tiến độ sau mỗi lô). */
+/**
+ * Số dòng mỗi lô khi kiểm (một câu hỏi trùng / trường / lô; báo tiến độ sau mỗi lô).
+ * @bizcity-role DAT
+ */
 export const IMPORT_CHUNK = 1000;
+/**
+ * Shared import pipeline of an entity: `plan` header-to-field mapping, list needed permissions, `check` rows without writing, and `insert` validated rows in batches.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface EntityImporter {
   /** Ghép cột theo dòng tiêu đề. Thiếu cột bắt buộc / ghép sai ⇒ VALIDATION (details.headers = tiêu đề của tệp); cột nhạy cảm thiếu quyền ⇒ FORBIDDEN. */
   plan(header: readonly string[], mapping: Record<string, string> | undefined, can: (p: Permission) => boolean): ImportPlan;
@@ -140,10 +191,16 @@ const KEY_RE = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const COL_RE = /^[a-z][a-z0-9_]{0,62}$/;
 const registry = new Map<string, EntityDef>();
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — tên bảng SQL + cách chạy SQL trên bảng của một thực thể (mọi chỗ đọc / ghi bảng thực thể đi qua đây)
-/** Tên bảng dùng trong SQL: `mod_<khoá>.<bảng>` cho thực thể của module, không thì tên bảng như khai. */
+/**
+ * Tên bảng dùng trong SQL: `mod_<khoá>.<bảng>` cho thực thể của module, không thì tên bảng như khai.
+ * @bizcity-role DAT
+ */
 export const tableOf = (e: { storage: { table: string; module?: string } }): string =>
   (e.storage.module ? `${moduleRoles(e.storage.module).schema}.${e.storage.table}` : e.storage.table);
-/** Chạy `fn` trên bảng của thực thể: bảng module ⇒ trong vai mod_<khoá>_rw rồi trả vai cũ (nhật ký, sự kiện vẫn chạy bằng vai app); không thì chạy thẳng. */
+/**
+ * Chạy `fn` trên bảng của thực thể: bảng module ⇒ trong vai mod_<khoá>_rw rồi trả vai cũ (nhật ký, sự kiện vẫn chạy bằng vai app); không thì chạy thẳng.
+ * @bizcity-role DAT GRD
+ */
 export const onTable = <T>(e: { storage: { module?: string } }, tx: unknown, fn: (tx: unknown) => Promise<T>): Promise<T> =>
   (e.storage.module ? asModuleRole(tx as Db, e.storage.module, fn as (tx: Db) => Promise<T>) : fn(tx));
 
@@ -194,6 +251,10 @@ function zodOf(f: FieldDef, coerce: boolean): z.ZodTypeAny {
   return s;
 }
 // [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — trường hiển thị của một ref: `display` đã khai, không thì trường mã đầu tiên, rồi trường chữ đầu tiên, cuối cùng là id (dùng chung với screen.ts)
+/**
+ * Return the column used to display a ref field: its `display`, else the target entity's first code field, then first text field, else `id`.
+ * @bizcity-role DAT UIX
+ */
 export function refDisplayOf(f: FieldDef): string {
   const t = f.to ? registry.get(f.to) : undefined;
   return f.display ?? (t ? Object.entries(t.fields).find(([, x]) => x.kind === 'code')?.[0] ?? Object.entries(t.fields).find(([, x]) => x.kind === 'text')?.[0] : undefined) ?? 'id';
@@ -202,19 +263,34 @@ const colType = (f: FieldDef): ColType => (f.kind === 'code' || f.kind === 'ref'
 const any = (tx: unknown) => tx as Kysely<any>; // bảng của app: tên khai lúc chạy, kiểu không biết trước
 
 // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên bản ghi (entity_activities, lõi 0009): ghi sinh ra tự ghi; sửa ghi trường đổi (trước → sau)
+/**
+ * Kind of entity activity entry: create, update, archive, restore, note or system.
+ * @bizcity-role CTR DAT
+ */
 export type ActivityKind = 'create' | 'update' | 'archive' | 'restore' | 'note' | 'system';
+/**
+ * Insert one `entity_activities` row (kind, optional body and data, actor) for a record of the given entity in the transaction.
+ * @bizcity-role DAT TRS
+ */
 export async function logActivity(tx: unknown, tenantId: string, key: string, entityId: string, kind: ActivityKind, actor: string, extra: { body?: string; data?: Record<string, unknown> } = {}): Promise<void> {
   await any(tx).insertInto('entity_activities').values({ tenant_id: tenantId, entity_type: key, entity_id: entityId, kind, body: extra.body ?? '', data: JSON.stringify(extra.data ?? {}), actor }).execute();
 }
 // [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — Hoạt động hiện TÊN người làm (users.full_name cùng đơn vị, RLS lọc), không hiện mã thô "user:1".
 //   Mã "user:<số>" không có trong bảng (đã xoá / khác đơn vị) hoặc tác nhân không phải người (khoá API, hệ thống) ⇒ actorName null, giao diện tự hiện nhãn thay.
-/** Tên hiển thị của các tác nhân dạng `user:<id>` (cùng đơn vị). Trả map actor → tên; tác nhân khác không có trong map. */
+/**
+ * Tên hiển thị của các tác nhân dạng `user:<id>` (cùng đơn vị). Trả map actor → tên; tác nhân khác không có trong map.
+ * @bizcity-role DAT
+ */
 export async function actorNames(tx: unknown, tenantId: string, actors: readonly string[]): Promise<Map<string, string>> {
   const ids = [...new Set(actors.filter((a) => /^user:\d+$/.test(a)).map((a) => a.slice(5)))];
   if (ids.length === 0) return new Map();
   const rows = await any(tx).selectFrom('users').select(['id', 'full_name']).where('tenant_id', '=', tenantId).where('id', 'in', ids).execute();
   return new Map((rows as { id: unknown; full_name: string }[]).map((u) => [`user:${String(u.id)}`, u.full_name]));
 }
+/**
+ * Return a record's activity entries in order (kind, body, data, actor, actor display name, ISO time) for the given tenant and entity.
+ * @bizcity-role DAT TRS
+ */
 export async function listActivities(tx: unknown, tenantId: string, key: string, entityId: string) {
   const rows = await any(tx).selectFrom('entity_activities').select(['kind', 'body', 'data', 'actor', 'created_at'])
     .where('tenant_id', '=', tenantId).where('entity_type', '=', key).where('entity_id', '=', entityId).orderBy('id').execute();
@@ -226,7 +302,10 @@ export async function listActivities(tx: unknown, tenantId: string, key: string,
 const diff = (before: Record<string, unknown>, after: Record<string, unknown>, names: string[]) =>
   Object.fromEntries(names.filter((n) => JSON.stringify(before[n] ?? null) !== JSON.stringify(after[n] ?? null)).map((n) => [n, [before[n] ?? null, after[n] ?? null]]));
 
-/** Khai một thực thể. Lỗi khai báo ném ngay lúc nạp (Conformance Gate SC-ENT-1 cho phần sinh ghi). */
+/**
+ * Khai một thực thể. Lỗi khai báo ném ngay lúc nạp (Conformance Gate SC-ENT-1 cho phần sinh ghi).
+ * @bizcity-role DAT RNT
+ */
 export function defineEntity(input: EntityInput): EntityDef {
   const bad: string[] = [];
   if (!KEY_RE.test(input.key)) bad.push(`key "${input.key}" phải dạng <module>.<thực-thể>`);
@@ -652,10 +731,20 @@ export function defineEntity(input: EntityInput): EntityDef {
   return def;
 }
 
-/** Mọi thực thể đã khai (thứ tự khai). */
+/**
+ * Mọi thực thể đã khai (thứ tự khai).
+ * @bizcity-role DAT
+ */
 export const listEntities = (): EntityDef[] => [...registry.values()];
+/**
+ * Return the registered `EntityDef` for a key, or undefined.
+ * @bizcity-role DAT
+ */
 export const getEntity = (key: string): EntityDef | undefined => registry.get(key);
-/** Chỉ cho test: xoá registry. */
+/**
+ * Chỉ cho test: xoá registry.
+ * @bizcity-role TST
+ */
 export const resetEntities = (): void => { registry.clear(); extensions.clear(); validators.clear(); };
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -664,13 +753,40 @@ export const resetEntities = (): void => { registry.clear(); extensions.clear();
 //   (`cake.trade_name`); tiền / số lượng không đặt ở meta (SC-ENT-5). Validator của app chỉ chạy cho ghi của app đó: ghi sinh ra của chủ
 //   chỉ chạy validator của chủ. Lưu / đọc GIÁ TRỊ trường mở rộng (`meta` = entity_meta, `extension` = bảng 1-1 của app) là S005-F1-3.
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Storage of an extension field: `meta` (shared scoped values table) or `extension` (the extending app's own 1-1 table).
+ * @bizcity-role CTR DAT
+ */
 export type ExtStorage = 'meta' | 'extension';
+/**
+ * Field another app adds to an entity: a `FieldDef` plus its storage, `meta` (scoped key-value table) or `extension` (the app's 1-1 table).
+ * @bizcity-role CTR DAT
+ */
 export interface ExtField extends FieldDef { storage: ExtStorage }
+/**
+ * Relation an app adds to an entity: target `<module>.<entity>`, cardinality `one` or `many`, the linking column and an optional label.
+ * @bizcity-role CTR DAT
+ */
 export interface Relation { to: string; kind: 'one' | 'many'; via: string; label?: string }
+/**
+ * Context passed to an entity validator: tenant id, operation (`create`, `update` or `import`) and the transaction.
+ * @bizcity-role CTR GRD
+ */
 export interface ValidatorCtx { tenantId: string; op: 'create' | 'update' | 'import'; tx: unknown }
-/** Trả câu lỗi (hoặc { field, message }) khi không đạt; không trả gì khi đạt. */
+/**
+ * Trả câu lỗi (hoặc { field, message }) khi không đạt; không trả gì khi đạt.
+ * @bizcity-role CTR GRD
+ */
 export type ValidatorFn = (values: Record<string, unknown>, ctx: ValidatorCtx) => void | string | { field?: string; message: string } | Promise<void | string | { field?: string; message: string }>;
+/**
+ * Registered entity validator: owning app, `<app>.`-prefixed id, operations it runs on and its `check` function.
+ * @bizcity-role CTR GRD
+ */
 export interface ValidatorDef { app: string; id: string; on?: readonly ValidatorCtx['op'][]; check: ValidatorFn }
+/**
+ * One app's extension of an entity: the app id, added fields, relations and optional 1-1 table for `extension` storage.
+ * @bizcity-role CTR DAT
+ */
 export interface Extension { app: string; fields: Record<string, ExtField>; relations: Record<string, Relation>; /** bảng 1-1 của app cho storage 'extension' (S005-F1-3) */ table?: string }
 
 const extensions = new Map<string, Map<string, Extension>>(); // entity key → app → phần mở rộng
@@ -697,7 +813,10 @@ function extName(key: string, app: string, name: string, who: string): string {
   return col;
 }
 
-/** Thêm trường / quan hệ / validator của app `app` vào thực thể `key` của chủ khác. Gói ba thao tác dưới đây. */
+/**
+ * Thêm trường / quan hệ / validator của app `app` vào thực thể `key` của chủ khác. Gói ba thao tác dưới đây.
+ * @bizcity-role DAT
+ */
 export function extendEntity(key: string, x: { app: string; table?: string; fields?: Record<string, ExtField>; relations?: Record<string, Relation>; validators?: Omit<ValidatorDef, 'app'>[] }): Extension {
   const e = mustEntity(key, 'extendEntity');
   const owner = key.split('.')[0]!;
@@ -715,6 +834,10 @@ export function extendEntity(key: string, x: { app: string; table?: string; fiel
   return extOf(key, x.app);
 }
 
+/**
+ * Add an app's extension field to entity `key`; throws if it is a ref, belongs to the owner, collides with an owner field, lacks a table for `extension`, or puts money in `meta`.
+ * @bizcity-role DAT GRD
+ */
 export function registerField(key: string, name: string, f: ExtField): void {
   // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — ref chỉ cho trường của chủ ở bản này (phần mở rộng tham chiếu: dùng registerRelation)
   if (f.kind === 'ref') throw new Error(`registerField ${key}.${name}: kind 'ref' chưa hỗ trợ ở phần mở rộng — khai quan hệ bằng registerRelation`);
@@ -734,6 +857,10 @@ export function registerField(key: string, name: string, f: ExtField): void {
   x.fields[name] = f;
 }
 
+/**
+ * Add an app's named relation to entity `key`; throws on a bad target key, invalid kind or a duplicate name.
+ * @bizcity-role DAT
+ */
 export function registerRelation(key: string, name: string, r: Relation): void {
   mustEntity(key, 'registerRelation');
   const app = name.split('.')[0]!;
@@ -745,6 +872,10 @@ export function registerRelation(key: string, name: string, r: Relation): void {
   x.relations[name] = r;
 }
 
+/**
+ * Register an app validator on entity `key`; throws if the id is not prefixed with `<app>.` or is already registered.
+ * @bizcity-role GRD DAT
+ */
 export function registerValidator(key: string, v: ValidatorDef): void {
   mustEntity(key, 'registerValidator');
   if (!APP_RE.test(v.app) || !v.id.startsWith(`${v.app}.`)) throw new Error(`registerValidator ${key}: id "${v.id}" phải bắt đầu "${v.app}."`);
@@ -753,7 +884,10 @@ export function registerValidator(key: string, v: ValidatorDef): void {
   validators.set(key, [...list, v]);
 }
 
-/** Chạy validator của app `app` cho thực thể `key` ở thao tác `ctx.op`; không đạt ⇒ VALIDATION_ERROR có `field`. */
+/**
+ * Chạy validator của app `app` cho thực thể `key` ở thao tác `ctx.op`; không đạt ⇒ VALIDATION_ERROR có `field`.
+ * @bizcity-role GRD
+ */
 export async function runValidators(key: string, app: string, values: Record<string, unknown>, ctx: ValidatorCtx): Promise<void> {
   for (const v of validators.get(key) ?? []) {
     if (v.app !== app || (v.on && !v.on.includes(ctx.op))) continue;
@@ -764,6 +898,10 @@ export async function runValidators(key: string, app: string, values: Record<str
   }
 }
 
+/**
+ * Return every app `Extension` registered on the entity `key` (empty if none).
+ * @bizcity-role DAT
+ */
 export const entityExtensions = (key: string): Extension[] => [...(extensions.get(key)?.values() ?? [])];
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -773,7 +911,15 @@ export const entityExtensions = (key: string): Extension[] => [...(extensions.ge
 //   Ghi: kiểm kiểu theo khai báo trường, bản ghi chủ phải tồn tại, validator CỦA APP ĐÓ chạy (op 'update'), không đụng trường của chủ.
 //   Đọc theo phạm vi: chi nhánh > nút tổ chức > tenant (hẹp thắng, như getSetting); trả kèm nguồn của từng giá trị.
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Scope an extension `meta` value is written at: the whole tenant, or a specific org unit or branch id.
+ * @bizcity-role CTR DAT
+ */
 export type ValueScope = { type: 'tenant' } | { type: 'org' | 'branch'; id: string };
+/**
+ * Resolved extension field value and where it came from: tenant, org, branch or extension table (null when unset).
+ * @bizcity-role CTR DAT
+ */
 export interface ValueRead { value: unknown; source: 'tenant' | 'org' | 'branch' | 'extension' | null }
 
 function extFor(key: string, app: string, who: string): { e: EntityDef; x: Extension } {
@@ -787,6 +933,10 @@ async function assertRecord(tx: unknown, tenantId: string, e: EntityDef, entityI
   if (!r) throw Errors.notFound(`${e.label.toLowerCase()} ${entityId}`);
 }
 
+/**
+ * Read / write an app's extension field values on one record: `get` resolves branch > org > tenant scoped values; `set` type-checks, requires the record and runs the app's validators.
+ * @bizcity-role DAT GRD
+ */
 export const entityValues = {
   /** Giá trị mọi trường mở rộng của `app` trên bản ghi; `at` = { orgId?, branchId? } để giải trường phụ thuộc tổ chức. */
   async get(tx: unknown, tenantId: string, key: string, app: string, entityId: string, at: { orgId?: string; branchId?: string } = {}): Promise<Record<string, ValueRead>> {
@@ -853,6 +1003,7 @@ export const entityValues = {
 /**
  * Hai action đọc / ghi phần mở rộng của `app` trên thực thể `key` (vd Cake: `cake.item-ext.get` / `.set`, GET / PUT /api/v1/cake/item/:id/ext).
  * Quyền do app khai; ghi đi qua defineAction (idempotency, quyền, audit) + sự kiện `<app>.<thực-thể>-ext.changed`.
+ * @bizcity-role DAT RNT
  */
 export function extensionActions(key: string, app: string, permissions: { read: Permission; write: Permission }): { get: AnyActionDef; set: AnyActionDef } {
   extFor(key, app, 'extensionActions');
@@ -892,7 +1043,10 @@ export function extensionActions(key: string, app: string, permissions: { read: 
   return { get, set };
 }
 
-/** Metadata một thực thể cho web-shell / MCP / agent (không có SQL, không có bảng). `app` ⇒ chỉ phần mở rộng của app đó. */
+/**
+ * Metadata một thực thể cho web-shell / MCP / agent (không có SQL, không có bảng). `app` ⇒ chỉ phần mở rộng của app đó.
+ * @bizcity-role CTR DAT
+ */
 export function entityMeta(def: EntityDef, app?: string) {
   const fieldMeta = (name: string, f: FieldDef) => ({
     name, kind: f.kind, label: f.label, required: !f.optional && f.default === undefined, ...(f.values ? { values: f.values } : {}),
@@ -912,7 +1066,10 @@ export function entityMeta(def: EntityDef, app?: string) {
   };
 }
 
-/** `core.meta.entities` — GET /api/v1/meta/entities: thực thể người gọi được đọc (lọc theo quyền read). */
+/**
+ * `core.meta.entities` — GET /api/v1/meta/entities: thực thể người gọi được đọc (lọc theo quyền read).
+ * @bizcity-role CTR DAT
+ */
 export const entitiesMetaAction = defineAction({
   id: 'core.meta.entities', title: 'Danh mục thực thể', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({}), output: z.object({ entities: z.array(z.record(z.string(), z.unknown())) }), expose: { http: { method: 'GET', path: '/api/v1/meta/entities' }, mcp: true, ai: 'read' },

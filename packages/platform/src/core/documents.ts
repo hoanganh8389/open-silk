@@ -1,4 +1,5 @@
 // @bizcity-layer P documents
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-01 12:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — documents.* (PHASES 2.7): đánh số, phiên bản, liên kết, đính kèm chung cho mọi chứng từ (bizcity_document@1 §3, §7)
 // [2026-11-01 12:47 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — đính kèm: storage_root (tệp Mua hàng cũ ở dinh-kem, 0046), băm tệp cũ ở lần tải đầu, loại tệp nhận gạch dưới
 // [2026-11-01 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời từ apps/api/src/core/documents.ts sang packages/platform (@bizcity/platform, D010-7 chặng 2); import tương đối viết lại theo chỗ mới
@@ -24,12 +25,19 @@ import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
 import { todayVN } from './date-rules.js';
 
-/** Bộ đếm số chứng từ do Kernel cung cấp (modules/documents/numbering.ts). */
+/**
+ * Bộ đếm số chứng từ do Kernel cung cấp (modules/documents/numbering.ts).
+ * @bizcity-role CTR DOC
+ */
 export type DocumentNumberer = (tx: Db, tenantId: string, key: string, year: number) => Promise<number>;
 // [2026-11-28 07:41 PM Johnny Chu - Chu Hoàng Anh] S001-T — bộ đếm mặc định của lõi trên document_sequences (bảng lõi 0001), chép đúng
 // cách của open-ketoan (packages/kernel/src/modules/documents/numbering.ts): app chưa đăng ký bộ đếm riêng (open-cake…) vẫn cấp số được;
 // open-ketoan đăng ký lại bộ đếm của Kernel — cùng bảng, cùng khoá, không nhảy số.
 const KEY_RE = /^[a-z][a-z0-9_:-]{0,63}$/;
+/**
+ * Default `DocumentNumberer`: atomically increment `document_sequences` for (tenant, key, year) and return the new number; throws validation on a bad key or year outside 2000-2100.
+ * @bizcity-role DOC DAT
+ */
 export const defaultNumberer: DocumentNumberer = async (tx, tenantId, key, year) => {
   if (!KEY_RE.test(key)) throw Errors.validation(`Khoá dãy số không hợp lệ: ${key}`);
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw Errors.validation(`Năm của dãy số không hợp lệ: ${year}`);
@@ -39,16 +47,30 @@ export const defaultNumberer: DocumentNumberer = async (tx, tenantId, key, year)
   return Number(row.last_no);
 };
 let numberer: DocumentNumberer | null = defaultNumberer;
+/**
+ * Register the counter used by `documents.nextNumber`; must be called at app startup or numbering throws.
+ * @bizcity-role DOC RNT
+ */
 export function registerDocumentNumberer(fn: DocumentNumberer): void {
   numberer = fn;
 }
 
-/** Tệp đính kèm tối đa 15 MB (như đính kèm Mua hàng trước đây). */
+/**
+ * Tệp đính kèm tối đa 15 MB (như đính kèm Mua hàng trước đây).
+ * @bizcity-role DOC GRD
+ */
 export const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
 // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — tệp tạm: chỉ giữ tới khi việc dùng nó xong, rồi xoá khỏi ổ (removeTemporary); dòng siêu dữ liệu giữ (archived_at)
-/** Loại tệp tạm: được lớn tới MAX_TEMP_ATTACHMENT_BYTES và được xoá khỏi ổ bằng documents.removeTemporary. */
+/**
+ * Loại tệp tạm: được lớn tới MAX_TEMP_ATTACHMENT_BYTES và được xoá khỏi ổ bằng documents.removeTemporary.
+ * @bizcity-role DOC
+ */
 // [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — 'list-export': tệp xuất nền của một người, giữ 7 ngày rồi xoá (core/list-export.ts)
 export const TEMP_ATTACHMENT_KINDS: readonly string[] = ['import-upload', 'list-export'];
+/**
+ * Maximum size of a temporary attachment (kinds in `TEMP_ATTACHMENT_KINDS`): 64 MB.
+ * @bizcity-role DOC GRD
+ */
 export const MAX_TEMP_ATTACHMENT_BYTES = 64 * 1024 * 1024;
 const SERIES_RE = /^[A-Z][A-Z0-9]{0,9}$/;
 const KIND_RE = /^[a-z][a-z0-9_-]{0,39}$/;
@@ -59,7 +81,10 @@ function assertRef(ref: string, what = 'docRef'): asserts ref is DocRef {
   if (!DOC_REF_RE.test(ref)) throw Errors.validation(`${what} không đúng dạng <module>.<loại>:<id>: ${ref}`);
 }
 
-/** sha256 của JSON đã chuẩn hoá (khoá sắp xếp): cùng nội dung → cùng băm, không phụ thuộc thứ tự khoá. */
+/**
+ * sha256 của JSON đã chuẩn hoá (khoá sắp xếp): cùng nội dung → cùng băm, không phụ thuộc thứ tự khoá.
+ * @bizcity-role FND
+ */
 // [2026-11-05 08:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — W1: xuất contentHash để lịch sử chứng từ (Kernel) băm nội dung phiên bản sự việc cùng cách document_versions
 export function contentHash(value: unknown): string {
   const norm = (v: unknown): unknown =>
@@ -78,6 +103,10 @@ const toAttachment = (r: AttachmentRow): AttachmentRef => ({
 });
 const ATTACHMENT_COLS = ['id', 'doc_ref', 'kind', 'file_name', 'content_type', 'size_bytes', 'sha256', 'note', 'created_by', 'created_at'] as const;
 
+/**
+ * Document service: next document number, versioned snapshots, document links, attachments (attach, read, archive, remove temporary) and signatures, all tenant-scoped.
+ * @bizcity-role DOC DAT
+ */
 export const documents = {
   /**
    * Số kế tiếp của dãy `series` (chữ hoa, vd HD) trong phạm vi `scope` (mã module): '<DÃY>-<năm>-<số>', vd HD-2026-0001.

@@ -1,4 +1,5 @@
 // @bizcity-layer P master-data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b — bảng bản sao sinh từ khai báo (PHASE-005 · 20 §3 "bảng bản sao": class 'replica' + fields ⇒ defineAxis
 //   sinh bảng + nhận feed, thay migration bản sao viết tay). Lõi KHÔNG tạo bảng lúc chạy (ADR-0001 D2, không DDL trong yêu cầu web):
 //   replicaDdl(entity) ⇒ câu SQL để app ghi thành tệp migration của CHÍNH app (tools/sinh-ban-sao.mjs), duyệt trong PR.
@@ -22,7 +23,10 @@ const sqlType = (f: FieldDef): string => {
 };
 const lit = (v: string) => `'${v.replace(/'/g, "''")}'`;
 
-/** Câu SQL tạo bảng bản sao cho một thực thể class 'replica'. Chạy lại vô hại (IF NOT EXISTS, DROP POLICY IF EXISTS). Không có GRANT (theo quy ước migration của lõi). */
+/**
+ * Câu SQL tạo bảng bản sao cho một thực thể class 'replica'. Chạy lại vô hại (IF NOT EXISTS, DROP POLICY IF EXISTS). Không có GRANT (theo quy ước migration của lõi).
+ * @bizcity-role DAT EVT
+ */
 export function replicaDdl(def: EntityDef): string {
   if (def.class !== 'replica' || !def.replica) throw new Error(`replicaDdl ${def.key}: chỉ dùng cho class 'replica' có replica.axis`);
   const t = def.storage.table;
@@ -62,7 +66,10 @@ export function replicaDdl(def: EntityDef): string {
   ].join('\n');
 }
 
-/** Móc onApply cho syncReceiver.applyPage: đổ dòng feed của trục vào bảng bản sao của thực thể. */
+/**
+ * Móc onApply cho syncReceiver.applyPage: đổ dòng feed của trục vào bảng bản sao của thực thể.
+ * @bizcity-role EVT DAT
+ */
 export function replicaProjector(def: EntityDef): OnApply {
   if (def.class !== 'replica' || !def.replica) throw new Error(`replicaProjector ${def.key}: chỉ dùng cho class 'replica' có replica.axis`);
   const axis = def.replica.axis;
@@ -92,5 +99,8 @@ export function replicaProjector(def: EntityDef): OnApply {
   };
 }
 
-/** Kiểm chéo: cột đồng bộ mà bảng sinh ra có — dùng cho test / doctor. */
+/**
+ * Kiểm chéo: cột đồng bộ mà bảng sinh ra có — dùng cho test / doctor.
+ * @bizcity-role EVT DAT
+ */
 export const REPLICA_COLUMNS = ['id', 'tenant_id', ...REPLICA_SYSTEM_COLUMNS, 'created_by', 'created_at', 'updated_at'] as const;

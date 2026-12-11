@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — View Framework phía máy chủ (PHASE-005 · 40): defineScreen khai màn trên một thực thể của Entity
 // Registry ⇒ metadata màn list / form / detail (cột, ô tìm, bộ lọc, ô nhập, action, hàng loạt, nhập / xuất, hoạt động, menu) cho web-shell / MCP / agent.
 // Khai ở MÁY CHỦ (Q-P5-5): quyền lọc trước khi tới trình duyệt — nút không có quyền thì không có trong metadata. Conformance Gate SC-ENT-4 chặn lúc nạp:
@@ -16,11 +17,23 @@ import { listDefJson } from '../core/list.js';
 import { disabledGatedModules, unloadedModules } from '../core/module-registry.js';
 import { entityExtensions, getEntity, refDisplayOf, type EntityDef, type FieldDef } from './entity.js';
 
+/**
+ * Screen view kind: `list`, `form` or `detail`.
+ * @bizcity-role CTR UIX
+ */
 export type ScreenView = 'list' | 'form' | 'detail';
+/**
+ * List export format: `csv`, `json`, `ndjson` or `xlsx`.
+ * @bizcity-role CTR UIX
+ */
 export type ExportFormat = 'csv' | 'json' | 'ndjson' | 'xlsx';
 const EXPORT_NOW: readonly ExportFormat[] = ['csv', 'json', 'ndjson', 'xlsx']; // [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — xlsx có ở lõi
 const ENTITY_VERBS = ['create', 'update', 'archive', 'import', 'get', 'list', 'export'] as const;
 
+/**
+ * Input to `defineScreen`: entity, optional key and label, views, searchable/filter/column fields, button and bulk actions (generated verbs or action defs), import/export and menu options.
+ * @bizcity-role CTR UIX
+ */
 export interface ScreenInput {
   /** Khoá màn; mặc định = khoá thực thể. */
   key?: string;
@@ -43,6 +56,10 @@ export interface ScreenInput {
 }
 
 interface ActionRef { verb: string; id: string; label: string; effect: 'read' | 'write'; permission: Permission | 'public' }
+/**
+ * Resolved entity screen: entity, views, search/filter/column fields, button and bulk actions, import and export actions, activities flag and optional menu entry.
+ * @bizcity-role CTR UIX
+ */
 export interface ScreenDef {
   kind?: 'entity';
   key: string; entity: EntityDef; label: string; views: readonly ScreenView[];
@@ -52,17 +69,28 @@ export interface ScreenDef {
 }
 
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — sổ màn nhận cả màn chứng từ (document-screen.ts tự đăng ký bộ sinh metadata, tránh import vòng)
+/**
+ * Registered document screen: key, label, document type, views, columns, filters, activities flag, create action, read permission, state labels and optional menu entry.
+ * @bizcity-role CTR UIX
+ */
 export interface DocumentScreenDef {
   kind: 'document'; key: string; label: string; docType: string; views: readonly ScreenView[]; columns: string[]; filters: string[]; activities: boolean;
   create: AnyActionDef | null; permission: Permission; states: Record<string, { label: string; group: string }>;
   menu?: { group: string; label: string; order: number };
 }
+/**
+ * Any registered screen: an entity `ScreenDef` or a `DocumentScreenDef`.
+ * @bizcity-role CTR UIX
+ */
 export type AnyScreenDef = ScreenDef | DocumentScreenDef;
 const screens = new Map<string, AnyScreenDef>();
 // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — sổ khai báo action hàng loạt theo màn (cho entity/bulk.ts)
 const bulkActionDefs = new Map<string, Map<string, AnyActionDef>>();
 let documentMeta: ((s: DocumentScreenDef, can: (p: Permission) => boolean) => unknown) | null = null;
-/** Cho document-screen.ts: đăng ký màn chứng từ + bộ sinh metadata của nó. */
+/**
+ * Cho document-screen.ts: đăng ký màn chứng từ + bộ sinh metadata của nó.
+ * @bizcity-role UIX
+ */
 export function registerScreenDef(def: Omit<DocumentScreenDef, 'kind'> & { kind: 'document' }): DocumentScreenDef {
   if (!KEY_RE.test(def.key)) throw new Error(`màn ${def.key}: khoá phải dạng <module>.<màn>`);
   if (screens.has(def.key)) throw new Error(`màn ${def.key}: đã khai`);
@@ -70,9 +98,16 @@ export function registerScreenDef(def: Omit<DocumentScreenDef, 'kind'> & { kind:
   screens.set(def.key, def);
   return def;
 }
+/**
+ * Install the metadata builder used by `anyScreenMeta` for document screens (set by the document screen module to avoid an import cycle).
+ * @bizcity-role UIX RNT
+ */
 export function setDocumentScreenMeta(fn: (s: DocumentScreenDef, can: (p: Permission) => boolean) => unknown): void { documentMeta = fn; }
 const readPermOf = (s: AnyScreenDef): Permission => (s.kind === 'document' ? s.permission : s.entity.permissions.read);
-/** Metadata của bất kỳ màn nào (thực thể hoặc chứng từ) theo bộ quyền. */
+/**
+ * Metadata của bất kỳ màn nào (thực thể hoặc chứng từ) theo bộ quyền.
+ * @bizcity-role UIX GRD
+ */
 export function anyScreenMeta(s: AnyScreenDef, can: (p: Permission) => boolean): unknown {
   return s.kind === 'document' ? (documentMeta ? documentMeta(s, can) : null) : screenMeta(s, can);
 }
@@ -88,7 +123,10 @@ function refOf(e: EntityDef, a: string | AnyActionDef, who: string): ActionRef {
   return { verb: a, id: def.id, label: def.title, effect: def.effect, permission: def.permission };
 }
 
-/** Khai một màn. Sai ⇒ ném lỗi ngay lúc nạp (SC-ENT-4). */
+/**
+ * Khai một màn. Sai ⇒ ném lỗi ngay lúc nạp (SC-ENT-4).
+ * @bizcity-role UIX
+ */
 export function defineScreen(input: ScreenInput): ScreenDef {
   const e = getEntity(input.entity);
   const key = input.key ?? input.entity;
@@ -140,14 +178,31 @@ export function defineScreen(input: ScreenInput): ScreenDef {
   return def;
 }
 
-/** Khai báo action `actionId` mà màn `screenKey` khai trong `bulk`; màn không khai ⇒ undefined. */
+/**
+ * Khai báo action `actionId` mà màn `screenKey` khai trong `bulk`; màn không khai ⇒ undefined.
+ * @bizcity-role UIX
+ */
 export const screenBulkAction = (screenKey: string, actionId: string): AnyActionDef | undefined => bulkActionDefs.get(screenKey)?.get(actionId);
 
-/** Bí danh tương thích S003-3 (Q-P5-7): khai nhiều màn một lần. */
+/**
+ * Bí danh tương thích S003-3 (Q-P5-7): khai nhiều màn một lần.
+ * @bizcity-role UIX ADP
+ */
 export function registerScreens(list: readonly ScreenInput[]): ScreenDef[] { return list.map(defineScreen); }
+/**
+ * Return every registered screen (entity and document).
+ * @bizcity-role UIX
+ */
 export const listScreens = (): AnyScreenDef[] => [...screens.values()];
+/**
+ * Clear all registered screens and their bulk action declarations (for tests).
+ * @bizcity-role TST
+ */
 export const resetScreens = (): void => { screens.clear(); bulkActionDefs.clear(); };
-/** Màn theo khoá (thực thể hoặc chứng từ). */
+/**
+ * Màn theo khoá (thực thể hoặc chứng từ).
+ * @bizcity-role UIX
+ */
 export const getScreen = (key: string): AnyScreenDef | undefined => screens.get(key);
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — cờ theo NGƯỜI XEM (máy chủ tính, giao diện không tự kiểm quyền): masked (thiếu quyền xem trường nhạy cảm), readOnly (thiếu quyền ghi / bị che /
@@ -170,7 +225,10 @@ const fieldUi = (name: string, f: FieldDef & { storage?: string }, v?: Viewer) =
   };
 };
 
-/** Metadata màn cho người có bộ quyền `can`: action không có quyền bị bỏ; không đọc được thực thể ⇒ null. */
+/**
+ * Metadata màn cho người có bộ quyền `can`: action không có quyền bị bỏ; không đọc được thực thể ⇒ null.
+ * @bizcity-role UIX GRD
+ */
 export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
   const e = s.entity;
   if (!can(e.permissions.read)) return null;
@@ -211,7 +269,10 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
 // [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] DX-P1 — chủ chốt 2026-12-04 (mục 4): `disabled` = màn người xem ĐỌC ĐƯỢC nhưng đang ẩn vì module của nó tắt ở đơn vị ⇒ giao diện báo
 //   "phân hệ đang tắt" thay vì "chưa có quyền". Màn người xem không đọc được thì không nêu (không lộ có màn đó). Trường tuỳ chọn: người gọi cũ không đổi.
 const Out = z.object({ screens: z.array(z.record(z.string(), z.unknown())), disabled: z.array(z.object({ key: z.string(), module: z.string() })).optional() });
-/** `core.meta.screens` — GET /api/v1/meta/screens[?key=]: màn người gọi được thấy, nút đã lọc theo quyền. */
+/**
+ * `core.meta.screens` — GET /api/v1/meta/screens[?key=]: màn người gọi được thấy, nút đã lọc theo quyền.
+ * @bizcity-role UIX GRD
+ */
 export const screensMetaAction = defineAction({
   id: 'core.meta.screens', title: 'Màn hình', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({ key: z.string().optional() }), output: Out, expose: { http: { method: 'GET', path: '/api/v1/meta/screens' }, mcp: true, ai: 'read' },
@@ -224,7 +285,10 @@ export const screensMetaAction = defineAction({
   },
 });
 
-/** `core.meta.menu` — GET /api/v1/meta/menu: nhóm → mục (màn có menu, người gọi đọc được), sắp theo order rồi nhãn. */
+/**
+ * `core.meta.menu` — GET /api/v1/meta/menu: nhóm → mục (màn có menu, người gọi đọc được), sắp theo order rồi nhãn.
+ * @bizcity-role UIX GRD
+ */
 export const menuMetaAction = defineAction({
   id: 'core.meta.menu', title: 'Menu', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({}), output: z.object({ groups: z.array(z.object({ group: z.string(), items: z.array(z.object({ screen: z.string(), label: z.string(), order: z.number() })) })) }),

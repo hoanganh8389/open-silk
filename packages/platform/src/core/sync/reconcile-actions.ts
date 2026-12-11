@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 07:37 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 Đối chiếu ngay — action cho sheet liên kết + ma trận trục × app (cột "đối chiếu").
 //   core.sync.reconcile.run  { peer, axis }  (sync:manage, gọi ra ngoài, bằng chứng `sync-reconcile` <peer>:<axis>, không cho trợ lý / MCP)
 //   core.sync.reconcile.list {}              (sync:manage, đọc) mọi cặp (bản cài chủ, trục) đã khai nguồn digest + lần đối chiếu cuối (từ bằng chứng)
@@ -26,6 +27,10 @@ const Result = z.object({
 const Last = z.object({ status: z.enum(['match', 'mismatch', 'error']), stage: z.string(), reason: z.string().nullable(), message: z.string(), counts: Counts, at: z.string(), by: z.string() });
 const lastOf = (r: ReconcileResult) => ({ status: r.status, stage: r.stage, reason: r.reason, message: r.message, counts: r.counts, at: r.at });
 
+/**
+ * Action `core.sync.reconcile.run` (POST /api/v1/sync/reconcile/:peer/:axis): reconcile one axis against its master install now and record the result as evidence.
+ * @bizcity-role EVT TRS
+ */
 export const syncReconcileRunAction = defineAction({
   id: 'core.sync.reconcile.run', title: 'Kết nối: đối chiếu ngay một trục với chủ', permission: 'sync:manage', effect: 'write', idempotency: 'natural', sideEffects: ['external'],
   input: z.object({ peer: Peer, axis: Axis }),
@@ -44,6 +49,10 @@ export const syncReconcileRunAction = defineAction({
   },
 });
 
+/**
+ * Action `core.sync.reconcile.list` (GET /api/v1/sync/reconcile): list reconcilable peer/axis pairs with their check code and last successful run result.
+ * @bizcity-role EVT TRS
+ */
 export const syncReconcileListAction = defineAction({
   id: 'core.sync.reconcile.list', title: 'Kết nối: các trục đối chiếu được + lần đối chiếu cuối', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({}),
@@ -66,4 +75,8 @@ export const syncReconcileListAction = defineAction({
   },
 });
 
+/**
+ * Reconciliation actions for apps to mount: `syncReconcileListAction` and `syncReconcileRunAction`.
+ * @bizcity-role EVT TRS
+ */
 export const SYNC_RECONCILE_ACTIONS: readonly AnyActionDef[] = [syncReconcileListAction, syncReconcileRunAction] as AnyActionDef[];

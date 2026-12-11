@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-22 01:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6b (ADR-0036, D039-15, Q039-1, R-SITE-12): vòng đời site — khoá chỉ đọc, mở lại, xoá mềm, lấy lại, dọn
 /**
  * VÒNG ĐỜI SITE (PHASE-039 B6b; lệnh `bizcity site suspend / resume / delete / undelete / sweep`).
@@ -20,10 +21,18 @@ import { unregisterSitePool, guardClient } from './site.js';
 import { adminUrlFor, provisionerConfig } from './site-provisioner.js';
 import { controlPool, ensureControlSchema, invalidateSiteCache } from './site-registry.js';
 
+/**
+ * Error codes of site lifecycle operations: unknown site, invalid state, backup required, and domain errors (invalid, taken, primary, unknown).
+ * @bizcity-role CTR RNT
+ */
 export type SiteLifecycleCode = 'SITE_UNKNOWN' | 'SITE_STATE_INVALID' | 'SITE_BACKUP_REQUIRED'
   // [2026-11-22 01:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5b: tên miền của site
   | 'SITE_DOMAIN_INVALID' | 'SITE_DOMAIN_TAKEN' | 'SITE_DOMAIN_PRIMARY' | 'SITE_DOMAIN_UNKNOWN';
 
+/**
+ * Error thrown by site lifecycle operations, carrying a `SiteLifecycleCode`.
+ * @bizcity-role RNT
+ */
 export class SiteLifecycleError extends Error {
   constructor(readonly code: SiteLifecycleCode, message: string, options?: { cause?: unknown }) {
     super(message, options);
@@ -81,9 +90,16 @@ async function renameDb(c: pg.Client, from: string, to: string): Promise<void> {
 
 const dbExists = async (c: pg.Client, name: string) => (await c.query('SELECT 1 FROM pg_database WHERE datname = $1', [name])).rowCount === 1;
 
+/**
+ * Site id, slug and status returned by site lifecycle operations.
+ * @bizcity-role CTR RNT
+ */
 export interface SiteState { siteId: string; slug: string; status: string }
 
-/** Khoá site: chỉ đọc (Q039-1). Đang khoá thì trả lại như cũ (gọi lại không hại). */
+/**
+ * Khoá site: chỉ đọc (Q039-1). Đang khoá thì trả lại như cũ (gọi lại không hại).
+ * @bizcity-role RNT GRD
+ */
 export async function suspendSite(ref: string, reason = ''): Promise<SiteState> {
   const s = await findSite(ref);
   if (s.status !== 'active' && s.status !== 'suspended') {
@@ -97,7 +113,10 @@ export async function suspendSite(ref: string, reason = ''): Promise<SiteState> 
   return { siteId: s.id, slug: s.slug, status: 'suspended' };
 }
 
-/** Mở lại site đang khoá. Đang chạy thì trả lại như cũ. */
+/**
+ * Mở lại site đang khoá. Đang chạy thì trả lại như cũ.
+ * @bizcity-role RNT
+ */
 export async function resumeSite(ref: string): Promise<SiteState> {
   const s = await findSite(ref);
   if (s.status !== 'active' && s.status !== 'suspended') {
@@ -109,7 +128,10 @@ export async function resumeSite(ref: string): Promise<SiteState> {
   return { siteId: s.id, slug: s.slug, status: 'active' };
 }
 
-/** Xoá mềm (D039-15). Trả tên database đã đổi (lấy lại được tới khi dọn, sau 30 ngày). */
+/**
+ * Xoá mềm (D039-15). Trả tên database đã đổi (lấy lại được tới khi dọn, sau 30 ngày).
+ * @bizcity-role RNT DAT
+ */
 export async function deleteSite(ref: string, now = Date.now()): Promise<SiteState & { deletedDb: string; purgeAfter: string }> {
   const s = await findSite(ref);
   if (s.status !== 'suspended') {
@@ -134,7 +156,10 @@ export async function deleteSite(ref: string, now = Date.now()): Promise<SiteSta
   return { siteId: s.id, slug: s.slug, status: 'deleted', deletedDb, purgeAfter: new Date(now + KEEP_DELETED_MS).toISOString() };
 }
 
-/** Lấy lại site đã xoá mềm (chưa dọn). Site về `suspended`: người vận hành kiểm rồi `resume`. */
+/**
+ * Lấy lại site đã xoá mềm (chưa dọn). Site về `suspended`: người vận hành kiểm rồi `resume`.
+ * @bizcity-role RNT TRS
+ */
 export async function undeleteSite(ref: string): Promise<SiteState> {
   const s = await findSite(ref);
   if (s.status !== 'deleted' || s.purged_at || !s.deleted_db) {
@@ -157,7 +182,10 @@ export async function undeleteSite(ref: string): Promise<SiteState> {
 // [2026-11-22 01:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5b: tên miền của site (Provisioning API POST / DELETE /sites/{id}/domains)
 const DOMAIN_RE = /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
 
-/** Thêm tên miền cho site (chữ thường, không cổng). `primary`: thành tên miền chính. Đã thuộc chính site này → chỉ cập nhật chính / phụ. */
+/**
+ * Thêm tên miền cho site (chữ thường, không cổng). `primary`: thành tên miền chính. Đã thuộc chính site này → chỉ cập nhật chính / phụ.
+ * @bizcity-role RNT DAT
+ */
 export async function addSiteDomain(ref: string, domain: string, primary = false): Promise<SiteState> {
   const s = await findSite(ref);
   if (s.status === 'deleted') throw new SiteLifecycleError('SITE_STATE_INVALID', `Site ${s.slug} đã xoá`);
@@ -184,7 +212,10 @@ export async function addSiteDomain(ref: string, domain: string, primary = false
   return { siteId: s.id, slug: s.slug, status: s.status };
 }
 
-/** Bỏ một tên miền phụ của site. Tên miền chính không bỏ được (đổi tên miền chính trước bằng addSiteDomain(…, true)). */
+/**
+ * Bỏ một tên miền phụ của site. Tên miền chính không bỏ được (đổi tên miền chính trước bằng addSiteDomain(…, true)).
+ * @bizcity-role RNT DAT
+ */
 export async function removeSiteDomain(ref: string, domain: string): Promise<SiteState> {
   const s = await findSite(ref);
   const d = domain.trim().toLowerCase();
@@ -197,9 +228,16 @@ export async function removeSiteDomain(ref: string, domain: string): Promise<Sit
   return { siteId: s.id, slug: s.slug, status: s.status };
 }
 
+/**
+ * One cleanup step planned or done by `sweepSites`: drop previous database, drop restore temp database, or purge a deleted site's database.
+ * @bizcity-role CTR RNT
+ */
 export interface SweepAction { kind: 'drop_previous' | 'drop_restore_tmp' | 'purge_deleted'; slug: string; database: string }
 
-/** Dọn database cũ (xem đầu tệp). `dryRun`: chỉ trả danh sách việc sẽ làm. */
+/**
+ * Dọn database cũ (xem đầu tệp). `dryRun`: chỉ trả danh sách việc sẽ làm.
+ * @bizcity-role RNT DAT
+ */
 export async function sweepSites(opts: { now?: number; dryRun?: boolean } = {}): Promise<SweepAction[]> {
   const now = opts.now ?? Date.now();
   await ensureControlSchema();

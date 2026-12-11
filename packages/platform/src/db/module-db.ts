@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-02 04:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.10 (ADR-0011 D4): CSDL theo module — schema mod_<key>, vai trò mod_<key>_owner (chạy migration) / mod_<key>_rw (đọc ghi lúc chạy), trình chạy migration module bằng SET LOCAL ROLE, kiểm RLS sau migration
 // [2026-11-22 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B5 (R-LOG-2): chú thích lý do cho chỗ bỏ qua lỗi có chủ ý
 /**
@@ -29,7 +30,10 @@ import { Errors } from '../core/errors.js';
 const KEY_RE = /^[a-z][a-z0-9-]{1,31}$/;
 
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G3/G6): chạy fn bằng vai trò mod_<key>_rw trong giao dịch đang mở — dùng chung cho action (ctx.data.module), subscriber, hook
-/** Chạy `fn` bằng vai trò mod_<key>_rw (bảng của module + khung nhìn đọc khai trong manifest), xong trả vai trò cũ. Chưa cài CSDL module → NOT_READY. */
+/**
+ * Chạy `fn` bằng vai trò mod_<key>_rw (bảng của module + khung nhìn đọc khai trong manifest), xong trả vai trò cũ. Chưa cài CSDL module → NOT_READY.
+ * @bizcity-role GRD DAT
+ */
 export async function asModuleRole<T>(trx: Db, key: string, fn: (tx: Db) => Promise<T>): Promise<T> {
   const { rw } = moduleRoles(key);
   const has = await sql<{ ok: boolean }>`SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ${rw}) AS ok`.execute(trx);
@@ -44,6 +48,10 @@ export async function asModuleRole<T>(trx: Db, key: string, fn: (tx: Db) => Prom
   }
 }
 
+/**
+ * Return the schema, owner role and read-write role names (`mod_<key>`, `mod_<key>_owner`, `mod_<key>_rw`) for a module; throws if the key is malformed.
+ * @bizcity-role DAT GRD
+ */
 export function moduleRoles(key: string): { schema: string; owner: string; rw: string } {
   if (!KEY_RE.test(key)) throw new Error(`Khoá module "${key}" sai khuôn`);
   const k = key.replace(/-/g, '_');
@@ -88,7 +96,10 @@ async function restoreModuleOwnership(c: Q, key: string): Promise<number> {
   return stmts.length;
 }
 
-/** Tạo vai trò + schema + quyền cho module (idempotent). Chạy bằng vai trò sở hữu (cần CREATEROLE). */
+/**
+ * Tạo vai trò + schema + quyền cho module (idempotent). Chạy bằng vai trò sở hữu (cần CREATEROLE).
+ * @bizcity-role DAT RNT
+ */
 export async function ensureModuleDb(c: Q, key: string, reads: string[] = []): Promise<void> {
   await ensureModuleDbFixed(c, key, reads);
 }
@@ -146,9 +157,16 @@ async function ensureModuleDbFixed(c: Q, key: string, reads: string[] = []): Pro
   return fixed;
 }
 
+/**
+ * Problem found on a module table (missing `tenant_id`, RLS, FORCE or policy): table name and problem description.
+ * @bizcity-role CTR GRD
+ */
 export interface TableProblem { table: string; problem: string }
 
-/** Bảng trong mod_<key> thiếu tenant_id / RLS / FORCE / chính sách (D4: thiếu → không cho bật). */
+/**
+ * Bảng trong mod_<key> thiếu tenant_id / RLS / FORCE / chính sách (D4: thiếu → không cho bật).
+ * @bizcity-role GRD DAT
+ */
 export async function moduleTableProblems(c: Q, key: string): Promise<TableProblem[]> {
   const { schema } = moduleRoles(key);
   const rows = (await c.query<{ table: string; tenant: boolean; rls: boolean; force: boolean; policies: number }>(`
@@ -171,6 +189,7 @@ export async function moduleTableProblems(c: Q, key: string): Promise<TableProbl
 /**
  * Chạy migration chưa áp của một module (thư mục `dir`, tệp NNNN_*.sql). Kết nối RIÊNG bằng DATABASE_URL (vai trò sở hữu),
  * như runMigrations của Core. Trả tên tệp đã áp.
+ * @bizcity-role DAT RNT
  */
 // [2026-11-22 11:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3: nhận chuỗi kết nối (migration module trên database site); trống = DATABASE_URL
 export async function runModuleMigrations(key: string, dir: string, opts: { reads?: string[]; log?: (m: string) => void; connectionString?: string } = {}): Promise<string[]> {

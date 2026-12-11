@@ -1,4 +1,5 @@
 // @bizcity-layer P events
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:09 PM Johnny Chu - Chu Hoàng Anh] S046-12 — lượt A app mỏng: bề mặt vận hành sự kiện miền rút từ open-ketoan (modules/system/events.routes.ts), cùng mã action, cùng đường
 //   core.events.status  GET  /api/v1/system/events          (reports:read) subscriber đang đăng ký + tình trạng giao theo nơi nhận
 //   core.events.replay  POST /api/v1/system/events/replay   (settings:write, bằng chứng, ai: deny, mcp: false) phát lại cho một nơi nhận (R-OUTBOX-7)
@@ -8,6 +9,10 @@ import { defineAction, type AnyActionDef } from './actions.js';
 import { Errors } from './errors.js';
 import { eventStatus, listSubscribers, replayEvents } from './events.js';
 
+/**
+ * Action `core.events.status`: list the domain-event subscribers registered in this process and the tenant's pending / done / dead delivery counts per consumer.
+ * @bizcity-role EVT TRS
+ */
 export const eventsStatusAction = defineAction({
   id: 'core.events.status', title: 'Tình trạng giao sự kiện miền', tags: ['Hệ thống'],
   description: 'Subscriber đang đăng ký trong tiến trình này và số việc giao chờ / xong / hết lượt (dead) theo nơi nhận của đơn vị.',
@@ -24,6 +29,10 @@ export const eventsStatusAction = defineAction({
   }),
 });
 
+/**
+ * Action `core.events.replay`: clear processed marks and reset deliveries for one `consumer` over a `from`…`to` window (optional type / subject filter); returns the replayed count.
+ * @bizcity-role EVT TRS
+ */
 export const eventsReplayAction = defineAction({
   id: 'core.events.replay', title: 'Phát lại sự kiện cho một nơi nhận', tags: ['Hệ thống'],
   description: 'Xoá dấu đã xử lý và đặt lại việc giao của `consumer` cho sự kiện trong khoảng `from`…`to` (lọc thêm theo loại / chủ thể). Nơi nhận phải chịu được giao lại (STD-EVT-2). Bằng chứng ghi ai phát lại.',
@@ -44,5 +53,8 @@ export const eventsReplayAction = defineAction({
   },
 });
 
-/** Hai action vận hành sự kiện miền. */
+/**
+ * Hai action vận hành sự kiện miền.
+ * @bizcity-role EVT RNT
+ */
 export const EVENTS_ACTIONS: readonly AnyActionDef[] = [eventsStatusAction, eventsReplayAction] as AnyActionDef[];

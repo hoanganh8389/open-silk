@@ -1,4 +1,5 @@
 // @bizcity-layer P events
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 10:30 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-1 — việc nền theo yêu cầu + việc định kỳ cho module (đánh giá độ trưởng thành 2026-12-02, chủ duyệt làm).
 /**
  * VIỆC NỀN + VIỆC ĐỊNH KỲ — lớp khai báo trên outbox + đồng hồ sẵn có (core/events.ts). Không bảng mới, không setInterval (SC-EVT-1:
@@ -22,8 +23,20 @@ import type { z } from 'zod';
 import type { Db } from '../db/client.js';
 import { defineSubscriber, emitEvent, localClock, registerSubscribers, type EventActorKind, type EventEnvelope, type SubscriberContext, type SubscriberDef } from './events.js';
 
+/**
+ * Schedule cadence: `hourly`, `daily`, daily at an hour, weekly on a weekday or monthly on a day, optionally at an hour.
+ * @bizcity-role CTR RNT
+ */
 export type ScheduleEvery = 'hourly' | 'daily' | { dailyAt: number } | { weekly: number; at?: number } | { monthly: number; at?: number };
+/**
+ * Run descriptor passed to a schedule handler: trigger kind (`clock` or `manual`), local date and hour, timestamp and who triggered it.
+ * @bizcity-role CTR RNT
+ */
 export interface ScheduleRun { kind: 'clock' | 'manual'; date: string; hour: number; at: string; by: string }
+/**
+ * Definition of a recurring schedule for `defineSchedule`: `<module>.<name>` id, module, cadence `every`, label, retry policy and `handle(ctx, run)`.
+ * @bizcity-role CTR RNT
+ */
 export interface ScheduleDef {
   /** `<module>.<tên>` — cũng là mã consumer (đổi = mất lịch sử). */
   id: string;
@@ -33,6 +46,10 @@ export interface ScheduleDef {
   retry?: SubscriberDef['retry'];
   handle(ctx: SubscriberContext, run: ScheduleRun): Promise<void>;
 }
+/**
+ * Definition of a background job for `defineJob`: `<module>.<name>` id, module, label, optional zod `input`, retry policy and `handle` callback.
+ * @bizcity-role CTR RNT
+ */
 export interface JobDef<I> {
   id: string;
   module: string;
@@ -43,8 +60,20 @@ export interface JobDef<I> {
   handle(ctx: SubscriberContext, data: I, event: EventEnvelope): Promise<void>;
 }
 // [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 — runAt (mốc tuyệt đối) / delayMs (trễ): chạy không sớm hơn mốc; tối đa 366 ngày tới; không đồng thời cả hai
+/**
+ * Input for `JobHandle.enqueue`: tenant, job data, optional dedupe `key`, subject, actor, and either `runAt` or `delayMs` to defer execution.
+ * @bizcity-role CTR RNT
+ */
 export interface EnqueueInput<I> { tenantId: string; data: I; key?: string; subject?: string; actor?: { kind: EventActorKind; id: string }; runAt?: Date | string; delayMs?: number }
+/**
+ * Maximum deferral of an enqueued job (366 days in milliseconds); larger `runAt` / `delayMs` values throw.
+ * @bizcity-role RNT GRD
+ */
 export const JOB_MAX_DELAY_MS = 366 * 86_400_000;
+/**
+ * Handle returned by `defineJob`: id, queued event type and subscriber, plus `enqueue` (inside a transaction, deduped by key) and `cancel` of a not-yet-run job.
+ * @bizcity-role CTR RNT
+ */
 export interface JobHandle<I> {
   readonly id: string;
   readonly type: string;
@@ -54,6 +83,10 @@ export interface JobHandle<I> {
   /** [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 — huỷ một việc CHƯA chạy (đang chờ, chưa thử lần nào): ghi skipped + lý do, không xoá. Trả true khi huỷ được. */
   cancel(trx: Db, tenantId: string, eventId: string, reason?: string): Promise<boolean>;
 }
+/**
+ * Registry view of a job or schedule: id, module, kind, label, schedule cadence (`every`) and the event types it listens on.
+ * @bizcity-role CTR TRS
+ */
 export interface JobInfo { id: string; module: string; kind: 'job' | 'schedule'; label: string; every: ScheduleEvery | null; on: string[] }
 
 const ID_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
@@ -86,7 +119,10 @@ function checkEvery(id: string, every: ScheduleEvery): void {
 /** Thứ trong tuần theo ISO (thứ Hai = 1 … Chủ nhật = 7) của một ngày YYYY-MM-DD. */
 const isoDow = (date: string) => { const d = new Date(`${date}T00:00:00Z`).getUTCDay(); return d === 0 ? 7 : d; };
 
-/** Lịch có đến hạn ở (ngày, giờ) của sự kiện đồng hồ không. Hàm thuần (test trực tiếp). */
+/**
+ * Lịch có đến hạn ở (ngày, giờ) của sự kiện đồng hồ không. Hàm thuần (test trực tiếp).
+ * @bizcity-role POL RNT
+ */
 export function scheduleDue(every: ScheduleEvery, clock: { type: string; date: string; hour: number }): boolean {
   const h = hourOf(every);
   if (every === 'hourly') return clock.type === HOURLY;
@@ -98,6 +134,10 @@ export function scheduleDue(every: ScheduleEvery, clock: { type: string; date: s
   return Number(clock.date.slice(8, 10)) === every.monthly;
 }
 
+/**
+ * Define a recurring schedule as a subscriber on the hourly / daily clock events and `<id>.run-requested`; the handler runs only when `scheduleDue` matches.
+ * @bizcity-role RNT EVT
+ */
 export function defineSchedule(def: ScheduleDef): SubscriberDef {
   checkId('Lịch', def.id, def.module);
   checkEvery(def.id, def.every);
@@ -121,6 +161,10 @@ export function defineSchedule(def: ScheduleDef): SubscriberDef {
   return sub;
 }
 
+/**
+ * Define a background job backed by an outbox event `<id>.queued` and subscriber; returns a `JobHandle` whose `enqueue` validates input and delay limits.
+ * @bizcity-role RNT EVT
+ */
 export function defineJob<I = Record<string, unknown>>(def: JobDef<I>): JobHandle<I> {
   checkId('Việc', def.id, def.module);
   const type = `${def.id}.queued`;
@@ -166,15 +210,29 @@ export function defineJob<I = Record<string, unknown>>(def: JobDef<I>): JobHandl
   };
 }
 
-/** Đăng ký subscriber của các việc / lịch (cùng luật registerSubscribers: cùng đối tượng thì bỏ qua, khác đối tượng cùng id ⇒ lỗi). */
+/**
+ * Đăng ký subscriber của các việc / lịch (cùng luật registerSubscribers: cùng đối tượng thì bỏ qua, khác đối tượng cùng id ⇒ lỗi).
+ * @bizcity-role RNT EVT
+ */
 export function registerJobs(items: readonly (SubscriberDef | JobHandle<unknown>)[]): void {
   registerSubscribers(items.map((x) => ('subscriber' in x ? x.subscriber : x)));
 }
 
+/**
+ * Return every defined job and schedule as `JobInfo`, sorted by id.
+ * @bizcity-role RNT TRS
+ */
 export const listJobDefs = (): JobInfo[] => [...defs.values()].map((d) => d.info).sort((a, b) => a.id.localeCompare(b.id));
+/**
+ * Return the registered `JobInfo` for a job or schedule id, or undefined.
+ * @bizcity-role RNT TRS
+ */
 export const jobDefOf = (id: string): JobInfo | undefined => defs.get(id)?.info;
 
-/** "Chạy ngay" một lịch cho một đơn vị: phát `<id>.run-requested` trong giao dịch của người gọi. */
+/**
+ * "Chạy ngay" một lịch cho một đơn vị: phát `<id>.run-requested` trong giao dịch của người gọi.
+ * @bizcity-role RNT EVT
+ */
 export async function requestScheduleRun(trx: Db, a: { tenantId: string; id: string; actor: { kind: EventActorKind; id: string } }): Promise<string | null> {
   const d = defs.get(a.id);
   if (!d || d.info.kind !== 'schedule') return null;

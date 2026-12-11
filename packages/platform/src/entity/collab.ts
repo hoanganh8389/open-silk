@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — cộng tác trên bản ghi (PHASE-005 · 75): @nhắc trong ghi chú ⇒ thông báo; việc có hạn (entity_tasks, lõi
 // 0010) giao / xong / "Việc của tôi", báo người được giao. Dùng chung cho thực thể (defineEntity) và chứng từ (doc_ref) — cùng khuôn ref `<module>.<loại>:<id>`.
 // Quyền theo bản ghi đích: thực thể ⇒ quyền ghi chú của thực thể; chứng từ ⇒ documents:write. Thông báo chỉ chứa câu + đường dẫn, không dữ liệu nhạy cảm.
@@ -43,7 +44,10 @@ const toTask = (r: Record<string, unknown>) => {
     overdue: r.status === 'open' && !!due && due < new Date().toISOString().slice(0, 10) };
 };
 
-/** `core.task.create` — giao việc có hạn trên một bản ghi; báo người được giao; ghi vào hoạt động của bản ghi. */
+/**
+ * `core.task.create` — giao việc có hạn trên một bản ghi; báo người được giao; ghi vào hoạt động của bản ghi.
+ * @bizcity-role DOC EVT
+ */
 export const taskCreateAction = defineAction({
   id: 'core.task.create', title: 'Giao việc', permission: 'documents:read', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   input: z.object({ ref: z.string(), title: z.string().trim().min(1).max(200), assignee: z.string().regex(/^\d{1,18}$/, 'assignee là users.id'), due: z.string().date().optional() }),
@@ -63,7 +67,10 @@ export const taskCreateAction = defineAction({
   },
 });
 
-/** `core.task.complete` — xong / huỷ; chỉ người được giao hoặc người giao. */
+/**
+ * `core.task.complete` — xong / huỷ; chỉ người được giao hoặc người giao.
+ * @bizcity-role DOC
+ */
 export const taskCompleteAction = defineAction({
   id: 'core.task.complete', title: 'Xong việc', permission: 'documents:read', effect: 'write', idempotency: 'natural', sideEffects: ['documents'],
   input: z.object({ id: z.string(), cancel: z.boolean().default(false) }), output: Task, expose: { http: { method: 'POST', path: '/api/v1/tasks/:id/complete' }, mcp: true },
@@ -80,7 +87,10 @@ export const taskCompleteAction = defineAction({
   },
 });
 
-/** `core.task.mine` — "Việc của tôi": việc đang mở được giao cho người gọi, quá hạn lên đầu rồi theo hạn. */
+/**
+ * `core.task.mine` — "Việc của tôi": việc đang mở được giao cho người gọi, quá hạn lên đầu rồi theo hạn.
+ * @bizcity-role DOC UIX
+ */
 export const myTasksAction = defineAction({
   id: 'core.task.mine', title: 'Việc của tôi', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ status: z.enum(['open', 'done', 'cancelled']).default('open') }), output: z.object({ tasks: z.array(Task) }),
@@ -95,7 +105,10 @@ export const myTasksAction = defineAction({
   },
 });
 
-/** Việc trên một bản ghi (khối "Việc" của màn chi tiết). */
+/**
+ * Việc trên một bản ghi (khối "Việc" của màn chi tiết).
+ * @bizcity-role DOC UIX
+ */
 export const refTasksAction = defineAction({
   id: 'core.task.of', title: 'Việc trên bản ghi', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ ref: z.string() }), output: z.object({ tasks: z.array(Task) }), expose: { http: { method: 'GET', path: '/api/v1/tasks/of' }, mcp: true, ai: 'read' },

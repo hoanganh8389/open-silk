@@ -1,4 +1,5 @@
 // @bizcity-layer P apps.external
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-02 10:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.14 (ADR-0011 mức 2): app ngoài tiến trình — registry manifest kind "app", phạm vi quyền cho phép, webhook ký HMAC từ outbox, vé iframe ngắn hạn (khoá dẫn xuất riêng, không dùng được làm phiên)
 // [2026-11-22 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B5 (R-LOG-2): chú thích lý do cho chỗ bỏ qua lỗi có chủ ý
 /**
@@ -27,25 +28,41 @@ import { legacyEnvelope, registerOutboundChannel, type OutboundChannel } from '.
 import { signHmac } from './sync-wire.js';
 import { SECRETS_READ_RE } from './auth.js';
 
-/** Quyền Core cấp được cho khoá app. Quyền quản trị / duyệt / khoá kỳ / sửa phiếu người khác: không bao giờ (risk high). */
+/**
+ * Quyền Core cấp được cho khoá app. Quyền quản trị / duyệt / khoá kỳ / sửa phiếu người khác: không bao giờ (risk high).
+ * @bizcity-role GRD CTR
+ */
 // [2026-11-02 03:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.14: bỏ catalog:write khỏi phạm vi app (app không ghi danh mục; cổng route chỉ mở cửa nạp)
 // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c (R-CORE-8) — lõi chỉ giữ phạm vi chung; quyền của app (kế toán: catalog:read, ledger:read) đăng ký bằng registerAppScopes().
 export const APP_SCOPES = ['documents:read', 'documents:write', 'reports:read'] as const;
 const extraAppScopes = new Set<string>();
-/** App khai thêm quyền đọc mà khoá app được xin (chỉ quyền đọc rủi ro thấp; khuôn `<module>:read`). */
+/**
+ * App khai thêm quyền đọc mà khoá app được xin (chỉ quyền đọc rủi ro thấp; khuôn `<module>:read`).
+ * @bizcity-role GRD RNT
+ */
 export function registerAppScopes(scopes: readonly string[]): void {
   for (const s of scopes) {
     if (!/^[a-z][a-z0-9-]*:read$/.test(s)) throw new Error(`registerAppScopes: "${s}" không phải quyền đọc <module>:read`);
     extraAppScopes.add(s);
   }
 }
-/** Mọi phạm vi khoá app xin được: chung của lõi + app đăng ký. */
+/**
+ * Mọi phạm vi khoá app xin được: chung của lõi + app đăng ký.
+ * @bizcity-role GRD
+ */
 export const appScopes = (): string[] => [...APP_SCOPES, ...extraAppScopes];
-/** Thời hạn vé iframe (ADR-0011: ≤ 5 phút). */
+/**
+ * Thời hạn vé iframe (ADR-0011: ≤ 5 phút).
+ * @bizcity-role GRD
+ */
 export const APP_TICKET_TTL_SECONDS = 300;
 const TICKET_AUDIENCE = 'bizcity.app-ticket';
 const WEBHOOK_TIMEOUT_MS = 5_000;
 
+/**
+ * Manifest of an embedded app (`bizcity_module@1`, kind `app`): identity, label, requested key scopes, optional webhook URL and subscribed event types.
+ * @bizcity-role CTR INT
+ */
 export interface AppManifest {
   contract: 'bizcity_module@1';
   id: string;
@@ -65,7 +82,10 @@ const registry = new Map<string, AppManifest>();
 
 const isLocalHost = (h: string) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
 
-/** Kiểm một manifest app; trả danh sách lỗi (rỗng = đúng). Chạy lúc đăng ký (khởi động): sai → dừng như manifest module. */
+/**
+ * Kiểm một manifest app; trả danh sách lỗi (rỗng = đúng). Chạy lúc đăng ký (khởi động): sai → dừng như manifest module.
+ * @bizcity-role GRD INT
+ */
 export function appManifestProblems(m: AppManifest): string[] {
   const bad: string[] = [];
   if (m.contract !== 'bizcity_module@1') bad.push(`contract "${m.contract}"`);
@@ -91,12 +111,16 @@ export function appManifestProblems(m: AppManifest): string[] {
   return bad;
 }
 
-/** Loại sự kiện app nhận qua webhook. */
+/**
+ * Loại sự kiện app nhận qua webhook.
+ * @bizcity-role INT EVT
+ */
 export const appEventTypes = (m: AppManifest): string[] => [...new Set((m.events?.subscribes ?? []).map((e) => e.type))];
 
 /**
  * Đăng ký app (buildApp + test). Cùng đối tượng thì bỏ qua; khoá trùng với đối tượng khác → lỗi. App có webhook → đăng ký
  * subscriber `<key>.webhook`. `taken`: khoá phân hệ / add-in đã dùng — trùng thì consumer outbox lẫn nhau → lỗi.
+ * @bizcity-role RNT INT
  */
 export function registerAppManifests(list: AppManifest[], taken: Iterable<string> = []): void {
   const used = new Set(taken);
@@ -112,28 +136,54 @@ export function registerAppManifests(list: AppManifest[], taken: Iterable<string
   }
 }
 
+/**
+ * Return all registered app manifests as an array.
+ * @bizcity-role INT RNT
+ */
 export const listAppManifests = (): AppManifest[] => [...registry.values()];
+/**
+ * Return the registered app manifest for `key`, or `undefined` if no such app is registered.
+ * @bizcity-role INT RNT
+ */
 export const getAppManifest = (key: string): AppManifest | undefined => registry.get(key);
 
 // ── Khoá dẫn xuất: một khoá máy chủ (JWT_SECRET), mỗi mục đích một nhãn → vé / bí mật webhook không thay được phiên ─────────
 const derive = (label: string) => createHmac('sha256', env.JWT_SECRET).update(label).digest();
 
+/**
+ * Generate a random 18-byte base64url salt used to derive (and rotate) an app's webhook signing secret.
+ * @bizcity-role FND INT
+ */
 export const newWebhookSalt = (): string => randomBytes(18).toString('base64url');
 
-/** Bí mật ký webhook của (đơn vị, app). Không lưu ở CSDL; xoay = đổi muối. */
+/**
+ * Bí mật ký webhook của (đơn vị, app). Không lưu ở CSDL; xoay = đổi muối.
+ * @bizcity-role GRD INT
+ */
 export function webhookSecret(tenantId: string, appKey: string, salt: string): string {
   return `whsec_${createHmac('sha256', derive('bizcity.app.webhook')).update(`${tenantId}|${appKey}|${salt}`).digest('base64url')}`;
 }
 
-/** Chữ ký webhook: `t=<giây>,v1=<hex>`; v1 = HMAC-SHA256(bí mật, "<t>.<thân>"). App so trong thời gian hằng và từ chối t quá 5 phút. */
+/**
+ * Chữ ký webhook: `t=<giây>,v1=<hex>`; v1 = HMAC-SHA256(bí mật, "<t>.<thân>"). App so trong thời gian hằng và từ chối t quá 5 phút.
+ * @bizcity-role INT GRD
+ */
 // [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S002-4b phần 2 — cùng một hàm với giao tới bản cài khác (sync-wire.signHmac); tên cũ giữ nguyên (R-CORE-2)
 export const signWebhook = (secret: string, body: string, at = Math.floor(Date.now() / 1000)): string => signHmac(secret, body, at);
 
+/**
+ * Claims carried by a signed app iframe ticket: tenant, app key, user id, display name and role.
+ * @bizcity-role CTR GRD
+ */
 export interface AppTicketClaims { tenantId: string; app: string; userId: string; name: string; role: string }
 
 const ticketKey = () => derive('bizcity.app.ticket');
 
 // [2026-11-22 12:47 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B2b (R-SITE-4): vé ứng dụng mang sid; vé của site khác không hợp lệ
+/**
+ * Sign a short-lived HS256 JWT app ticket (bound to the current site) from `AppTicketClaims`; returns the token and its ISO expiry time.
+ * @bizcity-role GRD INT
+ */
 export async function signAppTicket(c: AppTicketClaims): Promise<{ ticket: string; expiresAt: string }> {
   const exp = Math.floor(Date.now() / 1000) + APP_TICKET_TTL_SECONDS;
   const ticket = await new SignJWT({ tid: c.tenantId, sid: currentSiteId(), app: c.app, name: c.name, role: c.role })
@@ -142,6 +192,10 @@ export async function signAppTicket(c: AppTicketClaims): Promise<{ ticket: strin
   return { ticket, expiresAt: new Date(exp * 1000).toISOString() };
 }
 
+/**
+ * Verify an app ticket's signature, audience and site; return its `AppTicketClaims`, or `null` when invalid, expired or issued for another site.
+ * @bizcity-role GRD INT
+ */
 export async function verifyAppTicket(ticket: string): Promise<AppTicketClaims | null> {
   try {
     const { payload: p } = await jwtVerify(ticket, ticketKey(), { algorithms: ['HS256'], audience: TICKET_AUDIENCE });

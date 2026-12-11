@@ -1,4 +1,5 @@
 // @bizcity-layer P secrets
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-25 08:55 PM Võ Hoàng] FLOW — platform.secrets (BIZCITY-SECRETS-v1 §3–§5): bí mật mã hoá phong bì AES-256-GCM theo đơn vị — khoá gốc BIZCITY_SECRETS_KEY, khoá dữ liệu mỗi đơn vị (tenant_secret_keys), set / get / has / delete theo module, đổi khoá gốc, action đọc cho khoá app có secrets:read:<module> (đóng góp)
 // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: sổ khai bí mật theo module (registerModuleSecrets) cho ctx.secrets, action đọc GET /api/v1/m/<key>/secrets/read, chặn ghi trong action đọc (đóng góp)
 /**
@@ -27,15 +28,31 @@ import { writeAudit } from './audit.js';
 import { registerSecretsReadPermission, type Permission } from './auth.js';
 import { Errors } from './errors.js';
 
+/**
+ * Scope level a secret is declared at: whole `tenant`, per `book` (legal entity) or per `branch`.
+ * @bizcity-role CTR GRD
+ */
 export type SecretScopeType = 'tenant' | 'book' | 'branch';
-/** Phạm vi của một bí mật: không truyền = cả đơn vị; `bookId` = theo sổ (pháp nhân); `branchCode` = theo chi nhánh. */
+/**
+ * Phạm vi của một bí mật: không truyền = cả đơn vị; `bookId` = theo sổ (pháp nhân); `branchCode` = theo chi nhánh.
+ * @bizcity-role CTR GRD
+ */
 export interface SecretScope { branchCode?: string; bookId?: string }
-/** Một dòng manifest `secrets[]`. */
+/**
+ * Một dòng manifest `secrets[]`.
+ * @bizcity-role CTR GRD
+ */
 export interface SecretDecl { name: string; scope: SecretScopeType; label: string }
-/** Điều giao diện được thấy về một bí mật — không bao giờ có giá trị. */
+/**
+ * Điều giao diện được thấy về một bí mật — không bao giờ có giá trị.
+ * @bizcity-role CTR GRD
+ */
 export interface SecretInfo { set: boolean; updatedAt: string | null; updatedBy: string | null }
 
-/** `ctx.secrets` (BIZCITY-SECRETS-v1 §3). */
+/**
+ * `ctx.secrets` (BIZCITY-SECRETS-v1 §3).
+ * @bizcity-role CTR GRD
+ */
 export interface SecretsApi {
   set(name: string, value: string, opts?: { scope?: SecretScope; note?: string }): Promise<void>;
   /** Chỉ phía máy chủ — không trả giá trị này ra giao diện. */
@@ -47,14 +64,24 @@ export interface SecretsApi {
 const NAME_RE = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9_-]*)+$/;
 const MODULE_RE = /^[a-z][a-z0-9-]*$/;
 const SCOPE_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
-/** Giá trị tối đa 8 KB (mật khẩu, token, khoá API — không phải tệp). */
+/**
+ * Giá trị tối đa 8 KB (mật khẩu, token, khoá API — không phải tệp).
+ * @bizcity-role GRD
+ */
 export const SECRET_VALUE_MAX = 8 * 1024;
 const FP_INFO = 'bizcity.secrets.fingerprint';
 
 // ── Khoá gốc ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Secrets master key: the 32-byte key and a 16-hex-char HMAC fingerprint used to tell which key encrypted a row.
+ * @bizcity-role CTR GRD
+ */
 export interface MasterKey { readonly key: Buffer; readonly fingerprint: string }
 
-/** Khoá gốc từ chuỗi cấu hình (hex / base64 ≥ 32 byte). Dài hơn 32 byte thì rút bằng HKDF-SHA256. Sai khuôn → lỗi không kèm giá trị. */
+/**
+ * Khoá gốc từ chuỗi cấu hình (hex / base64 ≥ 32 byte). Dài hơn 32 byte thì rút bằng HKDF-SHA256. Sai khuôn → lỗi không kèm giá trị.
+ * @bizcity-role GRD
+ */
 export function masterKeyFrom(raw: string): MasterKey {
   const decoded = decodeSecretsKey(raw);
   if (!decoded) throw Errors.notReady('Khoá gốc bí mật sai khuôn: cần hex hoặc base64 giải ra ít nhất 32 byte', { reason: 'SECRETS_KEY_INVALID' });
@@ -63,12 +90,18 @@ export function masterKeyFrom(raw: string): MasterKey {
 }
 
 let masterOverride: MasterKey | null | undefined;
-/** Đổi khoá gốc đang dùng trong tiến trình (test; lệnh đổi khoá sau khi mã lại). `undefined` = trở về BIZCITY_SECRETS_KEY. */
+/**
+ * Đổi khoá gốc đang dùng trong tiến trình (test; lệnh đổi khoá sau khi mã lại). `undefined` = trở về BIZCITY_SECRETS_KEY.
+ * @bizcity-role GRD TST
+ */
 export function useSecretsMasterKey(raw: string | null | undefined): void {
   masterOverride = raw === undefined ? undefined : raw === null ? null : masterKeyFrom(raw);
 }
 
-/** Khoá gốc đang dùng; chưa cấu hình → NOT_READY SECRETS_KEY_MISSING (chỉ chỗ dùng bí mật bị ảnh hưởng). */
+/**
+ * Khoá gốc đang dùng; chưa cấu hình → NOT_READY SECRETS_KEY_MISSING (chỉ chỗ dùng bí mật bị ảnh hưởng).
+ * @bizcity-role GRD
+ */
 export function currentMasterKey(): MasterKey {
   const mk = masterOverride !== undefined ? masterOverride : env.BIZCITY_SECRETS_KEY ? masterKeyFrom(env.BIZCITY_SECRETS_KEY) : null;
   if (!mk) throw Errors.notReady('Bản cài chưa đặt khoá gốc BIZCITY_SECRETS_KEY nên chưa lưu / đọc được bí mật. Quản trị bản cài đặt khoá (openssl rand -base64 32) rồi khởi động lại.', { reason: 'SECRETS_KEY_MISSING' });
@@ -131,7 +164,10 @@ function scopeOf(scope: SecretScope | undefined): { type: SecretScopeType; id: s
   return { type: b ? 'branch' : k ? 'book' : 'tenant', id };
 }
 
-/** Lỗi khai `secrets[]` trong manifest (rỗng = đúng): tên `<module>.…`, phạm vi tenant / book / branch, có nhãn, không trùng. */
+/**
+ * Lỗi khai `secrets[]` trong manifest (rỗng = đúng): tên `<module>.…`, phạm vi tenant / book / branch, có nhãn, không trùng.
+ * @bizcity-role GRD
+ */
 export function secretDeclErrors(moduleKey: string, decls: readonly SecretDecl[] | undefined): string[] {
   const bad: string[] = [];
   const seen = new Set<string>();
@@ -148,16 +184,26 @@ export function secretDeclErrors(moduleKey: string, decls: readonly SecretDecl[]
 
 // ── Sổ khai bí mật theo module ───────────────────────────────────────────────────────────────────────────────────────────
 const declarations = new Map<string, readonly SecretDecl[]>();
-/** Module khai `secrets[]` (defineModule gọi lúc nạp): ctx.secrets chỉ cho tên đã khai; quyền `secrets:read:<module>` vào sổ quyền. */
+/**
+ * Module khai `secrets[]` (defineModule gọi lúc nạp): ctx.secrets chỉ cho tên đã khai; quyền `secrets:read:<module>` vào sổ quyền.
+ * @bizcity-role GRD RNT
+ */
 export function registerModuleSecrets(moduleKey: string, decls: readonly SecretDecl[]): void {
   const bad = secretDeclErrors(moduleKey, decls);
   if (bad.length) throw new Error(`Module ${moduleKey}: ${bad.join('; ')}`);
   declarations.set(moduleKey, Object.freeze([...decls]));
   registerSecretsReadPermission(moduleKey);
 }
-/** Bí mật module đã khai; module không khai → [] (ctx.secrets từ chối mọi tên). */
+/**
+ * Bí mật module đã khai; module không khai → [] (ctx.secrets từ chối mọi tên).
+ * @bizcity-role GRD
+ */
 export const moduleSecretDecls = (moduleKey: string): readonly SecretDecl[] => declarations.get(moduleKey) ?? [];
 
+/**
+ * Options for `secretsFor`: tenant, module whose `<module>.…` names may be touched, actor, declared secrets and a `readOnly` flag that blocks set / delete.
+ * @bizcity-role CTR GRD
+ */
 export interface SecretsOptions {
   tenantId: string;
   /** Module đang chạy (tiền tố id action) — chỉ chạm tên `<module>.…`. */
@@ -170,7 +216,10 @@ export interface SecretsOptions {
   readOnly?: boolean;
 }
 
-/** Dựng `ctx.secrets` cho một module trong một đơn vị, trên kết nối / giao dịch `conn` (giao dịch của action). */
+/**
+ * Dựng `ctx.secrets` cho một module trong một đơn vị, trên kết nối / giao dịch `conn` (giao dịch của action).
+ * @bizcity-role GRD DAT
+ */
 export function secretsFor(conn: Db, o: SecretsOptions): SecretsApi {
   if (!MODULE_RE.test(o.module)) throw new Error(`ctx.secrets: khoá module "${o.module}" sai khuôn`);
   const declared = o.declared ? new Map(o.declared.map((d) => [d.name, d])) : null;
@@ -242,6 +291,7 @@ async function readValue(conn: Db, tenantId: string, name: string, s: { type: Se
  * chưa gắn đơn vị → thấy mọi dòng), trong một giao dịch: hỏng một dòng là không đổi dòng nào. Dòng đã mã bằng khoá mới thì bỏ qua
  * (chạy lại vô hại). Dòng không khớp khoá cũ lẫn khoá mới (`foreign` — vốn đã không đọc được bằng khoá đang chạy) để nguyên và
  * đếm ra cho người chạy lệnh xem; dòng khớp dấu vân khoá cũ mà không giải được → dừng SECRETS_KEY_MISMATCH, không đổi gì.
+ * @bizcity-role GRD DAT TRS
  */
 export async function rotateSecretsMasterKey(conn: Db, oldRaw: string, newRaw: string): Promise<{ rewrapped: number; skipped: number; foreign: number }> {
   const oldK = masterKeyFrom(oldRaw);
@@ -268,7 +318,10 @@ export async function rotateSecretsMasterKey(conn: Db, oldRaw: string, newRaw: s
 }
 
 // ── App ngoài đọc bí mật ─────────────────────────────────────────────────────────────────────────────────────────────────
-/** Quyền app để đọc bí mật của một module (BIZCITY-SECRETS-v1 §3). */
+/**
+ * Quyền app để đọc bí mật của một module (BIZCITY-SECRETS-v1 §3).
+ * @bizcity-role GRD
+ */
 export const secretsReadPermission = (moduleKey: string): Permission => `secrets:read:${moduleKey}` as Permission;
 
 const readOutput = z.object({ name: z.string(), scope: z.enum(['tenant', 'book', 'branch']), scopeId: z.string(), value: z.string().nullable(), updatedAt: z.string().nullable() });
@@ -277,6 +330,7 @@ const readOutput = z.object({ name: z.string(), scope: z.enum(['tenant', 'book',
  * Action đọc bí mật cho khoá API / khoá app (cầu nối, plugin Viettel…): `<module>.secrets.read`, quyền `secrets:read:<module>`,
  * GET /secrets/read dưới tiền tố route của module (/api/v1/m/<module>/secrets/read — khoá app chỉ GET được ngoài cửa nạp). Mỗi lần đọc (có hay không có giá trị) ghi một dòng audit_logs `secrets.read` — không giá trị.
  * Người dùng đăng nhập bằng phiên giao diện bị chặn dù có quyền: giao diện không bao giờ thấy giá trị.
+ * @bizcity-role GRD INT
  */
 export function defineSecretsReadAction(moduleKey: string): AnyActionDef {
   if (!MODULE_RE.test(moduleKey)) throw new Error(`defineSecretsReadAction: khoá module "${moduleKey}" sai khuôn`);

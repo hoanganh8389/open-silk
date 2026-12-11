@@ -1,4 +1,5 @@
 // @bizcity-layer P master-data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — đối chiếu theo vùng (bizcity_sync@1 0.3.0-draft §5c): vùng của một dòng + mã băm từng vùng.
 /**
  * Hàm thuần, cùng đáp án với bản tham chiếu (bizcity-platform tools/lib/sync-delivery.mjs) và vector `packages/contracts/vectors/buckets.vectors.json`.
@@ -12,24 +13,56 @@
 import { createHash } from 'node:crypto';
 import { sql, type RawBuilder } from 'kysely';
 
+/**
+ * Allowed bucket sizes in bits (4, 8 or 12) for hashing rows into reconciliation buckets.
+ * @bizcity-role EVT FND
+ */
 export const BUCKET_BITS = [4, 8, 12] as const;
+/**
+ * Bucket size in bits, one of `BUCKET_BITS`.
+ * @bizcity-role CTR EVT
+ */
 export type BucketBits = (typeof BUCKET_BITS)[number];
+/**
+ * Type guard that checks whether a value is an allowed bucket size (4, 8 or 12).
+ * @bizcity-role GRD
+ */
 export const isBucketBits = (n: unknown): n is BucketBits => BUCKET_BITS.includes(n as BucketBits);
-/** `bucket` ở đường digest: 1–3 ký tự hex thường; độ dài quyết định bits. */
+/**
+ * `bucket` ở đường digest: 1–3 ký tự hex thường; độ dài quyết định bits.
+ * @bizcity-role GRD EVT
+ */
 export const BUCKET_RE = /^[0-9a-f]{1,3}$/;
+/**
+ * Digest of one reconciliation bucket: bucket hex prefix, row count and hash.
+ * @bizcity-role CTR EVT
+ */
 export interface BucketHash { bucket: string; count: number; hash: string }
+/**
+ * Row summary used for bucket digests: id, version and deleted flag.
+ * @bizcity-role CTR EVT
+ */
 export interface BucketRow { id: string; version: number; deleted: boolean }
 
-/** Vùng của một dòng. */
+/**
+ * Vùng của một dòng.
+ * @bizcity-role EVT FND
+ */
 export function bucketOf(id: string, bits: number): string {
   if (!isBucketBits(bits)) throw new Error('bits phải là 4, 8 hoặc 12');
   return createHash('sha256').update(String(id), 'utf8').digest('hex').slice(0, bits / 4);
 }
 
-/** So hai id theo byte UTF-8 (như Postgres COLLATE "C"). */
+/**
+ * So hai id theo byte UTF-8 (như Postgres COLLATE "C").
+ * @bizcity-role FND
+ */
 export const compareUtf8 = (a: string, b: string): number => Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
 
-/** Mã băm từng vùng (chỉ vùng có dòng, xếp theo vùng). */
+/**
+ * Mã băm từng vùng (chỉ vùng có dòng, xếp theo vùng).
+ * @bizcity-role EVT TRS
+ */
 export function bucketHashes(rows: readonly BucketRow[], bits: number): BucketHash[] {
   const by = new Map<string, BucketRow[]>();
   for (const r of rows) {
@@ -44,13 +77,17 @@ export function bucketHashes(rows: readonly BucketRow[], bits: number): BucketHa
   });
 }
 
-/** Biểu thức SQL: vùng của khoá `idText` (đã ép text). */
+/**
+ * Biểu thức SQL: vùng của khoá `idText` (đã ép text).
+ * @bizcity-role DAT EVT
+ */
 export const bucketExpr = (idText: RawBuilder<unknown>, bits: number): RawBuilder<string> =>
   sql<string>`substr(encode(sha256(convert_to(${idText}, 'UTF8')), 'hex'), 1, ${sql.lit(bits / 4)})`;
 
 /**
  * Câu SQL ra [{ bucket, count, hash }] cho một tập dòng `from` có cột `_id` (text), `_v` (text: thập phân không dấu, không số 0 đầu), `_d` (boolean).
  * Xếp dòng trong vùng bằng COLLATE "C" (thứ tự byte UTF-8) — bỏ COLLATE thì đối chiếu với chữ có dấu / ngoài BMP ra mã băm khác bên kia.
+ * @bizcity-role DAT EVT
  */
 export const bucketsQuery = (from: RawBuilder<unknown>, bits: number) => sql<{ bucket: string; count: number; hash: string }>`
   SELECT b AS bucket, count(*)::int AS count,

@@ -1,4 +1,5 @@
 // @bizcity-layer P actions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-30 11:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-003 — runtime action defineAction, idempotency, dry-run (PHASES 2.5).
 // [2026-10-30 11:27 AM Johnny Chu - Chu Hoàng Anh] PHASE-003 — bằng chứng chỉ thêm, chuỗi băm theo đơn vị, biên nhận (PHASES 2.6).
 // [2026-10-30 11:45 AM Johnny Chu - Chu Hoàng Anh] PHASE-003 — MCP cho trợ lý AI: POST /mcp, công cụ sinh từ action, xác nhận trước khi ghi (PHASES 2.11, 2.12).
@@ -56,7 +57,10 @@ import { flushLibraryUsageIfDue, makeLibraryContext, type ActionLibraries } from
 import { isHighRiskPermission, isKnownPermission, MUST_CHANGE_PASSWORD_ACTIONS, passwordChangeRequired, type AuthContext, type Permission } from './auth.js';
 
 // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: đọc một cookie từ header Cookie (không thêm phụ thuộc, R-PLAT-5)
-/** Giá trị cookie `name` trong header Cookie (`a=1; b=2`); không có ⇒ undefined. */
+/**
+ * Giá trị cookie `name` trong header Cookie (`a=1; b=2`); không có ⇒ undefined.
+ * @bizcity-role FND
+ */
 export function readCookie(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;
   for (const part of header.split(';')) {
@@ -69,16 +73,33 @@ export function readCookie(header: string | undefined, name: string): string | u
   return undefined;
 }
 
+/**
+ * Whether an action only reads (`'read'`) or writes (`'write'`) state.
+ * @bizcity-role CTR RNT
+ */
 export type ActionEffect = 'read' | 'write';
+/**
+ * Idempotency mode of an action: `'required'` (Idempotency-Key mandatory), `'natural'` (repeat-safe by design) or `'none'`.
+ * @bizcity-role CTR RNT
+ */
 export type ActionIdempotency = 'required' | 'natural' | 'none';
+/**
+ * HTTP method an action route may be mounted with: `GET`, `POST`, `PUT`, `PATCH` or `DELETE`.
+ * @bizcity-role CTR RNT
+ */
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /**
  * Capability Contract (CONG-BO-KIEN-TRUC §3): action ghi chạm vào đâu — ledger = có thể sinh bút toán (qua một cửa sổ cái).
  * analysis = chỉ lưu kết quả phân tích của Core (vd lượt Kiểm chuẩn); không đổi chứng từ, sổ, danh mục, cấu hình.
+ * @bizcity-role CTR RNT
  */
 // [2026-11-02 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — thêm sideEffect 'analysis' cho action chỉ lưu kết quả phân tích (core.conformance.run, ADR-0012)
 export type ActionSideEffect = 'documents' | 'ledger' | 'masterdata' | 'settings' | 'external' | 'analysis';
 
+/**
+ * Context passed to an action handler: actor, tenant, request id, optional idempotency key, dry-run flag, permission check `can()` and data/ledger helpers.
+ * @bizcity-role CTR RNT
+ */
 export interface ActionContext {
   readonly actor: { id: string; name: string; kind: AuthContext['kind'] };
   readonly tenant: { id: string };
@@ -190,6 +211,10 @@ export interface ActionContext {
   readonly http: ActionHttp | null;
 }
 
+/**
+ * Declaration of an action: stable `<module>.<entity>.<verb>` id, optional legacy aliases, title, zod input/output schemas, permissions, exposure (HTTP/MCP) and handler.
+ * @bizcity-role CTR RNT
+ */
 export interface ActionDef<I extends z.ZodObject = z.ZodObject, O extends z.ZodTypeAny = z.ZodTypeAny> {
   /** `<module>.<thực thể>.<động từ>` (STD-ACT-6), không đổi sau khi phát hành. */
   id: string;
@@ -258,7 +283,10 @@ export interface ActionDef<I extends z.ZodObject = z.ZodObject, O extends z.ZodT
 }
 
 // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: lớp HTTP mỏng cho action cần cookie / header phản hồi / IP (đăng nhập, làm mới vé, đăng xuất)
-/** Phần HTTP của lời gọi (chỉ có khi gọi qua route; MCP / CLI / gọi trong tiến trình: null). Handler vẫn không đặt mã HTTP (ACTION §4). */
+/**
+ * Phần HTTP của lời gọi (chỉ có khi gọi qua route; MCP / CLI / gọi trong tiến trình: null). Handler vẫn không đặt mã HTTP (ACTION §4).
+ * @bizcity-role CTR RNT
+ */
 export interface ActionHttp {
   /** IP của người gọi (req.ip). */
   ip?: string;
@@ -270,12 +298,18 @@ export interface ActionHttp {
   setHeader(name: string, value: string): void;
 }
 
-/** Action bất kỳ (đã xoá kiểu input / output) — cho registry và danh sách action của một module. */
+/**
+ * Action bất kỳ (đã xoá kiểu input / output) — cho registry và danh sách action của một module.
+ * @bizcity-role CTR RNT
+ */
 export type AnyActionDef = ActionDef<any, any>;
 
 // [2026-12-06 06:30 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.7: đã xoá ba hàm no-op registerLedgerReader / registerLedgerSubmitter / registerLedgerCancelGate (deprecated từ 0.8.0-beta.5). App cấp cổng sổ bằng `providePort(LEDGER, …)`, module gọi `ctx.port(LEDGER)`.
 
-/** Action khai quyền không có trong Core lẫn manifest module (gõ sai / module chưa khai) — app.ts dừng khởi động. */
+/**
+ * Action khai quyền không có trong Core lẫn manifest module (gõ sai / module chưa khai) — app.ts dừng khởi động.
+ * @bizcity-role GRD
+ */
 export function unknownActionPermissions(): { action: string; permission: string }[] {
   return [...registry.values()].filter((d) => d.permission !== 'public' && !isKnownPermission(d.permission)).map((d) => ({ action: d.id, permission: d.permission }));
 }
@@ -286,6 +320,7 @@ const SUBMIT_KEY_RE = /^([a-z][a-z0-9-]*):\S+$/;
 /**
  * Chứng từ do một chủ nộp (module mức 1 qua ctx.ledger.submit, app mức 2 qua khoá app — ADR-0011 D5): docKey phải
  * `<chủ>:…`; sourceSystem = chủ (bỏ trống hoặc mặc định 'external' → đặt bằng chủ, khác → từ chối).
+ * @bizcity-role GRD
  */
 export function ownDocument<T extends { docKey?: unknown; sourceSystem?: unknown }>(owner: string, doc: T, who: 'module' | 'app'): T & { sourceSystem: string } {
   const k = SUBMIT_KEY_RE.exec(String(doc?.docKey ?? ''));
@@ -300,7 +335,10 @@ const ID_RE = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}$/;
 // [2026-11-03 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 8a: ctx.meta theo hợp đồng ACTION 1.2.0 §4.1
 /** Khoá trong meta của phản hồi thuộc về runtime — handler không được ghi (§4.1). */
 const RESERVED_META = new Set(['requestId', 'receipt', 'idempotency', 'dryRun']);
-/** `ctx.meta`: hàm `(khoá, giá trị)`; còn nhận gán thuộc tính và Object.assign cho mã viết theo dạng object (§4.1 Tương thích). */
+/**
+ * `ctx.meta`: hàm `(khoá, giá trị)`; còn nhận gán thuộc tính và Object.assign cho mã viết theo dạng object (§4.1 Tương thích).
+ * @bizcity-role CTR RNT
+ */
 export type ActionMeta = ((key: string, value: unknown) => void) & { [key: string]: unknown };
 function makeMeta(actionId: string, store: Record<string, unknown>): ActionMeta {
   const put = (k: string, v: unknown) => {
@@ -319,6 +357,7 @@ const SECRET_KEY = /(^key$|password$|secret$|token$|apikey$|api_key$|privatekey$
 /**
  * Che trường bí mật (mật khẩu, khoá API, token, secret…) trước khi ghi bằng chứng (audit_logs) và trước khi lưu phản hồi để trả
  * lại khi gửi lặp (action_requests). Người gọi lần đầu vẫn nhận đủ; gửi lặp nhận bản đã che (khoá chỉ trả về một lần).
+ * @bizcity-role GRD TRS
  */
 // [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-02 — chỉ che giá trị CHUỖI / SỐ: object không bí mật trùng tên (vd key: { keyId, prefix }) giữ khuôn, bên trong vẫn được duyệt che tiếp
 export function redactSecrets<T>(v: T): T {
@@ -331,8 +370,15 @@ export function redactSecrets<T>(v: T): T {
 }
 
 // [2026-11-03 07:55 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 5: thân lớn (nạp danh mục, bảng giá, ảnh hoá đơn…) không chép vào bằng chứng
+/**
+ * Maximum size in bytes (64 KiB) of an action input copied into evidence; larger inputs are replaced by their size via `compactEvidence`.
+ * @bizcity-role TRS
+ */
 export const EVIDENCE_INPUT_MAX = 64 * 1024;
-/** input của bằng chứng quá EVIDENCE_INPUT_MAX byte: chỉ giữ cỡ (inputHash của bằng chứng vẫn đối chiếu được thân gốc). */
+/**
+ * input của bằng chứng quá EVIDENCE_INPUT_MAX byte: chỉ giữ cỡ (inputHash của bằng chứng vẫn đối chiếu được thân gốc).
+ * @bizcity-role TRS
+ */
 export function compactEvidence<T>(after: T): T {
   if (!after || typeof after !== 'object' || !('input' in after)) return after;
   const bytes = Buffer.byteLength(JSON.stringify((after as { input: unknown }).input) ?? '', 'utf8');
@@ -340,11 +386,16 @@ export function compactEvidence<T>(after: T): T {
 }
 
 // [2026-11-03 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 6: action theo lô — mỗi mục một SAVEPOINT trong giao dịch của action
+/**
+ * Outcome of one batch item run in a savepoint: `{ ok: true, value }` or `{ ok: false, error }`.
+ * @bizcity-role CTR RNT
+ */
 export type ItemResult<T> = { ok: true; value: T } | { ok: false; error: unknown };
 let savepointSeq = 0;
 /**
  * Chạy `fn` trong SAVEPOINT của `trx` (thay "mỗi mục một giao dịch" của route lô cũ). Lỗi → ROLLBACK TO SAVEPOINT, trả lỗi;
  * giao dịch ngoài vẫn dùng tiếp được. Dùng ở service bản *In; handler action gọi ctx.data.item.
+ * @bizcity-role RNT DAT
  */
 export async function inSavepoint<T>(trx: Transaction<Database>, fn: (tx: Transaction<Database>) => Promise<T>): Promise<ItemResult<T>> {
   const scope = currentActionScope();
@@ -361,12 +412,21 @@ export async function inSavepoint<T>(trx: Transaction<Database>, fn: (tx: Transa
     return { ok: false, error };
   }
 }
-/** Lời nhắn của lỗi một mục (như route lô cũ báo). */
+/**
+ * Lời nhắn của lỗi một mục (như route lô cũ báo).
+ * @bizcity-role FND
+ */
 export const itemMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-/** Giao dịch runtime mở cho action (ctx.data.tx). */
+/**
+ * Giao dịch runtime mở cho action (ctx.data.tx).
+ * @bizcity-role CTR DAT
+ */
 export type ActionTx = Transaction<Database>;
-/** Chạy fn trong giao dịch có sẵn — thay `db.transaction().execute(fn)` khi mã cũ đã nằm trong giao dịch của action (không mở giao dịch lồng). */
+/**
+ * Chạy fn trong giao dịch có sẵn — thay `db.transaction().execute(fn)` khi mã cũ đã nằm trong giao dịch của action (không mở giao dịch lồng).
+ * @bizcity-role RNT DAT
+ */
 export function sameTx<T>(trx: ActionTx, fn: (trx: ActionTx) => Promise<T>): Promise<T> {
   return fn(trx);
 }
@@ -384,12 +444,18 @@ function withAuditNotes(notes: Record<string, unknown>, scope: ActionScope): Rec
 const registry = new Map<string, AnyActionDef>();
 /** Mã cũ → mã chính (ActionDef.aliases). [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action */
 const aliasOf = new Map<string, string>();
-/** Action theo mã chính HOẶC mã cũ (bí danh); không có ⇒ undefined. */
+/**
+ * Action theo mã chính HOẶC mã cũ (bí danh); không có ⇒ undefined.
+ * @bizcity-role RNT
+ */
 export function findAction(id: string): AnyActionDef | undefined {
   return registry.get(id) ?? registry.get(aliasOf.get(id) ?? '');
 }
 
-/** Khai báo action; kiểm các luật đọc được từ khai báo (STD-ACT-2, -4, -6) ngay lúc nạp. */
+/**
+ * Khai báo action; kiểm các luật đọc được từ khai báo (STD-ACT-2, -4, -6) ngay lúc nạp.
+ * @bizcity-role RNT GRD
+ */
 export function defineAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>): ActionDef<I, O> {
   if (!ID_RE.test(def.id)) throw new Error(`Mã action không đúng dạng <module>.<thực thể>.<động từ>: ${def.id}`);
   if (!def.permission) throw new Error(`Action ${def.id} thiếu permission (STD-ACT-2)`);
@@ -405,12 +471,18 @@ export function defineAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def:
   return def;
 }
 
-/** Mọi action đã gắn route (cho /system/capabilities, MCP 2.12). */
+/**
+ * Mọi action đã gắn route (cho /system/capabilities, MCP 2.12).
+ * @bizcity-role RNT
+ */
 export function listActions(): AnyActionDef[] {
   return [...registry.values()];
 }
 
-/** Băm input đã chuẩn hoá (khoá sắp xếp) để so hai lần gửi cùng Idempotency-Key. */
+/**
+ * Băm input đã chuẩn hoá (khoá sắp xếp) để so hai lần gửi cùng Idempotency-Key.
+ * @bizcity-role EVT FND
+ */
 export function requestHash(input: unknown): string {
   const norm = (v: unknown): unknown =>
     Array.isArray(v) ? v.map(norm) : v && typeof v === 'object' && !(v instanceof Date)
@@ -428,6 +500,10 @@ class DryRunRollback extends Error {
   }
 }
 
+/**
+ * Call envelope for `runAction`: auth context, request id, optional Idempotency-Key, dry-run flag, AI channel (`via`) and HTTP details.
+ * @bizcity-role CTR RNT
+ */
 export interface ActionCall {
   auth: AuthContext | undefined;
   requestId: string;
@@ -439,6 +515,10 @@ export interface ActionCall {
   http?: ActionHttp;
 }
 
+/**
+ * Result of `runAction`: output `data`, HTTP `status`, and `meta` with request id, dry-run / replay markers and the evidence receipt for real writes.
+ * @bizcity-role CTR RNT
+ */
 export interface ActionResult<T = unknown> {
   data: T;
   status: number;
@@ -451,6 +531,7 @@ export interface ActionResult<T = unknown> {
  * Chạy một action theo ACTION §4. Dùng chung cho HTTP, MCP, CLI, callAction.
  * Span `action <id>` (S3, ADR-0010): bizcity.module = tiền tố của id (STD-ACT-6) — module không tự khai nên không khai sai; mọi
  * span con (cổng Kernel, CSDL, sự kiện, bước ctx.trace.step) nằm dưới nó → lỗi khoanh được tới module / bước.
+ * @bizcity-role RNT
  */
 export function runAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
   const dryRun = call.dryRun === true;
@@ -468,7 +549,10 @@ export function runAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: Ac
 }
 
 // [2026-11-17 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-7 (B5a, 00 §14, T036-4): đơn vị mẫu (tenants.is_sample) không gửi gì ra ngoài — chặn ở máy chủ, không chỉ ẩn nút
-/** Đơn vị mẫu → CONFLICT SAMPLE_TENANT. Dùng ở runtime (action sideEffects external) và ở việc kết nối app ngoài. */
+/**
+ * Đơn vị mẫu → CONFLICT SAMPLE_TENANT. Dùng ở runtime (action sideEffects external) và ở việc kết nối app ngoài.
+ * @bizcity-role GRD
+ */
 export async function assertNotSampleTenant(conn: Db, tenantId: string, what: string): Promise<void> {
   if (!tenantId) return;
   const r = await sql<{ is_sample: boolean }>`SELECT is_sample FROM tenants WHERE id = ${tenantId}`.execute(conn);
@@ -706,6 +790,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
  * Gọi action công khai của module khác theo mã (BIZCITY-MODULE §2 `requires.modules`, STD-MOD-3: phụ thuộc module chỉ qua action /
  * sự kiện, không import code). Chạy đủ ACTION §4 với quyền của chính người gọi. Mã chưa đăng ký → NOT_FOUND, không trả rỗng ngầm.
  * v1 chỉ action đọc: action ghi cần khoá idempotency của lời gọi gốc, chưa có cách truyền.
+ * @bizcity-role RNT
  */
 export async function callAction<T = unknown>(id: string, input: unknown, auth: AuthContext): Promise<T> {
   const def = findAction(id); // [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action
@@ -720,7 +805,10 @@ const pathParams = (path: string) =>[...path.matchAll(/:([A-Za-z_][A-Za-z0-9_]*)
  * Gắn route HTTP cho các action có `expose.http`. Tham số đường dẫn + (GET/DELETE: query; còn lại: body) gộp thành input.
  * OpenAPI: params / querystring / body tách từ cùng schema input.
  */
-/** Đưa action vào registry (MCP, CLI) — kể cả action không có route HTTP. */
+/**
+ * Đưa action vào registry (MCP, CLI) — kể cả action không có route HTTP.
+ * @bizcity-role RNT
+ */
 export function registerActions(defs: AnyActionDef[]): void {
   for (const def of defs) {
     if (registry.has(def.id) && registry.get(def.id) !== def) throw new Error(`Trùng mã action: ${def.id}`);
@@ -734,6 +822,10 @@ export function registerActions(defs: AnyActionDef[]): void {
   }
 }
 
+/**
+ * Register the given actions and mount a Fastify route for each one that declares `expose.http`, mapping path, query and body into the input and running it via `runAction`.
+ * @bizcity-role RNT
+ */
 export function mountActions(app: FastifyInstance, defs: AnyActionDef[]): void {
   registerActions(defs);
   for (const def of defs) {

@@ -1,4 +1,5 @@
 // @bizcity-layer P documents
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-04 06:45 PM Johnny Chu - Chu Hoàng Anh] S002-5 — core.trace.lookup (PHASE-002 G-4, Q-DD-4; PHASE-004 S004-W4-4): truy nguồn chứng từ TRONG MỘT CSDL,
 //   chỉ đọc, giao phạm vi vai; gợi ý app kế cho doc_ref không có ở đây để bàn điều tra (web-shell, S006-I4-2) hỏi tiếp bản cài đó.
 /**
@@ -35,20 +36,51 @@ import { Errors } from './errors.js';
 import { listPeers } from './peer-delivery.js';
 import type { Db } from '../db/client.js';
 
-/** Trần mặc định / tối đa của một lần tra. */
+/**
+ * Trần mặc định / tối đa của một lần tra.
+ * @bizcity-role TRS GRD
+ */
 export const TRACE_LIMITS = { depth: 5, maxDepth: 10, maxNodes: 100, maxNodesCap: 500, perNodeEvents: 20 } as const;
 
+/**
+ * Visibility of a trace node: `visible`, `hidden` (outside the caller's scope) or `external` (held by another installation).
+ * @bizcity-role CTR TRS
+ */
 export type TraceVisibility = 'visible' | 'hidden' | 'external';
+/**
+ * Outgoing sync delivery attached to a traced document: peer installation, event id and type, status, attempts, time and business outcome.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceDelivery { instance: string; eventId: string; type: string; status: string; attempts: number; at: string; business: string | null }
+/**
+ * Incoming sync receipt attached to a traced document: source installation, event id and type, inbox state, reason, time and business outcome.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceReceipt { instance: string; eventId: string; type: string; state: string; reason: string | null; at: string; business: string | null }
+/**
+ * Hint for a referenced document not held here: whether it is known, which installations exchanged it (inbox or delivery), whom to ask and a note.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceHint { known: boolean; instances: { instance: string; via: 'inbox' | 'delivery' }[]; askAny: string[]; note: string }
+/**
+ * One document in a trace graph: key, doc ref, depth, visibility and, when visible, header fields, version / attachment counts, deliveries, receipts and next-app hint.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceNode {
   key: string; docRef: string | null; depth: number; visibility: TraceVisibility; label?: string;
   type?: string; docNo?: string | null; date?: string | null; title?: string | null; status?: string | null; statusGroup?: string | null; orgUnitCode?: string | null;
   archived?: boolean; hasHeader?: boolean; latestVersion?: number | null; versions?: number; attachments?: number;
   deliveries?: TraceDelivery[]; receipts?: TraceReceipt[]; nextApp?: TraceHint;
 }
+/**
+ * Link between two traced documents with its role and creation time.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceEdge { from: string; to: string; role: string; createdAt: string }
+/**
+ * Result of a document trace: the query, start nodes, nodes and edges, and whether it was truncated by depth or node limit.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceResult {
   query: { by: 'docRef' | 'traceId' | 'requestId'; value: string };
   start: string[]; nodes: TraceNode[]; edges: TraceEdge[];
@@ -178,7 +210,10 @@ async function knownInstances(tx: Db, t: string): Promise<string[]> {
   return [...new Set([...r.rows.map((x) => x.i), ...listPeers().map((p) => p.instance)])].sort();
 }
 
-/** Gợi ý app kế cho một ref không có ở đây (hàm thuần trên các gói gắn ref). */
+/**
+ * Gợi ý app kế cho một ref không có ở đây (hàm thuần trên các gói gắn ref).
+ * @bizcity-role TRS
+ */
 export function nextAppHint(deliveries: readonly TraceDelivery[], receipts: readonly TraceReceipt[], installs: readonly string[]): TraceHint {
   const instances: TraceHint['instances'] = [];
   const add = (instance: string, via: 'inbox' | 'delivery') => { if (!instances.some((x) => x.instance === instance)) instances.push({ instance, via }); };
@@ -190,7 +225,10 @@ export function nextAppHint(deliveries: readonly TraceDelivery[], receipts: read
   return { known: false, instances: [], askAny: [...installs], note: installs.length ? 'Chưa biết bản cài nào giữ chứng từ này — không có gói gửi / nhận nào gắn với nó; hỏi lần lượt các bản cài đã nối' : 'Chưa biết bản cài nào giữ chứng từ này — CSDL này chưa nối với bản cài nào' };
 }
 
-/** Tra chuỗi chứng từ trong CSDL này (dùng trong action; `scope` = ctx.branchScope). */
+/**
+ * Tra chuỗi chứng từ trong CSDL này (dùng trong action; `scope` = ctx.branchScope).
+ * @bizcity-role TRS DAT
+ */
 export async function traceLookup(tx: Db, tenantId: string, q: { docRef?: string; traceId?: string; requestId?: string; depth?: number; maxNodes?: number }, scope: readonly string[] | null): Promise<TraceResult> {
   const given = (['docRef', 'traceId', 'requestId'] as const).filter((k) => q[k] !== undefined && q[k] !== '');
   if (given.length !== 1) throw Errors.validation(`Truyền đúng một trong docRef, traceId, requestId (đang có: ${given.join(', ') || 'không có'})`, { field: given[1] ?? 'docRef' });
@@ -273,7 +311,10 @@ const OUTPUT = z.object({
   nodes: z.array(record), edges: z.array(z.object({ from: z.string(), to: z.string(), role: z.string(), createdAt: z.string() })),
   truncated: z.boolean(), truncatedBy: z.enum(['depth', 'nodes']).nullable(), limits: z.object({ depth: z.number(), maxNodes: z.number() }),
 });
-/** `core.trace.lookup` — chuỗi chứng từ + phiên bản + lần gửi / nhận trong CSDL này, gợi ý app kế; chỉ đọc. */
+/**
+ * `core.trace.lookup` — chuỗi chứng từ + phiên bản + lần gửi / nhận trong CSDL này, gợi ý app kế; chỉ đọc.
+ * @bizcity-role TRS
+ */
 export const traceLookupAction = defineAction({
   id: 'core.trace.lookup', title: 'Truy nguồn chứng từ', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   description: 'Từ một docRef / traceId / requestId: chuỗi document_links hai chiều (có trần), phiên bản, lần gửi / nhận giữa các bản cài, gợi ý bản cài nên hỏi tiếp. Chỉ CSDL này; ngoài phạm vi vai ⇒ "Không xem được".',
@@ -292,5 +333,8 @@ export const traceLookupAction = defineAction({
   },
 });
 
-/** Action truy nguồn — app gắn bằng `mountActions(app, TRACE_ACTIONS)`. */
+/**
+ * Action truy nguồn — app gắn bằng `mountActions(app, TRACE_ACTIONS)`.
+ * @bizcity-role TRS
+ */
 export const TRACE_ACTIONS: AnyActionDef[] = [traceLookupAction] as AnyActionDef[];

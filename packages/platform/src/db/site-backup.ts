@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-22 12:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6a (ADR-0036, D039-13, R-SITE-10): Backup Manager theo site — sao lưu đã kiểm, khôi phục vào database tạm rồi đổi tên
 /**
  * BACKUP MANAGER THEO SITE (PHASE-039 B6a; lệnh `bizcity site backup`, `bizcity site restore`).
@@ -27,7 +28,10 @@ import { schemaFingerprint, schemaSnapshot } from './schema-snapshot.js';
 import { adminUrlFor, newSiteId, provisionerConfig } from './site-provisioner.js';
 import { controlPool, ensureControlSchema, invalidateSiteCache } from './site-registry.js';
 
-/** Ba thao tác cần của bộ công cụ PostgreSQL. `connectionString` có mật khẩu — không ghi vào nhật ký. */
+/**
+ * Ba thao tác cần của bộ công cụ PostgreSQL. `connectionString` có mật khẩu — không ghi vào nhật ký.
+ * @bizcity-role CTR INT
+ */
 export interface PgTools {
   available(): Promise<boolean>;
   dump(connectionString: string, file: string): Promise<void>;
@@ -43,7 +47,10 @@ export { runTool };
 const connArgs = pgConnArgs;
 const fail = (what: string, r: { code: number; err: string }) => new Error(`${what} lỗi (mã ${r.code}): ${r.err.trim().slice(0, 300)}`);
 
-/** pg_dump / pg_restore trên máy chạy lệnh (ảnh api có bản 16). Mật khẩu qua PGPASSWORD, không nằm trên dòng lệnh. */
+/**
+ * pg_dump / pg_restore trên máy chạy lệnh (ảnh api có bản 16). Mật khẩu qua PGPASSWORD, không nằm trên dòng lệnh.
+ * @bizcity-role INT TRS
+ */
 export const localPgTools: PgTools = {
   async available() { return (await runTool('pg_dump', ['--version'])).code === 0 && (await runTool('pg_restore', ['--version'])).code === 0; },
   async dump(connectionString, file) {
@@ -69,12 +76,27 @@ export const localPgTools: PgTools = {
 };
 
 let tools: PgTools = localPgTools;
-/** Đổi bộ công cụ (trống = công cụ trên máy). Chỉ cho test. */
+/**
+ * Đổi bộ công cụ (trống = công cụ trên máy). Chỉ cho test.
+ * @bizcity-role TST
+ */
 export function setPgToolsForTest(t: PgTools | undefined): void { tools = t ?? localPgTools; }
+/**
+ * Resolve true when the active `PgTools` (pg_dump / pg_restore) are available on this machine.
+ * @bizcity-role TRS
+ */
 export const pgToolsAvailable = (): Promise<boolean> => tools.available();
 
+/**
+ * Error code of a site backup operation: unknown site, tools unavailable, backup failed, backup not found or restore failed.
+ * @bizcity-role CTR TRS
+ */
 export type SiteBackupCode = 'SITE_UNKNOWN' | 'SITE_BACKUP_UNAVAILABLE' | 'SITE_BACKUP_FAILED' | 'SITE_BACKUP_NOT_FOUND' | 'SITE_RESTORE_FAILED';
 
+/**
+ * Error thrown by site backup / restore functions, carrying a `SiteBackupCode`.
+ * @bizcity-role TRS
+ */
 export class SiteBackupError extends Error {
   constructor(readonly code: SiteBackupCode, message: string, options?: { cause?: unknown }) {
     super(message, options);
@@ -83,6 +105,10 @@ export class SiteBackupError extends Error {
 }
 
 interface SiteRow { id: string; slug: string; status: string; db_name: string; db_app_role: string | null; schema_version: string | null }
+/**
+ * Recorded site backup: id, site id and slug, file path, size, table count, schema version, reason and creation time.
+ * @bizcity-role CTR TRS
+ */
 export interface BackupRecord { id: string; siteId: string; slug: string; file: string; bytes: number; tables: number; schemaVersion: string | null; reason: string; createdAt: string }
 
 const stampUtc = (d = new Date()) => d.toISOString().replace(/[-:]/g, '').replace(/\..+$/, '');
@@ -102,8 +128,16 @@ async function findSite(ref: string): Promise<SiteRow> {
 }
 
 // [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 (B-15) — bảng BẮT BUỘC có trong bản sao lưu do app khai (kế toán: ledger_entries — sổ cái); lõi không biết bảng nghiệp vụ.
+/**
+ * Table an app requires to have data in every backup, with a human label for missing-table reports.
+ * @bizcity-role CTR TRS
+ */
 export interface BackupRequiredTable { table: string; label: string }
 const requiredTables: BackupRequiredTable[] = [];
+/**
+ * Register tables that every backup must contain data for; throws on an invalid table name and ignores duplicates.
+ * @bizcity-role TRS RNT
+ */
 export function registerBackupRequiredTables(list: BackupRequiredTable[]): void {
   for (const t of list) {
     if (!/^[a-z_][a-z0-9_]*$/.test(t.table)) throw new Error(`registerBackupRequiredTables: tên bảng "${t.table}" sai khuôn`);
@@ -112,7 +146,10 @@ export function registerBackupRequiredTables(list: BackupRequiredTable[]): void 
 }
 const missingText = (missing: string[]) => missing.map((t) => `${requiredTables.find((x) => x.table === t)?.label ?? t} (${t})`).join(', ');
 
-/** Đọc mục lục bản sao lưu: số bảng, bảng bắt buộc thiếu dữ liệu. Không đọc được → ném. `ledger` (cũ) = đủ mọi bảng bắt buộc. */
+/**
+ * Đọc mục lục bản sao lưu: số bảng, bảng bắt buộc thiếu dữ liệu. Không đọc được → ném. `ledger` (cũ) = đủ mọi bảng bắt buộc.
+ * @bizcity-role TRS
+ */
 export async function inspectBackup(file: string): Promise<{ tables: number; ledger: boolean; missing: string[] }> {
   const toc = await tools.list(file);
   const lines = toc.split(/\r?\n/);
@@ -128,6 +165,10 @@ export async function inspectBackup(file: string): Promise<{ tables: number; led
 // [2026-12-07 03:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 — VÂN DỮ LIỆU của bản sao lưu: mỗi bảng (số dòng + tổng băm từng dòng, bộ nhớ hằng) + vân lược đồ,
 //   đo TRONG CÙNG ảnh chụp với pg_dump (pg_export_snapshot ⇒ pg_dump --snapshot) ⇒ đúng nội dung tệp, kể cả khi site đang ghi. Ghi cạnh tệp: `<tệp>.manifest.json`
 //   (kèm sha256 tệp). Diễn tập khôi phục CÁCH LY (drillRestore) đối soát bản khôi phục với vân này.
+/**
+ * Backup manifest (`bizcity_backup_manifest@1`) written beside a dump: snapshot time, dump SHA-256, schema fingerprint and per-table row count and content hash.
+ * @bizcity-role CTR TRS
+ */
 export interface BackupManifest {
   schema: 'bizcity_backup_manifest@1';
   /** Thời điểm của ảnh chụp (now() của giao dịch xuất ảnh) — mốc RPO. */
@@ -137,9 +178,16 @@ export interface BackupManifest {
   /** `<lược đồ>.<bảng>` → số dòng + tổng (numeric, chuỗi) của 60 bit đầu md5 từng dòng — không phụ thuộc thứ tự dòng. */
   tables: Record<string, { rows: number; sum: string }>;
 }
+/**
+ * Return the manifest file path for a dump file (`<file>.manifest.json`).
+ * @bizcity-role TRS
+ */
 export const manifestPath = (file: string): string => `${file}.manifest.json`;
 
-/** Vân dữ liệu của database đang nối (mọi bảng ngoài lược đồ hệ thống) + vân lược đồ. Chạy trong giao dịch của người gọi nếu có. */
+/**
+ * Vân dữ liệu của database đang nối (mọi bảng ngoài lược đồ hệ thống) + vân lược đồ. Chạy trong giao dịch của người gọi nếu có.
+ * @bizcity-role TRS DAT
+ */
 export async function fingerprintDatabase(c: pg.Client): Promise<Pick<BackupManifest, 'tables' | 'schemaFingerprint'>> {
   const list = await c.query<{ s: string; t: string }>(
     `SELECT s.nspname AS s, k.relname AS t FROM pg_class k JOIN pg_namespace s ON s.oid = k.relnamespace
@@ -161,7 +209,10 @@ async function sha256File(file: string): Promise<string> {
   return h.digest('hex');
 }
 
-/** So vân của bản khôi phục với manifest; trả danh sách lệch (rỗng = khớp). */
+/**
+ * So vân của bản khôi phục với manifest; trả danh sách lệch (rỗng = khớp).
+ * @bizcity-role TRS
+ */
 export function compareFingerprints(want: Pick<BackupManifest, 'tables' | 'schemaFingerprint'>, got: Pick<BackupManifest, 'tables' | 'schemaFingerprint'>): string[] {
   const out: string[] = [];
   if (want.schemaFingerprint !== got.schemaFingerprint) out.push(`lược đồ: vân ${got.schemaFingerprint.slice(0, 12)} ≠ bản sao lưu ${want.schemaFingerprint.slice(0, 12)}`);
@@ -175,6 +226,10 @@ export function compareFingerprints(want: Pick<BackupManifest, 'tables' | 'schem
   return out;
 }
 
+/**
+ * Options for `backupSite`: root directory, reason (manual / schedule / migrate), how many recent backups to keep and whether to write a data fingerprint manifest.
+ * @bizcity-role CTR TRS
+ */
 export interface BackupSiteOptions {
   /** Thư mục gốc; tệp ở `<dir>/<slug>/`. Trống = backups/sites. */
   dir?: string;
@@ -185,7 +240,10 @@ export interface BackupSiteOptions {
   fingerprint?: boolean;
 }
 
-/** Sao lưu một site (mã hoặc slug), tự kiểm, ghi `site_backups`. */
+/**
+ * Sao lưu một site (mã hoặc slug), tự kiểm, ghi `site_backups`.
+ * @bizcity-role TRS DAT
+ */
 export async function backupSite(ref: string, opts: BackupSiteOptions = {}): Promise<BackupRecord & { pruned: string[] }> {
   const site = await findSite(ref);
   if (!(await tools.available())) throw new SiteBackupError('SITE_BACKUP_UNAVAILABLE', 'Không có pg_dump / pg_restore trên máy chạy lệnh (ảnh api có sẵn bản 16)');
@@ -244,7 +302,10 @@ export async function backupSite(ref: string, opts: BackupSiteOptions = {}): Pro
 }
 
 // [2026-11-22 12:35 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6a: nhận tệp sao lưu làm ngoài lệnh (sổ tay lấy một site từ PITR)
-/** Ghi một tệp .dump có sẵn làm bản sao lưu của site (tự kiểm như backupSite). Tệp giữ nguyên chỗ; lược đồ đọc lúc khôi phục. */
+/**
+ * Ghi một tệp .dump có sẵn làm bản sao lưu của site (tự kiểm như backupSite). Tệp giữ nguyên chỗ; lược đồ đọc lúc khôi phục.
+ * @bizcity-role TRS DAT
+ */
 export async function importBackup(ref: string, file: string): Promise<BackupRecord> {
   const site = await findSite(ref);
   if (!(await tools.available())) throw new SiteBackupError('SITE_BACKUP_UNAVAILABLE', 'Không có pg_dump / pg_restore trên máy chạy lệnh');
@@ -267,7 +328,10 @@ export async function importBackup(ref: string, file: string): Promise<BackupRec
   return { id, siteId: site.id, slug: site.slug, file: abs, bytes, tables: info.tables, schemaVersion: null, reason: 'import', createdAt: ins.rows[0]!.created_at.toISOString() };
 }
 
-/** Các bản sao lưu đã ghi (mới trước); `ref` = mã hoặc slug của site, trống = mọi site. */
+/**
+ * Các bản sao lưu đã ghi (mới trước); `ref` = mã hoặc slug của site, trống = mọi site.
+ * @bizcity-role TRS DAT
+ */
 export async function listBackups(ref?: string): Promise<BackupRecord[]> {
   await ensureControlSchema();
   const r = await controlPool().query<{ id: string; site_id: string; slug: string; file: string; bytes: string; tables: number; schema_version: string | null; reason: string; created_at: Date }>(
@@ -294,6 +358,10 @@ async function ddl(c: pg.Client, template: string, ...args: string[]): Promise<v
   await c.query(r.rows[0]!.q);
 }
 
+/**
+ * Options for `restoreSite`: domain-cache drain wait (default 35 s) and `discardNewer` to accept losing data written after the backup.
+ * @bizcity-role CTR TRS
+ */
 export interface RestoreSiteOptions {
   /** Đợi bộ đệm tên miền của ứng dụng hết hạn sau khi chặn site (mặc định 35 giây). */
   drainMs?: number;
@@ -305,6 +373,10 @@ export interface RestoreSiteOptions {
   log?: (m: string) => void;
 }
 
+/**
+ * Result of `restoreSite`: site and backup ids, previous database kept for rollback, restored schema version, whether it changed and any discarded newer tables.
+ * @bizcity-role CTR TRS
+ */
 export interface RestoreResult {
   siteId: string;
   slug: string;
@@ -318,12 +390,18 @@ export interface RestoreResult {
   discarded?: string[];
 }
 
-/** UAR-AT-28 — khôi phục bị từ chối vì database đang chạy có dữ liệu mới hơn bản sao lưu (hoặc không đối chiếu được). `code` vẫn là SITE_RESTORE_FAILED. */
+/**
+ * UAR-AT-28 — khôi phục bị từ chối vì database đang chạy có dữ liệu mới hơn bản sao lưu (hoặc không đối chiếu được). `code` vẫn là SITE_RESTORE_FAILED.
+ * @bizcity-role TRS GRD
+ */
 export class SiteRestoreNewerDataError extends SiteBackupError {
   constructor(readonly newerData: string[], message: string) { super('SITE_RESTORE_FAILED', message); this.name = 'SiteRestoreNewerDataError'; }
 }
 
-/** Khôi phục một site từ một bản sao lưu của chính nó (xem đầu tệp). Site khác không bị chạm. */
+/**
+ * Khôi phục một site từ một bản sao lưu của chính nó (xem đầu tệp). Site khác không bị chạm.
+ * @bizcity-role TRS DAT
+ */
 export async function restoreSite(ref: string, backupId: string, opts: RestoreSiteOptions = {}): Promise<RestoreResult> {
   const log = opts.log ?? (() => {});
   const site = await findSite(ref);
@@ -430,6 +508,10 @@ export async function restoreSite(ref: string, backupId: string, opts: RestoreSi
 // [2026-12-07 03:40 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 — DIỄN TẬP KHÔI PHỤC CÁCH LY: khôi phục một bản sao lưu vào database RIÊNG (không ai nối được ngoài quản trị),
 //   đối soát với manifest (vân dữ liệu + lược đồ đo trong cùng ảnh chụp với pg_dump), đo RTO (khôi phục + đối soát) và RPO (tuổi ảnh chụp lúc diễn tập), rồi xoá database đó.
 //   Site đang chạy KHÔNG bị chạm: không đổi trạng thái, không đổi tên database, không ngắt kết nối. Khác restoreSite (thay database của site).
+/**
+ * Options for `drillRestore`: backup id to test (default latest verified), whether to keep the isolated database, and a log callback.
+ * @bizcity-role CTR TRS
+ */
 export interface DrillRestoreOptions {
   /** Bản cần diễn tập; trống = bản đã kiểm mới nhất của site. */
   backupId?: string;
@@ -437,6 +519,10 @@ export interface DrillRestoreOptions {
   keep?: boolean;
   log?: (m: string) => void;
 }
+/**
+ * Result of an isolated restore drill: ok flag, site and backup ids, isolated database name, snapshot time, measured RPO / RTO, table and row counts and manifest mismatches.
+ * @bizcity-role CTR TRS
+ */
 export interface DrillRestoreResult {
   ok: boolean;
   siteId: string;
@@ -455,7 +541,10 @@ export interface DrillRestoreResult {
   mismatches: string[];
 }
 
-/** Diễn tập khôi phục cách ly một bản sao lưu của site (xem chú thích trên). Lỗi hạ tầng ⇒ ném; lệch dữ liệu ⇒ `ok: false` + `mismatches`. */
+/**
+ * Diễn tập khôi phục cách ly một bản sao lưu của site (xem chú thích trên). Lỗi hạ tầng ⇒ ném; lệch dữ liệu ⇒ `ok: false` + `mismatches`.
+ * @bizcity-role TRS
+ */
 export async function drillRestore(ref: string, opts: DrillRestoreOptions = {}): Promise<DrillRestoreResult> {
   const log = opts.log ?? (() => {});
   const site = await findSite(ref);

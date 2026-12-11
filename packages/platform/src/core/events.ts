@@ -1,4 +1,5 @@
 // @bizcity-layer P events
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-30 07:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — transactional outbox, subscriber, đồng hồ, correlation_id.
 // [2026-11-01 12:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-018 — số đo outbox: lượt giao theo subscriber (dispatchOnce), việc chờ / chết, tuổi chờ lâu nhất (collectOutboxMetrics)
 // [2026-11-01 04:13 PM Johnny Chu - Chu Hoàng Anh] ADR-0010 — OpenTelemetry từ lõi (PHASE-018 W5): span ở khớp nối Platform + cổng Kernel, lọc thuộc tính, traceparent qua outbox
@@ -38,9 +39,16 @@ import { COLLECTOR_TIMEOUT_MS, metrics } from './metrics.js';
 import { currentTraceparent, linksFrom, markError, SpanKind, withSpan, type Span } from './tracing.js';
 import { logError } from './logger.js';
 
+/**
+ * Kind of actor that caused an event: `user`, `apikey`, `ai` or `system`.
+ * @bizcity-role CTR EVT
+ */
 export type EventActorKind = 'user' | 'apikey' | 'ai' | 'system';
 
-/** Phong bì sự kiện (bizcity_event@1 §3). */
+/**
+ * Phong bì sự kiện (bizcity_event@1 §3).
+ * @bizcity-role CTR EVT
+ */
 export interface EventEnvelope<D = Record<string, unknown>> {
   id: string;
   type: string;
@@ -55,6 +63,10 @@ export interface EventEnvelope<D = Record<string, unknown>> {
   data: D;
 }
 
+/**
+ * Input to `emitEvent`: tenant, event type and version, ordering subject, payload, actor and optional dedupe / correlation identifiers.
+ * @bizcity-role CTR EVT
+ */
 export interface EmitInput {
   tenantId: string;
   /** `<module>.<thực thể>.<việc ở quá khứ>`; sự kiện Core bắt đầu bằng `bizcity.`. */
@@ -76,6 +88,10 @@ export interface EmitInput {
   delayMs?: number;
 }
 
+/**
+ * Context passed to an event subscriber handler: the delivery transaction, tenant id and an `emit` function that publishes follow-up events in the same transaction.
+ * @bizcity-role CTR EVT
+ */
 export interface SubscriberContext {
   /** Giao dịch của lần giao này: mọi ghi CSDL của subscriber đi qua đây để cùng commit với dấu đã xử lý. */
   tx: Db;
@@ -92,6 +108,10 @@ export interface SubscriberContext {
   notify: { send(n: NotifyInput): Promise<string | null> };
 }
 
+/**
+ * Definition of an outbox event subscriber: stable consumer id, owning module, subscribed event types, retry policy and handler.
+ * @bizcity-role CTR EVT
+ */
 export interface SubscriberDef {
   /** = consumer, ổn định (`<module>.<việc>`); đổi id = mất lịch sử đã xử lý. */
   id: string;
@@ -114,19 +134,33 @@ export interface SubscriberDef {
 const TYPE_RE = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+){2,}$/;
 const ID_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const DEFAULT_RETRY = { maxAttempts: 8, baseDelayMs: 5_000, maxDelayMs: 3_600_000 };
-/** Giữ outbox 90 ngày sau khi mọi việc giao xong (bizcity_event@1 §5). */
+/**
+ * Giữ outbox 90 ngày sau khi mọi việc giao xong (bizcity_event@1 §5).
+ * @bizcity-role EVT DAT
+ */
 export const EVENT_RETENTION_DAYS = 90;
+/**
+ * Time zone (`Asia/Ho_Chi_Minh`) used to compute local date and hour for clock events.
+ * @bizcity-role FND EVT
+ */
 export const CLOCK_TZ = 'Asia/Ho_Chi_Minh';
 
 const registry = new Map<string, SubscriberDef>();
 
+/**
+ * Validate and return a subscriber definition; throws if the id is not `<module>.<task>` or an event type has an invalid format.
+ * @bizcity-role EVT GRD
+ */
 export function defineSubscriber(def: SubscriberDef): SubscriberDef {
   if (!ID_RE.test(def.id)) throw new Error(`Subscriber id "${def.id}" phải dạng <module>.<việc>`);
   for (const t of def.on) if (!TYPE_RE.test(t)) throw new Error(`Subscriber ${def.id}: loại sự kiện "${t}" sai khuôn`);
   return def;
 }
 
-/** Đăng ký subscriber (buildApp gọi nhiều lần trong test: cùng đối tượng thì bỏ qua; khác đối tượng cùng id → lỗi). */
+/**
+ * Đăng ký subscriber (buildApp gọi nhiều lần trong test: cùng đối tượng thì bỏ qua; khác đối tượng cùng id → lỗi).
+ * @bizcity-role EVT RNT
+ */
 export function registerSubscribers(defs: SubscriberDef[]): void {
   for (const d of defs) {
     const cur = registry.get(d.id);
@@ -135,13 +169,20 @@ export function registerSubscribers(defs: SubscriberDef[]): void {
   }
 }
 
+/**
+ * Return all registered event subscriber definitions.
+ * @bizcity-role EVT RNT
+ */
 export function listSubscribers(): SubscriberDef[] {
   return [...registry.values()];
 }
 
 const subscribersOf = (type: string) => [...registry.values()].filter((s) => s.on.includes(type));
 
-/** UUID v7: 48 bit mili giây + ngẫu nhiên — sắp theo thời gian (bizcity_event@1 §3). */
+/**
+ * UUID v7: 48 bit mili giây + ngẫu nhiên — sắp theo thời gian (bizcity_event@1 §3).
+ * @bizcity-role FND
+ */
 export function uuidv7(now = Date.now()): string {
   const b = randomBytes(16);
   let ts = BigInt(now);
@@ -155,6 +196,7 @@ export function uuidv7(now = Date.now()): string {
 /**
  * Ghi sự kiện vào outbox trong giao dịch của người gọi. Trả id, hoặc null nếu dedupeKey đã có.
  * Span `event publish <type>` (S6, ADR-0010); traceparent của span này lưu cùng dòng để span giao nối (link) về.
+ * @bizcity-role EVT
  */
 export async function emitEvent(trx: Db, e: EmitInput): Promise<string | null> {
   if (!TYPE_RE.test(e.type)) throw new Error(`Loại sự kiện "${e.type}" sai khuôn <module>.<thực thể>.<việc>`);
@@ -193,18 +235,32 @@ const envelope = (r: OutboxRow): EventEnvelope => ({
 // [2026-12-01 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-CLOCK — hạn (next_at / next_check_at) tính bằng ĐỒNG HỒ CSDL, không bằng giờ máy app: bước chọn việc đến hạn
 //   so với now() của CSDL; ghi hạn bằng giờ Node ⇒ máy app nhanh hơn máy CSDL bao nhiêu thì việc "đến hạn ngay" trễ bấy nhiêu (gặp: T06 đỏ chập chờn khi
 //   đồng hồ VM Docker trôi). clock_timestamp() (không phải now() = lúc bắt đầu giao dịch) ⇒ mốc không sớm hơn lúc ghi.
-/** Mốc "sau `ms` mili giây" theo đồng hồ CSDL, dùng trong SET / VALUES. */
+/**
+ * Mốc "sau `ms` mili giây" theo đồng hồ CSDL, dùng trong SET / VALUES.
+ * @bizcity-role FND DAT
+ */
 export const dbAfterMs = (ms: number) => sql<Date>`clock_timestamp() + make_interval(secs => ${Math.max(0, ms) / 1000})`;
 
+/**
+ * Return the exponential back-off delay in ms for a subscriber's next attempt, using its retry settings (or defaults) and capped at `maxDelayMs`.
+ * @bizcity-role EVT
+ */
 export function retryDelayMs(def: SubscriberDef, attempts: number): number {
   const r = { ...DEFAULT_RETRY, ...def.retry };
   return Math.min(r.maxDelayMs, r.baseDelayMs * 2 ** Math.max(0, attempts - 1));
 }
 
 // [2026-11-02 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.13 (ADR-0011 D1): module của subscriber tắt ở đơn vị → việc giao 'skipped' (không xử lý, không dead)
+/**
+ * Counts from one dispatch pass: deliveries done, duplicate, failed (will retry), dead (out of attempts) and skipped.
+ * @bizcity-role CTR EVT
+ */
 export interface DispatchResult { done: number; duplicate: number; failed: number; dead: number; skipped: number }
 
-/** Một lượt giao: tối đa `limit` việc đến hạn của các subscriber đăng ký trong tiến trình này (lọc thêm theo consumer / đơn vị). */
+/**
+ * Một lượt giao: tối đa `limit` việc đến hạn của các subscriber đăng ký trong tiến trình này (lọc thêm theo consumer / đơn vị).
+ * @bizcity-role EVT RNT
+ */
 export async function dispatchOnce(opts: { limit?: number; consumers?: string[]; tenantId?: string } = {}): Promise<DispatchResult> {
   const out: DispatchResult = { done: 0, duplicate: 0, failed: 0, dead: 0, skipped: 0 };
   // S002-4b: consumer `external` (giao tới bản cài khác) do core/peer-delivery.ts giao theo nhận – gửi – chốt, không trong giao dịch ở đây.
@@ -323,7 +379,10 @@ async function deliverInTenant(d: DueDelivery, def: SubscriberDef, out: Dispatch
 }
 
 /** Ngày giờ theo giờ Việt Nam: { date: YYYY-MM-DD, hour: 0..23 }. */
-/** Số đo outbox mọi đơn vị (R-OBS-4: không nhãn đơn vị). `dead` phải có người xem (R-OUTBOX-3) → cảnh báo OutboxDeadLetter. */
+/**
+ * Số đo outbox mọi đơn vị (R-OBS-4: không nhãn đơn vị). `dead` phải có người xem (R-OUTBOX-3) → cảnh báo OutboxDeadLetter.
+ * @bizcity-role TRS EVT
+ */
 export async function collectOutboxMetrics(): Promise<void> {
   const r = await readWithTimeout(COLLECTOR_TIMEOUT_MS, (tx) => sql<{ pending: number; dead: number; oldest: number | null }>`
     SELECT count(*) FILTER (WHERE d.status = 'pending')::int AS pending,
@@ -337,13 +396,20 @@ export async function collectOutboxMetrics(): Promise<void> {
   metrics.outboxOldestPending.set({}, Number(row?.oldest ?? 0));
 }
 
+/**
+ * Return the local date (`YYYY-MM-DD`) and hour of `now` in the `CLOCK_TZ` time zone.
+ * @bizcity-role FND
+ */
 export function localClock(now: Date): { date: string; hour: number } {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: CLOCK_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
     .formatToParts(now).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
 }
 
-/** Phát sự kiện đồng hồ đến hạn (chỉ loại có subscriber) cho mọi đơn vị đang dùng, hoặc chỉ các đơn vị chỉ định. Trả số sự kiện mới phát. */
+/**
+ * Phát sự kiện đồng hồ đến hạn (chỉ loại có subscriber) cho mọi đơn vị đang dùng, hoặc chỉ các đơn vị chỉ định. Trả số sự kiện mới phát.
+ * @bizcity-role EVT
+ */
 export async function tickClock(now = new Date(), opts: { tenantIds?: string[] } = {}): Promise<number> {
   const { date, hour } = localClock(now);
   const due: { type: string; key: string }[] = [];
@@ -368,7 +434,10 @@ export async function tickClock(now = new Date(), opts: { tenantIds?: string[] }
   });
 }
 
-/** Phát lại cho một consumer: đặt lại việc giao, xoá dấu đã xử lý consumed_at (tạo nếu chưa có). Trả số sự kiện được giao lại. */
+/**
+ * Phát lại cho một consumer: đặt lại việc giao, xoá dấu đã xử lý consumed_at (tạo nếu chưa có). Trả số sự kiện được giao lại.
+ * @bizcity-role EVT TRS
+ */
 export async function replayEvents(trx: Db, a: { tenantId: string; consumer: string; from: string; to?: string; type?: string; subject?: string }): Promise<number> {
   const def = registry.get(a.consumer);
   if (!def) throw new Error(`Không có subscriber ${a.consumer}`);
@@ -384,7 +453,10 @@ export async function replayEvents(trx: Db, a: { tenantId: string; consumer: str
   return ids.length;
 }
 
-/** Tình trạng giao của một đơn vị theo consumer (màn hệ thống, tự chẩn đoán). */
+/**
+ * Tình trạng giao của một đơn vị theo consumer (màn hệ thống, tự chẩn đoán).
+ * @bizcity-role TRS EVT
+ */
 export async function eventStatus(trx: Db, tenantId: string) {
   const rows = await sql<{ consumer: string; pending: number; dead: number; done: number; oldest_pending: Date | null }>`
     SELECT d.consumer,
@@ -398,7 +470,10 @@ export async function eventStatus(trx: Db, tenantId: string) {
   return rows.rows.map((r) => ({ consumer: r.consumer, pending: r.pending, dead: r.dead, done: r.done, oldestPendingAt: r.oldest_pending ? new Date(r.oldest_pending).toISOString() : null }));
 }
 
-/** Dọn outbox quá hạn giữ của đơn vị (mọi việc giao đã xong / dead). Subscriber core.events.retention gọi mỗi ngày. */
+/**
+ * Dọn outbox quá hạn giữ của đơn vị (mọi việc giao đã xong / dead). Subscriber core.events.retention gọi mỗi ngày.
+ * @bizcity-role EVT DAT
+ */
 export const retentionSubscriber = defineSubscriber({
   id: 'core.events-retention',
   module: 'bizcity.platform',
@@ -415,7 +490,10 @@ type RuntimeLog = { warn: (o: object, m?: string) => void; error: (o: object, m?
 
 // [2026-11-22 12:55 AM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B1b: logger cho lỗi giao sự kiện (R-LOG-6). startEventRuntime đặt; job / test gọi setEventLogger.
 let deliveryLog: RuntimeLog | null = null;
-/** Logger nhận dòng lỗi giao sự kiện (subscriber lỗi). null = chỉ ghi last_error + span như trước. */
+/**
+ * Logger nhận dòng lỗi giao sự kiện (subscriber lỗi). null = chỉ ghi last_error + span như trước.
+ * @bizcity-role TRS EVT
+ */
 export function setEventLogger(log: RuntimeLog | null): void { deliveryLog = log; }
 
 /** traceId (32 hex) từ traceparent W3C "00-<traceId>-<spanId>-<flags>" lưu ở outbox; không hợp lệ → undefined. */
@@ -430,6 +508,7 @@ const siteOfContext = (): { siteId?: string } => { const s = currentRequest()?.s
 /**
  * Chạy `fn` một lượt trên từng site (PHASE-039 B2c). Chế độ multi: trước đó mở pool cho mọi site đang chạy (registry), để site
  * chưa có yêu cầu nào vẫn được giao sự kiện. Lỗi của một site được báo qua `onError`, các site sau vẫn chạy.
+ * @bizcity-role RNT
  */
 export async function eachSite(fn: () => Promise<void>, onError: (siteId: string, err: unknown) => void): Promise<void> {
   let gated: Set<string> | undefined;
@@ -442,14 +521,20 @@ export async function eachSite(fn: () => Promise<void>, onError: (siteId: string
   await forEachSite(async (siteId) => { if (gated?.has(siteId)) return; await fn(); }, onError);
 }
 
-/** Dispatcher trên mọi site; cộng số sự kiện hết lượt thử (dead). */
+/**
+ * Dispatcher trên mọi site; cộng số sự kiện hết lượt thử (dead).
+ * @bizcity-role EVT RNT
+ */
 export async function dispatchAllSites(onError: (siteId: string, err: unknown) => void): Promise<{ dead: number }> {
   let dead = 0;
   await eachSite(async () => { dead += (await dispatchOnce()).dead ?? 0; }, onError);
   return { dead };
 }
 
-/** Vòng dispatcher (1 giây) + đồng hồ (1 phút) trong tiến trình API, chạy từng site (PHASE-039 B2c). Trả hàm dừng. */
+/**
+ * Vòng dispatcher (1 giây) + đồng hồ (1 phút) trong tiến trình API, chạy từng site (PHASE-039 B2c). Trả hàm dừng.
+ * @bizcity-role RNT EVT
+ */
 export function startEventRuntime(log: RuntimeLog): () => Promise<void> {
   setEventLogger(log);
   let busy = false;
@@ -498,6 +583,10 @@ export function startEventRuntime(log: RuntimeLog): () => Promise<void> {
 }
 
 // [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b — vòng thêm của runtime sự kiện (vd giao tới bản cài khác); vẫn là chỗ hẹn giờ duy nhất (SC-EVT-1)
+/**
+ * Background loop registered to run with the event runtime: name, interval, per-site `run` function and optional logger setter.
+ * @bizcity-role CTR RNT
+ */
 export interface EventLoop {
   name: string;
   everyMs: number;
@@ -505,5 +594,8 @@ export interface EventLoop {
   setLogger?(log: RuntimeLog | null): void;
 }
 const loops = new Set<EventLoop>();
-/** Thêm một vòng chạy cùng startEventRuntime (gọi lúc nạp mô-đun, trước khi runtime khởi động). */
+/**
+ * Thêm một vòng chạy cùng startEventRuntime (gọi lúc nạp mô-đun, trước khi runtime khởi động).
+ * @bizcity-role RNT
+ */
 export function registerEventLoop(l: EventLoop): void { loops.add(l); }

@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-22 11:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3 (ADR-0036, D039-11, D039-12, R-SITE-8, R-SITE-9, R-SITE-10): Migration Runner theo site — database mẫu trước, rồi từng site; sao lưu trước mỗi site; site lỗi dừng riêng
 /**
  * MIGRATION RUNNER THEO SITE (PHASE-039 B3, lệnh `bizcity site migrate`).
@@ -21,8 +22,16 @@ import { adminUrlFor, provisionerConfig } from './site-provisioner.js';
 import { controlPool, ensureControlSchema, invalidateSiteCache } from './site-registry.js';
 import { backupSite, pgToolsAvailable } from './site-backup.js';
 
+/**
+ * Outcome of migrating one site: `migrated`, `up-to-date` or `failed`.
+ * @bizcity-role CTR DAT
+ */
 export type SiteMigrateOutcome = 'migrated' | 'up-to-date' | 'failed';
 
+/**
+ * Migration result for one site: slug, id, outcome, applied migrations, schema version, backup path and error message.
+ * @bizcity-role CTR DAT
+ */
 export interface SiteMigrateResult {
   slug: string;
   siteId: string;
@@ -35,6 +44,10 @@ export interface SiteMigrateResult {
   error?: string;
 }
 
+/**
+ * Report of `migrateSites`: required schema version, migrations applied to the template database, per-site results and the failure count.
+ * @bizcity-role CTR DAT
+ */
 export interface SiteMigrateReport {
   required: string;
   template: { db: string; applied: string[] };
@@ -42,9 +55,16 @@ export interface SiteMigrateReport {
   failed: number;
 }
 
-/** Sao lưu một database trước khi nâng; trả đường dẫn tệp. Ném lỗi = không nâng site đó. */
+/**
+ * Sao lưu một database trước khi nâng; trả đường dẫn tệp. Ném lỗi = không nâng site đó.
+ * @bizcity-role CTR DAT
+ */
 export type SiteBackup = (site: { siteId: string; slug: string; dbName: string; connectionString: string }) => Promise<string>;
 
+/**
+ * Options for `migrateSites`: site slugs, core migration dir, extra module migrations, backup function or dir, skip-backup flag, drain delay and logger.
+ * @bizcity-role CTR RNT DAT
+ */
 export interface MigrateSitesOptions {
   /** Chỉ các site này (slug); trống = mọi site chưa xoá. */
   slugs?: string[];
@@ -62,8 +82,16 @@ export interface MigrateSitesOptions {
   log?: (m: string) => void;
 }
 
+/**
+ * Error code of a site migration failure: `SITE_BACKUP_UNAVAILABLE`, `SITE_TEMPLATE_MIGRATION_FAILED` or `SITE_UNKNOWN`.
+ * @bizcity-role CTR TRS
+ */
 export type SiteMigrateCode = 'SITE_BACKUP_UNAVAILABLE' | 'SITE_TEMPLATE_MIGRATION_FAILED' | 'SITE_UNKNOWN';
 
+/**
+ * Error thrown by site migration, carrying a `SiteMigrateCode` and optional cause.
+ * @bizcity-role TRS DAT
+ */
 export class SiteMigrateError extends Error {
   constructor(readonly code: SiteMigrateCode, message: string, options?: { cause?: unknown }) {
     super(message, options);
@@ -79,12 +107,18 @@ interface Row { id: string; slug: string; status: string; db_name: string; schem
 const shortError = (err: unknown): string => String((err as Error)?.message ?? err).replace(/postgres(ql)?:\/\/\S+/g, '<kết nối>').slice(0, 500);
 
 // [2026-11-22 12:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6a: sao lưu mặc định = backupSite (tự kiểm, ghi site_backups, lý do migrate); công cụ pg_dump ở site-backup.ts
-/** Có pg_dump / pg_restore trên máy chạy lệnh không. */
+/**
+ * Có pg_dump / pg_restore trên máy chạy lệnh không.
+ * @bizcity-role DAT ADP
+ */
 export const pgDumpAvailable = pgToolsAvailable;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Nâng lược đồ database mẫu rồi từng site (xem đầu tệp). Không ném khi một site lỗi: lỗi nằm trong báo cáo. */
+/**
+ * Nâng lược đồ database mẫu rồi từng site (xem đầu tệp). Không ném khi một site lỗi: lỗi nằm trong báo cáo.
+ * @bizcity-role DAT RNT
+ */
 export async function migrateSites(opts: MigrateSitesOptions = {}): Promise<SiteMigrateReport> {
   const log = opts.log ?? (() => {});
   const required = requiredSchemaVersion(opts.dir);

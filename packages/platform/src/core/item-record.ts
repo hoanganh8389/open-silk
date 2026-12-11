@@ -1,5 +1,6 @@
 // @bizcity-layer P platform
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 11:40 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4b — CỔNG GHI bước vòng đời vật phẩm (PHASE-005 · 32 §4–§5, chủ chốt Q-UIF-9…13): chạy TRONG giao dịch của action của app.
 //   Cổng chạy TRƯỚC, app ghi bản ghi của mình SAU (Q-UIF-13): ITEM_STATE phải đọc trước khi app trừ số lượng, nếu không đếm hai lần.
 //   Không bảng mới, không cột mới: dấu vết là `document_links` + `document_versions` + `event_outbox` (đều có sẵn). Trạng thái / số lượng / giá trị ở lại bảng của app.
@@ -15,15 +16,27 @@ import { Errors } from './errors.js';
 import { definePort, hasPort } from './ports.js';
 import { validateItemStep, type ItemStepCheck } from './item-step.js';
 
-/** Một ô số lượng cần đối chiếu: số `item_id` đang ở `state` (và, nếu có, theo vị trí / lô / serial / người giữ). */
+/**
+ * Một ô số lượng cần đối chiếu: số `item_id` đang ở `state` (và, nếu có, theo vị trí / lô / serial / người giữ).
+ * @bizcity-role CTR DOC
+ */
 export interface ItemStateQuery { item_id: string; state: string; location?: string; lot?: string; serial?: string; holder?: string }
 /**
  * Cổng ITEM_STATE — TUỲ CHỌN, do app cấp (`providePort`). `qtyIn` trả chuỗi thập phân (đơn vị nhỏ nhất), hoặc **`null` = app KHÔNG theo dõi ô này**
  * (ví dụ trạng thái chứng từ như `ordered`): bước vẫn chạy, `stateVerified:false`, không chặn. Chọn ô nào kiểm = quyết định của lớp nghiệp vụ (Q-UIF-9).
+ * @bizcity-role CTR DOC
  */
 export interface ItemStatePort { qtyIn(q: ItemStateQuery): Promise<string | null>; qtyInMany?(qs: ItemStateQuery[]): Promise<(string | null)[]> }
+/**
+ * Port token `item.state` for the optional app-provided `ItemStatePort` used to verify item quantities in a state before recording a step.
+ * @bizcity-role CTR DOC
+ */
 export const ITEM_STATE = definePort<ItemStatePort>('item.state');
 
+/**
+ * Result of recording one item step: transition, target state, whether it was linked and state-verified, the outbox event id (or `null`) and the saved document version.
+ * @bizcity-role CTR DOC
+ */
 export interface ItemStepResult {
   transition: string; to: string;
   /** Có nối `document_links` tới chứng từ bước trước. */
@@ -50,6 +63,7 @@ async function docKnown(ctx: ActionContext, ref: string): Promise<boolean> {
  * (3) đối chiếu ITEM_STATE theo TỪNG Ô (cộng dồn các dòng cùng ô trong lần gọi), (4) nối `document_links`, (5) chụp phiên bản mỗi chứng từ,
  * (6) phát sự kiện (một / chứng từ / chuyển). Bước nào sai ⇒ ném lỗi, chưa ghi gì.
  * `ctx.documents` chỉ ghi chứng từ của module của action (`doc` thuộc module khác ⇒ VALIDATION của runtime); loại sự kiện lấy theo module của `doc`.
+ * @bizcity-role DOC EVT
  */
 export async function recordItemSteps(ctx: ActionContext, steps: readonly unknown[]): Promise<ItemStepResult[]> {
   if (!Array.isArray(steps) || !steps.length) throw Errors.validation('Cần ít nhất một bước', { reason: 'STEP_INVALID' });
@@ -140,7 +154,10 @@ export async function recordItemSteps(ctx: ActionContext, steps: readonly unknow
   return items.map((s, i) => ({ transition: s.transition, to: checks[i]!.to!, linked: Boolean(checks[i]!.link && s.prev), stateVerified: verified[i]!, eventId: eventOf[i] ?? null, version: versionOf.get(s.doc)! }));
 }
 
-/** Ghi MỘT bước — là `recordItemSteps` với một phần tử. */
+/**
+ * Ghi MỘT bước — là `recordItemSteps` với một phần tử.
+ * @bizcity-role DOC EVT
+ */
 export async function recordItemStep(ctx: ActionContext, step: unknown): Promise<ItemStepResult> {
   return (await recordItemSteps(ctx, [step]))[0]!;
 }

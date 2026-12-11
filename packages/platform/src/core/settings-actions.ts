@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 (3) màn Cài đặt — đường HTTP của bizcity_settings@1 1.2 §2.4 ở lõi (lane I nhờ, LANES 2026-12-02):
 //   core.settings.values   GET  /api/v1/settings/values             (đăng nhập) mọi khoá có valueType: nhãn, lớp, phạm vi, kiểu, mặc định, quyền ghi,
 //                                                                    căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, ghi được không, configVersion
@@ -42,8 +43,15 @@ const labelOf = (e: SettingEntry): string => (e as SettingEntry & { label?: stri
 const userIdOf = (actorId: string): string | undefined => /^user:(\d+)$/.exec(actorId)?.[1];
 const canWriteKey = (can: (p: string) => boolean, e: SettingEntry): boolean => can('settings:write') && (!e.permission || can(e.permission));
 // [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview — khoá có tên kiểu bí mật: không bao giờ trả giá trị, kể cả khi có valueType (D030-13; cùng luật open-ketoan isSecretKey)
+/**
+ * Return true when a setting key has a segment such as `connections`, `secret`, `password`, `token` or `apikey`, marking its value as secret.
+ * @bizcity-role GRD
+ */
 export const isSecretSettingKey = (key: string): boolean => /(^|\.)(connections|secret|password|token|apikey|api_key)(\.|$)/i.test(key);
-/** Số ngày tính "đổi gần đây" ở sức khoẻ cấu hình. */
+/**
+ * Số ngày tính "đổi gần đây" ở sức khoẻ cấu hình.
+ * @bizcity-role TRS
+ */
 export const SETTINGS_RECENT_DAYS = 30;
 // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — `scope` + `scopeId` phẳng (chuỗi truy vấn không chở được `scopes` lồng): bậc phải có trong thang; user người khác ⇒ settings:write
 const ScopeKey = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -62,6 +70,10 @@ function readScope(can: (p: string) => boolean, self: string | undefined, i: { b
 }
 const asRead = (r: SettingRead) => ({ key: r.key, value: r.value, source: r.source, configVersion: r.configVersion, basis: r.basis ?? null });
 
+/**
+ * Action `core.settings.values` (GET /api/v1/settings/values): list setting keys and their current values for an optional scope, with the config version.
+ * @bizcity-role DAT
+ */
 export const settingsValuesAction = defineAction({
   id: 'core.settings.values', title: 'Cài đặt: các khoá và giá trị hiện hành', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — giá trị hiện hành đọc ở phạm vi cho trước (không cho ⇒ phạm vi đơn vị như trước)
@@ -89,6 +101,10 @@ export const settingsValuesAction = defineAction({
   },
 });
 
+/**
+ * Action `core.settings.get` (GET /api/v1/settings/values/:key): resolve the effective value of one setting key for an optional branch, user, date or custom scopes.
+ * @bizcity-role DAT
+ */
 export const settingsGetAction = defineAction({
   id: 'core.settings.get', title: 'Cài đặt: giá trị hiệu lực của một khoá', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ key: Key, branchId: z.string().regex(/^\d+$/).optional(), userId: z.string().regex(/^\d+$/).optional(), date: DateStr.optional(),
@@ -106,6 +122,10 @@ export const settingsGetAction = defineAction({
   },
 });
 
+/**
+ * Action `core.settings.history`: list every stored version of one setting key with scope, value, valid-from date, version, reason and basis.
+ * @bizcity-role DAT TRS
+ */
 export const settingsHistoryAction = defineAction({
   id: 'core.settings.history', title: 'Cài đặt: lịch sử phiên bản của một khoá', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ key: Key }),
@@ -120,6 +140,10 @@ export const settingsHistoryAction = defineAction({
 });
 
 // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — xem trước tác động (D030-12 bước 2): kỳ khoá (chặn khi lưu), phiên bản muộn hơn, mục chờ nạp, thiếu căn cứ. Không ghi gì.
+/**
+ * Action `core.settings.impact`: preview a setting change without writing, flagging retroactive dates, locked periods, later versions and pending intake items.
+ * @bizcity-role DAT GRD
+ */
 export const settingsImpactAction = defineAction({
   id: 'core.settings.impact', title: 'Cài đặt: xem trước tác động của một lần đổi', permission: 'settings:write', effect: 'read', idempotency: 'natural',
   description: 'Không ghi, không chặn: ngày hiệu lực lùi (retroactive), kỳ đã khoá chứa ngày hiệu lực (lưu sẽ bị PERIOD_LOCKED), phiên bản cùng phạm vi hiệu lực muộn hơn, số mục chờ nạp, khoá loại A thiếu căn cứ.',
@@ -137,6 +161,10 @@ export const settingsImpactAction = defineAction({
   },
 });
 
+/**
+ * Action `core.settings.set`: write a new version of a setting value for a scope with optional valid-from date, reason and basis; returns the result and the prior value.
+ * @bizcity-role DAT
+ */
 export const settingsSetAction = defineAction({
   id: 'core.settings.set', title: 'Cài đặt: ghi một phiên bản', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
   input: z.object({ key: Key, value: z.unknown(), scope: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/).optional(), scopeId: z.string().max(40).optional(),
@@ -162,6 +190,10 @@ const Overview = z.object({
 });
 const Health = z.object({ total: z.number(), missingBasis: z.number(), withBasis: z.number(), changedRecently: z.number(), changedRecentlyClassA: z.number(),
   upcoming: z.number(), versioned: z.number(), sealMissing: z.number().nullable(), recentDays: z.number() });
+/**
+ * Action `core.settings.overview` (GET /api/v1/settings/overview): every setting key with current state plus configuration health and config version.
+ * @bizcity-role DAT TRS
+ */
 export const settingsOverviewAction = defineAction({
   id: 'core.settings.overview', title: 'Cài đặt: tổng quan mọi khoá + sức khoẻ cấu hình', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({}),
@@ -209,4 +241,8 @@ export const settingsOverviewAction = defineAction({
   },
 });
 
+/**
+ * Settings actions an app mounts: values, get, history, impact preview, set and overview (`core.settings.*`).
+ * @bizcity-role DAT RNT
+ */
 export const SETTINGS_ACTIONS: readonly AnyActionDef[] = [settingsValuesAction, settingsGetAction, settingsHistoryAction, settingsImpactAction, settingsSetAction, settingsOverviewAction] as AnyActionDef[];

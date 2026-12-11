@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 — tìm đa thực thể theo quyền (S005-F8-1, đánh giá độ trưởng thành 2026-12-02, chủ duyệt làm).
 /**
  * TÌM KIẾM ĐA THỰC THỂ — dựng trên danh sách bizcity_list@1 đã có, không truy vấn riêng: mỗi nguồn là một ListDef có cột `search`;
@@ -17,6 +18,10 @@ import { Errors } from './errors.js';
 import { listEngine, listScopeOf, listViewerOf, type ListDef, type ListRow } from './list.js';
 import { disabledGatedModules } from './module-registry.js';
 
+/**
+ * Global search source: the `ListDef` to query, which columns give the result title and subtitle, a group label and an optional in-app route builder.
+ * @bizcity-role CTR DAT
+ */
 export interface SearchSource {
   list: ListDef;
   /** Cột làm dòng chính của một kết quả (tên cột của danh sách). */
@@ -30,7 +35,10 @@ export interface SearchSource {
 }
 const sources = new Map<string, SearchSource>();
 
-/** Khai một nguồn tìm. Khai lại cùng danh sách ⇒ thay (defineEntity gọi lại trong test). */
+/**
+ * Khai một nguồn tìm. Khai lại cùng danh sách ⇒ thay (defineEntity gọi lại trong test).
+ * @bizcity-role DAT
+ */
 export function registerSearchSource(s: SearchSource): void {
   const cols = new Set(s.list.columns.map((c) => c.field));
   const bad: string[] = [];
@@ -40,13 +48,24 @@ export function registerSearchSource(s: SearchSource): void {
   if (bad.length) throw new Error(`Nguồn tìm ${s.list.id}: ${bad.join('; ')}`);
   sources.set(s.list.id, s);
 }
+/**
+ * Return every registered `SearchSource`, sorted by list id.
+ * @bizcity-role DAT
+ */
 export const listSearchSources = (): SearchSource[] => [...sources.values()].sort((a, b) => a.list.id.localeCompare(b.list.id));
-/** Chỉ cho test. */
+/**
+ * Chỉ cho test.
+ * @bizcity-role TST DAT
+ */
 export function forgetSearchSource(listId: string): void { sources.delete(listId); }
 
 const str = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
 const Item = z.object({ id: z.string(), title: z.string(), subtitle: z.string().nullable(), route: z.string().nullable() });
 
+/**
+ * Action `core.search.query` (GET /api/v1/search): search text (2–100 chars) across registered list sources the caller may view, returning grouped results per source.
+ * @bizcity-role DAT GRD
+ */
 export const searchAction = defineAction({
   id: 'core.search.query', title: 'Tìm trong mọi danh sách được xem', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({
@@ -84,4 +103,8 @@ export const searchAction = defineAction({
   },
 });
 
+/**
+ * Search actions an app mounts: currently only `searchAction` (`core.search.query`).
+ * @bizcity-role DAT RNT
+ */
 export const SEARCH_ACTIONS: readonly AnyActionDef[] = [searchAction] as AnyActionDef[];

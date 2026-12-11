@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Docs (library metadata for `@bizcity/platform`; META-2 step 4, bizcity-platform LCL-META) <!-- [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 -->
+
+- Every public symbol of `@bizcity/platform` (1,890) now has a TSDoc summary and a `@bizcity-role` tag (roles of bizcity_code_quality@1 §10.1). The 931 missing summaries are written in English (Q-LCL-20); existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N). Comments only, no behaviour change (K0).
+
 ### Docs (library metadata for `@bizcity/testing`; META-2 step 3, bizcity-platform LCL-META) <!-- [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 -->
 
 - Every public symbol of `@bizcity/testing` (94) now has a TSDoc summary and a `@bizcity-role` tag; the 42 missing summaries are written in English (Q-LCL-20). Files of `conformance/` and `server/src/backup*.ts` now carry `// @bizcity-layer`. Comments only, no behaviour change (K0).

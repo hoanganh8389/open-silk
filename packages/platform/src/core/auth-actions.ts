@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 12:27 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6 lát 1 (PHASE-003 · 50, chủ duyệt 2026-12-04): bộ action chuẩn core.auth.* của lõi —
 //   đăng nhập, làm mới vé (xoay, dùng lại ⇒ thu hồi cả họ), đăng xuất (máy này / mọi máy), me, đổi mật khẩu. bizcity_users@1 1.2.0 §10–§15.
 /**
@@ -55,6 +56,10 @@ const accountBucket = (tenantKey: string, email: string): string => P.bucketHash
 
 /* ── core.auth.login ── */
 
+/**
+ * Action `core.auth.login` (POST /api/v1/auth/login): email + password sign-in with IP throttling and escalating account lockout; returns access and refresh tokens.
+ * @bizcity-role GRD
+ */
 export const authLoginAction = defineAction({
   id: 'core.auth.login', title: 'Đăng nhập', tags: ['auth'],
   description: 'Đăng nhập bằng email + mật khẩu (bizcity_users@1 §10.1). Sai email hay sai mật khẩu trả cùng một câu; 5 lần sai liên tiếp ⇒ tạm khoá 15 phút, gấp đôi mỗi lần lặp (trần 24 giờ).',
@@ -141,6 +146,10 @@ export const authLoginAction = defineAction({
 
 /* ── core.auth.refresh ── */
 
+/**
+ * Action `core.auth.refresh`: rotate a refresh token for a new token pair; reuse of an already-rotated token revokes the whole session family (`AUTH_REFRESH_REUSED`).
+ * @bizcity-role GRD
+ */
 export const authRefreshAction = defineAction({
   id: 'core.auth.refresh', title: 'Làm mới vé đăng nhập', tags: ['auth'],
   description: 'Đổi vé làm mới lấy vé mới (xoay, bizcity_users@1 §11). Vé đã xoay bị dùng lại ⇒ thu hồi cả họ phiên (AUTH_REFRESH_REUSED).',
@@ -200,6 +209,10 @@ export const authRefreshAction = defineAction({
 
 /* ── core.auth.logout ── */
 
+/**
+ * Action `core.auth.logout`: revoke the current session server-side, or with `all: true` every session of the user plus a session-version bump.
+ * @bizcity-role GRD
+ */
 export const authLogoutAction = defineAction({
   id: 'core.auth.logout', title: 'Đăng xuất', tags: ['auth'],
   description: 'Thu hồi phiên hiện tại ở máy chủ; all = true ⇒ mọi phiên của người này + tăng session_version (thay logout-others).',
@@ -225,11 +238,19 @@ export const authLogoutAction = defineAction({
 
 /* ── core.auth.me ── */
 
+/**
+ * Zod schema for the `core.auth.me` result: user summary, role, tenant, effective permissions, must-change-password flag and open session count.
+ * @bizcity-role CTR GRD
+ */
 export const MeResultSchema = z.object({
   user: UserSummary, role: z.string(), tenant: z.object({ id: z.string(), code: z.string().optional(), name: z.string() }).strict(),
   permissions: z.array(z.string()), mustChangePassword: z.boolean(), sessions: z.number().int().min(0),
 }).strict();
 const PERMISSION_KEY = /^[a-z][a-z0-9-]*:[a-z0-9*][a-z0-9-]*$/;
+/**
+ * Action `core.auth.me` (GET /api/v1/auth/me): return the signed-in user, role, tenant, effective permissions and session info per `MeResultSchema`.
+ * @bizcity-role GRD
+ */
 export const authMeAction = defineAction({
   id: 'core.auth.me', title: 'Tôi là ai', tags: ['auth'],
   description: 'Người đang đăng nhập: vai, đơn vị, quyền hiệu lực, cờ phải đổi mật khẩu, số phiên đang mở.',
@@ -256,6 +277,10 @@ export const authMeAction = defineAction({
 
 /* ── core.auth.change-password ── */
 
+/**
+ * Action `core.auth.change-password`: verify the current password, apply the password policy, store the new one, revoke other sessions and issue fresh tokens for this device.
+ * @bizcity-role GRD
+ */
 export const authChangePasswordAction = defineAction({
   id: 'core.auth.change-password', title: 'Đổi mật khẩu', tags: ['auth'],
   description: 'Kiểm mật khẩu cũ ⇒ chính sách mật khẩu ⇒ ghi mới, bỏ cờ phải đổi ⇒ thu hồi mọi phiên khác + session_version++ ⇒ cấp vé mới cho máy này.',
@@ -289,7 +314,10 @@ export const authChangePasswordAction = defineAction({
 
 /* ── dọn định kỳ (§15.2) ── */
 
-/** Lịch dọn hằng ngày (4 giờ sáng): phiên hết hạn / thu hồi quá 30 ngày, mã một lần đã dùng / hết hạn / huỷ quá 30 ngày (theo đơn vị); bộ hãm không đổi quá 1 ngày, không còn khoá. */
+/**
+ * Lịch dọn hằng ngày (4 giờ sáng): phiên hết hạn / thu hồi quá 30 ngày, mã một lần đã dùng / hết hạn / huỷ quá 30 ngày (theo đơn vị); bộ hãm không đổi quá 1 ngày, không còn khoá.
+ * @bizcity-role GRD DAT
+ */
 export async function pruneAuth(tx: Db, tenantId: string): Promise<{ sessions: number; tokens: number; throttle: number }> {
   const cut = sql<Date>`now() - interval '30 days'`;
   const s = await tx.deleteFrom('user_sessions').where('tenant_id', '=', tenantId)
@@ -300,15 +328,28 @@ export async function pruneAuth(tx: Db, tenantId: string): Promise<{ sessions: n
     .where((e) => e.or([e('locked_until', 'is', null), e('locked_until', '<', sql<Date>`now()`)])).executeTakeFirst();
   return { sessions: Number(s.numDeletedRows ?? 0), tokens: Number(t.numDeletedRows ?? 0), throttle: Number(h.numDeletedRows ?? 0) };
 }
+/**
+ * Daily 04:00 schedule `core.auth-cleanup` that calls `pruneAuth` to delete expired sessions, one-time tokens and stale throttle rows per tenant.
+ * @bizcity-role RNT GRD
+ */
 export const authCleanupSchedule = defineSchedule({
   id: 'core.auth-cleanup', module: 'core', every: { dailyAt: 4 }, label: 'Dọn phiên đăng nhập, mã một lần, bộ hãm đã hết hạn',
   async handle(ctx) { await pruneAuth(ctx.tx, ctx.tenantId); },
 });
 
 // [2026-12-05 03:05 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — AUTH_ACTIONS đủ §10.1 (thêm quên / đặt lại, lời mời, đăng ký + xác nhận); USER_ACTIONS mở đầu bằng core.users.invite
-/** Bộ action chuẩn `core.auth.*` (bizcity_users@1 1.2.0 §10.1): phiên của chính người gọi + mã một lần. */
+/**
+ * Bộ action chuẩn `core.auth.*` (bizcity_users@1 1.2.0 §10.1): phiên của chính người gọi + mã một lần.
+ * @bizcity-role GRD RNT
+ */
 export const AUTH_ACTIONS: readonly AnyActionDef[] = [authLoginAction, authRefreshAction, authLogoutAction, authMeAction, authChangePasswordAction, ...AUTH_TOKEN_ACTIONS, authStepUpAction] as AnyActionDef[];
-/** Bộ action chuẩn `core.users.*` (§16.1) — lát 2: `core.users.invite`; phần còn lại ở lát 3. */
+/**
+ * Bộ action chuẩn `core.users.*` (§16.1) — lát 2: `core.users.invite`; phần còn lại ở lát 3.
+ * @bizcity-role GRD RNT
+ */
 export const USER_ACTIONS: readonly AnyActionDef[] = [...USER_TOKEN_ACTIONS, ...USER_ADMIN_ACTIONS];
-/** Việc định kỳ của bộ đăng nhập (registerJobs). */
+/**
+ * Việc định kỳ của bộ đăng nhập (registerJobs).
+ * @bizcity-role RNT GRD
+ */
 export const AUTH_JOBS = [authCleanupSchedule] as const;

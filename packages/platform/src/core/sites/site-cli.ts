@@ -1,4 +1,5 @@
 // @bizcity-layer P sites
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-09 12:20 AM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D2 app mỏng: lệnh `site` rút từ open-ketoan (apps/api/src/cli/site.ts). Lõi chạy lệnh (runSiteCli);
 //   app giữ điểm vào ở đường cũ: đăng ký móc khởi tạo (registerSiteSeeder) và bước thêm của `site migrate` (migrateExtras), rồi gọi runSiteCli.
 // [2026-11-22 10:36 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B4b (ADR-0036, D039-9): lệnh site (chỉ đọc tham số, in kết quả; việc tạo ở db/site-create.ts) — tạo site (database từ mẫu, vai trò riêng, đơn vị đầu + chủ site) và liệt kê Site Registry
@@ -39,12 +40,23 @@ import { backupSite, importBackup, listBackups, restoreSite, SiteBackupError } f
 // [2026-11-22 01:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6b: khoá / mở / xoá mềm / lấy lại / dọn
 import { deleteSite, resumeSite, SiteLifecycleError, suspendSite, sweepSites, undeleteSite } from '../../db/site-lifecycle.js';
 
-/** Bước thêm của `site migrate` trên từng database (migration module, đồng bộ registry module…) — app khai; trả tên migration đã chạy. */
+/**
+ * Bước thêm của `site migrate` trên từng database (migration module, đồng bộ registry module…) — app khai; trả tên migration đã chạy.
+ * @bizcity-role CTR DEV
+ */
 export type SiteMigrateExtras = (connectionString: string, log: (m: string) => void) => Promise<string[]>;
+/**
+ * Options for the `site` CLI: optional per-database extra migration step supplied by the app.
+ * @bizcity-role CTR DEV
+ */
 export interface SiteCliOptions { migrateExtras?: SiteMigrateExtras }
 
 type Args = { _: string[]; [flag: string]: string | boolean | string[] };
 
+/**
+ * Parse CLI arguments into positionals (`_`) and `--flag value` pairs; a flag without a following value is `true`.
+ * @bizcity-role DEV FND
+ */
 export function parseArgs(argv: string[]): Args {
   const out: Args = { _: [] };
   for (let i = 0; i < argv.length; i++) {
@@ -58,7 +70,10 @@ export function parseArgs(argv: string[]): Args {
   return out;
 }
 
-/** Chạy một lệnh `site …`; trả mã thoát (0 xong, 1 lỗi đã biết, 2 sai tham số). Không tự đóng kết nối — xem runSiteCli. */
+/**
+ * Chạy một lệnh `site …`; trả mã thoát (0 xong, 1 lỗi đã biết, 2 sai tham số). Không tự đóng kết nối — xem runSiteCli.
+ * @bizcity-role DEV
+ */
 export async function siteCommand(argv: string[], o: SiteCliOptions = {}): Promise<number> {
   const args = parseArgs(argv);
   const cmd = args._[0];
@@ -229,6 +244,7 @@ function printReport(r: SiteMigrateReport): void {
 /**
  * Điểm vào cho app: chạy lệnh, đóng Site Registry và `close` (vd closeDb của app) — kể cả khi lỗi lạ (in câu lỗi, mã 1).
  * App: `process.exit(await runSiteCli(process.argv.slice(2), { migrateExtras, close: closeDb }))`.
+ * @bizcity-role DEV
  */
 export async function runSiteCli(argv: string[], o: SiteCliOptions & { close?: () => Promise<void> } = {}): Promise<number> {
   let code: number;

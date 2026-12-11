@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // @bizcity-layer platform
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-25 10:34 AM Johnny Chu - Chu Hoàng Anh] USERS-1 — sinh tệp khai báo người dùng · vai · quyền của một app (bizcity_authz_manifest@1)
 //   TỪ CHÍNH các sổ đăng ký đang chạy (registerModulePermissions, registerRoles, registerApiScopes), để bộ kiểm chung
 //   (bizcity-platform tools/users-check.mjs) đọc được mà không phải chạy app. App gọi sau khi đăng ký xong, ghi ra bizcity.authz.json.
@@ -7,7 +8,10 @@
 import { PERMISSIONS, listModulePermissions } from './auth.js';
 import { OWNER_ROLE, listApiScopes, listRoles, scopePermissionKeys } from './roles.js';
 
-/** Khoá user meta một app dùng (≈ wp_usermeta). Bảng: user_meta(tenant_id, user_id, key, value jsonb). */
+/**
+ * Khoá user meta một app dùng (≈ wp_usermeta). Bảng: user_meta(tenant_id, user_id, key, value jsonb).
+ * @bizcity-role CTR
+ */
 export interface UserMetaKeyDef {
   key: string;
   label: string;
@@ -15,7 +19,10 @@ export interface UserMetaKeyDef {
   pii?: boolean;
 }
 
-/** Khoá cài đặt một app dùng (setting_values của nền). */
+/**
+ * Khoá cài đặt một app dùng (setting_values của nền).
+ * @bizcity-role CTR
+ */
 export interface SettingKeyDef {
   key: string;
   label: string;
@@ -23,6 +30,10 @@ export interface SettingKeyDef {
   permission: string;
 }
 
+/**
+ * Snapshot (`bizcity_authz_manifest@1`) of an app's authorization registry: core and module permissions, roles, API scopes, user-meta keys and settings keys.
+ * @bizcity-role CTR GRD
+ */
 export interface AuthzManifest {
   schema: 'bizcity_authz_manifest@1';
   app: string;
@@ -37,6 +48,7 @@ export interface AuthzManifest {
 /**
  * Ảnh chụp sổ đăng ký hiện tại. `app` = id trong bizcity.app.json. Vai `owner` của nền không xuất (mọi app đều có, không sửa được).
  * Thứ tự ổn định (sắp theo khoá) để tệp sinh ra so sánh được trong git.
+ * @bizcity-role GRD TRS
  */
 export function authzManifest(app: string, extra: { userMeta?: readonly UserMetaKeyDef[]; settings?: readonly SettingKeyDef[] } = {}): AuthzManifest {
   const byKey = <T extends { key: string }>(a: T, b: T) => a.key.localeCompare(b.key);

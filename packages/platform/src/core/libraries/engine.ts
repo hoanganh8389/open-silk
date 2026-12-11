@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-07 10:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-45 (ADR-0032 D-LIB-3 / D-LIB-4 / D-LIB-7): bộ kiểm thuần của bizcity_library@1 — băm nội dung, tập con JSON Schema, đọc giá trị tại ngày, bảy kiểm chuẩn LIB-* có gợi ý, luật khai báo, dòng ô chọn
 /**
  * Thuần: không đọc tệp, không CSDL. Cùng thuật toán băm và tập con JSON Schema với scripts/thu-vien/thu-vien.mjs (bộ kiểm SC-LIB-1
@@ -14,6 +15,10 @@ import type {
   Condition, JsonSchema, Library, LibraryFinding, LibraryInput, LibraryItem, LibraryRule, SelectorRow, Suggestion, ValidateResult,
 } from './types.js';
 
+/**
+ * Serialize a value to canonical JSON with object keys sorted recursively (`undefined` becomes `null`), for stable hashing and equality.
+ * @bizcity-role FND
+ */
 export function canonical(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
   if (v && typeof v === 'object') {
@@ -23,12 +28,19 @@ export function canonical(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
+/**
+ * Return `sha256:<hex>` of the canonical JSON of the given items.
+ * @bizcity-role FND TRS
+ */
 export const hashItems = (items: unknown): string => `sha256:${crypto.createHash('sha256').update(canonical(items)).digest('hex')}`;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const typeOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v);
 
-/** Lỗi của v theo tập con JSON Schema: [{ path, message }]. */
+/**
+ * Lỗi của v theo tập con JSON Schema: [{ path, message }].
+ * @bizcity-role GRD
+ */
 export function checkSchema(schema: JsonSchema | undefined, v: unknown, path = ''): { path: string; message: string }[] {
   const errs: { path: string; message: string }[] = [];
   const err = (message: string) => errs.push({ path: path || '$', message });
@@ -70,20 +82,33 @@ const VALUE_SCHEMAS: Record<string, JsonSchema> = {
   number: { type: 'number' }, integer: { type: 'integer' }, money: { type: 'number', minimum: 0 }, amount: { type: 'number', minimum: 0 },
   percent: { type: 'number', minimum: 0 }, boolean: { type: 'boolean' }, string: { type: 'string' }, date: { type: 'string', format: 'date' },
 };
+/**
+ * Return the JSON Schema for a library item's value: the library's `value` property schema, else the built-in schema for the item's `payload.valueType`.
+ * @bizcity-role CTR GRD
+ */
 export const valueSchemaOf = (lib: Library, item: LibraryItem): JsonSchema | undefined =>
   lib.itemSchema.properties?.value ?? VALUE_SCHEMAS[String(item.payload?.valueType ?? '')];
 
-/** Khoảng hiệu lực tại ngày (from ≤ at ≤ to). */
+/**
+ * Khoảng hiệu lực tại ngày (from ≤ at ≤ to).
+ * @bizcity-role POL
+ */
 export function effectiveAt(item: LibraryItem, at: string) {
   return item.effective?.find((e) => e.from <= at && (e.to === null || at <= e.to));
 }
 
-/** Khoảng ghi đè của đơn vị có hiệu lực tại ngày (from lớn nhất ≤ at) — S030-49b. */
+/**
+ * Khoảng ghi đè của đơn vị có hiệu lực tại ngày (from lớn nhất ≤ at) — S030-49b.
+ * @bizcity-role POL
+ */
 export function overrideAt(cfg: LibraryConfig | undefined, code: string, at: string): OverrideEntry | undefined {
   return (cfg?.overrides?.[code] ?? []).filter((o) => o.from <= at).sort((a, b) => b.from.localeCompare(a.from))[0];
 }
 
-/** Đọc trường theo đường `a.b.c`. */
+/**
+ * Đọc trường theo đường `a.b.c`.
+ * @bizcity-role FND
+ */
 export function pick(o: unknown, dotted: string): unknown {
   let cur: unknown = o;
   for (const k of dotted.split('.')) {
@@ -93,7 +118,10 @@ export function pick(o: unknown, dotted: string): unknown {
   return cur;
 }
 
-/** Bỏ dấu, chữ thường — tìm không phân biệt dấu. */
+/**
+ * Bỏ dấu, chữ thường — tìm không phân biệt dấu.
+ * @bizcity-role FND
+ */
 export const fold = (s: unknown): string => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 function editDistance(a: string, b: string): number {
@@ -131,14 +159,20 @@ function score(lib: Library, item: LibraryItem, q: string): number {
   return best;
 }
 
-/** Nhãn ô chọn theo mẫu `{code} · {name}`. */
+/**
+ * Nhãn ô chọn theo mẫu `{code} · {name}`.
+ * @bizcity-role UIX FND
+ */
 export const renderLabel = (template: string, item: LibraryItem): string => template.replace(/\{([A-Za-z0-9_.]+)\}/g, (_, k: string) => String(pick(item, k) ?? ''));
 
 const fmt = (v: unknown): string => (typeof v === 'number' ? v.toLocaleString('vi-VN') : JSON.stringify(v));
 const rangeText = (e: { from: string; to: string | null }) => `${e.from} → ${e.to ?? 'nay'}`;
 const basisText = (b?: { ref: string; verified: boolean }[]) => (b?.length ? b.map((x) => `${x.ref}${x.verified ? '' : ' (chưa duyệt)'}`).join('; ') : 'theo thư viện');
 
-/** Mục gần câu tìm nhất (chỉ active), tối đa n. */
+/**
+ * Mục gần câu tìm nhất (chỉ active), tối đa n.
+ * @bizcity-role DAT
+ */
 export function nearest(lib: Library, q: string, n = 5): LibraryItem[] {
   return lib.items.filter((i) => i.status === 'active').map((i) => ({ i, s: score(lib, i, q) })).filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || a.i.code.localeCompare(b.i.code)).slice(0, n).map((x) => x.i);
@@ -183,7 +217,10 @@ function ruleSuggestions(rule: LibraryRule, lib: Library, item: LibraryItem, at:
     .slice(0, 5).map((i) => itemSuggestion(other, i, `từ thư viện ${other.id}`, 'vua'));
 }
 
-/** Bảy kiểm chuẩn + luật khai báo của thư viện (hợp đồng §6). Không ghi gì; Core chỉ gợi ý. */
+/**
+ * Bảy kiểm chuẩn + luật khai báo của thư viện (hợp đồng §6). Không ghi gì; Core chỉ gợi ý.
+ * @bizcity-role GRD POL
+ */
 export function validateAgainstLibrary(lib: Library, raw: LibraryInput, opts: { at?: string; lookup?: (id: string) => Library | undefined; config?: LibraryConfig } = {}): ValidateResult {
   const at = opts.at ?? new Date().toISOString().slice(0, 10);
   const input: Record<string, unknown> = typeof raw === 'string' ? { code: raw } : { ...raw };
@@ -255,7 +292,10 @@ export function validateAgainstLibrary(lib: Library, raw: LibraryInput, opts: { 
   return out();
 }
 
-/** Dòng ô chọn (hợp đồng §9): mặc định chỉ active; lọc theo chữ, nhóm, ngày. */
+/**
+ * Dòng ô chọn (hợp đồng §9): mặc định chỉ active; lọc theo chữ, nhóm, ngày.
+ * @bizcity-role UIX DAT
+ */
 export function selectorRows(lib: Library, opts: { q?: string; at?: string; group?: string; status?: 'active' | 'deprecated' | 'removed' | 'all'; limit?: number; config?: LibraryConfig } = {}): { rows: SelectorRow[]; total: number } {
   const at = opts.at ?? new Date().toISOString().slice(0, 10);
   const status = opts.status ?? 'active';

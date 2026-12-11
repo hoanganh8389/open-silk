@@ -1,4 +1,5 @@
 // @bizcity-layer P sites
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-09 12:20 AM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D2 app mỏng: dịch vụ Provisioning API rút từ open-ketoan (apps/api/src/modules/sites/provisioning.service.ts),
 //   thân giữ nguyên; tạo site đi qua createSiteWithOwner của lõi (móc khởi tạo do app đăng ký — registerSiteSeeder).
 // [2026-11-22 10:48 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5a (D039-10, D039-14, R-IDEM-1): dịch vụ Provisioning API — khoá prov_… (băm), việc có trạng thái + Idempotency-Key, tạo site chạy nền, mật khẩu chủ site trả một lần
@@ -22,9 +23,16 @@ import { createSiteWithOwner, ownerPassword } from '../../db/site-create.js';
 // [2026-11-22 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B8 (S039-21/22): mật khẩu mới cho chủ site
 import { hashPassword } from '../security/password.js';
 
+/**
+ * Contract identifier of the site Provisioning API: `bizcity_site_provisioning@1`.
+ * @bizcity-role CTR INT
+ */
 export const CONTRACT = 'bizcity_site_provisioning@1';
 
-/** Lỗi trả cho phía gọi: mã cố định (hợp đồng §5) + câu dễ hiểu. Không mang khoá, mật khẩu, chuỗi kết nối. */
+/**
+ * Lỗi trả cho phía gọi: mã cố định (hợp đồng §5) + câu dễ hiểu. Không mang khoá, mật khẩu, chuỗi kết nối.
+ * @bizcity-role CTR TRS
+ */
 export class ProvisionHttpError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
     super(message);
@@ -43,7 +51,10 @@ function stableJson(v: unknown): string {
 
 // ── Khoá prov_… ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Tạo khoá gọi Provisioning API. Khoá trả về MỘT lần; database chỉ giữ băm và đầu khoá. */
+/**
+ * Tạo khoá gọi Provisioning API. Khoá trả về MỘT lần; database chỉ giữ băm và đầu khoá.
+ * @bizcity-role GRD
+ */
 export async function createProvisionKey(label: string, allowedIps: string[] = []): Promise<{ id: string; prefix: string; key: string }> {
   await ensureControlSchema();
   const key = `prov_${randomBytes(24).toString('base64url')}`;
@@ -53,7 +64,10 @@ export async function createProvisionKey(label: string, allowedIps: string[] = [
   return { id, prefix, key };
 }
 
-/** Khoá trong header Authorization còn dùng được và gọi từ IP được phép → mã khoá. Sai thì một lỗi chung (không nói lý do). */
+/**
+ * Khoá trong header Authorization còn dùng được và gọi từ IP được phép → mã khoá. Sai thì một lỗi chung (không nói lý do).
+ * @bizcity-role GRD
+ */
 export async function authenticateKey(authorization: string | undefined, ip: string): Promise<string> {
   const m = /^Bearer\s+(prov_[A-Za-z0-9_-]{20,80})$/.exec(authorization ?? '');
   if (!m) throw new ProvisionHttpError(401, 'PROVISION_KEY_INVALID', 'Khoá Provisioning thiếu, sai hoặc đã thu hồi');
@@ -69,8 +83,16 @@ export async function authenticateKey(authorization: string | undefined, ip: str
 // ── Việc có trạng thái (chung cho mọi lệnh ghi) ──────────────────────────────────────────────────────────────────────────
 // [2026-11-22 01:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5b (D039-14, R-IDEM-1): một trình chạy việc cho tạo site + khoá / mở / sao lưu / khôi phục / xoá; việc kẹt quá 2 giờ → failed JOB_INTERRUPTED; một site chỉ một việc vòng đời cùng lúc
 
+/**
+ * Request body to provision a site: slug, domain, display name, owner email / name / phone, optional sample data flag and external reference.
+ * @bizcity-role CTR INT
+ */
 export interface ProvisionBody { slug: string; domain: string; displayName?: string; owner: { email: string; name?: string; phone?: string }; sample?: boolean; externalRef?: string }
 
+/**
+ * Kind of background site job: provision, suspend, resume, backup, restore, delete or reset_owner_password.
+ * @bizcity-role CTR RNT
+ */
 export type JobKind = 'provision' | 'suspend' | 'resume' | 'backup' | 'restore' | 'delete' | 'reset_owner_password';
 type StepStatus = 'pending' | 'running' | 'done' | 'failed';
 const STEPS: Record<JobKind, readonly string[]> = {
@@ -90,7 +112,10 @@ const STALE_MS = 2 * 3_600_000;
 const SITE_JOB_KINDS: JobKind[] = ['suspend', 'resume', 'backup', 'restore', 'delete', 'reset_owner_password'];
 /** Thời gian đợi bộ đệm tên miền của các tiến trình khác hết hạn trước khi đổi database lúc khôi phục (mặc định của restoreSite: 35 giây). */
 let restoreDrainMs: number | undefined;
-/** Chỉ cho test: khôi phục không đợi. */
+/**
+ * Chỉ cho test: khôi phục không đợi.
+ * @bizcity-role TST
+ */
 export function setRestoreDrainForTest(ms: number | undefined): void { restoreDrainMs = ms; }
 
 /** Việc kẹt (tiến trình API chết giữa chừng): đánh dấu failed để phía gọi biết và gửi lại được. */
@@ -102,7 +127,10 @@ async function failStaleJobs(siteId?: string): Promise<void> {
   );
 }
 
-/** Lỗi đã biết của lõi → mã + câu cho phía gọi; lỗi lạ → câu chung (chi tiết chỉ ở nhật ký máy chủ). */
+/**
+ * Lỗi đã biết của lõi → mã + câu cho phía gọi; lỗi lạ → câu chung (chi tiết chỉ ở nhật ký máy chủ).
+ * @bizcity-role TRS
+ */
 // [2026-11-22 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B8 (S039-21/22): lỗi của lệnh đặt lại mật khẩu chủ site
 export class OwnerResetError extends Error {
   constructor(readonly code: 'SITE_OWNER_NOT_FOUND', message: string) { super(message); this.name = 'OwnerResetError'; }
@@ -182,7 +210,10 @@ async function runJob(
   }
 }
 
-/** Nhận lệnh tạo site → việc `provision` (mã site cấp ngay). */
+/**
+ * Nhận lệnh tạo site → việc `provision` (mã site cấp ngay).
+ * @bizcity-role RNT
+ */
 export function startProvision(keyId: string, idempotencyKey: string, body: ProvisionBody): Promise<{ created: boolean; jobId: string; siteId: string }> {
   // [2026-11-22 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B8 (S039-21/22):externalRef lưu vào site, sample nạp Công ty mẫu, bước báo thật
   return startJob(keyId, idempotencyKey, 'provision', null, body, async (_jobId, siteId, report) => {
@@ -202,7 +233,10 @@ async function mustSite(siteId: string): Promise<void> {
   if (!r.rowCount) throw new ProvisionHttpError(404, 'SITE_NOT_FOUND', 'Không có site này');
 }
 
-/** Lệnh vòng đời của một site → việc chạy nền (khoá, mở, sao lưu, khôi phục, xoá mềm). */
+/**
+ * Lệnh vòng đời của một site → việc chạy nền (khoá, mở, sao lưu, khôi phục, xoá mềm).
+ * @bizcity-role RNT
+ */
 export async function startSiteJob(
   keyId: string, idempotencyKey: string, kind: Exclude<JobKind, 'provision'>, siteId: string, body: { reason?: string; backupId?: string } = {},
 ): Promise<{ created: boolean; jobId: string; siteId: string }> {
@@ -233,6 +267,7 @@ export async function startSiteJob(
 /**
  * Mật khẩu ban đầu MỚI cho email chủ site (`sites.owner_email`) ở mọi đơn vị trong database của site; `session_version + 1` thu mọi
  * phiên đang mở. Mật khẩu trả MỘT lần ở `GET /jobs/{jobId}` (trường `owner`) như lúc tạo site. Site phải đang chạy (`active`).
+ * @bizcity-role GRD RNT
  */
 export async function startOwnerReset(keyId: string, idempotencyKey: string, siteId: string): Promise<{ created: boolean; jobId: string; siteId: string }> {
   await mustSite(siteId);
@@ -260,7 +295,10 @@ export async function startOwnerReset(keyId: string, idempotencyKey: string, sit
   });
 }
 
-/** Trạng thái việc. Việc tạo site / đặt lại mật khẩu chủ site xong: lần đọc ĐẦU trả kèm email + mật khẩu ban đầu rồi xoá khỏi database. */
+/**
+ * Trạng thái việc. Việc tạo site / đặt lại mật khẩu chủ site xong: lần đọc ĐẦU trả kèm email + mật khẩu ban đầu rồi xoá khỏi database.
+ * @bizcity-role RNT
+ */
 export async function getJob(keyId: string, jobId: string): Promise<Record<string, unknown>> {
   await ensureControlSchema();
   const ctl = controlPool();
@@ -298,12 +336,20 @@ async function lifecycleHttp<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Attach a domain (optionally as primary) to an existing site and return the updated `SiteDto`; throws if the site does not exist.
+ * @bizcity-role RNT INT
+ */
 export async function addDomain(siteId: string, domain: string, primary = false): Promise<SiteDto> {
   await mustSite(siteId);
   await lifecycleHttp(() => addSiteDomain(siteId, domain, primary));
   return getSite(siteId, { ping: false });
 }
 
+/**
+ * Detach a domain from an existing site and return the updated `SiteDto`; throws if the site does not exist.
+ * @bizcity-role RNT INT
+ */
 export async function removeDomain(siteId: string, domain: string): Promise<SiteDto> {
   await mustSite(siteId);
   await lifecycleHttp(() => removeSiteDomain(siteId, domain));
@@ -312,7 +358,10 @@ export async function removeDomain(siteId: string, domain: string): Promise<Site
 
 // ── Sao lưu ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Bản sao lưu của site (mới trước). Không trả đường dẫn tệp trên máy chủ. */
+/**
+ * Bản sao lưu của site (mới trước). Không trả đường dẫn tệp trên máy chủ.
+ * @bizcity-role TRS DAT
+ */
 export async function listSiteBackups(siteId: string): Promise<{ items: Array<Record<string, unknown>> }> {
   await mustSite(siteId);
   const rows = await listBackups(siteId);
@@ -371,6 +420,10 @@ function siteDto(s: SiteRow, size: Map<string, number>, now: number, ping?: { re
     attention: attentionOf(s, now, ping?.reachable),
   };
 }
+/**
+ * Public view of a site returned by the Provisioning API: ids, status, domains, schema and app versions, DB size, backup age, lifecycle timestamps and attention flags.
+ * @bizcity-role CTR INT
+ */
 export type SiteDto = ReturnType<typeof siteDto>;
 
 /** Cỡ database của các site (một truy vấn, kết nối quản trị). Không đọc được → bảng rỗng (trường dbSizeBytes = null). */
@@ -403,7 +456,10 @@ async function pingDb(dbName: string): Promise<{ reachable: boolean; latencyMs: 
   }
 }
 
-/** Một site. Mặc định thử kết nối database thật (trường `database`, dấu `unreachable`). */
+/**
+ * Một site. Mặc định thử kết nối database thật (trường `database`, dấu `unreachable`).
+ * @bizcity-role RNT TRS
+ */
 export async function getSite(siteId: string, opts: { ping?: boolean } = {}): Promise<SiteDto> {
   await ensureControlSchema();
   const r = await controlPool().query<SiteRow>(`${SITE_SQL} WHERE s.id = $1 GROUP BY s.id`, [siteId]);
@@ -415,7 +471,15 @@ export async function getSite(siteId: string, opts: { ping?: boolean } = {}): Pr
 }
 
 // [2026-11-22 03:26 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5c (D039-14): phân trang con trỏ theo (updated_at, id) + updatedAfter — phía gọi (WordPress) đồng bộ theo thay đổi
+/**
+ * Default page size (100) for listing sites.
+ * @bizcity-role CTR
+ */
 export const PAGE_DEFAULT = 100;
+/**
+ * Maximum page size (500) for listing sites.
+ * @bizcity-role CTR GRD
+ */
 export const PAGE_MAX = 500;
 
 /** Con trỏ trang = base64url của [updated_at đủ độ chính xác (chuỗi của PostgreSQL), mã site]. Sai khuôn → 400 CURSOR_INVALID. */
@@ -428,12 +492,17 @@ function decodeCursor(c: string): [string, string] {
   throw new ProvisionHttpError(400, 'CURSOR_INVALID', 'Con trỏ trang không hợp lệ: dùng nguyên giá trị "next" của trang trước');
 }
 
+/**
+ * Filter for `listSitesDto`: status, attention-only, updated-after timestamp, page limit and cursor.
+ * @bizcity-role CTR INT
+ */
 export interface SiteListFilter { status?: string; attention?: boolean; updatedAfter?: string; limit?: number; cursor?: string; /** nội bộ: mọi site, không phân trang (health, số đo) */ all?: boolean }
 
 /**
  * Danh sách site, sắp theo (updated_at, mã site). Trang `limit` (mặc định 100, tối đa 500); `next` = con trỏ trang sau, `null` khi hết.
  * `updatedAfter`: chỉ site đổi sau mốc đó (trạng thái, tên miền, lược đồ, khoá / xoá, sao lưu mới). `attention`: chỉ site cần chú ý —
  * lọc sau khi tính dấu nên trả cả danh sách, không phân trang. Không thử kết nối từng site (đắt khi có hàng trăm site).
+ * @bizcity-role RNT INT
  */
 export async function listSitesDto(filter: SiteListFilter = {}): Promise<{ items: SiteDto[]; next: string | null }> {
   await ensureControlSchema();
@@ -457,7 +526,10 @@ export async function listSitesDto(filter: SiteListFilter = {}): Promise<{ items
   return { items: filter.attention ? items.filter((x) => x.attention.length > 0) : items, next };
 }
 
-/** Sức khoẻ cụm: hợp đồng, bản ứng dụng, lược đồ cần, số site theo trạng thái và theo dấu cần chú ý (mọi site, không phân trang). */
+/**
+ * Sức khoẻ cụm: hợp đồng, bản ứng dụng, lược đồ cần, số site theo trạng thái và theo dấu cần chú ý (mọi site, không phân trang).
+ * @bizcity-role TRS
+ */
 export async function health(): Promise<{ contract: string; appVersion: string; requiredSchema: string; sites: Record<string, number>; attention: Record<string, number> }> {
   const { items } = await listSitesDto({ all: true });
   const sites: Record<string, number> = {};

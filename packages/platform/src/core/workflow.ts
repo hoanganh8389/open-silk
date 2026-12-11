@@ -1,4 +1,5 @@
 // @bizcity-layer P documents
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G1): dời từ apps/api/src/core/workflow.ts sang Platform để module SDK dùng (ctx không cần, chỉ plan); quyền nhận cả <module>:<việc>
 // [2026-10-31 03:26 PM Johnny Chu - Chu Hoàng Anh] PHASE-012 — máy trạng thái khai báo documents.workflow: tệp *.workflow.yaml, 5 nhóm chuẩn, duyệt nhiều cấp, tách nhiệm, chỉ người lập, bắt buộc lý do (PHASES 3.5).
 /**
@@ -23,7 +24,15 @@ import { currentActionScope } from './audit.js';
 import { defineCache } from '../cache/cache.js';
 
 // [2026-11-19 Nguyễn Văn Thủy] thêm in_progress (đang thực hiện) theo vòng đời Nháp → Trình → Duyệt → Thực hiện → Hoàn tất (0166) (đóng góp)
+/**
+ * Status groups every workflow state maps to: `draft`, `pending`, `approved`, `in_progress`, `done` and `cancelled`.
+ * @bizcity-role DOC CTR
+ */
 export const STATUS_GROUPS = ['draft', 'pending', 'approved', 'in_progress', 'done', 'cancelled'] as const;
+/**
+ * Workflow status group, one of `STATUS_GROUPS`.
+ * @bizcity-role CTR DOC
+ */
 export type StatusGroup = (typeof STATUS_GROUPS)[number];
 
 const stateName = z.string().regex(/^[a-z][a-z0-9_]*$/, 'tên trạng thái: chữ thường, số, gạch dưới');
@@ -58,7 +67,10 @@ const workflowSchema = z.object({
 
 type RawSpec = z.infer<typeof workflowSchema>;
 type TransitionSpec = RawSpec['transitions'][string] & { title: string };
-/** Workflow đã đọc, nhãn / tên chuyển thiếu đã điền mặc định. */
+/**
+ * Workflow đã đọc, nhãn / tên chuyển thiếu đã điền mặc định.
+ * @bizcity-role CTR DOC
+ */
 export interface WorkflowSpec {
   type: string; label: string;
   states: Record<string, { group: StatusGroup; label: string }>;
@@ -71,12 +83,26 @@ const normalize = (r: RawSpec): WorkflowSpec => ({
   transitions: Object.fromEntries(Object.entries(r.transitions).map(([k, t]) => [k, { ...t, title: t.title ?? k }])),
 });
 
-/** Chứng từ đang xét: trạng thái, người lập, số cấp duyệt cần (khi có `levels`). */
+/**
+ * Chứng từ đang xét: trạng thái, người lập, số cấp duyệt cần (khi có `levels`).
+ * @bizcity-role CTR DOC
+ */
 // [2026-11-10 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — S029-25 đợt 1 (RV-R1-11, DOCUMENT 1.4.0 §5.1, R-WF-17): id để ghi dấu tự duyệt
 export interface WorkflowDoc { id?: string | null; status: string; createdBy?: string | null; levelsRequired?: number | null }
+/**
+ * Actor performing a workflow transition: id and a permission check function.
+ * @bizcity-role CTR DOC GRD
+ */
 export interface WorkflowActor { id: string; can(p: Permission): boolean }
-/** Người chuyển lấy từ AuthContext (phân hệ chưa chuyển sang defineAction; trong action dùng ctx.actor.id + ctx.can). */
+/**
+ * Người chuyển lấy từ AuthContext (phân hệ chưa chuyển sang defineAction; trong action dùng ctx.actor.id + ctx.can).
+ * @bizcity-role DOC ADP
+ */
 export const workflowActor = (auth: AuthContext): WorkflowActor => ({ id: auth.actor, can: (p) => auth.permissions.has(p) });
+/**
+ * Planned workflow transition: verb, from and to states, target status group, approval level reached, whether it touches the ledger and whether it was self-approved.
+ * @bizcity-role CTR DOC
+ */
 export interface WorkflowStep {
   verb: string; from: string; to: string; group: StatusGroup;
   /** Cấp vừa duyệt (1, 2…) khi chuyển có `levels`. */
@@ -87,11 +113,15 @@ export interface WorkflowStep {
 }
 
 // [2026-11-10 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — S029-25 đợt 1 (RV-R1-11, DOCUMENT 1.4.0 §5.1, R-WF-17): dấu tự duyệt dùng chung
-/** Tên dòng nhật ký ghi dấu người lập tự duyệt (sod: warn) — chẩn đoán LEDGER_SELF_APPROVED đọc tên này. */
+/**
+ * Tên dòng nhật ký ghi dấu người lập tự duyệt (sod: warn) — chẩn đoán LEDGER_SELF_APPROVED đọc tên này.
+ * @bizcity-role DOC TRS
+ */
 export const SELF_APPROVE_NOTE = 'workflow.sod.self_approve';
 /**
  * Ghi dấu người lập tự duyệt vào ghi chú bằng chứng của action đang chạy (`notes.audit[]`, ACTION §4.4). Không chặn, không ghi
  * CSDL. Trả false khi không ở trong action (không có bằng chứng để ghi vào) — luồng bật sod: warn phải chạy trong action.
+ * @bizcity-role DOC TRS
  */
 export function noteSelfApproval(n: { objectType: string; objectId?: string | null; verb: string; from?: string; to?: string; createdBy: string }): boolean {
   const scope = currentActionScope();
@@ -138,6 +168,10 @@ function semanticErrors(s: WorkflowSpec): string[] {
   return out;
 }
 
+/**
+ * Parsed document workflow: query states, labels and groups, look up transitions and their permission gates, and `plan` a transition (checking permission, approval levels and segregation of duties).
+ * @bizcity-role DOC GRD
+ */
 export class Workflow {
   constructor(readonly spec: WorkflowSpec, readonly source: string) {}
 
@@ -209,7 +243,10 @@ export class Workflow {
   }
 }
 
-/** Đọc và kiểm một workflow từ nội dung YAML. Sai khuôn / sai nghĩa → Error nêu đủ chỗ sai (lỗi lập trình, không phải lỗi người dùng). */
+/**
+ * Đọc và kiểm một workflow từ nội dung YAML. Sai khuôn / sai nghĩa → Error nêu đủ chỗ sai (lỗi lập trình, không phải lỗi người dùng).
+ * @bizcity-role DOC GRD
+ */
 export function parseWorkflow(text: string, source: string): Workflow {
   let raw: unknown;
   try { raw = parse(text); } catch (e) { throw new Error(`${source}: YAML sai — ${(e as Error).message}`); }
@@ -225,7 +262,10 @@ export function parseWorkflow(text: string, source: string): Workflow {
 //   thuộc site / đơn vị), hạn 5 phút; tệp hỏng ⇒ ném như cũ, không vào đệm; hiện ở listCaches / Bàn soi; CACHE=off đọc thẳng tệp.
 const cache = defineCache<Workflow>({ name: 'core.workflow.files', scope: 'global', max: 500,
   invalidatedBy: ['tệp *.workflow.yaml đổi (hết hạn 5 phút)'] });
-/** Nạp tệp workflow cạnh mã phân hệ: `loadWorkflow(new URL('./x.workflow.yaml', import.meta.url))`. Đọc lại tệp tối đa mỗi 5 phút. */
+/**
+ * Nạp tệp workflow cạnh mã phân hệ: `loadWorkflow(new URL('./x.workflow.yaml', import.meta.url))`. Đọc lại tệp tối đa mỗi 5 phút.
+ * @bizcity-role DOC
+ */
 export function loadWorkflow(url: URL): Workflow {
   return cache.wrapSync(url.href, {}, () => {
     const file = fileURLToPath(url);

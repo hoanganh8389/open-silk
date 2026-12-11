@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 11:33 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát tiền trên chứng từ ĐÃ ghi: lỗi vào danh sách việc cần sửa (việc có hạn giao người lập,
 // hiện ở "Việc của tôi") + một dòng Hoạt động trên chứng từ; không chỉ nằm trong log. Không bảng mới: dùng entity_tasks (0010) và document_activities (0005).
 /**
@@ -19,12 +20,19 @@ import { activeUsers } from './mentions.js';
 
 const any = (tx: unknown) => tx as Kysely<any>;
 
+/**
+ * One money mismatch found by `auditDocumentTotals`: document ref, number and link, violated rule, message, expected/actual/diff amounts, creator and details.
+ * @bizcity-role CTR TRS
+ */
 export interface MoneyAuditFinding {
   docRef: string; docNo: string; link: string; rule: string; message: string;
   expected?: string; actual?: string; diff?: string; createdBy: string; details: Record<string, unknown>;
 }
 
-/** Kiểm các chứng từ của một loại (theo doc_ref tăng dần, sau `after`, tối đa `limit`). Trả số đã kiểm + lỗi + con trỏ lượt sau. */
+/**
+ * Kiểm các chứng từ của một loại (theo doc_ref tăng dần, sau `after`, tối đa `limit`). Trả số đã kiểm + lỗi + con trỏ lượt sau.
+ * @bizcity-role TRS GRD
+ */
 export async function auditDocumentTotals(tx: Db, tenantId: string, opts: { type: string; limit?: number; after?: string }): Promise<{ checked: number; findings: MoneyAuditFinding[]; next: string | null }> {
   const t = documentType(opts.type);
   const provider = documentLinesProvider(opts.type);
@@ -62,7 +70,10 @@ const Finding = z.object({
 const Input = z.object({ type: z.string().min(3).max(80), limit: z.number().int().min(1).max(2000).optional(), after: z.string().max(120).optional() });
 const strip = ({ createdBy: _c, ...f }: MoneyAuditFinding) => f;
 
-/** `core.money.audit` — đối soát (chỉ đọc): danh sách chứng từ lệch tiền, mỗi mục đủ để mở đúng chứng từ và sửa. */
+/**
+ * `core.money.audit` — đối soát (chỉ đọc): danh sách chứng từ lệch tiền, mỗi mục đủ để mở đúng chứng từ và sửa.
+ * @bizcity-role TRS
+ */
 export const moneyAuditAction = defineAction({
   id: 'core.money.audit', title: 'Đối soát tiền trên chứng từ', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: Input, output: z.object({ checked: z.number().int(), findings: z.array(Finding), next: z.string().nullable() }),
@@ -76,6 +87,7 @@ export const moneyAuditAction = defineAction({
 /**
  * `core.money.audit-record` — đối soát rồi ghi việc cần sửa: mỗi lỗi một việc "Sửa lệch tiền" giao người lập (nếu là người dùng đang hoạt động) + thông báo
  * + một dòng Hoạt động trên chứng từ. Đã có việc đang mở cho cùng (chứng từ, luật) ⇒ không tạo thêm. Người lập không phải người dùng ⇒ vẫn ghi Hoạt động, báo lại ở `unassigned`.
+ * @bizcity-role TRS DOC
  */
 export const moneyAuditRecordAction = defineAction({
   id: 'core.money.audit-record', title: 'Đối soát tiền và giao việc sửa', permission: 'documents:write', effect: 'write', idempotency: 'natural', sideEffects: ['documents'],

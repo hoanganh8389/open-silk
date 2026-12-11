@@ -1,4 +1,5 @@
 // @bizcity-layer P master-data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — chuyển chủ như ghép đôi hai thiết bị (chủ 2026-12-01: "bên đối tượng kết nối đồng ý thì mới gắn";
 //   "mã ghép 4 số digi cho nhanh"). Nối luật thuần decideGiverOffer / decideReceiverOffer / decidePairingAttempt (@bizcity/contracts, vector chung, mô hình
 //   docs/models/bat-tay-chuyen-chu) vào CSDL (data_authority.offer, migration 0016) và kết nối giữa hai bản cài (sự kiện bizcity.authority.*, peer-delivery + sổ nhận).
@@ -24,7 +25,10 @@ import { registerInboxHandler, type InboxHandlerContext, type InboxOutcome } fro
 import type { SyncEvent } from './sync-wire.js';
 
 const T = (k: string) => `bizcity.authority.${k.replace('_', '-')}`;
-/** Loại sự kiện của bắt tay chuyển chủ — app đưa vào `on` của peer / peer source (lõi không tự mở kết nối). */
+/**
+ * Loại sự kiện của bắt tay chuyển chủ — app đưa vào `on` của peer / peer source (lõi không tự mở kết nối).
+ * @bizcity-role EVT
+ */
 export const HANDOVER_EVENTS = {
   /** bên giao ⇒ bên nhận */
   toReceiver: ['offered', 'reissued', 'wrong', 'code_dead', 'confirmed', 'withdrawn'].map(T),
@@ -34,14 +38,29 @@ export const HANDOVER_EVENTS = {
 const MODULE = 'bizcity.platform';
 const SYSTEM = { kind: 'system' as const, id: 'bizcity.handover' };
 
+/**
+ * Stored giver-side handover offer: the contract `GiverOffer` plus role `'giver'`, proof salt, the 4-digit pairing PIN and timestamp.
+ * @bizcity-role CTR EVT
+ */
 export type GiverRecord = GiverOffer & { role: 'giver'; salt: string; pin: string; at: string };
+/**
+ * Stored receiver-side handover offer: the contract `ReceiverOffer` plus role `'receiver'` and timestamp.
+ * @bizcity-role CTR EVT
+ */
 export type ReceiverRecord = ReceiverOffer & { role: 'receiver'; at: string };
 type OfferRecord = GiverRecord | ReceiverRecord;
 
-/** Khuôn màn đọc: không bao giờ có mã, không có salt. */
+/**
+ * Khuôn màn đọc: không bao giờ có mã, không có salt.
+ * @bizcity-role CTR EVT
+ */
 export type OfferView =
   | { role: 'giver'; id: string; seq: number; to: string; fromEpoch: number; status: GiverOffer['status']; attemptsLeft: number; expiresAt: string; peerEpoch: number | null; declineReason: string | null; at: string }
   | { role: 'receiver'; id: string; seq: number; from: string; fromEpoch: number; status: ReceiverOffer['status']; attemptsLeft: number | null; note: string | null; at: string };
+/**
+ * Convert a stored offer record into its safe read view (never includes PIN or salt); `null` for anything that is not a giver or receiver record.
+ * @bizcity-role EVT
+ */
 export function offerView(o: unknown): OfferView | null {
   const r = o as OfferRecord | null | undefined;
   if (!r || typeof r !== 'object') return null;
@@ -54,12 +73,20 @@ export function offerView(o: unknown): OfferView | null {
 //   đọc thẳng sổ giao (event_deliveries, consumer peer.<bên kia>) — không lưu thêm gì. Bên giao: offered / reissued / wrong / … tới `to`;
 //   bên nhận: consent / declined tới `from`. Hàng đợi giữ thứ tự theo subject ⇒ thông điệp mới nhất đã giao thì mọi thông điệp trước đã giao.
 //   no_route = không có việc giao tới bên kia (chưa khai registerPeer cho bản cài đó, hoặc kênh không nghe bizcity.authority.*) — lời mời KHÔNG BAO GIỜ tới.
+/**
+ * Delivery status of this side's latest handover message to the peer (`no_route`, `sending`, `retrying`, `delivered`, `failed`) with attempts and error.
+ * @bizcity-role CTR EVT
+ */
 export type OfferDelivery = {
   kind: string; eventId: string; at: string;
   state: 'no_route' | 'sending' | 'retrying' | 'delivered' | 'failed';
   attempts: number; lastError: string | null; nextAt: string | null; deliveredAt: string | null;
 };
 const iso = (d: unknown) => (d == null ? null : new Date(d as string).toISOString());
+/**
+ * Read the outbox and delivery log for the latest handover message sent to the peer for this offer; `null` if there is no offer or no such message.
+ * @bizcity-role EVT TRS
+ */
 export async function offerDelivery(tx: Db, tenantId: string, axis: string, offer: unknown): Promise<OfferDelivery | null> {
   const r = offer as OfferRecord | null | undefined;
   if (!r || typeof r !== 'object' || (r.role !== 'giver' && r.role !== 'receiver')) return null;
@@ -80,6 +107,10 @@ export async function offerDelivery(tx: Db, tenantId: string, axis: string, offe
   };
 }
 
+/**
+ * Compute the pairing proof `sha256(offerId|salt|pin)` as hex, sent instead of the PIN between installations.
+ * @bizcity-role GRD
+ */
 export const proofOf = (offerId: string, salt: string, pin: string) => createHash('sha256').update(`${offerId}|${salt}|${pin}`).digest('hex');
 const newPin = () => String(randomInt(0, 10_000)).padStart(4, '0');
 const newSalt = () => randomBytes(12).toString('base64url');
@@ -102,6 +133,10 @@ const emit = (tx: Db, tenantId: string, axis: string, m: ToReceiver | (ToGiver &
 const conflict = (msg: string, reason: string, more: Record<string, unknown> = {}) => Errors.conflict(msg, { reason, ...more });
 
 // ─────────────────────────── bên GIAO ───────────────────────────
+/**
+ * Data-authority ownership handover between installations: giver offer / pinOf / reissue / withdraw / activate and receiver consent / decline, each in one locked transaction.
+ * @bizcity-role EVT DAT
+ */
 export const handover = {
   /** Đóng băng trục và mời `to` nhận chủ. Trả mã 4 số MỘT lần cho người bấm (còn xem lại được qua pinOf trong hạn). */
   async offer(tx: Db, tenantId: string, axis: string, x: { instance: string; to: string; actor: string; reason?: string }): Promise<{ authority: DataAuthority; offer: OfferView; pin: string }> {

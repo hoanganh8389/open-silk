@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 05:32 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — B7 lát 3b (PHASE-003 · 50, chủ duyệt 2026-12-04): phần còn lại của core.users.* theo bizcity_users@1 1.2.0 §16.1, §16.3, §16.4:
 //   danh sách / hồ sơ / quyền hiệu lực, gửi lại / thu hồi lời mời, tạo với mật khẩu tạm, sửa (họ tên, vai chính), khoá / mở khoá (+ hook user.beforeDeactivate),
 //   gỡ tạm khoá, đặt lại mật khẩu (email / tạm), thu hồi phiên.
@@ -134,7 +135,10 @@ const stateConflict = (message: string, u: UserRow): AppError => Errors.conflict
 /* ── mật khẩu tạm (R-USER-24: qua checkPassword) ── */
 
 const TEMP_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // bỏ i l o 0 1 (dễ nhầm khi đọc cho người khác)
-/** Mật khẩu tạm do lõi sinh: ngẫu nhiên mật mã, nhóm 5 ký tự cách bằng gạch, dài ≥ ngưỡng của đơn vị, qua checkPassword (không trùng danh sách phổ biến / email / tên đơn vị). */
+/**
+ * Mật khẩu tạm do lõi sinh: ngẫu nhiên mật mã, nhóm 5 ký tự cách bằng gạch, dài ≥ ngưỡng của đơn vị, qua checkPassword (không trùng danh sách phổ biến / email / tên đơn vị).
+ * @bizcity-role GRD
+ */
 export function generateTemporaryPassword(ctx: { email: string; tenantName: string; minLength: number }): string {
   const n = Math.max(20, ctx.minLength);
   // [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — vòng thử có trần (không treo khi chính sách không thể thoả): 50 lần là dư cho chuỗi ngẫu nhiên 100 bit
@@ -213,13 +217,29 @@ const usersList = defineListAction({
 });
 // R-USER-18: mọi action ở bộ chuẩn không mở cho trợ lý — defineListAction mặc định mcp: true / ai: 'read', ép lại ở đây.
 const closed = <T extends AnyActionDef>(d: T): T => ({ ...d, expose: { ...d.expose, ...NO_AI } });
+/**
+ * List action `core.users.list` (GET `/api/v1/users`, `users:write`), closed to AI and MCP.
+ * @bizcity-role DAT GRD
+ */
 export const usersListAction = closed(usersList.list);
+/**
+ * Export action of the `core.users.list` list (CSV / JSON), closed to AI and MCP.
+ * @bizcity-role DAT GRD
+ */
 export const usersExportAction = closed(usersList.export!);
+/**
+ * Background-export start action of the `core.users.list` list, closed to AI and MCP.
+ * @bizcity-role DAT GRD
+ */
 export const usersExportStartAction = closed(usersList.exportStart!);
 
 /* ── core.users.get ── */
 
 const UserGet = z.object({ user: UserView, assignments: z.array(AssignmentView), sessions: z.array(SessionInfo) }).strict();
+/**
+ * Action `core.users.get`: a tenant user's profile, active role assignments and open sessions, never including password hashes, codes or tokens.
+ * @bizcity-role GRD DAT
+ */
 export const usersGetAction = defineAction({
   id: 'core.users.get', title: 'Hồ sơ người dùng', description: 'Hồ sơ + lần gán vai còn hiệu lực + phiên đang mở của một người dùng trong đơn vị. Không có băm mật khẩu, mã, vé.', ...Meta,
   effect: 'read', idempotency: 'natural',
@@ -241,6 +261,10 @@ const EffectivePermissions = z.object({
   userId: z.string(), role: z.string(),
   permissions: z.array(z.object({ permission: z.string(), granted: z.boolean(), sources: z.array(z.object({ kind: SourceKind, via: z.string() }).strict()), deniedBy: z.array(z.string()).optional() }).strict()),
 }).strict();
+/**
+ * Action `core.users.effective-permissions`: a user's effective permissions with their sources (primary, extra, base roles, allow rules) and permissions removed by deny rules.
+ * @bizcity-role GRD
+ */
 export const usersEffectivePermissionsAction = defineAction({
   id: 'core.users.effective-permissions', title: 'Quyền hiệu lực của người dùng', description: 'Quyền hiệu lực + nguồn (vai chính, vai phụ, vai nền của vai đơn vị, luật Cho) và các quyền bị luật Cấm gỡ (deniedBy).', ...Meta,
   effect: 'read', idempotency: 'natural',
@@ -270,6 +294,10 @@ export const usersEffectivePermissionsAction = defineAction({
 /* ── core.users.invite.resend / .revoke ── */
 
 const InviteResend = z.object({ user: UserView, inviteExpiresAt: TIME }).strict();
+/**
+ * Action `core.users.invite.resend`: resend an unaccepted invitation with a new code that replaces the old one and a fresh expiry.
+ * @bizcity-role GRD DAT
+ */
 export const usersInviteResendAction = defineAction({
   id: 'core.users.invite.resend', title: 'Gửi lại lời mời', description: 'Gửi lại thư mời cho người chưa nhận lời mời: mã mới huỷ mã cũ, hạn tính lại (72 giờ hoặc ngắn hơn theo cài đặt).', ...Meta,
   effect: 'write', idempotency: 'natural', sideEffects: ['settings', 'external'],
@@ -295,6 +323,10 @@ export const usersInviteResendAction = defineAction({
   },
 });
 
+/**
+ * Action `core.users.invite.revoke`: cancel an unaccepted invitation and deactivate the user row (kept, shown as locked).
+ * @bizcity-role GRD DAT
+ */
 export const usersInviteRevokeAction = defineAction({
   id: 'core.users.invite.revoke', title: 'Thu hồi lời mời', description: 'Thu hồi lời mời chưa nhận: huỷ mã mời, is_active = false (giữ dòng; trạng thái "locked"). Mở lại bằng core.users.unlock rồi gửi lại.', ...Meta,
   effect: 'write', idempotency: 'natural', sideEffects: ['settings'],
@@ -317,6 +349,10 @@ export const usersInviteRevokeAction = defineAction({
 /* ── core.users.create (mật khẩu tạm) ── */
 
 const CreateOut = z.object({ user: UserView, temporaryPassword: z.string() }).strict();
+/**
+ * Action `core.users.create`: create a user immediately with a core-generated temporary password returned once (must change at first login); requires step-up re-auth.
+ * @bizcity-role GRD DAT
+ */
 export const usersCreateAction = defineAction({
   id: 'core.users.create', title: 'Tạo người dùng với mật khẩu tạm', description: 'Tạo ngay, không thư: lõi sinh mật khẩu tạm (qua chính sách mật khẩu), trả MỘT lần, người dùng phải đổi khi đăng nhập lần đầu. Đòi xác thực lại (10 phút). Không cấp vai có quyền mình không có.', ...Meta,
   effect: 'write', idempotency: 'required', sideEffects: ['settings'], secretInput: true,
@@ -353,6 +389,10 @@ export const usersCreateAction = defineAction({
 
 /* ── core.users.update ── */
 
+/**
+ * Action `core.users.update`: change a user's full name and / or primary role; a role change bumps the session version and revokes their sessions.
+ * @bizcity-role GRD DAT
+ */
 export const usersUpdateAction = defineAction({
   id: 'core.users.update', title: 'Sửa người dùng', description: 'Sửa họ tên và / hoặc vai chính. Đổi vai chính có hiệu lực ngay: session_version++ và thu hồi mọi phiên của người đó (R-USER-21). Không tự đổi vai của mình, không cấp vai có quyền mình không có.', ...Meta,
   effect: 'write', idempotency: 'required', sideEffects: ['settings'],
@@ -386,6 +426,10 @@ export const usersUpdateAction = defineAction({
 
 /* ── core.users.lock / unlock ── */
 
+/**
+ * Action `core.users.lock`: deactivate a user and revoke all sessions; needs a reason and re-auth, can be vetoed by `user.beforeDeactivate` hooks, never self or last admin.
+ * @bizcity-role GRD DAT
+ */
 export const usersLockAction = defineAction({
   id: 'core.users.lock', title: 'Khoá người dùng', description: 'Khoá tài khoản (is_active = false), thu hồi mọi phiên ngay. Lý do bắt buộc; hook user.beforeDeactivate của app có thể chặn. Không tự khoá mình, không khoá quản trị cuối cùng. Đòi xác thực lại.', ...Meta,
   effect: 'write', idempotency: 'natural', sideEffects: ['settings'], secretInput: true,
@@ -414,6 +458,10 @@ export const usersLockAction = defineAction({
   },
 });
 
+/**
+ * Action `core.users.unlock`: reactivate a user (also approves pending self-signups) and clear any temporary lockout; reason required.
+ * @bizcity-role GRD DAT
+ */
 export const usersUnlockAction = defineAction({
   id: 'core.users.unlock', title: 'Mở khoá người dùng', description: 'Mở khoá tài khoản (is_active = true); với người tự đăng ký chờ duyệt thì đây là bước duyệt. Lý do bắt buộc. Gỡ luôn tạm khoá.', ...Meta,
   effect: 'write', idempotency: 'natural', sideEffects: ['settings'],
@@ -439,6 +487,10 @@ export const usersUnlockAction = defineAction({
 
 /* ── core.users.clear-lockout ── */
 
+/**
+ * Action `core.users.clear-lockout`: reset a user's failed-login counter and temporary lockout without changing the active flag.
+ * @bizcity-role GRD DAT
+ */
 export const usersClearLockoutAction = defineAction({
   id: 'core.users.clear-lockout', title: 'Gỡ tạm khoá', description: 'Gỡ tạm khoá do sai mật khẩu nhiều lần (failed_login_count = 0, locked_until = null). Không đổi is_active.', ...Meta,
   effect: 'write', idempotency: 'natural', sideEffects: ['settings'],
@@ -458,6 +510,10 @@ export const usersClearLockoutAction = defineAction({
 /* ── core.users.reset-password ── */
 
 const ResetOut = z.object({ ok: z.literal(true), mode: z.enum(['email', 'temporary']), expiresAt: TIME.optional(), temporaryPassword: z.string().optional(), mustChangePassword: z.boolean().optional() }).strict();
+/**
+ * Action `core.users.reset-password`: send a 30-minute reset link (`email`) or issue a one-time temporary password (`temporary`); revokes all sessions, requires re-auth.
+ * @bizcity-role GRD DAT
+ */
 export const usersResetPasswordAction = defineAction({
   id: 'core.users.reset-password', title: 'Đặt lại mật khẩu người dùng', description: "mode 'email': gửi liên kết đặt lại 30 phút (như quên mật khẩu); mode 'temporary': mật khẩu tạm hiện MỘT lần, người dùng phải đổi. Cả hai thu hồi mọi phiên (R-USER-21). Đòi xác thực lại; không tự đặt lại mật khẩu của mình.", ...Meta,
   effect: 'write', idempotency: 'required', sideEffects: ['settings', 'external'], secretInput: true,
@@ -499,6 +555,10 @@ export const usersResetPasswordAction = defineAction({
 
 /* ── core.users.sessions.revoke ── */
 
+/**
+ * Action `core.users.sessions.revoke`: revoke one session of another user, or all of them (bumping `session_version`); returns the count revoked.
+ * @bizcity-role GRD DAT
+ */
 export const usersSessionsRevokeAction = defineAction({
   id: 'core.users.sessions.revoke', title: 'Thu hồi phiên đăng nhập của người dùng', description: 'Thu hồi một phiên (sessionId) hoặc tất cả phiên (và tăng session_version để vé cũ không phiên cũng hết) của một người dùng. Phiên của chính mình: dùng core.auth.logout.', ...Meta,
   effect: 'write', idempotency: 'natural', sideEffects: ['settings'],
@@ -522,7 +582,10 @@ export const usersSessionsRevokeAction = defineAction({
   },
 });
 
-/** `core.users.*` còn lại của lát 3b (gộp vào USER_ACTIONS cùng `core.users.invite` của lát 2). */
+/**
+ * `core.users.*` còn lại của lát 3b (gộp vào USER_ACTIONS cùng `core.users.invite` của lát 2).
+ * @bizcity-role GRD DAT
+ */
 export const USER_ADMIN_ACTIONS: readonly AnyActionDef[] = [
   usersListAction, usersExportAction, usersExportStartAction, usersGetAction, usersEffectivePermissionsAction,
   usersInviteResendAction, usersInviteRevokeAction, usersCreateAction, usersUpdateAction, usersLockAction, usersUnlockAction,

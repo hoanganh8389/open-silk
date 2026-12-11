@@ -1,4 +1,5 @@
 // @bizcity-layer P master-data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-03 12:07 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL — kéo từ chủ giữa các bản cài (bizcity_sync@1 0.2.0-draft §5b, S002-4 phía chủ).
 /**
  * PHÍA CHỦ — phục vụ digest / feed của một trục cho bản chiếu đã ghép cặp:
@@ -39,20 +40,47 @@ import { getSetting, registerCoreSetting, setSetting } from '../settings.js';
 
 const AXIS_RE = /^[a-z][a-z0-9_]{0,39}$/;
 const TENANT_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
+/**
+ * Default number of change rows per sync feed page (500).
+ * @bizcity-role EVT
+ */
 export const FEED_LIMIT_DEFAULT = 500;
+/**
+ * Maximum `limit` accepted for one sync feed page (1000).
+ * @bizcity-role EVT GRD
+ */
 export const FEED_LIMIT_MAX = 1000;
 
 const fail = (code: ErrorCode, reason: string, message: string, extra: Record<string, unknown> = {}) =>
   new AppError(code, message, ERROR_CATALOG[code].http, { reason, ...extra });
 
+/**
+ * Incoming signed pull request for `servePull`: headers, exact path + query, optional clock override and request id.
+ * @bizcity-role CTR EVT
+ */
 export interface PullRequest { headers: Record<string, string | string[] | undefined>; /** đường dẫn + query đúng như gửi */ url: string; now?: number; requestId?: string }
+/**
+ * Digest response of a sync axis: `(id, version, deleted)` for every row, plus as-of time, count and owner instance / epoch.
+ * @bizcity-role CTR EVT
+ */
 export interface DigestPage { data: { id: string; version: number; deleted: boolean }[]; meta: { as_of: string; count: number; owner: { instance: string; epoch: number } } }
+/**
+ * Bucketed digest response of a sync axis: per-bucket row count and hash, plus as-of time, bucket bits, total count and owner instance / epoch.
+ * @bizcity-role CTR EVT
+ */
 export interface DigestBuckets { data: { bucket: string; count: number; hash: string }[]; meta: { as_of: string; bits: BucketBits; count: number; owner: { instance: string; epoch: number } } }
+/**
+ * One sync feed page: change rows plus next cursor, as-of time, `has_more` flag and owner instance / epoch.
+ * @bizcity-role CTR EVT
+ */
 export interface FeedPage { data: ChangeRow[]; meta: { cursor: string; as_of: string; has_more: boolean; owner: { instance: string; epoch: number } } }
 
 const h = (headers: PullRequest['headers'], k: string) => { const v = headers[k]; return Array.isArray(v) ? v[0] : v; };
 
-/** Tách `/api/v1/sync/<axis>[/digest[/buckets]]?…` ⇒ loại + trục + query. Không khớp ⇒ null. */
+/**
+ * Tách `/api/v1/sync/<axis>[/digest[/buckets]]?…` ⇒ loại + trục + query. Không khớp ⇒ null.
+ * @bizcity-role EVT
+ */
 // [2026-12-04 10:23 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — thêm loại 'buckets' (/digest/buckets)
 export function parsePullUrl(url: string): { kind: 'digest' | 'buckets' | 'feed'; axis: string; query: URLSearchParams } | null {
   const u = new URL(url, 'http://x');
@@ -61,7 +89,10 @@ export function parsePullUrl(url: string): { kind: 'digest' | 'buckets' | 'feed'
   return { kind: m[3] ? 'buckets' : m[2] ? 'digest' : 'feed', axis: decodeURIComponent(m[1]!), query: u.searchParams };
 }
 
-/** Phục vụ một lần kéo. Lỗi kiểm ⇒ ném AppError (code + details.reason theo BIZCITY-SYNC §5b / §5c / §6). */
+/**
+ * Phục vụ một lần kéo. Lỗi kiểm ⇒ ném AppError (code + details.reason theo BIZCITY-SYNC §5b / §5c / §6).
+ * @bizcity-role EVT GRD
+ */
 export async function servePull(req: PullRequest): Promise<DigestPage | DigestBuckets | FeedPage> {
   // ① chữ ký trên `GET <đường dẫn + query>`; nguồn lạ cũng trả SYNC_SIGNATURE_INVALID (không cho biết bản cài nào có ở đây)
   const from = h(req.headers, 'bizcity-source-instance') ?? '';
@@ -137,7 +168,10 @@ export async function servePull(req: PullRequest): Promise<DigestPage | DigestBu
     }));
 }
 
-/** Gắn hai đường kéo. App gọi khi có trục do mình làm chủ và bản chiếu cần kéo. */
+/**
+ * Gắn hai đường kéo. App gọi khi có trục do mình làm chủ và bản chiếu cần kéo.
+ * @bizcity-role EVT RNT
+ */
 export async function mountSyncPull(app: FastifyInstance): Promise<void> {
   const handle = async (req: { headers: PullRequest['headers']; url: string; id: unknown }) => servePull({ headers: req.headers, url: req.url, requestId: String(req.id) });
   app.get('/api/v1/sync/:axis/digest', { config: { public: true } }, async (req, reply) => reply.send(await handle(req)));
@@ -164,6 +198,10 @@ const ZERO: Pos = { t: 0n, i: 0n };
 const posOf = (s: string): Pos => { const [t, i] = s.split('.'); return { t: BigInt(t!), i: BigInt(i!) }; };
 const posStr = (p: Pos) => `${p.t}.${p.i}`;
 const posCmp = (a: Pos, b: Pos) => (a.t !== b.t ? (a.t < b.t ? -1 : 1) : a.i === b.i ? 0 : a.i < b.i ? -1 : 1);
+/**
+ * Options for `tableAxisServe`: axis code, tenant table with the changelog trigger, id / updated-at / deleted columns and the columns sent in feed rows.
+ * @bizcity-role CTR EVT
+ */
 export interface TableAxisServeOpts {
   /** mã trục (khớp tham số thứ nhất của trigger bizcity_sync_log trên bảng) */
   axis: string;
@@ -179,7 +217,10 @@ export interface TableAxisServeOpts {
   columns: string[];
 }
 
-/** Câu SQL gắn trigger nhật ký thay đổi vào bảng trục — app ghi vào migration của CHÍNH app (lõi không tạo trigger lúc chạy). Chạy lại vô hại. */
+/**
+ * Câu SQL gắn trigger nhật ký thay đổi vào bảng trục — app ghi vào migration của CHÍNH app (lõi không tạo trigger lúc chạy). Chạy lại vô hại.
+ * @bizcity-role EVT DAT
+ */
 export function changelogTriggerDdl(o: { table: string; axis: string; id?: string }): string {
   const id = o.id ?? 'id';
   for (const c of [o.table, id]) if (!IDENT.test(c)) throw new Error(`changelogTriggerDdl: tên "${c}" phải dạng chữ thường, số, _`);
@@ -192,10 +233,17 @@ export function changelogTriggerDdl(o: { table: string; axis: string; id?: strin
   ].join('\n');
 }
 
+/**
+ * Build a CONFLICT `AppError` with reason `SYNC_CURSOR_EXPIRED`, telling the replica its cursor is no longer valid and it must pull from the start.
+ * @bizcity-role EVT GRD
+ */
 export const cursorExpired = (message = 'Con trỏ không còn dùng được ở chủ (CSDL khác hoặc đã khôi phục) — kéo lại từ đầu') =>
   fail(ERROR_CODES.CONFLICT, 'SYNC_CURSOR_EXPIRED', message);
 
-/** `serve` cho trục nằm trong một bảng có trigger nhật ký thay đổi. digest = (id, version, deleted) mọi dòng; feed = chụp toàn trục rồi theo nhật ký. */
+/**
+ * `serve` cho trục nằm trong một bảng có trigger nhật ký thay đổi. digest = (id, version, deleted) mọi dòng; feed = chụp toàn trục rồi theo nhật ký.
+ * @bizcity-role EVT DAT
+ */
 export function tableAxisServe(o: TableAxisServeOpts): AxisServe {
   const id = o.id ?? 'id';
   const up = o.updatedAt ?? 'updated_at';
@@ -290,7 +338,10 @@ export function tableAxisServe(o: TableAxisServeOpts): AxisServe {
 }
 
 // ── phía bản chiếu ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** Lỗi khi kéo: lý do đọc được (mã chuẩn của bên kia nếu có), không mang thân phản hồi. */
+/**
+ * Lỗi khi kéo: lý do đọc được (mã chuẩn của bên kia nếu có), không mang thân phản hồi.
+ * @bizcity-role EVT TRS
+ */
 export class PullError extends Error {
   constructor(readonly reason: string, message: string, readonly httpStatus: number | null = null) { super(message); this.name = 'PullError'; }
 }
@@ -304,7 +355,10 @@ const PULL_REASON: Record<string, string> = {
   SYNC_TOO_LARGE: 'Trục quá lớn để lấy digest một lần',
 };
 
-/** `GET` có ký tới chủ: hết giờ, không theo chuyển hướng, trần cỡ thân; lỗi ⇒ PullError (lý do lấy từ details.reason nếu bên kia trả). */
+/**
+ * `GET` có ký tới chủ: hết giờ, không theo chuyển hướng, trần cỡ thân; lỗi ⇒ PullError (lý do lấy từ details.reason nếu bên kia trả).
+ * @bizcity-role INT EVT
+ */
 export async function pullGet(peer: string, tenantId: string, path: (remoteTenant: string) => string, opts: { tenantCode: string; timeoutMs?: number; maxBytes?: number }): Promise<unknown> {
   const def = listPeers().find((d) => d.instance === peer);
   if (!def) throw new PullError('SYNC_PEER_UNKNOWN', `Chưa ghép cặp với bản cài ${peer}`);
@@ -338,7 +392,10 @@ export async function pullGet(peer: string, tenantId: string, path: (remoteTenan
   return body;
 }
 
-/** Khai nguồn digest (đối chiếu) cho cặp (chủ, trục) bằng đường digest có ký của chủ. */
+/**
+ * Khai nguồn digest (đối chiếu) cho cặp (chủ, trục) bằng đường digest có ký của chủ.
+ * @bizcity-role EVT INT
+ */
 export function peerDigestSource(peer: string, axis: string): void {
   registerDigestSource({
     peer, axis,
@@ -348,13 +405,24 @@ export function peerDigestSource(peer: string, axis: string): void {
   });
 }
 
+/**
+ * Where a pull run stopped: `done`, `fetch` (transport error), `shape` (invalid page), `blocked` (row quarantined) or `limit` (max pages reached).
+ * @bizcity-role CTR EVT
+ */
 export type PullStage = 'done' | 'fetch' | 'shape' | 'blocked' | 'limit';
+/**
+ * Outcome of `pullAxis`: peer, axis, stop stage and reason, pages pulled, applied / skipped / quarantined counts, blocked row, last cursor and done flag.
+ * @bizcity-role CTR EVT
+ */
 export interface PullResult {
   peer: string; axis: string; stage: PullStage; reason: string | null; message: string; pages: number;
   applied: ApplyPageResult['applied']; skipped: ApplyPageResult['skipped']; quarantined: number; blockedAt: string | null; cursor: string | null; done: boolean;
 }
 
-/** Kéo feed của một trục từ chủ tới hết (hoặc `maxPages`). Mỗi trang một giao dịch trong ngữ cảnh đơn vị; trang lỗi ⇒ huỷ trang đó, con trỏ đứng yên. */
+/**
+ * Kéo feed của một trục từ chủ tới hết (hoặc `maxPages`). Mỗi trang một giao dịch trong ngữ cảnh đơn vị; trang lỗi ⇒ huỷ trang đó, con trỏ đứng yên.
+ * @bizcity-role EVT INT
+ */
 export async function pullAxis(a: { tenantId: string; tenantCode: string; peer: string; axis: string; limit?: number; maxPages?: number; onApply?: OnApply }): Promise<PullResult> {
   const out: PullResult = { peer: a.peer, axis: a.axis, stage: 'done', reason: null, message: '', pages: 0, applied: { insert: 0, update: 0, tombstone: 0 }, skipped: { STALE: 0, DUPLICATE: 0 }, quarantined: 0, blockedAt: null, cursor: null, done: false };
   // số đếm, không phải tiền: chỉ nhận số nguyên dương, còn lại dùng mặc định (không làm tròn)
@@ -396,7 +464,15 @@ export async function pullAxis(a: { tenantId: string; tenantCode: string; peer: 
 // [2026-12-03 08:01 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 — dọn nhật ký thay đổi theo hạn giữ (đơn vị chỉnh được) + action kéo ngay cho màn Kết nối.
 //   Dọn: xoá dòng (đã chốt) cũ hơn hạn, ghi mốc đã dọn = vị trí (xid.id) lớn nhất đã xoá (bizcity.sync.changelog_pruned: "<trục>:<xid>.<id>").
 //   Con trỏ cũ hơn mốc (kể cả c2.0.0) ⇒ SYNC_CURSOR_EXPIRED (không âm thầm bỏ sót); con trỏ đúng bằng mốc ⇒ vẫn kéo tiếp được (không mất gì).
+/**
+ * Tenant setting key `bizcity.sync.changelog_keep_days` (default 30) for how long sync changelog rows are kept before pruning.
+ * @bizcity-role EVT DAT
+ */
 export const CHANGELOG_KEEP_DAYS_KEY = 'bizcity.sync.changelog_keep_days';
+/**
+ * Tenant setting key `bizcity.sync.changelog_pruned` where the core records the highest pruned changelog position per axis.
+ * @bizcity-role EVT DAT
+ */
 export const CHANGELOG_PRUNED_KEY = 'bizcity.sync.changelog_pruned';
 registerCoreSetting({ key: CHANGELOG_KEEP_DAYS_KEY, owner: 'core', scopes: ['tenant'], storage: 'setting_values', default: '30', class: 'B', permission: 'sync:manage', valueType: 'integer[1..3650]',
   label: 'Giữ nhật ký thay đổi (ngày) — bản chiếu không kéo lâu hơn số ngày này phải chụp lại từ đầu' });
@@ -412,12 +488,18 @@ const marksOf = (v: unknown): Map<string, Pos> => {
   }
   return out;
 };
-/** Mốc đã dọn của trục (vị trí lớn nhất đã xoá); 0.0 = chưa dọn. */
+/**
+ * Mốc đã dọn của trục (vị trí lớn nhất đã xoá); 0.0 = chưa dọn.
+ * @bizcity-role EVT DAT
+ */
 export async function prunedThrough(tx: Db, tenantId: string, axis: string): Promise<Pos> {
   return marksOf((await getSetting(tx, tenantId, CHANGELOG_PRUNED_KEY)).value).get(axis) ?? ZERO;
 }
 
-/** Dọn nhật ký của MỘT đơn vị (gọi trong giao dịch của đơn vị). Trả số dòng đã xoá theo trục. */
+/**
+ * Dọn nhật ký của MỘT đơn vị (gọi trong giao dịch của đơn vị). Trả số dòng đã xoá theo trục.
+ * @bizcity-role EVT DAT
+ */
 export async function pruneChangelog(tx: Db, tenantId: string, opts: { keepDays?: number } = {}): Promise<Record<string, number>> {
   const keep = opts.keepDays ?? Number((await getSetting(tx, tenantId, CHANGELOG_KEEP_DAYS_KEY)).value);
   const gone = await sql<{ axis: string; t: string; i: string }>`
@@ -437,7 +519,10 @@ export async function pruneChangelog(tx: Db, tenantId: string, opts: { keepDays?
   return Object.fromEntries(Object.entries(count).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-/** Lịch dọn hằng ngày (3 giờ sáng). App gắn bằng registerJobs([syncChangelogPruneSchedule]). */
+/**
+ * Lịch dọn hằng ngày (3 giờ sáng). App gắn bằng registerJobs([syncChangelogPruneSchedule]).
+ * @bizcity-role EVT RNT
+ */
 export const syncChangelogPruneSchedule = defineSchedule({
   id: 'core.sync-changelog-prune', module: 'core', every: { dailyAt: 3 }, label: 'Dọn nhật ký thay đổi theo hạn giữ',
   async handle(ctx) { await pruneChangelog(ctx.tx, ctx.tenantId); },
@@ -446,6 +531,10 @@ export const syncChangelogPruneSchedule = defineSchedule({
 const PullOut = z.object({ peer: z.string(), axis: z.string(), stage: z.enum(['done', 'fetch', 'shape', 'blocked', 'limit']), reason: z.string().nullable(), message: z.string(), pages: z.number(),
   applied: z.object({ insert: z.number(), update: z.number(), tombstone: z.number() }), skipped: z.object({ STALE: z.number(), DUPLICATE: z.number() }),
   quarantined: z.number(), blockedAt: z.string().nullable(), cursor: z.string().nullable(), done: z.boolean() });
+/**
+ * Action `core.sync.pull.run` (POST /api/v1/sync/pull/:peer/:axis): pull one axis feed from its owner peer now and return the `PullResult`.
+ * @bizcity-role EVT INT
+ */
 export const syncPullRunAction = defineAction({
   id: 'core.sync.pull.run', title: 'Kết nối: kéo ngay một trục từ chủ', permission: 'sync:manage', effect: 'write', idempotency: 'natural', sideEffects: ['external'],
   input: z.object({ peer: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, 'mã bản cài dạng chữ thường, số, -'), axis: z.string().regex(AXIS_RE, 'trục dạng chữ thường, số, _'), maxPages: z.number().int().min(1).max(200).optional() }),
@@ -461,4 +550,8 @@ export const syncPullRunAction = defineAction({
     return r;
   },
 });
+/**
+ * Sync pull actions an app mounts: currently only `syncPullRunAction` (`core.sync.pull.run`).
+ * @bizcity-role EVT RNT
+ */
 export const SYNC_PULL_ACTIONS: readonly AnyActionDef[] = [syncPullRunAction] as AnyActionDef[];

@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-22 12:37 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B2a (ADR-0036, D039-2, D039-4, D039-6): Site Registry trong database điều khiển; tên miền → site (bộ đệm 30 giây); mở pool của site khi cần
 // [2026-11-22 10:26 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B4a (D039-19, R-SITE-2): kết nối bằng vai trò riêng của site (mật khẩu mã hoá AES-256-GCM bằng SITE_SECRET_KEY); xuất pool điều khiển cho Site Provisioner
 /**
@@ -27,12 +28,20 @@ import { requiredSchemaVersion } from './migrate.js';
 
 // [2026-11-28 04:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-2 — gốc app qua appRoot() (đúng cả khi gói nằm trong node_modules)
 // [2026-12-09 12:20 AM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D2: thứ tự tìm — CONTROL_MIGRATIONS_DIR · <app>/db/control-migrations (nếu có) · bản đóng kèm lõi
+/**
+ * Control-database migration directory: `$CONTROL_MIGRATIONS_DIR`, else `<DB_DIR>/control-migrations` if present, else the platform-bundled one.
+ * @bizcity-role DAT RNT
+ */
 export const CONTROL_MIGRATIONS_DIR = process.env.CONTROL_MIGRATIONS_DIR
   || (existsSync(path.join(DB_DIR, 'control-migrations')) ? path.join(DB_DIR, 'control-migrations') : PLATFORM_CONTROL_MIGRATIONS_DIR);
 const CACHE_MS = 30_000;
 const SITE_POOL_MAX = 4;
 const SERVABLE = new Set(['active', 'suspended']);
 
+/**
+ * Site row of the control registry: id, slug, status, database host/port/name, app role, encrypted secrets and schema version.
+ * @bizcity-role CTR DAT
+ */
 export interface SiteRecord {
   id: string;
   slug: string;
@@ -52,21 +61,30 @@ let schemaReady: Promise<void> | undefined;
 // [2026-12-10 09:07 PM Johnny Chu - Chu Hoàng Anh] L-120 — chủ quyết 2026-12-10 "byHost miễn": đệm máy chủ → site chạy trước hệ đệm của lõi (defineCache cần site đã chọn)
 const byHost = new Map<string, { at: number; site: SiteRecord | null }>(); // kiem-dem: miễn — chủ quyết 2026-12-10: tra site theo tên máy, chạy trước hệ đệm (defineCache) của lõi
 
-/** Đổi database điều khiển (và khoá mã hoá) lúc chạy. Chỉ cho test; bản cài đọc CONTROL_DATABASE_URL, SITE_SECRET_KEY một lần. */
+/**
+ * Đổi database điều khiển (và khoá mã hoá) lúc chạy. Chỉ cho test; bản cài đọc CONTROL_DATABASE_URL, SITE_SECRET_KEY một lần.
+ * @bizcity-role TST
+ */
 export async function configureSiteRegistryForTest(url: string | undefined, key?: string): Promise<void> {
   await closeSiteRegistry();
   controlUrl = url;
   if (key !== undefined) secretKey = key;
 }
 
-/** Pool của database điều khiển (Site Provisioner ghi registry qua đây). */
+/**
+ * Pool của database điều khiển (Site Provisioner ghi registry qua đây).
+ * @bizcity-role DAT
+ */
 export function controlPool(): pg.Pool {
   if (!controlUrl) throw new Error('Thiếu CONTROL_DATABASE_URL: Site Registry chỉ chạy khi SITE_MODE=multi có database điều khiển');
   control ??= guardClient(new pg.Pool({ connectionString: controlUrl, max: 4 })); // L-204: kết nối rảnh của pool điều khiển rơi
   return control;
 }
 
-/** Áp migration của database điều khiển một lần mỗi tiến trình (khoá tư vấn 727039 để hai tiến trình không chạy chồng). */
+/**
+ * Áp migration của database điều khiển một lần mỗi tiến trình (khoá tư vấn 727039 để hai tiến trình không chạy chồng).
+ * @bizcity-role DAT RNT
+ */
 export function ensureControlSchema(): Promise<void> {
   schemaReady ??= (async () => {
     const client = guardClient(await controlPool().connect()); // L-204
@@ -98,23 +116,36 @@ export function ensureControlSchema(): Promise<void> {
   return schemaReady;
 }
 
-/** Tên miền chuẩn hoá: chữ thường, bỏ cổng, bỏ dấu chấm cuối. Sai khuôn → null. */
+/**
+ * Tên miền chuẩn hoá: chữ thường, bỏ cổng, bỏ dấu chấm cuối. Sai khuôn → null.
+ * @bizcity-role FND
+ */
 export function normalizeHost(host: string | undefined): string | null {
   if (!host) return null;
   const h = host.trim().toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
   return /^[a-z0-9.-]{3,253}$/.test(h) ? h : null;
 }
 
+/**
+ * Schema gate code that blocks serving a site (HTTP 503): `SITE_UPGRADING` or `SITE_MIGRATION_FAILED`.
+ * @bizcity-role CTR GRD
+ */
 export type SiteGateCode = 'SITE_UPGRADING' | 'SITE_MIGRATION_FAILED';
 let required: string | undefined;
 
-/** Đặt phiên bản lược đồ ứng dụng cần (trống = đọc lại từ db/migrations). Chỉ cho test. */
+/**
+ * Đặt phiên bản lược đồ ứng dụng cần (trống = đọc lại từ db/migrations). Chỉ cho test.
+ * @bizcity-role TST
+ */
 export function setRequiredSchemaVersionForTest(v: string | undefined): void {
   required = v;
   gatedAt = 0;
 }
 
-/** Phiên bản lược đồ bản ứng dụng này cần (tên migration lõi cuối cùng trong ảnh đang chạy), đọc một lần. */
+/**
+ * Phiên bản lược đồ bản ứng dụng này cần (tên migration lõi cuối cùng trong ảnh đang chạy), đọc một lần.
+ * @bizcity-role DAT RNT
+ */
 export function appSchemaVersion(): string {
   required ??= requiredSchemaVersion();
   return required;
@@ -124,6 +155,7 @@ export function appSchemaVersion(): string {
  * Cổng lược đồ (R-SITE-9): site đang nâng → SITE_UPGRADING; nâng lỗi → SITE_MIGRATION_FAILED; lược đồ khác bản ứng dụng cần
  * (ứng dụng cũ gặp site đã nâng, hoặc ứng dụng mới gặp site chưa nâng) → SITE_UPGRADING. `schema_version` trống (site ghi tay
  * trước B3, chưa chạy `site migrate` lần nào) → phục vụ. null = phục vụ được.
+ * @bizcity-role GRD RNT
  */
 export function siteGate(site: { status: string; schema_version?: string | null }): SiteGateCode | null {
   if (site.status === 'migration_failed') return 'SITE_MIGRATION_FAILED';
@@ -133,9 +165,16 @@ export function siteGate(site: { status: string; schema_version?: string | null 
 }
 
 // [2026-11-22 01:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6b (Q039-1): site đang khoá (suspended) phục vụ CHỈ ĐỌC — cờ readOnly (chỉ có khi true)
+/**
+ * Result of `resolveSiteByHost`: a servable site id (read-only if suspended), a schema gate code, or `null` for unknown hosts.
+ * @bizcity-role CTR RNT
+ */
 export type SiteResolution = { siteId: string; readOnly?: true } | { gate: SiteGateCode } | null;
 
-/** Tên miền → site phục vụ được, hoặc mã cổng lược đồ (503), hoặc null (không có, đã xoá, đang tạo → 404). */
+/**
+ * Tên miền → site phục vụ được, hoặc mã cổng lược đồ (503), hoặc null (không có, đã xoá, đang tạo → 404).
+ * @bizcity-role RNT
+ */
 export async function resolveSiteByHost(host: string | undefined): Promise<SiteResolution> {
   const h = normalizeHost(host);
   if (!h) return null;
@@ -148,7 +187,10 @@ export async function resolveSiteByHost(host: string | undefined): Promise<SiteR
   return site.status === 'suspended' ? { siteId: site.id, readOnly: true } : { siteId: site.id };
 }
 
-/** Tên miền → mã site đang phục vụ được (active / suspended, qua cổng lược đồ). Còn lại → null. Mở pool của site khi cần. */
+/**
+ * Tên miền → mã site đang phục vụ được (active / suspended, qua cổng lược đồ). Còn lại → null. Mở pool của site khi cần.
+ * @bizcity-role RNT
+ */
 export async function resolveSiteIdByHost(host: string | undefined): Promise<string | null> {
   const r = await resolveSiteByHost(host);
   return r && 'siteId' in r ? r.siteId : null;
@@ -187,6 +229,10 @@ function siteConnectionString(site: SiteRecord): string {
   return u.toString();
 }
 
+/**
+ * Clear the cached host-to-site lookups and force the active-site and schema-gate data to be reloaded.
+ * @bizcity-role DAT RNT
+ */
 export function invalidateSiteCache(): void {
   byHost.clear();
   activeAt = 0;
@@ -211,6 +257,7 @@ function ensurePool(site: SiteRecord): void {
  * Việc nền (dispatcher sự kiện, đồng hồ) phải chạy cả ở site chưa có yêu cầu nào từ lúc khởi động: đọc registry (tối đa mỗi
  * 30 giây một lần), mở pool cho mọi site `active` / `suspended` chưa có pool. Site bị xoá / chuyển trạng thái: pool cũ ở lại tới khi
  * khởi động lại (B6 thêm gỡ pool khi khoá / xoá site).
+ * @bizcity-role RNT DAT
  */
 export async function registerActiveSitePools(now = Date.now()): Promise<number> {
   if (now - activeAt < ACTIVE_REFRESH_MS) return 0;
@@ -231,7 +278,10 @@ const GATE_REFRESH_MS = 1_000;
 let gatedAt = 0;
 let gated = new Set<string>();
 
-/** Mã các site bị cổng lược đồ chặn (đang nâng / nâng lỗi / lệch lược đồ). Đọc registry tối đa mỗi giây một lần. */
+/**
+ * Mã các site bị cổng lược đồ chặn (đang nâng / nâng lỗi / lệch lược đồ). Đọc registry tối đa mỗi giây một lần.
+ * @bizcity-role GRD RNT
+ */
 export async function gatedSiteIds(now = Date.now()): Promise<Set<string>> {
   if (now - gatedAt < GATE_REFRESH_MS) return gated;
   await ensureControlSchema();
@@ -243,7 +293,10 @@ export async function gatedSiteIds(now = Date.now()): Promise<Set<string>> {
   return gated;
 }
 
-/** Đóng pool của database điều khiển (tắt ứng dụng / test). Pool của từng site đóng cùng db (endAllSitePools). */
+/**
+ * Đóng pool của database điều khiển (tắt ứng dụng / test). Pool của từng site đóng cùng db (endAllSitePools).
+ * @bizcity-role DAT RNT
+ */
 export async function closeSiteRegistry(): Promise<void> {
   byHost.clear();
   schemaReady = undefined;
@@ -260,7 +313,10 @@ function keyBytes(): Buffer {
   return createHash('sha256').update(secretKey, 'utf8').digest();
 }
 
-/** Mã hoá một chuỗi bí mật để lưu ở registry. Không bao giờ ghi giá trị gốc vào nhật ký. */
+/**
+ * Mã hoá một chuỗi bí mật để lưu ở registry. Không bao giờ ghi giá trị gốc vào nhật ký.
+ * @bizcity-role GRD
+ */
 export function encryptSiteSecret(plain: string): string {
   const iv = randomBytes(12);
   const c = createCipheriv('aes-256-gcm', keyBytes(), iv);
@@ -268,7 +324,10 @@ export function encryptSiteSecret(plain: string): string {
   return `v1:${Buffer.concat([iv, c.getAuthTag(), body]).toString('base64')}`;
 }
 
-/** Giải mã chuỗi đã lưu ở registry. Sai khoá / bị sửa → ném lỗi (không trả chuỗi rỗng). */
+/**
+ * Giải mã chuỗi đã lưu ở registry. Sai khoá / bị sửa → ném lỗi (không trả chuỗi rỗng).
+ * @bizcity-role GRD
+ */
 export function decryptSiteSecret(stored: string): string {
   if (!stored.startsWith('v1:')) throw new Error('Mật khẩu của site không đúng khuôn v1');
   const raw = Buffer.from(stored.slice(3), 'base64');

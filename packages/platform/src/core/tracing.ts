@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-01 04:13 PM Johnny Chu - Chu Hoàng Anh] ADR-0010 — OpenTelemetry từ lõi (PHASE-018 W5): span ở khớp nối Platform + cổng Kernel, lọc thuộc tính, traceparent qua outbox
 // [2026-11-22 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B5 (R-LOG-2): chú thích lý do cho chỗ bỏ qua lỗi có chủ ý
 /**
@@ -45,6 +46,7 @@ export type { Span };
 /**
  * Thuộc tính được phép rời tiến trình (ADR-0010 §4, bảng OBSERVABILITY §1.1). Thêm khoá mới: sửa bảng §1.1 cùng PR (R-OBS-8).
  * KHÔNG BAO GIỜ thêm: payload, số tiền, tên, MST, SĐT, số tài khoản ngân hàng, câu / tham số SQL, URL đầy đủ, header xác thực, token.
+ * @bizcity-role TRS GRD
  */
 export const TRACE_ATTRIBUTES: ReadonlySet<string> = new Set([
   // chuẩn OpenTelemetry — HTTP (route mẫu, không URL thật), CSDL, gọi ra ngoài
@@ -57,6 +59,10 @@ export const TRACE_ATTRIBUTES: ReadonlySet<string> = new Set([
   'bizcity.mcp.tool', 'bizcity.mcp.via', 'bizcity.mcp.phase', 'bizcity.tenant', 'bizcity.request_id',
 ]);
 
+/**
+ * Return a copy of span attributes keeping only keys in `TRACE_ATTRIBUTES` and dropping undefined values.
+ * @bizcity-role TRS GRD
+ */
 export function allowedAttributes(attrs: Attributes | undefined): Attributes {
   const out: Attributes = {};
   if (attrs) for (const [k, v] of Object.entries(attrs)) if (v !== undefined && TRACE_ATTRIBUTES.has(k)) out[k] = v;
@@ -76,7 +82,10 @@ function filterSpan(s: ReadableSpan): ReadableSpan {
   };
 }
 
-/** Bộ xuất bọc ngoài mọi bộ xuất thật: lọc theo danh sách cho phép trước khi span rời tiến trình. */
+/**
+ * Bộ xuất bọc ngoài mọi bộ xuất thật: lọc theo danh sách cho phép trước khi span rời tiến trình.
+ * @bizcity-role TRS GRD
+ */
 export class AllowlistExporter implements SpanExporter {
   constructor(private readonly inner: SpanExporter) {}
   export(spans: ReadableSpan[], done: (r: ExportResult) => void): void {
@@ -122,19 +131,28 @@ function loadSdk(): TracingSdk {
 let sdkLoader: () => TracingSdk = loadSdk;
 let sdkMissing: string | null = null;
 
-/** Test: thay cách nạp SDK (vd ném lỗi để giả máy cài với --omit=optional). Không truyền ⇒ trả về cách nạp thật. */
+/**
+ * Test: thay cách nạp SDK (vd ném lỗi để giả máy cài với --omit=optional). Không truyền ⇒ trả về cách nạp thật.
+ * @bizcity-role TST
+ */
 export function _setTracingSdkLoader(loader?: () => unknown): void {
   sdkLoader = (loader as (() => TracingSdk) | undefined) ?? loadSdk;
   sdkMissing = null;
 }
 
-/** null khi SDK có (hoặc chưa thử nạp); ngược lại là lý do truy vết đang tắt vì thiếu SDK — cho log khởi động, chẩn đoán. */
+/**
+ * null khi SDK có (hoặc chưa thử nạp); ngược lại là lý do truy vết đang tắt vì thiếu SDK — cho log khởi động, chẩn đoán.
+ * @bizcity-role TRS
+ */
 export function tracingSdkMissing(): string | null {
   return sdkMissing;
 }
 
 // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi (ADR-0006): chỗ nghe span tại chỗ; span đã lọc như bộ xuất, kiểu SDK không lộ ra ngoài tệp
-/** Span đã kết thúc, bản chép đã lọc (thuộc tính qua TRACE_ATTRIBUTES) — cho Bàn soi đọc trong tiến trình, không gửi đi đâu. */
+/**
+ * Span đã kết thúc, bản chép đã lọc (thuộc tính qua TRACE_ATTRIBUTES) — cho Bàn soi đọc trong tiến trình, không gửi đi đâu.
+ * @bizcity-role CTR TRS
+ */
 export interface LocalSpan {
   traceId: string;
   spanId: string;
@@ -152,13 +170,19 @@ const hrMs = (t: [number, number]) => t[0] * 1_000 + t[1] / 1e6;
 const localSinks = new Set<(span: LocalSpan) => void>();
 let localSinkErrors = 0;
 
-/** Nghe mọi span vừa kết thúc trong tiến trình này. Trả hàm gỡ. Chỗ nghe lỗi không bao giờ làm hỏng span / action (đếm ở localSpanSinkErrors). */
+/**
+ * Nghe mọi span vừa kết thúc trong tiến trình này. Trả hàm gỡ. Chỗ nghe lỗi không bao giờ làm hỏng span / action (đếm ở localSpanSinkErrors).
+ * @bizcity-role TRS
+ */
 export function addLocalSpanSink(sink: (span: LocalSpan) => void): () => void {
   localSinks.add(sink);
   return () => { localSinks.delete(sink); };
 }
 
-/** Số lần một chỗ nghe ném lỗi (Bàn soi báo trên màn; không nhãn, không dữ liệu). */
+/**
+ * Số lần một chỗ nghe ném lỗi (Bàn soi báo trên màn; không nhãn, không dữ liệu).
+ * @bizcity-role TRS
+ */
 export function localSpanSinkErrors(): number {
   return localSinkErrors;
 }
@@ -192,12 +216,19 @@ const localSpanProcessor: SpanProcessor = {
   shutdown: () => Promise.resolve(),
 };
 
+/**
+ * Options for `initTracing`: an optional span exporter (e.g. in-memory for tests); otherwise the OTLP endpoint from the environment is used.
+ * @bizcity-role CTR TRS
+ */
 export interface TracingOptions {
   /** Test: bộ xuất (vd InMemorySpanExporter) — xuất ngay từng span, vẫn qua bộ lọc. Không có thì theo OTEL_EXPORTER_OTLP_ENDPOINT. */
   exporter?: SpanExporter;
 }
 
-/** Bật truy vết một lần cho tiến trình. Trả provider (null khi OTEL_SDK_DISABLED=true). */
+/**
+ * Bật truy vết một lần cho tiến trình. Trả provider (null khi OTEL_SDK_DISABLED=true).
+ * @bizcity-role TRS RNT
+ */
 export function initTracing(opts: TracingOptions = {}): TracerProvider | null {
   if (provider || env.OTEL_SDK_DISABLED === 'true') return provider;
   let sdk: TracingSdk;
@@ -237,13 +268,19 @@ export function initTracing(opts: TracingOptions = {}): TracerProvider | null {
 
 let unregister: (() => void) | null = null;
 
-/** Gửi nốt span còn trong hàng đợi khi tắt tiến trình (main.ts). Lỗi bỏ qua. */
+/**
+ * Gửi nốt span còn trong hàng đợi khi tắt tiến trình (main.ts). Lỗi bỏ qua.
+ * @bizcity-role TRS RNT
+ */
 export async function shutdownTracing(): Promise<void> {
   // nuot-loi: tắt tiến trình — gửi nốt span hỏng thì thôi, không chặn việc dừng
   await provider?.shutdown().catch(() => undefined);
 }
 
-/** Test: gỡ hẳn truy vết khỏi API toàn cục (provider, ngữ cảnh, lan truyền, undici) — tệp test sau chạy như không có SDK. */
+/**
+ * Test: gỡ hẳn truy vết khỏi API toàn cục (provider, ngữ cảnh, lan truyền, undici) — tệp test sau chạy như không có SDK.
+ * @bizcity-role TST TRS
+ */
 export async function disableTracing(): Promise<void> {
   await shutdownTracing();
   unregister?.();
@@ -256,7 +293,10 @@ export async function disableTracing(): Promise<void> {
 
 const tracer = trace.getTracer('bizcity-core', BUILD_VERSION.version);
 
-/** Ghi lỗi lên span: mã lỗi chuẩn + từ chối nghiệp vụ / lỗi kỹ thuật. Chỉ lỗi kỹ thuật đặt trạng thái ERROR. */
+/**
+ * Ghi lỗi lên span: mã lỗi chuẩn + từ chối nghiệp vụ / lỗi kỹ thuật. Chỉ lỗi kỹ thuật đặt trạng thái ERROR.
+ * @bizcity-role TRS
+ */
 export function markError(span: Span, err: unknown): void {
   const code = errorCodeOf(err);
   const kind = errorKind(code);
@@ -267,6 +307,10 @@ export function markError(span: Span, err: unknown): void {
   }
 }
 
+/**
+ * Options for creating a span: kind, attributes, links, whether to start a new root trace, and whether to create it only under an existing recording parent.
+ * @bizcity-role CTR TRS
+ */
 export interface SpanOptions {
   kind?: SpanKind;
   attributes?: Attributes;
@@ -282,6 +326,7 @@ const NOOP_SPAN = trace.wrapSpanContext(INVALID_SPAN_CONTEXT);
 /**
  * Chạy fn trong một span (fn đồng bộ hay trả Promise đều được — kết quả giữ nguyên dạng). Mặc định bizcity.outcome = 'ok';
  * lỗi → markError, ném lại nguyên lỗi. Không có SDK (test, OTEL_SDK_DISABLED) thì span là no-op, chi phí gần 0.
+ * @bizcity-role TRS
  */
 export function traced<T>(name: string, opts: SpanOptions, fn: (span: Span) => T): T {
   const parent = opts.root ? ROOT_CONTEXT : context.active();
@@ -307,6 +352,10 @@ export function traced<T>(name: string, opts: SpanOptions, fn: (span: Span) => T
   return out;
 }
 
+/**
+ * Run an async function inside a new span named `name` and return its promise; equivalent to `traced` for promise-returning functions.
+ * @bizcity-role TRS
+ */
 export function withSpan<T>(name: string, opts: SpanOptions, fn: (span: Span) => Promise<T>): Promise<T> {
   return traced(name, opts, fn);
 }
@@ -322,14 +371,20 @@ function docTypeOf(args: unknown[]): Attributes {
 
 const kernelAttrs = (op: string, args: unknown[]): Attributes => ({ 'bizcity.layer': 'K', 'bizcity.kernel.op': op, ...docTypeOf(args) });
 
-/** S4: một hàm ở cổng Kernel → span `kernel <op>`. Hàm đồng bộ vẫn đồng bộ. */
+/**
+ * S4: một hàm ở cổng Kernel → span `kernel <op>`. Hàm đồng bộ vẫn đồng bộ.
+ * @bizcity-role TRS ADP
+ */
 export function traceKernelFn<F extends (...args: never[]) => unknown>(op: string, fn: F): F {
   return function (this: unknown, ...args: never[]) {
     return traced(`kernel ${op}`, { attributes: kernelAttrs(op, args) }, () => fn.apply(this, args));
   } as unknown as F;
 }
 
-/** S4: một đối tượng dịch vụ ở cổng Kernel → mỗi lời gọi phương thức là span `kernel <tên>.<phương thức>`; `this` vẫn là đối tượng gốc. */
+/**
+ * S4: một đối tượng dịch vụ ở cổng Kernel → mỗi lời gọi phương thức là span `kernel <tên>.<phương thức>`; `this` vẫn là đối tượng gốc.
+ * @bizcity-role TRS ADP
+ */
 export function traceKernelApi<O extends object>(name: string, api: O): O {
   const cache = new WeakMap<object, unknown>();
   return new Proxy(api, {
@@ -350,13 +405,19 @@ export function traceKernelApi<O extends object>(name: string, api: O): O {
 
 // ── S1: yêu cầu HTTP ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Phạm vi một span đang mở (để hook Fastify chạy tiếp trong ngữ cảnh của span) — kiểu mờ, ngoài tệp này không cần biết SDK. */
+/**
+ * Phạm vi một span đang mở (để hook Fastify chạy tiếp trong ngữ cảnh của span) — kiểu mờ, ngoài tệp này không cần biết SDK.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceScope {
   readonly span: Span;
   readonly ctx: Context;
 }
 
-/** Mở span server, nhận traceparent của bên gọi (Cell, plugin, proxy). */
+/**
+ * Mở span server, nhận traceparent của bên gọi (Cell, plugin, proxy).
+ * @bizcity-role TRS
+ */
 export function startServerSpan(method: string, route: string, headers: Record<string, unknown>, requestId: string): TraceScope {
   const parent = propagation.extract(ROOT_CONTEXT, headers);
   const span = tracer.startSpan(`HTTP ${method} ${route}`, {
@@ -366,12 +427,18 @@ export function startServerSpan(method: string, route: string, headers: Record<s
   return { span, ctx: trace.setSpan(parent, span) };
 }
 
-/** Chạy fn trong ngữ cảnh của span (hook onRequest dạng callback: done chạy bên trong). */
+/**
+ * Chạy fn trong ngữ cảnh của span (hook onRequest dạng callback: done chạy bên trong).
+ * @bizcity-role TRS
+ */
 export function runInScope<T>(scope: TraceScope, fn: () => T): T {
   return context.with(scope.ctx, fn);
 }
 
-/** Đóng span HTTP: mã trạng thái, mã lỗi (từ chối nghiệp vụ / lỗi kỹ thuật); 5xx mới là ERROR. */
+/**
+ * Đóng span HTTP: mã trạng thái, mã lỗi (từ chối nghiệp vụ / lỗi kỹ thuật); 5xx mới là ERROR.
+ * @bizcity-role TRS
+ */
 export function endServerSpan(scope: TraceScope, status: number, errCode?: string): void {
   const { span } = scope;
   span.setAttribute('http.response.status_code', status);
@@ -386,7 +453,10 @@ const SKIP_SQL = /^\s*(begin|commit|rollback|savepoint|release|start\s+transacti
 const IDENT = /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$/;
 const OPS = new Set(['select', 'insert', 'update', 'delete', 'with']);
 
-/** Loại câu + bảng chính (định danh, không phải dữ liệu). Không nhận ra thì chỉ có loại câu. */
+/**
+ * Loại câu + bảng chính (định danh, không phải dữ liệu). Không nhận ra thì chỉ có loại câu.
+ * @bizcity-role TRS FND
+ */
 export function sqlTarget(text: string): { op: string; table?: string } {
   const s = text.trimStart();
   const first = (/^(\w+)/.exec(s)?.[1] ?? '').toLowerCase();
@@ -396,7 +466,10 @@ export function sqlTarget(text: string): { op: string; table?: string } {
   return raw && IDENT.test(raw) ? { op, table: raw } : { op };
 }
 
-/** Span CSDL dựng sau khi câu chạy xong (log của Kysely, db/client.ts). Chỉ khi đang có span cha ghi nhận. */
+/**
+ * Span CSDL dựng sau khi câu chạy xong (log của Kysely, db/client.ts). Chỉ khi đang có span cha ghi nhận.
+ * @bizcity-role TRS DAT
+ */
 export function traceDbQuery(sqlText: string, durationMs: number, failed: boolean): void {
   if (!trace.getSpan(context.active())?.isRecording() || SKIP_SQL.test(sqlText)) return;
   const { op, table } = sqlTarget(sqlText);
@@ -411,14 +484,20 @@ export function traceDbQuery(sqlText: string, durationMs: number, failed: boolea
 
 // ── Nối trace với log, phản hồi lỗi, bằng chứng, outbox ─────────────────────────────────────────────────────────────────
 
-/** traceId (32 hex) của span đang chạy, không có thì undefined. */
+/**
+ * traceId (32 hex) của span đang chạy, không có thì undefined.
+ * @bizcity-role TRS
+ */
 export function currentTraceId(): string | undefined {
   const sc = trace.getSpan(context.active())?.spanContext();
   return sc && trace.isSpanContextValid(sc) ? sc.traceId : undefined;
 }
 
 // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-2 — Bàn soi: mã span đang chạy, để câu SQL gắn đúng span action / bước
-/** spanId (16 hex) của span đang chạy và đang ghi, không có thì undefined. */
+/**
+ * spanId (16 hex) của span đang chạy và đang ghi, không có thì undefined.
+ * @bizcity-role TRS
+ */
 export function currentSpanId(): string | undefined {
   const span = trace.getSpan(context.active());
   if (!span?.isRecording()) return undefined;
@@ -426,14 +505,20 @@ export function currentSpanId(): string | undefined {
   return trace.isSpanContextValid(sc) ? sc.spanId : undefined;
 }
 
-/** W3C traceparent của span đang chạy (lưu vào outbox), không có thì null. */
+/**
+ * W3C traceparent của span đang chạy (lưu vào outbox), không có thì null.
+ * @bizcity-role TRS EVT
+ */
 export function currentTraceparent(): string | null {
   const carrier: Record<string, string> = {};
   propagation.inject(context.active(), carrier);
   return carrier.traceparent ?? null;
 }
 
-/** Link về span đã lưu traceparent (span giao sự kiện → span phát). Sai khuôn / rỗng → không link. */
+/**
+ * Link về span đã lưu traceparent (span giao sự kiện → span phát). Sai khuôn / rỗng → không link.
+ * @bizcity-role TRS EVT
+ */
 export function linksFrom(traceparent: string | null | undefined): Link[] {
   if (!traceparent) return [];
   const sc = trace.getSpanContext(propagation.extract(ROOT_CONTEXT, { traceparent }));
