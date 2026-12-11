@@ -9,8 +9,8 @@
     "start": "node main.mjs"
   },
   "dependencies": {
-    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.20/bizcity-server-0.8.0-beta.20.tgz",
-    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.20/bizcity-module-sdk-0.8.0-beta.20.tgz",
+    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-server-0.8.0-beta.21.tgz",
+    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-module-sdk-0.8.0-beta.21.tgz",
     "fastify": "5.12.8",
     "kysely": "0.28.20",
     "pg": "8.13.1",
