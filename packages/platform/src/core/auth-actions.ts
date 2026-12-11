@@ -44,6 +44,8 @@ import { AUTH_TOKEN_ACTIONS, lockoutThresholdOf, USER_ACTIONS as USER_TOKEN_ACTI
 export { REFRESH_COOKIE, LoginResultSchema, registerAuthTenantResolver, type AuthTenantResolver, type LoginResult } from './auth-session.js';
 export { registerMailer, type Mailer, type TransactionalMail } from './mailer.js';
 export { registerAuthLinkBase } from './auth-token-actions.js';
+// [2026-12-11 01:07 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 — phiên lõi cho đăng nhập qua hệ thống ngoài (app tự kiểm vé SSO)
+export { issueExternalSession, type ExternalSessionInput } from './auth-external.js';
 import { authStepUpAction } from './step-up.js';
 import { USER_ADMIN_ACTIONS } from './users-admin-actions.js';
 export { requireStepUp } from './step-up.js';
@@ -157,7 +159,7 @@ export const authRefreshAction = defineAction({
     if (!raw || !P.RAW_TOKEN.test(raw)) return fail('AUTH_SESSION_REVOKED');
     const now = P.unixSec();
     const row = await tx.selectFrom('user_sessions as s').innerJoin('users as u', 'u.id', 's.user_id')
-      .select(['s.id', 's.tenant_id', 's.family_id', 's.family_started_at', 's.session_version as s_sv', 's.expires_at', 's.revoked_reason',
+      .select(['s.id', 's.tenant_id', 's.family_id', 's.family_started_at', 's.session_version as s_sv', 's.expires_at', 's.revoked_reason', 's.granted_perms',
         'u.id as user_id', 'u.email', 'u.full_name', 'u.role', 'u.is_active', 'u.session_version', 'u.must_change_password'])
       .where('s.refresh_hash', '=', P.tokenHash(raw)).executeTakeFirst();
     if (row) await enterTenant(tx, String(row.tenant_id));
@@ -190,6 +192,7 @@ export const authRefreshAction = defineAction({
     const transport = input.refreshTransport ?? (fromCookie && ctx.http ? 'cookie' : 'body');
     const { result } = await issueSession(tx, ctx, {
       id: String(r.user_id), tenant_id: String(r.tenant_id), email: r.email, full_name: r.full_name, role: r.role, session_version: Number(r.session_version), must_change_password: r.must_change_password,
+      granted_perms: r.granted_perms, // [2026-12-11 01:07 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 — quyền SSO đi theo cả họ phiên (0026)
     }, transport, { id: String(r.family_id), startedSec: toSec(r.family_started_at)! });
     return result;
   },
