@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.21] — 2026-12-11
+<!-- [2026-12-11 11:14 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.21 — lane R (chủ duyệt "ok, phát hành nhé", 2026-12-11) -->
+
+> **Pre-release.** Contains every change merged into `main` after the beta.20 tag (`de17fea2`), up to `d9a8cba3`: shared scheduled backup for apps (`bizcity instance backup | check | verify`, S046-8 step 3c-1, #656) and L-206 (a restore with `--no-owner` no longer breaks module migrations, #653). No new core migration, no breaking change.
+
 ### Added (shared scheduled backup for apps: backup / check / verify; lane R, S046-8 step 3c-1 for open-ketoan PHASE-046 DOT-3C) <!-- [2026-12-11 10:53 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 -->
 
 - `@bizcity/server`: `createBackup({ dir, keep, prefix })` exports the app (instance export: dump + manifest) into a folder, named `<prefix>-<UTC time>.dump`, keeps the newest `keep` (default 14) and removes older ones with their manifests. `checkBackup(file)` checks a backup without a database (manifest readable, dump complete, sha256 matches). `verifyBackup({ file, adminUrl, verify })` creates a NEW scratch database, restores into it (schema and row counts compared with the manifest), runs the app's verify command on it with `DATABASE_URL` pointing at it, and drops it — also when the restore fails. Never touches the running database.

@@ -1,6 +1,6 @@
 {
   "name": "@bizcity/catalog",
-  "version": "0.8.0-beta.20",
+  "version": "0.8.0-beta.21",
   "license": "GPL-2.0-or-later",
   "private": true,
   "description": "Common Catalog Modules (ADR-0002, PHASE-005 · 35): danh mục TRUNG LẬP NGÀNH dùng chung cho app chạy độc lập — mỗi module con một nguồn migration riêng, bật theo instance và theo đơn vị, ghi qua service của lõi (lớp master) sau cổng chủ dữ liệu. Kế toán không cài gói này.",
