@@ -32,6 +32,27 @@ For each test file it:
 
 Without `TEST_DATABASE_URL` it returns `undefined`. Use `testDbSkip()` as the `skip` option.
 
+
+## `@bizcity/testing/conformance` — run your app's checks <!-- [2026-12-11 05:37 PM Johnny Chu - Chu Hoàng Anh] S046-6 -->
+
+A shared runner for static checks (`bizcity_check@1`) with a ratchet baseline of known debts (`bizcity_check_baseline@1`). Your app keeps its checks, its baseline and its own context; the runner finds, runs and judges them.
+
+```js
+import { runChecks, updateBaseline } from '@bizcity/testing/conformance';
+
+const report = await runChecks({
+  root: '.',
+  dirs: [{ dir: 'tests/conformance/checks' }, { dir: 'tests/conformance/diagnostics' }],
+  baselineFile: 'tests/conformance/baseline.json',
+  contextModule: './tests/conformance/context.mjs', // exports createContext(base) → your ctx
+});
+process.exitCode = report.exitCode;
+```
+
+- A check file is `*.check.mjs` (static, runs on worker threads) or `*.diag.mjs` (needs a database, runs on the main thread; skipped without `db.available`). It exports `default` (one check) or `checks` (an array) of `{ id, title, enforce?, run(ctx) → { examined?, findings[] } }`.
+- Status per check: `pass` · `debt` (only known findings) · `warn` (`enforce: 'info'`) · `fail` (a new finding) · `error` (threw, or hung past `timeoutMs`) · `planned` · `skip`. `exitCode` is 1 on any `fail` or `error`; with `strict`, also when a known debt was fixed but is still in the baseline.
+- `updateBaseline(report, file)` rewrites the baseline from a full run. It only shrinks; new debts are refused unless `{ allowIncrease: true }` (a reviewer then adds `why` / `ref`). Notes on existing debts are kept.
+
 ## Other helpers
 
 - `addTenant(url, code)` inserts a tenant and returns its id.

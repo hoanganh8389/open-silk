@@ -16,6 +16,10 @@
       "types": "./dist/evidence/index.d.ts",
       "import": "./dist/evidence/index.js"
     },
+    "./conformance": {
+      "types": "./dist/conformance/index.d.ts",
+      "import": "./dist/conformance/index.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
