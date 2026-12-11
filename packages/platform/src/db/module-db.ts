@@ -61,8 +61,40 @@ async function ddl(c: Q, template: string, ...names: string[]): Promise<void> {
   await c.query(q.rows[0]!.q);
 }
 
+// [2026-12-11 07:39 PM Johnny Chu - Chu Hoàng Anh] L-206 — open-ketoan B5 (B5-DIEN-TAP.md B5-1): migration module dừng "permission denied" sau khi khôi phục --no-owner.
+/**
+ * Trả schema mod_<key> và mọi bảng / view / sequence (không gắn bảng) / hàm / kiểu trong đó về mod_<key>_owner. Trả số mục đã đổi (0 = đúng sẵn).
+ * Bảng trước: đổi chủ bảng kéo theo sequence gắn với bảng (serial / identity).
+ */
+async function restoreModuleOwnership(c: Q, key: string): Promise<number> {
+  const r = moduleRoles(key);
+  const q = await c.query<{ q: string }>(`
+    SELECT format('ALTER SCHEMA %I OWNER TO %I', n.nspname, $2::text) AS q FROM pg_namespace n WHERE n.nspname = $1 AND pg_get_userbyid(n.nspowner) <> $2
+    UNION ALL
+    SELECT format('ALTER %s %I.%I OWNER TO %I', CASE c.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' WHEN 'f' THEN 'FOREIGN TABLE' WHEN 'S' THEN 'SEQUENCE' ELSE 'TABLE' END, n.nspname, c.relname, $2::text)
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S') AND NOT c.relispartition AND pg_get_userbyid(c.relowner) <> $2
+       AND NOT (c.relkind = 'S' AND EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.classid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')))
+    UNION ALL
+    SELECT format('ALTER %s %I.%I(%s) OWNER TO %I', CASE p.prokind WHEN 'p' THEN 'PROCEDURE' WHEN 'a' THEN 'AGGREGATE' ELSE 'FUNCTION' END, n.nspname, p.proname, pg_get_function_identity_arguments(p.oid), $2::text)
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = $1 AND pg_get_userbyid(p.proowner) <> $2
+    UNION ALL
+    SELECT format('ALTER TYPE %I.%I OWNER TO %I', n.nspname, t.typname, $2::text)
+      FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = $1 AND t.typtype IN ('e', 'd', 'r') AND pg_get_userbyid(t.typowner) <> $2`, [r.schema, r.owner]);
+  // thứ tự: schema → bảng (kéo sequence gắn bảng) → sequence riêng / view → hàm → kiểu
+  const order = (x: string) => (x.startsWith('ALTER SCHEMA') ? 0 : x.startsWith('ALTER TABLE') ? 1 : x.startsWith('ALTER TYPE') ? 4 : x.includes('FUNCTION') || x.includes('PROCEDURE') || x.includes('AGGREGATE') ? 3 : 2);
+  const stmts = q.rows.map((x) => x.q).sort((a, b) => order(a) - order(b));
+  for (const stmt of stmts) await c.query(stmt);
+  return stmts.length;
+}
+
 /** Tạo vai trò + schema + quyền cho module (idempotent). Chạy bằng vai trò sở hữu (cần CREATEROLE). */
 export async function ensureModuleDb(c: Q, key: string, reads: string[] = []): Promise<void> {
+  await ensureModuleDbFixed(c, key, reads);
+}
+
+/** Như ensureModuleDb; trả số mục vừa trả chủ (L-206) để runModuleMigrations báo một dòng. */
+async function ensureModuleDbFixed(c: Q, key: string, reads: string[] = []): Promise<number> {
   const r = moduleRoles(key);
   for (const role of [r.owner, r.rw]) {
     // [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — vai mod_<khoá>_* là của cả MÁY CHỦ, còn khoá advisory 727002 chỉ trong MỘT CSDL ⇒ nhiều site (nhiều CSDL)
@@ -77,6 +109,15 @@ export async function ensureModuleDb(c: Q, key: string, reads: string[] = []): P
   await ddl(c, 'GRANT USAGE ON SCHEMA %I TO %I', r.schema, r.rw);
   await ddl(c, 'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO %I', r.owner, r.schema, r.rw);
   await ddl(c, 'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I GRANT USAGE, SELECT ON SEQUENCES TO %I', r.owner, r.schema, r.rw);
+  // [2026-12-11 07:39 PM Johnny Chu - Chu Hoàng Anh] L-206 — CSDL khôi phục bằng pg_restore --no-owner / --no-acl (instance restore, bản sao lưu của app): schema và bảng đổi chủ sang người nạp,
+  //   quyền của mod_<key>_rw trên bảng có sẵn mất (quyền mặc định chỉ áp cho bảng tạo SAU) ⇒ trả chủ, cấp lại. Đúng sẵn thì không đổi gì.
+  const fixed = await restoreModuleOwnership(c, key);
+  // chỉ bảng / sequence KHÔNG có ACL nào (dấu vết --no-acl); bảng có ACL — kể cả quyền đã thu hồi có chủ ý — giữ nguyên
+  const noAcl = await c.query<{ q: string }>(`
+    SELECT format(CASE c.relkind WHEN 'S' THEN 'GRANT USAGE, SELECT ON SEQUENCE %I.%I TO %I' ELSE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I.%I TO %I' END, n.nspname, c.relname, $2::text) AS q
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'S') AND c.relacl IS NULL`, [r.schema, r.rw]);
+  for (const g of noAcl.rows) await c.query(g.q);
   const hasRead = (await c.query(`SELECT 1 FROM pg_namespace WHERE nspname = 'bizcity_read'`)).rowCount;
   if (hasRead) {
     await ddl(c, 'GRANT USAGE ON SCHEMA bizcity_read TO %I, %I', r.owner, r.rw);
@@ -102,6 +143,7 @@ export async function ensureModuleDb(c: Q, key: string, reads: string[] = []): P
     const has = (await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [appRole])).rowCount;
     if (has) await ddl(c, 'GRANT %I TO %I WITH INHERIT FALSE, SET TRUE', r.rw, appRole);
   }
+  return fixed;
 }
 
 export interface TableProblem { table: string; problem: string }
@@ -140,8 +182,9 @@ export async function runModuleMigrations(key: string, dir: string, opts: { read
   try {
     await client.query('SELECT pg_advisory_lock(727002)');
     await client.query('BEGIN');
-    await ensureModuleDb(client, key, opts.reads);
+    const fixed = await ensureModuleDbFixed(client, key, opts.reads);
     await client.query('COMMIT');
+    if (fixed) log(`Module ${key}: đã tự sửa quyền sở hữu ${fixed} mục về ${r.owner} (thường gặp sau khi khôi phục bản sao lưu) — không cần làm gì thêm.`); // [2026-12-11 07:39 PM Johnny Chu - Chu Hoàng Anh] L-206
     // [2026-11-28 05:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-4 — app nào cũng có bảng / cột theo dõi (không chỉ open-ketoan 0053); nguồn = mod_<key>
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     await client.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS module text');

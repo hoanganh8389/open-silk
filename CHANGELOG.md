@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Fixed (module migrations after a restore with `--no-owner` / `--no-acl`; lane R, L-206) <!-- [2026-12-11 07:46 PM Johnny Chu - Chu Hoàng Anh] L-206 -->
+
+- Bug: a database restored with `pg_restore --no-owner` (as `bizcity instance restore` does, with `--no-acl`) left schema `mod_<key>` and its tables owned by whoever ran the restore. The next module migration, which runs as `mod_<key>_owner`, then stopped with `permission denied`. After `--no-acl`, `mod_<key>_rw` also lost its grants on existing tables.
+- Fix: `ensureModuleDb` now hands the schema and everything in it (tables, views, standalone sequences, functions, types) back to `mod_<key>_owner`. It re-grants read / write to `mod_<key>_rw` only on tables and sequences that have no ACL at all, so a privilege revoked on purpose stays revoked.
+- `runModuleMigrations` (and `bizcity migrate apply`) logs one line when this happens: "đã tự sửa quyền sở hữu … — không cần làm gì thêm". It does nothing when ownership is already right.
+- Found by open-ketoan B5, the upgrade rehearsal on an anonymised copy. Test: `packages/platform/test/l206-tra-chu-module.test.mjs`.
+
 ## [0.8.0-beta.20] — 2026-12-11
 <!-- [2026-12-11 05:44 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.20 — lane R (chủ duyệt "ok, phát hành beta.20", 2026-12-11) -->
 
