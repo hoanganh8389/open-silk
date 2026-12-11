@@ -1,6 +1,6 @@
 {
   "name": "@bizcity/cli",
-  "version": "0.8.0-beta.19",
+  "version": "0.8.0-beta.20",
   "license": "GPL-2.0-or-later",
   "description": "Open Silk command line (`bizcity`, alias `opensilk`): the same operations as the HTTP API and MCP — module list / enable / disable against a running app, migrate plan / apply and module install / uninstall at deploy time. --json everywhere, the API's error shape, exit 0 ok · 1 failed · 2 usage (S005-ML-3, ADR-0014, UAR-AT-35).",
   "type": "module",
