@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.19] — 2026-12-11
+<!-- [2026-12-11 01:06 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.19 — lane R (chủ duyệt "ok, phát hành beta.19", 2026-12-11) -->
+
+> **Pre-release.** Contains every change merged into `main` after the beta.18 tag (`8d2c1968`, base `1253fc10`), up to `eb1f838a`: L-205 (requests rejected at validation are visible in the Inspector on the Runner — open-ketoan B4a needs it), UAR-06a export / restore, the Lean Code pilot and library advisory, DK-080 D11 (L-135, L-183, L-120, L-167, L-182) and **DK-080 D4 — BREAKING for packaging**: `fastify`, `kysely`, `zod` and `pg` are peer dependencies, so the app must declare them (see [docs/UPGRADING-0.8.md](docs/UPGRADING-0.8.md)). No new core migration.
+
 ### Fixed (requests rejected at validation are visible in the Inspector on the Runner; lane R, L-205) <!-- [2026-12-11 12:48 AM Johnny Chu - Chu Hoàng Anh] L-205 -->
 
 - `@bizcity/server` tagged the request span with the tenant at `preHandler`. A request rejected at validation (400 `VALIDATION_ERROR`) stops before that hook, so its span had no tenant and the tenant's Inspector filtered it out: "Open in Inspector" from the error's trace id returned NOT_FOUND. The hook now runs at `preValidation`. Found by open-ketoan B4a (the old runtime had this fix in its own copy; the Runner did not). Test `packages/server/test/l205-span-don-vi.test.mjs`.
