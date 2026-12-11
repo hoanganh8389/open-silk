@@ -1,5 +1,6 @@
 // @bizcity-layer S server
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-10 11:49 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — xuất / khôi phục MỘT app (một CSDL) giữa hai nơi chạy cùng bộ phát hành:
 //   self-host ⇄ môi trường thử Open-Setup. Lõi chỉ làm phần di động được và kiểm được; Open-Setup gọi hai thao tác này (runbook docs/uar/AT-32-*).
 /**
@@ -18,11 +19,22 @@ import { pgConnArgs, runTool } from '@bizcity/platform/db/pg-tools';
 import { UarError } from './errors.js';
 import type { AppLock } from './lock.js';
 
+/**
+ * Format id written in every instance export manifest (`bizcity-instance-export@1`).
+ * @bizcity-role CTR TRS
+ */
 export const INSTANCE_EXPORT_FORMAT = 'bizcity-instance-export@1';
 
-/** Bộ phát hành của nơi chạy: lấy từ lock của app (bizcity.lock.json) nếu có, không thì chỉ bản lõi. */
+/**
+ * Bộ phát hành của nơi chạy: lấy từ lock của app (bizcity.lock.json) nếu có, không thì chỉ bản lõi.
+ * @bizcity-role TRS
+ */
 export interface InstanceArtifact { lockDigest: string | null; coreVersion: string; coreDigest: string | null; appId: string | null; appVersion: string | null }
 
+/**
+ * Manifest written next to an instance dump: release artifact, schema fingerprints, row count per table, and the dump's size and sha256.
+ * @bizcity-role TRS CTR
+ */
 export interface InstanceExportManifest {
   format: typeof INSTANCE_EXPORT_FORMAT;
   createdAt: string;
@@ -35,7 +47,10 @@ export interface InstanceExportManifest {
   dump: { file: string; bytes: number; sha256: string };
 }
 
-/** pg_dump / pg_restore thay được (ca kiểm chạy công cụ trong container của CSDL). Chuỗi kết nối có mật khẩu — không ghi log. */
+/**
+ * pg_dump / pg_restore thay được (ca kiểm chạy công cụ trong container của CSDL). Chuỗi kết nối có mật khẩu — không ghi log.
+ * @bizcity-role TRS
+ */
 export interface InstancePgTools {
   dump(connectionString: string, file: string): Promise<void>;
   restore(connectionString: string, file: string): Promise<void>;
@@ -47,7 +62,10 @@ const conn = pgConnArgs;
 const toolFail = (what: string, r: { code: number; err: string }) =>
   new UarError('UAR_STATE', `${what} failed (exit ${r.code})`, [r.err.trim().slice(0, 300)], 'Install the PostgreSQL client tools (same major version as the server) and check DATABASE_URL.');
 
-/** pg_dump / pg_restore trên máy chạy lệnh. Khôi phục bỏ chủ sở hữu và quyền: tên vai khác nhau giữa hai nơi cài. */
+/**
+ * pg_dump / pg_restore trên máy chạy lệnh. Khôi phục bỏ chủ sở hữu và quyền: tên vai khác nhau giữa hai nơi cài.
+ * @bizcity-role TRS
+ */
 export const localInstancePgTools: InstancePgTools = {
   async dump(url, file) {
     const c = conn(url);
@@ -72,7 +90,10 @@ async function serverVersion(): Promise<string> {
   return pkg.version;
 }
 
-/** Bộ phát hành của nơi đang chạy lệnh. */
+/**
+ * Bộ phát hành của nơi đang chạy lệnh.
+ * @bizcity-role TRS
+ */
 export async function instanceArtifact(lock?: AppLock | null): Promise<InstanceArtifact> {
   if (lock) return { lockDigest: lock.digest, coreVersion: lock.core.version, coreDigest: lock.coreDigest ?? null, appId: lock.app.id, appVersion: lock.app.version };
   return { lockDigest: null, coreVersion: await serverVersion(), coreDigest: null, appId: null, appVersion: null };
@@ -113,6 +134,10 @@ async function withClient<T>(fn: (q: Q) => Promise<T>): Promise<T> {
   try { return await fn(c as unknown as Q); } finally { c.release(); }
 }
 
+/**
+ * Options for `exportInstance`: the dump file path (the manifest is written next to it), the app lock and replaceable pg tools.
+ * @bizcity-role TRS
+ */
 export interface ExportInstanceOptions {
   /** Tệp dump (định dạng custom của pg_dump). Manifest nằm cạnh: `<file>.manifest.json`. */
   file: string;
@@ -144,6 +169,10 @@ export async function exportInstanceAt(opts: ExportInstanceOptions): Promise<Ins
   return manifest;
 }
 
+/**
+ * Options for `restoreInstance`: the dump file, the app lock, replaceable pg tools, and whether a different release artifact is allowed (upgrade path).
+ * @bizcity-role TRS
+ */
 export interface RestoreInstanceOptions {
   file: string;
   lock?: AppLock | null;
@@ -152,6 +181,10 @@ export interface RestoreInstanceOptions {
   allowOtherArtifact?: boolean;
 }
 
+/**
+ * Result of `restoreInstance`: the export manifest, how the release artifact differs, and the restored table and row counts.
+ * @bizcity-role TRS
+ */
 export interface RestoreInstanceReport {
   manifest: InstanceExportManifest;
   artifactDiff: string[];

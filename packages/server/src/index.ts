@@ -1,5 +1,6 @@
 // @bizcity-layer S server
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 05:05 PM Johnny Chu - Chu Hoàng Anh] UAR-01 (S004-W3-1, ADR-0012, docs/uar/20 §4–§5) — @bizcity/server: lối vào DUY NHẤT để chạy app trên lõi.
 //   Lắp từ mảnh lõi đã có (mountActions, request-context, error handler, authPlugin, planModules, registerModules, readRegistry / decideLoad, pendingMigrations,
 //   core.meta.*), không viết lại engine. App không còn tự dựng Fastify, health, thứ tự shutdown.
@@ -32,7 +33,10 @@ export { decideInstance, acceptsTraffic, type InstanceState, type InstanceEvent 
 // [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — module gửi ra ngoài bằng socket riêng (không fetch / http) gọi assertEgress trước khi gửi
 export { assertEgress, egressMode, egressStats, EgressConfigError, EgressNeutralizedError, type EgressKind, type EgressMode } from '@bizcity/platform/core/egress';
 
-/** Module chạy trên Runner — ModuleDef của `@bizcity/module-sdk` thoả kiểu này. */
+/**
+ * Module chạy trên Runner — ModuleDef của `@bizcity/module-sdk` thoả kiểu này.
+ * @bizcity-role RNT CTR
+ */
 export interface ServerModule {
   manifest: { key: string; version: string; label?: string };
   requires?: { core?: string; modules?: Record<string, string> };
@@ -42,6 +46,10 @@ export interface ServerModule {
   dir?: string;
 }
 
+/**
+ * Options for `createServer`: statically imported modules, extra actions, app migration sources, an extension hook, the profile, the artifact root and the logger.
+ * @bizcity-role RNT CTR
+ */
 export interface CreateServerOptions {
   /** Module đã import TĨNH (không quét thư mục). Đã cài bằng thao tác riêng (`installModules`) — start chỉ kiểm, không cài. */
   modules?: readonly ServerModule[];
@@ -91,7 +99,10 @@ export interface CreateServerOptions {
   healthInfo?: () => Record<string, unknown>;
 }
 
-/** Một kiểm sẵn sàng của app. `run` lỗi hoặc quá `timeoutMs` (mặc định 3000) ⇒ coi như không đạt. */
+/**
+ * Một kiểm sẵn sàng của app. `run` lỗi hoặc quá `timeoutMs` (mặc định 3000) ⇒ coi như không đạt.
+ * @bizcity-role TRS
+ */
 export interface AppReadinessCheck {
   /** Tên dạng `<module>.<tên>` hoặc một chữ thường, duy nhất. */
   name: string;
@@ -101,6 +112,10 @@ export interface AppReadinessCheck {
   run: () => Promise<{ ok: boolean; detail?: string }> | { ok: boolean; detail?: string };
 }
 
+/**
+ * Status of a running server: instance state, start time, module versions, readiness checks, registry digest and egress mode.
+ * @bizcity-role RNT TRS
+ */
 export interface ServerStatus {
   state: InstanceState;
   startedAt: string | null;
@@ -112,6 +127,10 @@ export interface ServerStatus {
   egress?: EgressMode;
 }
 
+/**
+ * A server assembled by `createServer`: start it, read its status, run the readiness check, close it.
+ * @bizcity-role RNT
+ */
 export interface ServerHandle {
   /** Fastify đã lắp — cho test (`inject`); không phải API ổn định. */
   readonly app: FastifyInstance;
@@ -127,6 +146,7 @@ const resolveProfile = (p?: 'production' | 'dev'): 'production' | 'dev' => p ?? 
 /**
  * Bước 2 (config) — chạy TRƯỚC khi nạp mã lõi đọc env lúc import. Lõi có `DATABASE_URL` mặc định (một CSDL dev cục bộ) ⇒ Runner bắt buộc khai rõ,
  * để không bao giờ chạm một CSDL ngoài ý muốn (UAR-AT-06).
+ * @bizcity-role GRD RNT
  */
 export function preflightConfig(source: NodeJS.ProcessEnv = process.env): void {
   const missing = ['DATABASE_URL'].filter((k) => !source[k]?.trim());
@@ -144,7 +164,10 @@ async function preflightCore(): Promise<void> {
   }
 }
 
-/** Lắp app trên lõi: bước 1–9 của docs/uar/20 §5 (không listen). Lỗi ⇒ UarError có mã, tài nguyên đã mở được đóng. */
+/**
+ * Lắp app trên lõi: bước 1–9 của docs/uar/20 §5 (không listen). Lỗi ⇒ UarError có mã, tài nguyên đã mở được đóng.
+ * @bizcity-role RNT
+ */
 export async function createServer(opts: CreateServerOptions = {}): Promise<ServerHandle> {
   const profile = resolveProfile(opts.profile);
   const root = opts.root ?? process.env.OPENSILK_ROOT ?? undefined; // UAR-AT-05
@@ -417,11 +440,13 @@ function validateLoops(opts: CreateServerOptions): void {
 }
 
 /**
+ * Apply pending core and app migrations under an advisory lock with checksums, then grant data privileges to the runtime role. Run it from the CLI or a deploy job with the migration role; `createServer` never calls it.
  * [2026-12-05 06:10 PM Johnny Chu - Chu Hoàng Anh] UAR-01 (ADR-0012 D5) — thao tác MIGRATE riêng: lõi + nguồn của app, khoá advisory + checksum của runMigrations.
  * `createServer` / `start` không bao giờ gọi hàm này; CLI (`bizcity migrate apply`, UAR-03) và job triển khai gọi, bằng vai migration (DATABASE_URL chủ bảng).
  * Có hàm này để app ngoài monorepo không phải khai `@bizcity/platform` chỉ để migrate (phép thử UAR-AT-01 bắt được).
  * [2026-12-06 10:14 PM Johnny Chu - Chu Hoàng Anh] ADR-0013 (cll:0001) — `runtimeRole` (mặc định env APP_RUNTIME_ROLE; tham số thắng env): sau khi áp migration, tạo vai chạy NOLOGIN NOSUPERUSER NOBYPASSRLS nếu chưa có
  *   và cấp quyền dữ liệu (ensureRuntimeRole). Tên sai ⇒ lỗi TRƯỚC khi kết nối. Chạy lại được. Chỉ ở đây — createServer / start không tạo vai (D2).
+ * @bizcity-role DAT RNT
  */
 export async function migrate(opts: { migrations?: readonly { name: string; dir: string }[]; log?: (msg: string) => void; runtimeRole?: string } = {}): Promise<string[]> {
   await preflightCore();
@@ -438,46 +463,66 @@ export async function migrate(opts: { migrations?: readonly { name: string; dir:
 // [2026-12-08 11:55 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 2 — CLI / job triển khai đóng pool CSDL của lõi trước khi thoát: process.exit khi pool còn kết nối đang mở
 //   làm Node trên Windows sập 0xC0000409 (thấy ở test doctor, 1 / 4 lượt). createServer tự đóng ở close(); hàm này cho thao tác không qua createServer.
 // [2026-12-10 11:51 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — xuất CSDL của app (dump + manifest bộ phát hành / lược đồ / số dòng) và khôi phục vào CSDL TRỐNG ở nơi chạy cùng bộ phát hành.
-/** Xuất app sang `file` + `file.manifest.json`. Ghi chen giữa lúc xuất ⇒ UAR_STATE (dừng ghi rồi xuất lại). Đóng pool bằng closeDatabase(). */
+/**
+ * Xuất app sang `file` + `file.manifest.json`. Ghi chen giữa lúc xuất ⇒ UAR_STATE (dừng ghi rồi xuất lại). Đóng pool bằng closeDatabase().
+ * @bizcity-role TRS
+ */
 export async function exportInstance(opts: import('./instance-transfer.js').ExportInstanceOptions): Promise<import('./instance-transfer.js').InstanceExportManifest> {
   await preflightCore();
   const { exportInstanceAt } = await import('./instance-transfer.js');
   return exportInstanceAt(opts);
 }
 // [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 — sao lưu dùng chung (thay sao-luu / khoi-phuc-thu / kiem-khoi-phuc riêng của app)
-/** Sao lưu vào thư mục (instance export, tên theo giờ UTC), giữ `keep` bản mới nhất. Đóng pool bằng closeDatabase(). */
+/**
+ * Sao lưu vào thư mục (instance export, tên theo giờ UTC), giữ `keep` bản mới nhất. Đóng pool bằng closeDatabase().
+ * @bizcity-role TRS
+ */
 export async function createBackup(opts: import('./backup.js').CreateBackupOptions): Promise<import('./backup.js').CreateBackupReport> {
   await preflightCore();
   const { createBackupAt } = await import('./backup.js');
   return createBackupAt(opts);
 }
-/** Kiểm một bản sao lưu không cần CSDL: manifest + kích thước + sha256. */
+/**
+ * Kiểm một bản sao lưu không cần CSDL: manifest + kích thước + sha256.
+ * @bizcity-role TRS
+ */
 export async function checkBackup(file: string): Promise<import('./backup.js').CheckBackupReport> {
   const { checkBackupFile } = await import('./backup.js');
   return checkBackupFile(file);
 }
-/** Khôi phục vào CSDL TẠM (tạo bằng adminUrl), chạy móc verify của app, rồi xoá CSDL tạm. Không đụng CSDL đang chạy. */
+/**
+ * Khôi phục vào CSDL TẠM (tạo bằng adminUrl), chạy móc verify của app, rồi xoá CSDL tạm. Không đụng CSDL đang chạy.
+ * @bizcity-role TRS
+ */
 export async function verifyBackup(opts: import('./backup.js').VerifyBackupOptions): Promise<import('./backup.js').VerifyBackupReport> {
   const { verifyBackupAt } = await import('./backup.js');
   return verifyBackupAt(opts);
 }
 export { backupPrefixOf, latestInstanceBackup, listInstanceBackups, type CheckBackupReport, type CreateBackupOptions, type CreateBackupReport, type VerifyBackupOptions, type VerifyBackupReport, type VerifyHook } from './backup.js';
-/** Khôi phục vào CSDL TRỐNG của DATABASE_URL: kiểm sha256, cùng bộ phát hành (UAR_ARTIFACT_MISMATCH), rồi đối soát lược đồ + số dòng. */
+/**
+ * Khôi phục vào CSDL TRỐNG của DATABASE_URL: kiểm sha256, cùng bộ phát hành (UAR_ARTIFACT_MISMATCH), rồi đối soát lược đồ + số dòng.
+ * @bizcity-role TRS
+ */
 export async function restoreInstance(opts: import('./instance-transfer.js').RestoreInstanceOptions): Promise<import('./instance-transfer.js').RestoreInstanceReport> {
   await preflightCore();
   const { restoreInstanceFrom } = await import('./instance-transfer.js');
   return restoreInstanceFrom(opts);
 }
 
-/** Đóng pool CSDL của lõi (sau migrate / installModules / pendingMigrationFiles). Gọi lại được. */
+/**
+ * Đóng pool CSDL của lõi (sau migrate / installModules / pendingMigrationFiles). Gọi lại được.
+ * @bizcity-role RNT
+ */
 export async function closeDatabase(): Promise<void> {
   const { closeDb } = await import('@bizcity/platform/db/client');
   await closeDb();
 }
 
 /**
+ * List the core and app migration files that are not applied yet (`bizcity migrate plan`). Reads the migration ledger only; an applied file that was edited fails with a checksum error.
  * [2026-12-08 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — `bizcity migrate plan` (và `migrate apply --dry-run`): tệp migration CHƯA áp của lõi + nguồn app, cùng danh sách
  *   readiness dùng (UAR_SCHEMA_PENDING). Chỉ đọc sổ; tệp đã áp bị sửa ⇒ ném lỗi checksum như migrate.
+ * @bizcity-role DAT
  */
 export async function pendingMigrationFiles(opts: { migrations?: readonly { name: string; dir: string }[] } = {}): Promise<string[]> {
   await preflightCore();
@@ -486,23 +531,31 @@ export async function pendingMigrationFiles(opts: { migrations?: readonly { name
 }
 
 /**
+ * Install modules in dependency order: hash each module folder, record it in `module_registry` and run its lifecycle hooks. Run it from a deploy job or the CLI with the migration role; `createServer` never calls it.
  * [2026-12-07 11:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-01 — thao tác CÀI / GỠ module riêng, cạnh `migrate`: app ngoài monorepo (chỉ khai @bizcity/server + module-sdk)
  * không phải import `@bizcity/platform/core/module-lifecycle`. Chạy bằng vai migration từ job triển khai / CLI; `createServer` không bao giờ gọi.
  * Cùng hàm lõi (installModules / uninstallModules, ADR-0011 D1, Q-UAR-7): thứ tự theo phụ thuộc, băm thư mục, sổ module_registry, hook vòng đời.
+ * @bizcity-role RNT
  */
 export async function installModules(modules: readonly ServerModule[], opts: Omit<InstallOptions, 'connectionString'> & { connectionString?: string }): Promise<InstallReport> {
   await preflightCore();
   const { installModules: run } = await import('@bizcity/platform/core/module-lifecycle');
   return run(modules as never, opts);
 }
-/** Gỡ mềm (Q-UAR-7): dữ liệu + schema còn nguyên, cài lại ⇒ reinstall. Bị chặn khi module khác đang cài cần nó. */
+/**
+ * Gỡ mềm (Q-UAR-7): dữ liệu + schema còn nguyên, cài lại ⇒ reinstall. Bị chặn khi module khác đang cài cần nó.
+ * @bizcity-role RNT
+ */
 export async function uninstallModules(modules: readonly ServerModule[], keys: readonly string[], opts: { by: string; log?: (s: string) => void }): Promise<UninstallReport> {
   await preflightCore();
   const { uninstallModules: run } = await import('@bizcity/platform/core/module-lifecycle');
   return run(modules as never, keys, opts);
 }
 // [2026-12-08 10:45 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 — `bizcity module uninstall --dry-run`: hàm riêng (không đổi chữ ký uninstallModules đã phát hành — api-surface coi đổi kiểu tham số là phá vỡ)
-/** Kế hoạch gỡ: cùng luật chặn của uninstallModules, không chạy hook, không ghi sổ. `planned` = module sẽ gỡ theo thứ tự. */
+/**
+ * Kế hoạch gỡ: cùng luật chặn của uninstallModules, không chạy hook, không ghi sổ. `planned` = module sẽ gỡ theo thứ tự.
+ * @bizcity-role RNT
+ */
 export async function planUninstallModules(modules: readonly ServerModule[], keys: readonly string[]): Promise<UninstallReport> {
   await preflightCore();
   const { uninstallModules: run } = await import('@bizcity/platform/core/module-lifecycle');

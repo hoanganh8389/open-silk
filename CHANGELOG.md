@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Docs (library metadata for `@bizcity/module-sdk` and `@bizcity/server`; META-2 step 1, bizcity-platform LCL-META) <!-- [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 -->
+
+- Every public symbol of `@bizcity/module-sdk` and `@bizcity/server` (95) now has a TSDoc summary and a `@bizcity-role` tag (roles of bizcity_code_quality@1 §10.1). The 42 missing summaries are written in English, the canonical language of the library (Q-LCL-20). Existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N).
+- `migrate`, `installModules`, `pendingMigrationFiles`: an English summary line is added above the change stamp that used to open their TSDoc, so the library no longer shows the stamp as the description.
+- Comments only; no behaviour change (K0). The pages at bizcity.vn/open-library/ pick this up with the next release.
+
 ### Added (shared scheduled backup for apps: backup / check / verify; lane R, S046-8 step 3c-1 for open-ketoan PHASE-046 DOT-3C) <!-- [2026-12-11 10:53 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 -->
 
 - `@bizcity/server`: `createBackup({ dir, keep, prefix })` exports the app (instance export: dump + manifest) into a folder, named `<prefix>-<UTC time>.dump`, keeps the newest `keep` (default 14) and removes older ones with their manifests. `checkBackup(file)` checks a backup without a database (manifest readable, dump complete, sha256 matches). `verifyBackup({ file, adminUrl, verify })` creates a NEW scratch database, restores into it (schema and row counts compared with the manifest), runs the app's verify command on it with `DATABASE_URL` pointing at it, and drops it — also when the restore fails. Never touches the running database.
