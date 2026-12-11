@@ -32,21 +32,29 @@ export function applyBaseline(checkId: string, findings: Finding[], baseline: Ba
 /** Dựng baseline mới từ kết quả: giữ ghi chú (`why`, `ref`) của mục cũ. Chỉ lane selfcheck, check bắt buộc, có phát hiện. */
 export function buildBaseline(results: JudgedCheck[], previous: Baseline | null | undefined, today = new Date().toISOString().slice(0, 10)): Baseline {
   const checks: Baseline['checks'] = {};
-  for (const r of results) {
-    if (r.lane !== 'selfcheck' || r.enforce === 'info' || r.enforce === 'planned' || !r.findings.length) continue;
-    const prev = previous?.checks?.[r.id];
-    const old = new Map((prev?.debts ?? []).map((d) => [d.fp, d] as const));
-    checks[r.id] = {
-      title: r.title,
-      ...(prev?.ref ? { ref: prev.ref } : {}),
-      debts: r.findings.map((f): BaselineDebt => {
-        const fp = f.fp ?? fingerprint(r.id, f);
-        const o = old.get(fp);
-        return { fp, file: f.file ?? null, message: f.message, ...(o?.why ? { why: o.why } : {}), ...(o?.ref ? { ref: o.ref } : {}) };
-      }),
-    };
-  }
+  const prevChecks = previous?.checks ?? {};
+  for (const r of results.filter(holdsDebt)) checks[r.id] = { title: r.title, ...notesOf(prevChecks[r.id]), debts: debtsOf(r, prevChecks[r.id]?.debts ?? []) };
   return { contract: BASELINE_CONTRACT, note: previous?.note ?? NOTE, updatedAt: today, checks };
+}
+
+// [2026-12-11 06:09 PM Johnny Chu - Chu Hoàng Anh] S046-6 / T09 — tách hàm cho dưới ngưỡng độ phức tạp (lean code), không đổi hành vi
+/** Ghi chú người duyệt (`why` / `ref`) của một mục cũ, nếu có. */
+function notesOf(o: { why?: string; ref?: string } | undefined): { why?: string; ref?: string } {
+  return { ...(o?.why ? { why: o.why } : {}), ...(o?.ref ? { ref: o.ref } : {}) };
+}
+
+/** Check nào được ghi nợ: lane selfcheck, bắt buộc (không info / planned), có phát hiện. */
+function holdsDebt(r: JudgedCheck): boolean {
+  return r.lane === 'selfcheck' && r.enforce !== 'info' && r.enforce !== 'planned' && r.findings.length > 0;
+}
+
+/** Nợ của một check từ phát hiện hiện tại, giữ `why` / `ref` của mục cũ cùng dấu vân tay. */
+function debtsOf(r: JudgedCheck, oldDebts: BaselineDebt[]): BaselineDebt[] {
+  const old = new Map(oldDebts.map((d) => [d.fp, d] as const));
+  return r.findings.map((f): BaselineDebt => {
+    const fp = f.fp ?? fingerprint(r.id, f);
+    return { fp, file: f.file ?? null, message: f.message, ...notesOf(old.get(fp)) };
+  });
 }
 
 /** Các nợ có trong `next` mà `previous` chưa có (bánh cóc: không được tăng nếu không cho phép). */

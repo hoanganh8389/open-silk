@@ -57,66 +57,98 @@ export function readBaseline(file: string | undefined): Baseline | null {
 
 /** Chạy bộ check của app và phán từng check theo baseline; `exitCode` 1 khi có fail / error (hoặc strict còn nợ đã sửa chưa dọn). */
 export async function runChecks(o: RunOptions): Promise<RunReport> {
-  const root = path.resolve(o.root);
-  const mode = o.mode ?? 'repo';
-  const args = o.args ?? {};
-  const contextModule = toUrl(o.contextModule);
-  let checks = await discoverChecks(o.dirs);
-  const partial = !!(o.only?.length) || (o.lane !== undefined && o.lane !== 'all');
-  if (o.only?.length) {
-    const want = new Set(o.only);
-    const unknown = o.only.filter((id) => !checks.some((c) => c.id === id));
-    if (unknown.length) throw new Error(`không có check: ${unknown.join(', ')}`);
-    checks = checks.filter((c) => want.has(c.id));
-  }
-  if (o.lane && o.lane !== 'all') checks = checks.filter((c) => c.lane === o.lane);
-
+  const base = baseOf(o);
+  const checks = selectChecks(await discoverChecks(o.dirs), o);
   const self = checks.filter((c) => c.lane === 'selfcheck');
-  const diag = checks.filter((c) => c.lane === 'diagnostics');
-  const selfP = runPool(self.map((c) => ({ file: c.file, id: c.id, root, mode, args, ...(contextModule ? { contextModule } : {}) })), { size: o.jobs ?? 4, timeoutMs: o.timeoutMs ?? 120_000 })
+  const selfP = runPool(self.map((c) => ({ file: c.file, id: c.id, ...base })), { size: o.jobs ?? 4, timeoutMs: o.timeoutMs ?? 120_000 })
     .then((rs) => rs.map((r, i) => ({ check: self[i]!, ...r })));
-  const diagP = (async (): Promise<Array<{ check: DiscoveredCheck; skip?: string } & Partial<PoolResult>>> => {
-    if (!diag.length) return [];
-    const db = o.db ?? { available: false, reason: 'không có CSDL' };
-    const ctx = await buildContext({ root, mode, args, db: db.handle, ...(contextModule ? { contextModule } : {}) });
-    return Promise.all(diag.map(async (check) => {
-      if (!db.available && check.enforce !== 'planned') return { check, ok: true, skip: db.reason ?? 'không có CSDL', ms: 0 };
-      const t = Date.now();
-      try { return { check, ok: true, result: await check.run(ctx), ms: Date.now() - t }; } catch (e) { return { check, ok: false, error: String((e as Error)?.message ?? e), ms: Date.now() - t }; }
-    }));
-  })();
+  const diagP = runDiagnostics(checks.filter((c) => c.lane === 'diagnostics'), base, o.db);
   const raw = [...await selfP, ...await diagP];
   const baseline = readBaseline(o.baselineFile);
-  const results = raw.map((x) => judge(x, baseline, root));
+  return summarize(raw.map((x) => judge(x, baseline, base.root)), o);
+}
+
+/** Gốc tuyệt đối, chế độ, tham số và mô-đun ngữ cảnh (URL) — mặc định của một lần chạy. */
+function baseOf(o: RunOptions): { root: string; mode: string; args: Record<string, unknown>; contextModule?: string } {
+  const contextModule = toUrl(o.contextModule);
+  return { root: path.resolve(o.root), mode: o.mode ?? 'repo', args: o.args ?? {}, ...(contextModule ? { contextModule } : {}) };
+}
+
+/** Đếm trạng thái, nợ đã sửa chưa dọn, lần chạy một phần và mã thoát. */
+function summarize(results: JudgedCheck[], o: Pick<RunOptions, 'only' | 'lane' | 'strict'>): RunReport {
   const counts = { pass: 0, debt: 0, warn: 0, fail: 0, error: 0, planned: 0, skip: 0 } as Record<Status, number>;
   for (const r of results) counts[r.status] += 1;
   const fixed = results.reduce((a, r) => a + r.fixed.length, 0);
+  const partial = !!o.only?.length || (o.lane !== undefined && o.lane !== 'all');
   const red = counts.fail + counts.error > 0 || (!!o.strict && fixed > 0);
   return { contract: 'bizcity_check_result@1', results, counts, fixed, partial, exitCode: red ? 1 : 0 };
 }
 
+// [2026-12-11 06:09 PM Johnny Chu - Chu Hoàng Anh] S046-6 / T09 — tách hàm cho dưới ngưỡng độ phức tạp (lean code), không đổi hành vi
+/** Lọc theo `only` (id lạ ⇒ lỗi) và `lane`. */
+function selectChecks(all: DiscoveredCheck[], o: Pick<RunOptions, 'only' | 'lane'>): DiscoveredCheck[] {
+  let checks = all;
+  if (o.only?.length) {
+    const unknown = o.only.filter((id) => !all.some((c) => c.id === id));
+    if (unknown.length) throw new Error(`không có check: ${unknown.join(', ')}`);
+    const want = new Set(o.only);
+    checks = checks.filter((c) => want.has(c.id));
+  }
+  return o.lane && o.lane !== 'all' ? checks.filter((c) => c.lane === o.lane) : checks;
+}
+
+type RawResult = { check: DiscoveredCheck; skip?: string } & Partial<PoolResult>;
+
+/** Diagnostics chạy ở luồng chính (I/O CSDL); không có CSDL ⇒ bỏ qua, check `planned` vẫn chạy để đo độ sẵn sàng. */
+async function runDiagnostics(diag: DiscoveredCheck[], base: { root: string; mode: string; args: Record<string, unknown>; contextModule?: string }, dbOpt: RunOptions['db']): Promise<RawResult[]> {
+  if (!diag.length) return [];
+  const db = dbOpt ?? { available: false, reason: 'không có CSDL' };
+  const ctx = await buildContext({ ...base, db: db.handle });
+  return Promise.all(diag.map((check) => (db.available || check.enforce === 'planned' ? runOne(check, ctx) : { check, ok: true, skip: db.reason ?? 'không có CSDL', ms: 0 })));
+}
+
+async function runOne(check: DiscoveredCheck, ctx: unknown): Promise<RawResult> {
+  const t = Date.now();
+  try { return { check, ok: true, result: await check.run(ctx), ms: Date.now() - t }; } catch (e) { return { check, ok: false, error: String((e as Error)?.message ?? e), ms: Date.now() - t }; }
+}
+
 /** Gắn trạng thái: pass / debt / warn / fail / error / planned / skip. */
 export function judge(x: { check: DiscoveredCheck; ok?: boolean; result?: any; error?: string; skip?: string; ms?: number }, baseline: Baseline | null, root: string): JudgedCheck {
-  const { check } = x;
-  const enforce: Enforce = (check.enforce as Enforce | undefined) ?? 'error';
-  const r: JudgedCheck = {
-    id: check.id, title: check.title, lane: check.lane, enforce, file: path.relative(root, check.file).split(path.sep).join('/'),
-    status: 'pass', ms: x.ms ?? 0, examined: 0, findings: [], notes: [], fixed: [],
-  };
+  const r = recordOf(x.check, root, x.ms ?? 0);
   if (x.skip) return { ...r, status: 'skip', skip: x.skip };
   if (!x.ok) return { ...r, status: 'error', error: x.error ?? 'lỗi không rõ' };
-  const res = x.result ?? {};
+  takeResult(r, x.result ?? {});
+  if (r.enforce === 'planned') return { ...r, status: 'planned' };
+  markKnown(r, baseline);
+  return { ...r, status: statusOf(r.findings, r.enforce) };
+}
+
+/** Bản ghi rỗng của một check (enforce mặc định `error`, tệp tương đối dấu /). */
+function recordOf(check: DiscoveredCheck, root: string, ms: number): JudgedCheck {
+  const enforce: Enforce = (check.enforce as Enforce | undefined) ?? 'error';
+  return { id: check.id, title: check.title, lane: check.lane, enforce, file: path.relative(root, check.file).split(path.sep).join('/'), status: 'pass', ms, examined: 0, findings: [], notes: [], fixed: [] };
+}
+
+/** Selfcheck: so baseline (gắn known + fixed). Diagnostics: không baseline; xét 0 dòng ⇒ ghi chú "đạt rỗng". */
+function markKnown(r: JudgedCheck, baseline: Baseline | null): void {
+  if (r.lane === 'selfcheck') { r.fixed = applyBaseline(r.id, r.findings, baseline).fixed; return; }
+  for (const f of r.findings) f.known = false;
+  if (!r.examined && !r.findings.length) r.notes.push('CSDL không có dòng nào để xét — đạt rỗng, chưa chứng minh gì');
+}
+
+/** Chép kết quả thô của check vào bản ghi (kiểu sai ⇒ rỗng). */
+function takeResult(r: JudgedCheck, res: any): void {
   r.examined = Number(res.examined ?? 0);
   r.findings = Array.isArray(res.findings) ? res.findings : [];
   r.notes = Array.isArray(res.notes) ? res.notes : [];
   if (res.metrics !== undefined) r.metrics = res.metrics;
-  if (enforce === 'planned') return { ...r, status: 'planned' };
-  if (r.lane === 'selfcheck') r.fixed = applyBaseline(r.id, r.findings, baseline).fixed;
-  else for (const f of r.findings) f.known = false;
-  if (r.lane === 'diagnostics' && !r.examined && !r.findings.length) r.notes.push('CSDL không có dòng nào để xét — đạt rỗng, chưa chứng minh gì');
-  if (!r.findings.length) return r;
-  if (enforce === 'info') return { ...r, status: 'warn' };
-  return { ...r, status: r.findings.some((f) => !f.known) ? 'fail' : 'debt' };
+}
+
+/** Không phát hiện ⇒ pass; info ⇒ warn; có phát hiện mới ⇒ fail; chỉ nợ đã biết ⇒ debt. */
+function statusOf(findings: JudgedCheck['findings'], enforce: Enforce): Status {
+  if (!findings.length) return 'pass';
+  if (enforce === 'info') return 'warn';
+  return findings.some((f) => !f.known) ? 'fail' : 'debt';
 }
 
 /**
