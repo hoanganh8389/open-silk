@@ -14,7 +14,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readFile, stat, unlink, writeFile } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
+import { pgConnArgs, runTool } from '@bizcity/platform/db/pg-tools';
 import { UarError } from './errors.js';
 import type { AppLock } from './lock.js';
 
@@ -41,23 +41,9 @@ export interface InstancePgTools {
   restore(connectionString: string, file: string): Promise<void>;
 }
 
-function run(cmd: string, args: string[], env: NodeJS.ProcessEnv): Promise<{ code: number; err: string }> {
-  return new Promise((resolve) => {
-    let err = '';
-    const p = spawn(cmd, args, { env, stdio: ['ignore', 'ignore', 'pipe'] });
-    p.stderr?.on('data', (d: Buffer) => { err += d.toString(); });
-    p.on('error', (e) => resolve({ code: -1, err: e.message }));
-    p.on('close', (code) => resolve({ code: code ?? -1, err }));
-  });
-}
-const conn = (url: string) => {
-  const u = new URL(url);
-  return {
-    args: [`--host=${u.hostname}`, `--port=${u.port || '5432'}`, `--username=${decodeURIComponent(u.username)}`],
-    db: decodeURIComponent(u.pathname.slice(1)),
-    env: { ...process.env, PGPASSWORD: decodeURIComponent(u.password) },
-  };
-};
+// [2026-12-11 05:43 PM Johnny Chu - Chu Hoàng Anh] T09-NO — chạy công cụ + tham số kết nối dùng chung với sao lưu site (@bizcity/platform/db/pg-tools), không chép lại
+const run = (cmd: string, args: string[], env: NodeJS.ProcessEnv) => runTool(cmd, args, { env });
+const conn = pgConnArgs;
 const toolFail = (what: string, r: { code: number; err: string }) =>
   new UarError('UAR_STATE', `${what} failed (exit ${r.code})`, [r.err.trim().slice(0, 300)], 'Install the PostgreSQL client tools (same major version as the server) and check DATABASE_URL.');
 
@@ -181,22 +167,21 @@ function artifactDiff(a: InstanceArtifact, b: InstanceArtifact): string[] {
   return out;
 }
 
-export async function restoreInstanceFrom(opts: RestoreInstanceOptions): Promise<RestoreInstanceReport> {
-  const tools = opts.tools ?? localInstancePgTools;
+// [2026-12-11 05:43 PM Johnny Chu - Chu Hoàng Anh] T09-NO — restoreInstanceFrom tách bốn bước kiểm (độ phức tạp 18 > 10 ở 0.8.0-beta.19); cùng mã lỗi, cùng câu, cùng thứ tự
+async function readExportManifest(file: string): Promise<InstanceExportManifest> {
   let manifest: InstanceExportManifest;
-  try { manifest = JSON.parse(await readFile(`${opts.file}.manifest.json`, 'utf8')) as InstanceExportManifest; } catch {
-    throw new UarError('UAR_BACKUP_INVALID', 'the export has no readable manifest', [`${opts.file}.manifest.json`], 'Copy the .manifest.json file that was written next to the dump.');
+  try { manifest = JSON.parse(await readFile(`${file}.manifest.json`, 'utf8')) as InstanceExportManifest; } catch {
+    throw new UarError('UAR_BACKUP_INVALID', 'the export has no readable manifest', [`${file}.manifest.json`], 'Copy the .manifest.json file that was written next to the dump.');
   }
   if (manifest.format !== INSTANCE_EXPORT_FORMAT) throw new UarError('UAR_BACKUP_INVALID', `unknown export format ${String(manifest.format)}`, [], `Export again with this core (${INSTANCE_EXPORT_FORMAT}).`);
-  const st = await stat(opts.file).catch(() => null);
-  if (!st || st.size !== manifest.dump.bytes || (await sha256(opts.file)) !== manifest.dump.sha256) {
-    throw new UarError('UAR_BACKUP_INVALID', 'the dump does not match its manifest (missing, truncated or modified)', [opts.file], 'Copy the export again from the source; never edit it.');
+  const st = await stat(file).catch(() => null);
+  if (!st || st.size !== manifest.dump.bytes || (await sha256(file)) !== manifest.dump.sha256) {
+    throw new UarError('UAR_BACKUP_INVALID', 'the dump does not match its manifest (missing, truncated or modified)', [file], 'Copy the export again from the source; never edit it.');
   }
-  const diff = artifactDiff(manifest.artifact, await instanceArtifact(opts.lock));
-  if (diff.length && !opts.allowOtherArtifact) {
-    throw new UarError('UAR_ARTIFACT_MISMATCH', 'this export was made by a different release artifact', diff,
-      'Deploy the same artifact as the source first (AT-32), or restore with --allow-other-artifact and then run migrate apply.');
-  }
+  return manifest;
+}
+
+async function assertEmptyTarget(): Promise<void> {
   const used = await withClient(async (q) => Number((await q.query<{ n: string }>(`
     SELECT count(*)::text n FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('information_schema') AND n.nspname NOT LIKE 'pg\\_%'`)).rows[0]!.n));
@@ -204,16 +189,33 @@ export async function restoreInstanceFrom(opts: RestoreInstanceOptions): Promise
     throw new UarError('UAR_RESTORE_TARGET_NOT_EMPTY', `the target database already has ${used} table(s)`, [],
       'Restore into a new, empty database (CREATE DATABASE …), then point DATABASE_URL at it. Restore never overwrites data.');
   }
+}
+
+/** Khác nhau giữa hai bảng tên → giá trị (khoá có ở một bên cũng tính). */
+function mapDiff<V>(want: Record<string, V>, got: Record<string, V>, line: (k: string) => string): string[] {
+  return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => want[k] !== got[k]).map(line);
+}
+
+function restoredMismatch(manifest: InstanceExportManifest, got: { schemaVersion: string | null; schemas: Record<string, string>; rows: Record<string, number> }): string[] {
+  return [
+    ...(got.schemaVersion !== manifest.schemaVersion ? [`schema version ${got.schemaVersion} ≠ ${manifest.schemaVersion}`] : []),
+    ...mapDiff(manifest.schemas, got.schemas, (k) => `schema ${k}: fingerprint differs`),
+    ...mapDiff(manifest.rows, got.rows, (k) => `${k}: ${got.rows[k] ?? 'missing'} row(s), export had ${manifest.rows[k] ?? 'none'}`),
+  ];
+}
+
+export async function restoreInstanceFrom(opts: RestoreInstanceOptions): Promise<RestoreInstanceReport> {
+  const tools = opts.tools ?? localInstancePgTools;
+  const manifest = await readExportManifest(opts.file);
+  const diff = artifactDiff(manifest.artifact, await instanceArtifact(opts.lock));
+  if (diff.length && !opts.allowOtherArtifact) {
+    throw new UarError('UAR_ARTIFACT_MISMATCH', 'this export was made by a different release artifact', diff,
+      'Deploy the same artifact as the source first (AT-32), or restore with --allow-other-artifact and then run migrate apply.');
+  }
+  await assertEmptyTarget();
   await tools.restore(process.env.DATABASE_URL!, opts.file);
   const got = await withClient(measure);
-  const mismatch: string[] = [];
-  if (got.schemaVersion !== manifest.schemaVersion) mismatch.push(`schema version ${got.schemaVersion} ≠ ${manifest.schemaVersion}`);
-  for (const k of new Set([...Object.keys(manifest.schemas), ...Object.keys(got.schemas)])) {
-    if (manifest.schemas[k] !== got.schemas[k]) mismatch.push(`schema ${k}: fingerprint differs`);
-  }
-  for (const k of new Set([...Object.keys(manifest.rows), ...Object.keys(got.rows)])) {
-    if (manifest.rows[k] !== got.rows[k]) mismatch.push(`${k}: ${got.rows[k] ?? 'missing'} row(s), export had ${manifest.rows[k] ?? 'none'}`);
-  }
+  const mismatch = restoredMismatch(manifest, got);
   if (mismatch.length) {
     throw new UarError('UAR_BACKUP_INVALID', 'the restored database does not match the export', mismatch.slice(0, 20),
       'Drop the target database, check the PostgreSQL version and extensions, and restore again.');
