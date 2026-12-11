@@ -13,7 +13,6 @@ import { spawn } from 'node:child_process';
 import { mkdir, readdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createScratchDatabase } from '@bizcity/platform/db/scratch-db';
 import { UarError } from './errors.js';
 import { exportInstanceAt, readExportManifest, type InstanceExportManifest, type InstancePgTools } from './instance-transfer.js';
 import type { AppLock } from './lock.js';
@@ -178,6 +177,9 @@ function childResult(r: { out: string }): NonNullable<ChildLine['data']> {
 
 export async function verifyBackupAt(o: VerifyBackupOptions): Promise<VerifyBackupReport> {
   await readExportManifest(o.file); // hỏng thì dừng trước khi tạo gì
+  // [2026-12-12 12:31 AM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 sửa — nạp LƯỜI: scratch-db kéo cấu hình lõi (config/env chụp process.env lúc import);
+  //   import tĩnh làm @bizcity/server đọc DATABASE_URL trước khi app / test kịp đặt (server.test hỏng: 'cấu hình lõi đã nạp TRƯỚC khi dựng CSDL thử')
+  const { createScratchDatabase } = await import('@bizcity/platform/db/scratch-db');
   const scratch = await createScratchDatabase(o.adminUrl);
   let report: Omit<VerifyBackupReport, 'dropped'>;
   try {
