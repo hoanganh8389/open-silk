@@ -1,4 +1,5 @@
 // @bizcity-layer P core
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-18 Nguyễn Văn Thủy] Nhật ký vận hành dạng JSONL — không tạo bảng cho lịch sử / lượt chạy (đóng góp)
 // [2026-11-22 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B5 (R-LOG-2): chú thích lý do cho chỗ bỏ qua lỗi có chủ ý
 /**
@@ -22,6 +23,10 @@ import path from 'node:path';
 import { currentRequest } from './request-context.js';
 import { DEFAULT_SITE_ID } from '../db/site.js';
 
+/**
+ * One line of an append-only JSONL run log: increasing id, ISO time, tenant id and payload.
+ * @bizcity-role CTR TRS
+ */
 export interface RunLogEntry<T = Record<string, unknown>> { id: string; at: string; tenantId: string; data: T }
 
 const STREAM_RE = /^[a-z][a-z0-9-]{0,40}$/;
@@ -31,6 +36,7 @@ const safe = (s: string) => String(s).replace(/[^0-9a-zA-Z_-]/g, '');
 /**
  * Site của nhật ký: `explicit` nếu có, không thì site của ngữ cảnh đang chạy. Pool tạm lúc tạo site (`prov:<mã>`) = site đó.
  * Site ngầm định / ngoài ngữ cảnh → DEFAULT_SITE_ID (đường cũ, bản cài một công ty không đổi).
+ * @bizcity-role RNT
  */
 export function runLogSite(explicit?: string): string {
   const s = explicit ?? currentRequest()?.siteId ?? DEFAULT_SITE_ID;
@@ -53,6 +59,10 @@ function nextId(ms: number): string {
 
 let queue: Promise<unknown> = Promise.resolve();
 
+/**
+ * Append an entry to the JSONL run log of `stream` for a tenant (monthly file, site-scoped), serialised through a queue; returns the written entry.
+ * @bizcity-role TRS DAT
+ */
 export function appendRunLog<T>(stream: string, tenantId: string, data: T, at?: Date, opts: { site?: string } = {}): Promise<RunLogEntry<T>> {
   const dir = path.join(streamDir(stream, opts.site), safe(tenantId) || '_');
   const run = queue.then(async () => {
@@ -67,7 +77,10 @@ export function appendRunLog<T>(stream: string, tenantId: string, data: T, at?: 
   return run;
 }
 
-/** Đọc cũ → mới. `since` (Date) bỏ tệp tháng trước tháng đó và dòng trước mốc đó. */
+/**
+ * Đọc cũ → mới. `since` (Date) bỏ tệp tháng trước tháng đó và dòng trước mốc đó.
+ * @bizcity-role TRS DAT
+ */
 export async function readRunLog<T = Record<string, unknown>>(stream: string, opts: { tenantId?: string; since?: Date; site?: string } = {}): Promise<RunLogEntry<T>[]> {
   await queue; // dòng vừa ghi trong tiến trình này phải đọc được ngay
   const base = streamDir(stream, opts.site);
@@ -94,7 +107,10 @@ export async function readRunLog<T = Record<string, unknown>>(stream: string, op
   return out.sort((a, b) => (a.id.length - b.id.length) || a.id.localeCompare(b.id));
 }
 
-/** Xoá tệp tháng cũ hơn `keepMonths` tháng (tính cả tháng hiện tại) ở mọi đơn vị của luồng. */
+/**
+ * Xoá tệp tháng cũ hơn `keepMonths` tháng (tính cả tháng hiện tại) ở mọi đơn vị của luồng.
+ * @bizcity-role TRS DAT
+ */
 export async function pruneRunLog(stream: string, keepMonths: number, opts: { site?: string } = {}): Promise<void> {
   const base = streamDir(stream, opts.site);
   const d = new Date();

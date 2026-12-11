@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 05:29 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Kết nối › Chủ dữ liệu, lát 1 theo mockup c1 · c2 · c7 (chủ duyệt 2026-12-01):
 //   danh sách trục (mỗi trục gọi core.authority.get RIÊNG — một trục lỗi không làm trắng trục khác), lịch sử trục, Đóng băng (sheet + xác nhận gõ MÃ TRỤC),
 //   Huỷ chuyển, bốn trạng thái, nút khoá nói vì sao, lỗi CONFLICT ra câu + cách sửa. Bước 2–4 (bắt tay + mã ghép 4 số) và Theo chủ mới chờ action của lane T.
@@ -17,7 +19,15 @@ import { KIND_LABEL, authorityError, followSuggestion, historyLines, mergeAxes, 
 import { GiverHandover, ReceiverHandover } from './authority-handover.js';
 import { styleEl } from './style-el.js';
 
+/**
+ * Result of loading one authority axis: `{ data }` with the `AuthorityGet` payload or `{ error }` with a screen error.
+ * @bizcity-role CTR EVT
+ */
 export type AxisResult = { data: AuthorityGet } | { error: ScreenError };
+/**
+ * Props of `DataAuthorityScreen`: declared `axes`, sync `peers`, `canWrite`, `call`, optional mapping proposer, navigation callbacks and preloaded results for server render / tests.
+ * @bizcity-role CTR UIX EVT
+ */
 export interface DataAuthorityProps {
   axes: AxisDef[];
   peers: { instance: string; label: string }[];
@@ -44,6 +54,10 @@ const TONE: Record<RowKind, 'success' | 'warning' | 'info' | 'danger' | undefine
 const fmt = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 const uiErr = (e: unknown): UiError => { const x = authorityError((e ?? {}) as ScreenError); return { message: x.message, ...(x.hint ? { hint: x.hint } : {}), code: x.code, ...(x.requestId ? { requestId: x.requestId } : {}) }; };
 
+/**
+ * Screen listing data-authority axes (declared plus those known to the core) with their owner instance and quarantine rows, and flows to transfer or follow ownership.
+ * @bizcity-role UIX EVT
+ */
 export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed, initialDefined, proposeMapping, onOpenConnections, onOpenMailbox, initialFollow }: DataAuthorityProps): ReactElement {
   // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — dòng = trục app khai ∪ trục lõi biết (core.authority.list, #164); dòng cách ly để đề xuất Theo chủ mới (c6)
   const [listed, setListed] = useState<{ axis: string }[] | undefined>(initialListed);
@@ -221,7 +235,10 @@ export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, ini
   );
 }
 
-/** CSS riêng của màn (chỉ token; thành phần chung lấy từ UiKitStyles). */
+/**
+ * CSS riêng của màn (chỉ token; thành phần chung lấy từ UiKitStyles).
+ * @bizcity-role UIX
+ */
 export const AUTHORITY_CSS = `
 .bz-auth{display:grid;gap:var(--space-4);font-family:var(--font-sans);color:var(--foreground)}
 .bz-auth-head{display:flex;align-items:center;gap:var(--space-3)}.bz-auth-head h1{margin:0;font-size:var(--fs-2xl)}.bz-auth .bz-sp{flex:1}
@@ -279,7 +296,10 @@ p.bz-auth-warn{display:block}
 }
 `;
 
-/** Chèn AUTHORITY_CSS một lần (cạnh UiKitStyles). Chuỗi không có dấu nháy ⇒ chèn như con thường, không cần HTML thô. */
+/**
+ * Chèn AUTHORITY_CSS một lần (cạnh UiKitStyles). Chuỗi không có dấu nháy ⇒ chèn như con thường, không cần HTML thô.
+ * @bizcity-role UIX
+ */
 export function AuthorityStyles(): ReactElement {
   // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
   return styleEl('authority', AUTHORITY_CSS);

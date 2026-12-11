@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:39 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6a — màn "Lịch sử vai" mặc định của lõi (mockup u6, chủ duyệt 2026-12-07), CHỈ ĐỌC:
 //   ai gán / thu hồi / đổi luật / tạo · sửa · ngừng vai / đổi vai chính, lúc nào, lý do, biên nhận bằng chứng — từ `core.roles.history`.
 //   Lọc trên URL (từ / đến ngày, người, vai, loại việc — đổi lọc: replace), tải thêm theo con trỏ, bốn trạng thái. Không có nút sửa / xoá dòng: lịch sử chỉ thêm.
@@ -21,6 +23,10 @@ import {
 type Err = { code?: string; message?: string; details?: Record<string, unknown>; requestId?: string } | null;
 type Opt = { key: string; label: string };
 
+/**
+ * Props of `RoleHistoryScreen`: `call`, URL `search` / `onSearch`, `onSignIn`, preloaded history, roles and users, and an `onDownload` override for CSV export.
+ * @bizcity-role CTR UIX GRD
+ */
 export interface RoleHistoryScreenProps {
   call: Call;
   /** Chuỗi tìm của URL (`?from=…&to=…&user=…&role=…&kind=…`). */ search: string;
@@ -34,6 +40,10 @@ export interface RoleHistoryScreenProps {
 
 const isErr = (v: unknown): v is { error: Err } => !!v && typeof v === 'object' && 'error' in (v as object);
 
+/**
+ * Role assignment history screen from `core.roles.history` with URL filters (date range, user, role, kind), load-more paging and CSV export of all pages.
+ * @bizcity-role UIX GRD
+ */
 export function RoleHistoryScreen({ call, search, onSearch, onSignIn, initial, initialRoles, initialUsers, onDownload = browserDownload }: RoleHistoryScreenProps): ReactElement {
   const { t } = useT();
   const url = parseHistoryUrl(search);
@@ -145,6 +155,10 @@ export function RoleHistoryScreen({ call, search, onSearch, onSignIn, initial, i
 }
 
 // [2026-12-08 07:39 PM Johnny Chu - Chu Hoàng Anh] S003-21 u6a — CSS chỉ token, lớp `bz-rhist*` riêng (L-99); bảng cuộn ngang trong khung khi hẹp
+/**
+ * Token-only CSS for the role history screen (`.bz-rhist*` classes).
+ * @bizcity-role UIX
+ */
 export const ROLE_HISTORY_CSS = `
 .bz-rhist-screen{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
 .bz-rhist-filters{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:flex-end}
@@ -170,4 +184,8 @@ function browserDownload(name: string, text: string): void {
   a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(href), 0);
 }
+/**
+ * Render a `<style>` element that injects `ROLE_HISTORY_CSS` once.
+ * @bizcity-role UIX
+ */
 export function RoleHistoryStyles() { return styleEl('role-history', ROLE_HISTORY_CSS); }

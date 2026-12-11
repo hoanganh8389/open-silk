@@ -1,5 +1,6 @@
 // @bizcity-layer P core
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 10:10 PM Johnny Chu - Chu Hoàng Anh] DT-UI-5 (docs/ui/DUAL-TRUST.md D-DT-10, t05) — action CHỈ ĐỌC `core.setup.receipt`: biên nhận thiết lập của app = thành phần đã bật (modules.lock.json), lần duyệt đặc tả gần nhất (approval.json), khuôn đã dùng (bizcity.template.lock.json).
 //   Lõi KHÔNG biết app để tệp ở đâu: app khai ba hàm đọc bằng registerSetupSources; lõi chuẩn hoá và chỉ trả những trường an toàn.
 //   Không bao giờ trả: nội dung đặc tả đã duyệt (`spec`), đường dẫn, giá trị tham số của khuôn. Không tự sinh mã duyệt: không có approval.json ⇒ "chưa có lần duyệt nào" (D-DT-10).
@@ -7,12 +8,27 @@ import { z } from 'zod';
 import { defineAction } from './actions.js';
 import { redact } from './trust-summary.js';
 
+/**
+ * Function an app supplies to read one setup file (sync or async); `null` / `undefined` means missing.
+ * @bizcity-role CTR TRS
+ */
 export type SetupSource = () => unknown | Promise<unknown>;
+/**
+ * App-provided readers for the three setup files: `approval`, `modules` and `template`.
+ * @bizcity-role CTR TRS
+ */
 export interface SetupSources { approval?: SetupSource; modules?: SetupSource; template?: SetupSource }
 
 let sources: SetupSources = {};
-/** App khai nơi đọc ba tệp. Gọi lại = thay toàn bộ (mỗi app một bộ). */
+/**
+ * App khai nơi đọc ba tệp. Gọi lại = thay toàn bộ (mỗi app một bộ).
+ * @bizcity-role TRS
+ */
 export function registerSetupSources(s: SetupSources): void { sources = { ...s }; }
+/**
+ * Clear the registered setup sources.
+ * @bizcity-role TST
+ */
 export function resetSetupSources(): void { sources = {}; }
 
 const str = (v: unknown, max = 200): string | undefined => (typeof v === 'string' && v.trim() ? redact(v.trim()).slice(0, max) : undefined);
@@ -43,8 +59,16 @@ const Output = z.object({
   modules: z.object({ state: z.enum(['recorded', 'none', 'unavailable']), items: z.array(Mod) }),
   template: Template,
 });
+/**
+ * App setup receipt: latest spec approval (state, count, revision, approver), enabled modules and the template used, each with `recorded` / `none` / `unavailable` state.
+ * @bizcity-role CTR TRS
+ */
 export type SetupReceipt = z.infer<typeof Output>;
 
+/**
+ * Read the registered setup sources and normalize them into a redacted `SetupReceipt`; a reader that throws or returns an unexpected shape yields `unavailable`.
+ * @bizcity-role TRS
+ */
 export async function buildSetupReceipt(s: SetupSources = sources): Promise<SetupReceipt> {
   const a = await read(s.approval);
   let approval: SetupReceipt['approval'] = { state: a.state === 'unavailable' ? 'unavailable' : 'none', count: 0 };
@@ -82,6 +106,10 @@ export async function buildSetupReceipt(s: SetupSources = sources): Promise<Setu
   return { approval, modules, template };
 }
 
+/**
+ * Read-only action `core.setup.receipt` (GET `/api/v1/setup/receipt`, MCP-readable) returning `buildSetupReceipt()`.
+ * @bizcity-role TRS
+ */
 export const setupReceiptAction = defineAction({
   id: 'core.setup.receipt', title: 'Biên nhận thiết lập của app', permission: 'conformance:read', effect: 'read', idempotency: 'natural',
   input: z.object({}), output: Output,
@@ -89,4 +117,8 @@ export const setupReceiptAction = defineAction({
   async handler() { return buildSetupReceipt(); },
 });
 
+/**
+ * Actions of the setup receipt feature (currently only `setupReceiptAction`) for the app to mount.
+ * @bizcity-role TRS
+ */
 export const SETUP_ACTIONS = [setupReceiptAction];

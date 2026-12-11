@@ -1,4 +1,5 @@
 // @bizcity-layer P events
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b — bộ giao tới bản cài khác (ADR-0003 §2.3, bizcity_sync@1 0.1): NHẬN – GỬI – CHỐT trên chính
 //   event_deliveries (migration 0012), không hàng đợi thứ hai, không phụ thuộc mới.
 // [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S002-4b phần 2 — tổng quát thành KÊNH GỬI RA NGOÀI: registerPeer (bizcity_sync@1, cần biên nhận) và webhook
@@ -30,10 +31,17 @@ import { PING_EVENT_TYPE, RECEIPT_EVENT_TYPE, SYNC_CONTRACT, classifyResponse, s
 
 // [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch — ADR-0003 §5 "đích lỗi liên tiếp thì tạm ngắt, đích khác không bị ảnh hưởng":
 //   breakerAfter lỗi tạm liên tiếp ⇒ ngắt; breakerBaseMs / breakerMaxMs thời gian ngắt (nhân đôi mỗi lần dò hỏng, có trần).
+/**
+ * Delivery tuning of an outbound channel: concurrency, lease and timeout, retry attempts and backoff, Retry-After cap, crash limit and circuit-breaker thresholds.
+ * @bizcity-role CTR EVT
+ */
 export interface Lane { concurrency: number; leaseMs: number; timeoutMs: number; maxAttempts: number; baseDelayMs: number; maxDelayMs: number; maxRetryAfterSec: number; maxCrashes: number; breakerAfter: number; breakerBaseMs: number; breakerMaxMs: number }
 const LANE: Lane = { concurrency: 4, leaseMs: 30_000, timeoutMs: 10_000, maxAttempts: 12, baseDelayMs: 5_000, maxDelayMs: 3_600_000, maxRetryAfterSec: 3_600, maxCrashes: 3, breakerAfter: 5, breakerBaseMs: 30_000, breakerMaxMs: 600_000 };
 
-/** Việc giao đã nhận (bước ①): dòng outbox + mã đơn vị + mã giữ chỗ. */
+/**
+ * Việc giao đã nhận (bước ①): dòng outbox + mã đơn vị + mã giữ chỗ.
+ * @bizcity-role CTR EVT
+ */
 export interface ClaimedDelivery {
   event_id: string; lease_token: string; started_attempts: number; attempts: number;
   tenant_id: string; tenant_code: string; type: string; version: number; subject: string; source_module: string;
@@ -41,9 +49,16 @@ export interface ClaimedDelivery {
   data: Record<string, unknown>; occurred_at: Date; trace_parent: string | null;
 }
 
-/** Yêu cầu kênh dựng cho một việc, hoặc kết thúc việc không gửi (kết nối tắt ⇒ done; phân hệ tắt ⇒ skipped). */
+/**
+ * Yêu cầu kênh dựng cho một việc, hoặc kết thúc việc không gửi (kết nối tắt ⇒ done; phân hệ tắt ⇒ skipped).
+ * @bizcity-role CTR EVT
+ */
 export type Prepared = { skip: 'done' | 'skipped' } | { url: string; body: string; headers: Record<string, string>; ctx?: unknown };
 
+/**
+ * Outbound outbox channel: consumer id, owning module, event types, optional tenant filter, dead-subject blocking, lane overrides, and `prepare`/`classify` hooks for each delivery.
+ * @bizcity-role CTR EVT INT
+ */
 export interface OutboundChannel {
   /** consumer (= id subscriber, `<module>.<việc>`); đổi id = mất lịch sử giao. */
   id: string;
@@ -61,7 +76,10 @@ export interface OutboundChannel {
 type Registered = { ch: OutboundChannel; lane: Lane };
 const channels = new Map<string, Registered>();
 
-/** Khai một kênh gửi ra ngoài. Khai trùng id ⇒ lỗi. */
+/**
+ * Khai một kênh gửi ra ngoài. Khai trùng id ⇒ lỗi.
+ * @bizcity-role EVT INT
+ */
 export function registerOutboundChannel(ch: OutboundChannel): SubscriberDef {
   const lane = { ...LANE, ...ch.lane };
   // Bất biến ADR-0003 §2.3: hạn gọi < hạn giữ chỗ — không thì hai tiến trình cùng gửi một việc.
@@ -78,6 +96,10 @@ export function registerOutboundChannel(ch: OutboundChannel): SubscriberDef {
 }
 
 // ── Kênh tới bản cài khác (bizcity_sync@1) ─────────────────────────────────────────────────────────────────────────────────
+/**
+ * Declared target install for `bizcity_sync@1` delivery: instance id, source instance, HTTPS endpoint, event types, signing key lookup, target tenant mapping and lane overrides.
+ * @bizcity-role CTR EVT INT
+ */
 export interface PeerDef {
   /** Bản cài đích (định danh ổn định, `[a-z0-9-]`) — consumer là `peer.<instance>`. */
   instance: string;
@@ -96,8 +118,16 @@ export interface PeerDef {
 }
 
 const KEY_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
+/**
+ * Return the outbox consumer id `peer.<instance>` for a target install.
+ * @bizcity-role EVT
+ */
 export const peerConsumer = (instance: string): string => `peer.${instance}`;
 // [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — khoá setting_values (mảng tên bản cài) mà core.sync.peers.pause / resume ghi; vòng gửi đọc thẳng phiên bản hiện hành trong câu nhận việc
+/**
+ * Setting key `bizcity.sync.peers_paused` holding the list of peer instances whose outbound delivery is paused.
+ * @bizcity-role EVT
+ */
 export const PEERS_PAUSED_KEY = 'bizcity.sync.peers_paused';
 const peerDefs = new Map<string, PeerDef>();
 
@@ -119,7 +149,10 @@ function syncEnvelope(def: PeerDef, c: ClaimedDelivery): { env: DeliveryEnvelope
   return { env: { contract: SYNC_CONTRACT, event, target }, target };
 }
 
-/** Khai một bản cài đích (kênh bizcity_sync@1). */
+/**
+ * Khai một bản cài đích (kênh bizcity_sync@1).
+ * @bizcity-role EVT INT
+ */
 export function registerPeer(def: PeerDef): SubscriberDef {
   if (!KEY_RE.test(def.instance)) throw new Error(`Peer "${def.instance}": instance phải dạng [a-z0-9-]`);
   if (def.from !== undefined && !KEY_RE.test(def.from)) throw new Error(`Peer ${def.instance}: from "${def.from}" phải dạng [a-z0-9-]`);
@@ -152,11 +185,23 @@ export function registerPeer(def: PeerDef): SubscriberDef {
   return sub;
 }
 
+/**
+ * Return all registered `PeerDef`s.
+ * @bizcity-role EVT INT
+ */
 export const listPeers = (): PeerDef[] => [...peerDefs.values()];
 
 // [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối — gửi THẲNG một gói thử tới bản cài đã khai (core.sync.peers.test). Không qua hàng đợi, không tính vào ngắt mạch,
 //   vẫn gửi khi kênh đang tạm dừng (thử trước khi chạy lại). Thời gian chờ = timeoutMs của kênh. Không ghi nhật ký thân phản hồi.
+/**
+ * Stage at which a peer ping ended: `ok`, `key` (signing key unavailable), `network`, `http` or `receipt`.
+ * @bizcity-role CTR EVT TRS
+ */
 export type PingStage = 'ok' | 'key' | 'network' | 'http' | 'receipt';
+/**
+ * Result of `pingPeer`: peer, success flag, failing stage, event id, HTTP status, reason code, message, latency and receipt time.
+ * @bizcity-role CTR EVT TRS
+ */
 export interface PingResult { peer: string; ok: boolean; stage: PingStage; eventId: string; httpStatus: number | null; reason: string | null; message: string; latencyMs: number; receivedAt: string | null }
 const PING_REASON: Record<string, string> = {
   SYNC_SIGNATURE_INVALID: 'Bên nhận không nhận khoá của bản cài này: kiểm lại khoá đã dán ở hai bên (mã đối chiếu)',
@@ -167,6 +212,10 @@ const PING_REASON: Record<string, string> = {
   SYNC_ENVELOPE_INVALID: 'Bên nhận không hiểu phong bì: hai bản cài lệch phiên bản giao thức',
   SYNC_TOO_LARGE: 'Bên nhận từ chối vì gói quá lớn',
 };
+/**
+ * Send one signed test event directly to a registered peer (bypassing the queue, even when paused) and report the stage reached; returns `null` if the peer is not registered.
+ * @bizcity-role EVT TRS INT
+ */
 export async function pingPeer(a: { instance: string; tenantId: string; tenantCode: string; actor: SyncEvent['actor'] }): Promise<PingResult | null> {
   const def = peerDefs.get(a.instance);
   if (!def) return null;
@@ -205,22 +254,35 @@ export async function pingPeer(a: { instance: string; tenantId: string; tenantCo
   return { ...base, ok: true, stage: 'ok', httpStatus: resp.status, message: 'Kết nối tốt: bên nhận đã kiểm khoá và đơn vị đích', latencyMs, receivedAt: typeof r.receivedAt === 'string' ? r.receivedAt : null };
 }
 // [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — thông số kênh đã gộp mặc định (màn Kết nối hiện đúng số đang chạy, không phải số khai)
+/**
+ * Return the effective `Lane` (defaults merged with overrides) of a registered peer, or `null` if the instance is not registered.
+ * @bizcity-role EVT
+ */
 export const peerLaneOf = (instance: string): Lane | null => { const d = peerDefs.get(instance); return d ? { ...LANE, ...d.lane } : null; };
 
-/** Phong bì sự kiện bizcity_event@1 1.3 (thân webhook app ngoài) dựng từ việc đã nhận — cùng khoá, cùng thứ tự với events.ts. */
+/**
+ * Phong bì sự kiện bizcity_event@1 1.3 (thân webhook app ngoài) dựng từ việc đã nhận — cùng khoá, cùng thứ tự với events.ts.
+ * @bizcity-role EVT ADP
+ */
 export const legacyEnvelope = (c: ClaimedDelivery): EventEnvelope => ({
   id: c.event_id, type: c.type, version: c.version, tenantId: String(c.tenant_id), occurredAt: new Date(c.occurred_at).toISOString(),
   source: { module: c.source_module }, subject: c.subject, actor: { kind: c.actor_kind, id: c.actor_id },
   correlationId: c.correlation_id, causationId: c.causation_id, data: (c.data ?? {}) as Record<string, unknown>,
 });
 
-/** Giãn nhịp luỹ thừa có jitter (nửa cố định + nửa ngẫu nhiên), trong [base/2, max]. */
+/**
+ * Giãn nhịp luỹ thừa có jitter (nửa cố định + nửa ngẫu nhiên), trong [base/2, max].
+ * @bizcity-role EVT
+ */
 export function peerRetryDelayMs(lane: Pick<Lane, 'baseDelayMs' | 'maxDelayMs'>, attempts: number, rnd: () => number = Math.random): number {
   const d = Math.min(lane.maxDelayMs, lane.baseDelayMs * 2 ** Math.max(0, attempts - 1));
   return Math.round(d / 2 + rnd() * (d / 2));
 }
 
-/** `paused` = số kênh đang ngắt mạch nên lượt này không nhận việc. */
+/**
+ * `paused` = số kênh đang ngắt mạch nên lượt này không nhận việc.
+ * @bizcity-role CTR EVT
+ */
 // [2026-12-07 06:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-21 — `neutralized`: việc giao bị giữ lại vì egress trung hoà (staging) — không gửi, không tính lần thử.
 export interface PeerDispatchResult { done: number; retry: number; dead: number; crash: number; skipped: number; lost: number; paused: number; neutralized?: number }
 
@@ -230,18 +292,28 @@ export interface PeerDispatchResult { done: number; retry: number; dead: number;
 //   Mục đích: đích tắt lâu thì hàng nghìn việc chờ KHÔNG bị gửi thử vô ích và không tiêu số lần thử tới dead; đích khác không bị ảnh hưởng.
 //   Nhiều tiến trình ⇒ mỗi tiến trình tự ngắt (chấp nhận: mỗi tiến trình tối đa một lần dò mỗi kỳ).
 interface Circuit { fails: number; opens: number; openUntil: number }
+/**
+ * Circuit breaker state of an outbound channel: `closed`, `open` (not claiming work) or `half-open` (probing with one delivery).
+ * @bizcity-role CTR EVT
+ */
 export type CircuitState = 'closed' | 'open' | 'half-open';
 const circuits = new Map<string, Circuit>();
 const circuitKey = (consumer: string): string => `${currentRequest()?.siteId ?? ''}|${consumer}`;
 const stateOf = (cb: Circuit | undefined, now: number): CircuitState => (!cb || cb.opens === 0 ? 'closed' : cb.openUntil > now ? 'open' : 'half-open');
 
-/** Thời gian mở lần thứ `opens` (≥ 1): base · 2^(opens−1), trần max, jitter trong [d/2, d]. */
+/**
+ * Thời gian mở lần thứ `opens` (≥ 1): base · 2^(opens−1), trần max, jitter trong [d/2, d].
+ * @bizcity-role EVT
+ */
 export function breakerOpenMs(lane: Pick<Lane, 'breakerBaseMs' | 'breakerMaxMs'>, opens: number, rnd: () => number = Math.random): number {
   const d = Math.min(lane.breakerMaxMs, lane.breakerBaseMs * 2 ** Math.max(0, opens - 1));
   return Math.round(d / 2 + rnd() * (d / 2));
 }
 
-/** Trạng thái ngắt mạch của các kênh (site hiện tại) — cho màn kết nối / chẩn đoán. */
+/**
+ * Trạng thái ngắt mạch của các kênh (site hiện tại) — cho màn kết nối / chẩn đoán.
+ * @bizcity-role EVT TRS
+ */
 export function peerCircuits(): { consumer: string; state: CircuitState; failures: number; openUntil: string | null }[] {
   const now = Date.now();
   return [...channels.keys()].map((id) => {
@@ -251,7 +323,10 @@ export function peerCircuits(): { consumer: string; state: CircuitState; failure
   });
 }
 
-/** Chỉ cho test: đóng mọi mạch. */
+/**
+ * Chỉ cho test: đóng mọi mạch.
+ * @bizcity-role TST
+ */
 export function resetPeerCircuitsForTest(): void { circuits.clear(); }
 
 /** Tín hiệu của một việc về sức khoẻ đích: ok (đích trả lời được việc), fail (lỗi tạm), none (không gửi / lỗi vĩnh viễn của riêng gói). */
@@ -388,11 +463,16 @@ function updateCircuit(r: Registered, signals: Signal[], halfOpen: boolean, now:
 }
 
 let peerLog: { warn: (o: object, m?: string) => void; error: (o: object, m?: string) => void } | null = null;
+/**
+ * Set the logger (with `warn` and `error`) used by peer delivery.
+ * @bizcity-role TRS
+ */
 export function setPeerLogger(log: typeof peerLog): void { peerLog = log; }
 
 /**
  * Một lượt cho mọi kênh gửi ra ngoài (hoặc chỉ các bản cài đích `instances` / kênh `channels`), song song giữa các kênh; trong một kênh tối đa
  * `concurrency` việc cùng lúc.
+ * @bizcity-role EVT INT
  */
 export async function dispatchPeersOnce(opts: { instances?: string[]; channels?: string[] } = {}): Promise<PeerDispatchResult> {
   const out: PeerDispatchResult = { done: 0, retry: 0, dead: 0, crash: 0, skipped: 0, lost: 0, paused: 0, neutralized: 0 };

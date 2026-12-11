@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 — bộ lọc dùng chung theo đơn vị / chi nhánh (S007-V-3 phần 2, lane I nhờ; chủ duyệt làm 2026-12-02).
 /**
  * BỘ LỌC DÙNG CHUNG — bộ lọc đã lưu mà mọi người trong đơn vị (hoặc trong một chi nhánh) cùng thấy, cạnh "★ Bộ lọc của tôi" (theo người,
@@ -19,7 +20,15 @@ import { Errors } from './errors.js';
 import { masterdataFor } from './masterdata-port.js';
 import { getSetting, registerCoreSetting, setSetting } from './settings.js';
 
+/**
+ * Setting key (`bizcity.list.shared_views`, tenant or branch scope) that stores shared saved list filters per screen.
+ * @bizcity-role UIX DAT
+ */
 export const SHARED_VIEWS_KEY = 'bizcity.list.shared_views';
+/**
+ * Maximum number of shared saved filters per screen (20).
+ * @bizcity-role UIX GRD
+ */
 export const SHARED_VIEW_MAX = 20;
 registerCoreSetting({ key: SHARED_VIEWS_KEY, owner: 'core', scopes: ['tenant', 'branch'], storage: 'setting_values', default: '{}', class: 'C', permission: 'settings:write',
   valueType: 'saved-views', label: 'Bộ lọc dùng chung' });
@@ -70,6 +79,10 @@ async function mutate(ctx: ActionContext, screen: string, scope: 'tenant' | 'bra
   return { views: after, changed: true };
 }
 
+/**
+ * Action `core.views.shared.list` (GET /api/v1/views/shared/:screen): return a screen's shared saved filters and whether the caller can edit them.
+ * @bizcity-role UIX
+ */
 export const sharedViewsListAction = defineAction({
   id: 'core.views.shared.list', title: 'Bộ lọc dùng chung của một màn', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ screen: Screen }),
@@ -94,6 +107,10 @@ export const sharedViewsListAction = defineAction({
   },
 });
 
+/**
+ * Action `core.views.shared.save`: create or replace a named shared filter (search string) for a screen at tenant or branch scope; returns the updated views.
+ * @bizcity-role UIX
+ */
 export const sharedViewsSaveAction = defineAction({
   id: 'core.views.shared.save', title: 'Lưu bộ lọc dùng chung', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
   input: z.object({ screen: Screen, name: Name, search: Search, scope: Scope.default('tenant'), branchId: BranchId.optional() }),
@@ -111,6 +128,10 @@ export const sharedViewsSaveAction = defineAction({
   },
 });
 
+/**
+ * Action `core.views.shared.delete`: remove a named shared filter from a screen at tenant or branch scope; returns the remaining views and whether one was removed.
+ * @bizcity-role UIX
+ */
 export const sharedViewsDeleteAction = defineAction({
   id: 'core.views.shared.delete', title: 'Xoá bộ lọc dùng chung', permission: 'settings:write', effect: 'write', idempotency: 'natural', sideEffects: ['settings'],
   input: z.object({ screen: Screen, name: Name, scope: Scope.default('tenant'), branchId: BranchId.optional() }),
@@ -123,4 +144,8 @@ export const sharedViewsDeleteAction = defineAction({
   },
 });
 
+/**
+ * Shared saved-filter actions an app mounts: list, save and delete (`core.views.shared.*`).
+ * @bizcity-role UIX RNT
+ */
 export const SHARED_VIEWS_ACTIONS: readonly AnyActionDef[] = [sharedViewsListAction, sharedViewsSaveAction, sharedViewsDeleteAction] as AnyActionDef[];

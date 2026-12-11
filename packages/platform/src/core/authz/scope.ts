@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-06 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W3 đợt 2 (ADR-0027 Phụ lục A, W3 đợt 2 mục 4): requireScope — quyền theo chi nhánh / kho cho tài nguyên có vị trí; thư viện, chưa gắn vào route nghiệp vụ (W5)
 /**
  * QUYỀN THEO PHẠM VI. Có hai đường cho phép, theo thứ tự:
@@ -20,12 +21,27 @@ import { loadAuthzSnapshot } from './store.js';
 import { masterdataFor } from '../masterdata-port.js';
 import type { AuthzDecision, AuthzPurpose, AuthzResourceContext, AuthzScopeResult } from './types.js';
 
+/**
+ * How a scoped decision was reached: `tenant` (tenant-wide permission), `scope` (scoped assignment rule) or `none` (denied).
+ * @bizcity-role CTR GRD
+ */
 export type ScopeVia = 'tenant' | 'scope' | 'none';
+/**
+ * Result of `authorizeScoped`: allowed flag, `via` path, reason code and the underlying engine decision when a scoped evaluation ran.
+ * @bizcity-role CTR GRD
+ */
 export interface ScopedDecision { allowed: boolean; via: ScopeVia; reasonCode: string; decision?: AuthzDecision }
 // [2026-11-07 09:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W5 đợt 1: resolver trả một hoặc nhiều vị trí (cửa nạp theo lô) — mọi vị trí phải được phép; danh sách rỗng = không vị trí = từ chối
+/**
+ * Function that derives the resource location(s) (branch, warehouse, org path) of a request for `requireScope`; may return one or many, sync or async.
+ * @bizcity-role CTR GRD
+ */
 export type ScopeResolver = (req: FastifyRequest) => Promise<AuthzResourceContext | AuthzResourceContext[]> | AuthzResourceContext | AuthzResourceContext[];
 
-/** Mã lý do bổ sung của lớp này (ngoài AUTHZ_REASONS của bộ tính). */
+/**
+ * Mã lý do bổ sung của lớp này (ngoài AUTHZ_REASONS của bộ tính).
+ * @bizcity-role GRD
+ */
 export const SCOPE_REASONS = { TENANT: 'AUTHZ-SCOPE-TENANT', NO_LOCATION: 'AUTHZ-SCOPE-NO-LOCATION', NOT_USER: 'AUTHZ-SCOPE-NOT-USER' } as const;
 
 let catalogCache: { size: number; map: Map<string, CatalogEntry> } | null = null;
@@ -39,7 +55,10 @@ async function catalog(): Promise<Map<string, CatalogEntry>> {
 const located = (r: AuthzResourceContext): boolean => !!(r.branchId || r.warehouseId || r.orgPath);
 const userIdOf = (auth: AuthContext): string | null => (auth.kind === 'user' ? auth.actor.slice('user:'.length) : null);
 
-/** Người này làm được `permission` trên tài nguyên ở vị trí `resource` không? Không ném; ném là việc của requireScope. */
+/**
+ * Người này làm được `permission` trên tài nguyên ở vị trí `resource` không? Không ném; ném là việc của requireScope.
+ * @bizcity-role GRD
+ */
 export async function authorizeScoped(auth: AuthContext, permission: Permission, resource: AuthzResourceContext, purpose: AuthzPurpose = 'operate', conn: Db = db): Promise<ScopedDecision> {
   if (auth.permissions.has(permission)) return { allowed: true, via: 'tenant', reasonCode: SCOPE_REASONS.TENANT };
   const userId = userIdOf(auth);
@@ -57,6 +76,7 @@ export async function authorizeScoped(auth: AuthContext, permission: Permission,
  * preHandler: cho qua khi `authorizeScoped` cho phép MỌI vị trí resolver trả về, ngược lại FORBIDDEN. `resolve` nạp vị trí ở máy chủ
  * (từ bản ghi, hoặc tra chi nhánh thật của đơn vị — không tin thẳng thân yêu cầu). Có quyền toàn đơn vị thì qua NGAY, không gọi resolver
  * (route nóng như cửa nạp không tốn thêm truy vấn). Chỉ dùng cho route có tài nguyên theo chi nhánh / kho.
+ * @bizcity-role GRD
  */
 export function requireScope(permission: Permission, resolve: ScopeResolver, opts: { purpose?: AuthzPurpose } = {}) {
   return async (req: FastifyRequest, _reply: FastifyReply): Promise<void> => {
@@ -73,7 +93,10 @@ export function requireScope(permission: Permission, resolve: ScopeResolver, opt
   };
 }
 
-/** Phạm vi được phép cho báo cáo / xuất: toàn đơn vị nếu có quyền toàn đơn vị, không thì hợp các phạm vi của lần gán có luật Cho (Cấm → rỗng). */
+/**
+ * Phạm vi được phép cho báo cáo / xuất: toàn đơn vị nếu có quyền toàn đơn vị, không thì hợp các phạm vi của lần gán có luật Cho (Cấm → rỗng).
+ * @bizcity-role GRD
+ */
 export async function allowedScope(auth: AuthContext, permission: Permission, purpose: AuthzPurpose = 'report', conn: Db = db): Promise<AuthzScopeResult> {
   if (auth.permissions.has(permission)) return { all: true };
   const none: AuthzScopeResult = { all: false, branchIds: [], warehouseIds: [], orgPaths: [] };
@@ -83,11 +106,16 @@ export async function allowedScope(auth: AuthContext, permission: Permission, pu
   return scopeOf({ principal: { kind: 'user', id: userId }, permission, purpose, now: new Date(), authzVersion: snap.authzVersion, catalog: await catalog(), assignments: snap.assignments, roles: snap.roles });
 }
 
+/**
+ * Effective branch/warehouse filter after `restrictToScope`: `all` means tenant-wide, otherwise only the listed ids (empty lists mean nothing).
+ * @bizcity-role CTR GRD
+ */
 export interface ScopeFilter { all: boolean; branchIds: string[]; warehouseIds: string[] }
 
 /**
  * Giao phạm vi người dùng CHỌN với phạm vi được phép: `requested ∩ allowed`. Rỗng là rỗng — không bao giờ "rỗng = tất cả" (T028-8).
  * Không chọn gì (undefined) = lấy hết phạm vi được phép. Được phép toàn đơn vị thì giữ nguyên lựa chọn (không chọn = toàn đơn vị).
+ * @bizcity-role GRD
  */
 export function restrictToScope(allowed: AuthzScopeResult, requested: { branchIds?: readonly string[]; warehouseIds?: readonly string[] } = {}): ScopeFilter {
   if (allowed.all) return { all: !requested.branchIds && !requested.warehouseIds, branchIds: [...(requested.branchIds ?? [])], warehouseIds: [...(requested.warehouseIds ?? [])] };
@@ -96,7 +124,10 @@ export function restrictToScope(allowed: AuthzScopeResult, requested: { branchId
 }
 
 // [2026-11-17 04:40 PM khanhtd] NT-HT-003 — GĐ5 (§15 bước 3): MỘT nơi khai triển lần gán theo chi nhánh / kho / nút sơ đồ tổ chức → mã chi nhánh (lớp chi nhánh, bảng rà dùng chung)
-/** Một lần gán có phạm vi, quy về một mã chi nhánh (nút sơ đồ tổ chức → mỗi chi nhánh thuộc nút và cây con một dòng). */
+/**
+ * Một lần gán có phạm vi, quy về một mã chi nhánh (nút sơ đồ tổ chức → mỗi chi nhánh thuộc nút và cây con một dòng).
+ * @bizcity-role CTR GRD
+ */
 export interface LanGanChiNhanh {
   user_id: string; code: string; scope_type: 'branch' | 'warehouse' | 'org_unit';
   role: Role | null; tenant_role_id: string | null; base_role: Role | null; kind: string | null; label: string | null;
@@ -108,6 +139,7 @@ export interface LanGanChiNhanh {
  * Lần gán theo chi nhánh / kho / nút sơ đồ tổ chức còn hiệu lực hôm nay (giờ Việt Nam) của một người (hoặc cả đơn vị khi không truyền
  * `userId`), mỗi dòng một mã chi nhánh. Lần gán kho → đơn vị của kho; lần gán tại đơn vị (scope_type org_unit) → chính đơn vị và mọi đơn vị
  * con (theo `branches.unit_path`, 0174), tính tại thời điểm gọi. Vai trò của đơn vị đã tắt bị bỏ.
+ * @bizcity-role GRD DAT
  */
 export async function lanGanTheoChiNhanh(conn: Db, tenantId: string, userId?: string): Promise<LanGanChiNhanh[]> {
   // [2026-11-29 12:55 AM Johnny Chu - Chu Hoàng Anh] S004-W2-9 (B-15, ADR-0001 D5) — lõi chỉ đọc bảng của lõi (user_role_assignments, tenant_roles); mã chi nhánh / kho / cây đơn vị hỏi CHỦ qua cổng MASTERDATA.

@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 (Trust T02 — DB Lean v0, chủ duyệt "theo đề xuất" 2026-12-05) — kiểm lược đồ TĨNH, chỉ đọc catalog.
 /**
  * DB Lean v0 — những thứ làm CSDL nặng hoặc dễ hỏng mà không cần quan sát tải (bản có tải thật — chỉ mục không ai dùng, DB-08 — để sau):
@@ -12,14 +13,25 @@
  */
 import { createHash } from 'node:crypto';
 
+/**
+ * Schema leanness rule ids: duplicate index, prefix-redundant index, unindexed foreign key, table without primary key, nullable `tenant_id`.
+ * @bizcity-role CTR DEV
+ */
 export type LeanRule = 'LEAN-1.trung' | 'LEAN-2.tien-to' | 'LEAN-3.fk-khong-cm' | 'LEAN-4.khong-pk' | 'LEAN-5.tenant-null';
+/**
+ * One schema leanness finding: rule, table, object name, detail, stable key and a short fingerprint of the detail.
+ * @bizcity-role CTR DEV
+ */
 export interface LeanFinding { rule: LeanRule; table: string; name: string; detail: string; key: string; fp: string }
 interface Q { query<R = Record<string, unknown>>(text: string, values?: unknown[]): Promise<{ rows: R[] }> }
 
 const fpOf = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 12);
 const mk = (rule: LeanRule, table: string, name: string, detail: string): LeanFinding => ({ rule, table, name, detail, key: `${rule} ${table} ${name}`, fp: fpOf(detail) });
 
-/** Kiểm lược đồ `schema` (mặc định public). Kết quả đã sắp theo key. */
+/**
+ * Kiểm lược đồ `schema` (mặc định public). Kết quả đã sắp theo key.
+ * @bizcity-role DEV TRS
+ */
 export async function leanCheck(q: Q, opts: { schema?: string } = {}): Promise<LeanFinding[]> {
   const ns = opts.schema ?? 'public';
   const out: LeanFinding[] = [];

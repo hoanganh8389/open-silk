@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — action đọc của sổ nhận đồng bộ cho màn Chủ dữ liệu (c1, c6; docs/ui/CHU-DU-LIEU.md §4):
 //   core.sync.quarantine (đọc, documents:read) dòng đang cách ly của một trục, kèm lý do và chủ ghi trên trang (pageOwner) — màn dùng pageOwner để đề xuất
 //   "theo chủ mới" (core.authority.follow) khi lý do là NOT_OWNER. App gắn: mountActions(app, SYNC_RECEIVER_ACTIONS) — lõi không tự mở đường.
@@ -15,6 +16,10 @@ const Row = z.object({
   pageOwner: z.object({ instance: z.string(), epoch: z.number().int() }).nullable(), at: z.string(),
 });
 
+/**
+ * Action `core.sync.quarantine` (GET /api/v1/sync/quarantine/:axis): list quarantined replicated rows of an axis, optionally per peer.
+ * @bizcity-role EVT TRS
+ */
 export const syncQuarantineAction = defineAction({
   id: 'core.sync.quarantine', title: 'Dòng đồng bộ đang cách ly', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ axis: Axis, peer: Peer.optional(), limit: z.coerce.number().int().min(1).max(1000).optional() }),
@@ -26,4 +31,8 @@ export const syncQuarantineAction = defineAction({
   },
 });
 
+/**
+ * Sync receiver actions for apps to mount; currently only `syncQuarantineAction`.
+ * @bizcity-role EVT
+ */
 export const SYNC_RECEIVER_ACTIONS: readonly AnyActionDef[] = [syncQuarantineAction] as AnyActionDef[];

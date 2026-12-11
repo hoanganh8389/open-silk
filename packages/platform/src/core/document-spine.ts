@@ -1,4 +1,5 @@
 // @bizcity-layer P documents
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-28 07:52 PM Johnny Chu - Chu Hoàng Anh] S003-14 + S003-19 — trục chứng từ chung (NC-007 §3, §8), học WordPress:
 //   register_post_type → defineDocumentType · wp_posts → business_documents · post_status + transition → workflow YAML + transition()
 //   postmeta → business_documents.meta (khoá khai trong loại, kiểm bằng zod) · comments / nhật ký → document_activities (chỉ thêm)
@@ -20,6 +21,10 @@ import type { Workflow, WorkflowActor, StatusGroup } from './workflow.js';
 //   quản lý (workflow): lõi cấp số, giữ trạng thái — create / update / transition.
 //   phản chiếu (mirror): app giữ bảng nguồn + trạng thái (vd yêu cầu đặt hàng của open-cake, trạng thái do cửa hàng gửi về), lõi giữ bản đầu phiếu
 //   để tìm chứng từ toàn hệ + dòng hoạt động — như trigger đồng bộ business_documents của open-ketoan. App gọi mirror() sau mỗi lần ghi.
+/**
+ * Declaration of a document type `<module>.<type>`: either managed (number `series` + `workflow`) or mirrored (app status map to standard groups), plus allowed meta schema.
+ * @bizcity-role CTR DOC
+ */
 export interface DocumentTypeDef {
   /** `<module>.<loại>` — là tiền tố của doc_ref (loại quản lý: trùng `workflow.type`). */
   type: string;
@@ -39,6 +44,10 @@ const TYPE_RE = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9_-]*$/;
 const GROUPS: readonly StatusGroup[] = ['draft', 'pending', 'approved', 'in_progress', 'done', 'cancelled'];
 const types = new Map<string, DocumentTypeDef>();
 
+/**
+ * Validate and register a document type; throws if the type id is malformed, it declares both or neither workflow / mirror, or the type is already registered differently.
+ * @bizcity-role DOC GRD
+ */
 export function defineDocumentType(def: DocumentTypeDef): DocumentTypeDef {
   if (!TYPE_RE.test(def.type)) throw new Error(`Loại chứng từ dạng <module>.<loại>: ${def.type}`);
   if (!!def.workflow === !!def.mirror) throw new Error(`Loại ${def.type}: khai đúng một trong workflow (lõi quản lý) hoặc mirror (app giữ trạng thái)`);
@@ -54,11 +63,19 @@ export function defineDocumentType(def: DocumentTypeDef): DocumentTypeDef {
   types.set(def.type, def);
   return def;
 }
+/**
+ * Return the registered document type definition; throws `NOT_FOUND` if the type is unknown.
+ * @bizcity-role DOC
+ */
 export function documentType(type: string): DocumentTypeDef {
   const t = types.get(type);
   if (!t) throw Errors.notFound(`loại chứng từ ${type}`);
   return t;
 }
+/**
+ * Return all registered document type definitions.
+ * @bizcity-role DOC
+ */
 export function listDocumentTypes(): DocumentTypeDef[] { return [...types.values()]; }
 type ManagedDef = DocumentTypeDef & { workflow: Workflow; series: string };
 function managed(type: string): ManagedDef {
@@ -67,8 +84,15 @@ function managed(type: string): ManagedDef {
   return t as ManagedDef;
 }
 
-/** Tiền của đầu phiếu. Cùng tiền hạch toán: chỉ `total`. Ngoại tệ: `currency` + `fxRate` + `totalFc` ⇒ `total` tính ở máy chủ. */
+/**
+ * Tiền của đầu phiếu. Cùng tiền hạch toán: chỉ `total`. Ngoại tệ: `currency` + `fxRate` + `totalFc` ⇒ `total` tính ở máy chủ.
+ * @bizcity-role CTR DOC
+ */
 export interface MoneyInput { total?: number; currency?: string; fxRate?: number; totalFc?: number }
+/**
+ * Input for creating or updating a document header: money fields, date, title, partner, org unit, meta and optional `lines` whose sum must equal the total.
+ * @bizcity-role CTR DOC
+ */
 export interface DocumentHeaderInput extends MoneyInput {
   date?: string;
   title?: string;
@@ -79,7 +103,10 @@ export interface DocumentHeaderInput extends MoneyInput {
   /** Thành tiền từng dòng, theo tiền của chứng từ (ngoại tệ ⇒ so với `totalFc`). Truyền vào thì Σ dòng ≠ tổng ⇒ chặn ghi, lỗi chỉ đúng chứng từ + dòng. */
   lines?: MoneyLine[];
 }
-/** Đầu phiếu phản chiếu từ bảng nguồn của app. */
+/**
+ * Đầu phiếu phản chiếu từ bảng nguồn của app.
+ * @bizcity-role CTR DOC
+ */
 export interface MirrorInput extends DocumentHeaderInput {
   /** Khoá trong doc_ref: `<type>:<key>` (vd ULID của app). */
   key: string;
@@ -88,13 +115,20 @@ export interface MirrorInput extends DocumentHeaderInput {
   docNo?: string;
   version?: number;
 }
+/**
+ * Shared document header: reference, type, number, date, title, partner, org unit, status and group, version, money fields, meta, actors and archived flag.
+ * @bizcity-role CTR DOC
+ */
 export interface DocumentHeader {
   docRef: DocRef; type: string; docNo: string; date: string | null; title: string; partnerRef: string; orgUnitCode: string;
   status: string; group: StatusGroup; version: number; total: number; currency: string; fxRate: number; totalFc: number | null;
   meta: Record<string, unknown>; createdBy: string; approvedBy: string; archived: boolean;
 }
 
-/** R-FX-1..3: quy về tiền hạch toán; cùng tiền ⇒ tỷ giá 1, không có nguyên tệ. */
+/**
+ * R-FX-1..3: quy về tiền hạch toán; cùng tiền ⇒ tỷ giá 1, không có nguyên tệ.
+ * @bizcity-role POL FND
+ */
 export function resolveMoney(m: MoneyInput, base = BASE_CURRENCY): { total: number; currency: string; fxRate: number; totalFc: number | null } {
   const currency = m.currency ?? base;
   if (!CURRENCY_RE.test(currency)) throw Errors.validation(`Mã tiền tệ ISO 4217 (ba chữ hoa): ${currency}`);
@@ -141,6 +175,10 @@ async function load(tx: Db, tenantId: string, docRef: string, lock = false): Pro
   return r as unknown as Row;
 }
 
+/**
+ * Core document header service: create numbered drafts, update, transition through the workflow and mirror app-owned documents into `business_documents` with activity records.
+ * @bizcity-role DOC DAT
+ */
 export const documentSpine = {
   /** Tạo đầu phiếu ở trạng thái nháp đầu tiên, cấp số theo dãy của loại, ghi hoạt động "create". */
   async create(tx: Db, tenantId: string, type: string, input: DocumentHeaderInput, actor: string, opts: { baseCurrency?: string } = {}): Promise<DocumentHeader> {

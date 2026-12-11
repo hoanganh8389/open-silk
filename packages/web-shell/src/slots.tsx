@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 + V-4 — khe mở rộng công khai của web-shell (OM12): mã khe ổn định, thứ tự xác định, xung đột báo lỗi, không lách cổng kiểm
 /**
  * Khe mở rộng: app / module CHÈN khối vào màn của web-shell mà không sửa mã web-shell.
@@ -20,35 +22,63 @@ import { createElement, Fragment, type ReactElement, type ReactNode } from 'reac
 import type { Call } from './components.js';
 import type { ScreenMeta } from './model.js';
 
-/** Khe của khung app (app tự đặt `<Slot>` ở khung). */
+/**
+ * Khe của khung app (app tự đặt `<Slot>` ở khung).
+ * @bizcity-role CTR UIX
+ */
 export const SHELL_SLOTS = ['shell:header:trailing', 'shell:footer:before'] as const;
-/** Vị trí khe trên từng loại màn; mã khe = `<view>:<screen key>:<vị trí>`. */
+/**
+ * Vị trí khe trên từng loại màn; mã khe = `<view>:<screen key>:<vị trí>`.
+ * @bizcity-role CTR UIX
+ */
 export const SCREEN_SLOT_POSITIONS = {
   list: ['toolbar-trailing', 'before-table'],
   form: ['after-fields'],
   detail: ['header-trailing', 'after-info'],
 } as const;
+/**
+ * Screen view that has extension slots (a key of `SCREEN_SLOT_POSITIONS`).
+ * @bizcity-role CTR UIX
+ */
 export type ScreenView = keyof typeof SCREEN_SLOT_POSITIONS;
 
 const SCREEN_KEY = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*$/;
 const WIDGET_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/; // <module>.<tên>
 
+/**
+ * Build a screen slot id as `<view>:<screenKey>:<position>`.
+ * @bizcity-role UIX
+ */
 export function slotId(view: ScreenView, screenKey: string, position: string): string {
   return `${view}:${screenKey}:${position}`;
 }
-/** Khe có công khai không (khe khung, hoặc đúng khuôn khe theo màn). */
+/**
+ * Khe có công khai không (khe khung, hoặc đúng khuôn khe theo màn).
+ * @bizcity-role UIX GRD
+ */
 export function isPublicSlot(id: string): boolean {
   if ((SHELL_SLOTS as readonly string[]).includes(id)) return true;
   const [view, key, pos, ...rest] = id.split(':');
   if (rest.length || !view || !key || !pos || !(view in SCREEN_SLOT_POSITIONS) || !SCREEN_KEY.test(key)) return false;
   return (SCREEN_SLOT_POSITIONS[view as ScreenView] as readonly string[]).includes(pos);
 }
-/** Mọi khe của một màn (theo các view màn có). */
+/**
+ * Mọi khe của một màn (theo các view màn có).
+ * @bizcity-role UIX
+ */
 export function screenSlots(meta: Pick<ScreenMeta, 'key' | 'views'>): string[] {
   return meta.views.flatMap((v) => (SCREEN_SLOT_POSITIONS[v] as readonly string[]).map((p) => slotId(v, meta.key, p)));
 }
 
+/**
+ * Context passed to a slot widget's `render`: slot id and optional `call`, screen metadata and current record.
+ * @bizcity-role CTR UIX
+ */
 export interface SlotContext { slot: string; call?: Call; screen?: ScreenMeta; record?: Record<string, unknown> }
+/**
+ * Widget contributed to a public slot: `<module>.<name>` id, slot, priority (lower first, default 100), `render` function and guard / replace options.
+ * @bizcity-role CTR UIX
+ */
 export interface SlotWidget {
   /** `<module>.<tên>` — duy nhất trong app. */
   id: string;
@@ -64,11 +94,23 @@ export interface SlotWidget {
   replaces?: string;
 }
 
+/**
+ * Error code of a slot registration problem: bad id, unknown slot, duplicate, guard violation, invalid replace or conflict.
+ * @bizcity-role CTR UIX
+ */
 export type SlotErrorCode = 'SLOT_ID' | 'SLOT_UNKNOWN' | 'SLOT_DUPLICATE' | 'SLOT_GUARD' | 'SLOT_REPLACE' | 'SLOT_CONFLICT';
+/**
+ * Error thrown by `SlotRegistry`, carrying a `SlotErrorCode` in `code`.
+ * @bizcity-role CTR UIX
+ */
 export class SlotError extends Error {
   constructor(readonly code: SlotErrorCode, message: string) { super(message); this.name = 'SlotError'; }
 }
 
+/**
+ * Registry of slot widgets: `register` validates id, slot and uniqueness, `disable` turns a widget off, `widgetsFor` returns ordered widgets for a slot, `check` validates all.
+ * @bizcity-role UIX RNT
+ */
 export class SlotRegistry {
   private readonly widgets = new Map<string, SlotWidget>();
   private readonly off = new Set<string>();
@@ -111,11 +153,21 @@ export class SlotRegistry {
   ids(): string[] { return [...this.widgets.keys()].sort(); }
 }
 
-/** Sổ khe mặc định của app (một tiến trình / một trang). */
+/**
+ * Sổ khe mặc định của app (một tiến trình / một trang).
+ * @bizcity-role UIX RNT
+ */
 export const slots = new SlotRegistry();
+/**
+ * Register a slot widget in the given registry (default `slots`); throws `SlotError` on invalid or duplicate widgets.
+ * @bizcity-role UIX
+ */
 export const registerSlotWidget = (w: SlotWidget, reg: SlotRegistry = slots): void => reg.register(w);
 
-/** Đặt một khe. Không có khối ⇒ không vẽ gì (không thêm thẻ rỗng). */
+/**
+ * Đặt một khe. Không có khối ⇒ không vẽ gì (không thêm thẻ rỗng).
+ * @bizcity-role UIX
+ */
 export function Slot({ name, ctx, registry = slots }: { name: string; ctx?: Omit<SlotContext, 'slot'>; registry?: SlotRegistry }): ReactElement | null {
   let list: SlotWidget[];
   try { list = registry.widgetsFor(name); } catch (e) {

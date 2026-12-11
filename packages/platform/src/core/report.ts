@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 10:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-1 — khung báo cáo ở lõi theo PHASE-005 · 85 (S005-F9-1 phần lõi; chủ duyệt làm 2026-12-02).
 /**
  * KHUNG BÁO CÁO — Core KHÔNG tính số nghiệp vụ (Q-P5-12, R-CORE-8): app khai `source` (truy vấn của app, chạy trong giao dịch đã gắn đơn vị / RLS,
@@ -21,13 +22,32 @@ import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
 import { xlsxWorkbook } from './xlsx.js';
 
+/**
+ * Aggregation operator for a report measure: `sum`, `count`, `min` or `max`.
+ * @bizcity-role CTR DAT
+ */
 export type Measure = 'sum' | 'count' | 'min' | 'max';
-/** Số đo: viết ngắn `'sum'` (gộp chính cột cùng tên) hoặc `{ op, of }` (gộp cột `of` — vd tổng và lớn nhất của cùng một cột). */
+/**
+ * Số đo: viết ngắn `'sum'` (gộp chính cột cùng tên) hoặc `{ op, of }` (gộp cột `of` — vd tổng và lớn nhất của cùng một cột).
+ * @bizcity-role CTR DAT
+ */
 export type MeasureDef = Measure | { op: Measure; of: string };
 const opOf = (m: MeasureDef): Measure => (typeof m === 'string' ? m : m.op);
 const colOf = (name: string, m: MeasureDef): string => (typeof m === 'string' ? name : m.of);
+/**
+ * One report row, keyed by column name.
+ * @bizcity-role CTR DAT
+ */
 export type ReportRow = Record<string, unknown>;
+/**
+ * Context passed to a report `source`: transaction, tenant id and the caller's `branchScope`, which the source must apply (null unrestricted, empty sees nothing).
+ * @bizcity-role CTR GRD
+ */
 export interface ReportSourceCtx { tx: Db; tenantId: string; /** Chi nhánh của vai (null = không giới hạn; [] = không thấy gì) — app PHẢI áp vào truy vấn. */ branchScope: readonly string[] | null }
+/**
+ * Declarative report definition: `<module>.<name>` key, label, permission, zod params, row `source`, dimensions, measures, labels, drill-downs and source row cap.
+ * @bizcity-role CTR DAT
+ */
 export interface ReportDef<P extends z.ZodObject = z.ZodObject> {
   /** `<module>.<tên>` */
   key: string;
@@ -75,7 +95,10 @@ function fold(op: Measure, acc: Dec | null, v: Dec): Dec {
   if (op === 'min') return { int: a < b ? a : b, scale: sc };
   return { int: a > b ? a : b, scale: sc };
 }
-/** Gộp các dòng theo `groupBy` (thứ tự ổn định theo khoá nhóm). Hàm thuần — test trực tiếp. */
+/**
+ * Gộp các dòng theo `groupBy` (thứ tự ổn định theo khoá nhóm). Hàm thuần — test trực tiếp.
+ * @bizcity-role DAT FND
+ */
 export function aggregate(rows: readonly ReportRow[], groupBy: readonly string[], measures: Record<string, MeasureDef>): { rows: ReportRow[]; totals: ReportRow } {
   const groups = new Map<string, { dims: ReportRow; acc: Record<string, Dec | null>; n: number }>();
   const total: Record<string, Dec | null> = {}; let totalN = 0;
@@ -100,6 +123,10 @@ export function aggregate(rows: readonly ReportRow[], groupBy: readonly string[]
 const KEY_RE = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/; // khớp mã action <module>.<tên>.run (không gạch dưới)
 const COL_RE = /^[a-z][a-z0-9_]{0,39}$/;
 const reports = new Map<string, ReportDef>();
+/**
+ * Return every registered `ReportDef`, sorted by key.
+ * @bizcity-role DAT
+ */
 export const listReportDefs = (): ReportDef[] => [...reports.values()].sort((a, b) => a.key.localeCompare(b.key));
 
 const csvCell = (v: unknown): string => {
@@ -109,10 +136,21 @@ const csvCell = (v: unknown): string => {
 };
 
 // [2026-12-03 12:20 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 — dạng xuất + trang in
+/**
+ * Supported report export formats: `csv`, `xlsx` and printable `html`.
+ * @bizcity-role CTR DAT
+ */
 export const REPORT_EXPORT_FORMATS = ['csv', 'xlsx', 'html'] as const;
+/**
+ * One of the export formats in `REPORT_EXPORT_FORMATS`.
+ * @bizcity-role CTR DAT
+ */
 export type ReportExportFormat = (typeof REPORT_EXPORT_FORMATS)[number];
 const esc = (v: unknown) => (v === null || v === undefined ? '' : String(v)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-/** Trang HTML tự đủ để in khổ A4 (trình duyệt: In ⇒ Lưu dạng PDF). Không script, không tài nguyên ngoài; mọi giá trị đã thoát. */
+/**
+ * Trang HTML tự đủ để in khổ A4 (trình duyệt: In ⇒ Lưu dạng PDF). Không script, không tài nguyên ngoài; mọi giá trị đã thoát.
+ * @bizcity-role UIX
+ */
 export function reportPrintHtml(a: { title: string; columns: readonly { field: string; label: string; kind: 'dimension' | 'measure' }[]; rows: readonly ReportRow[]; totals: readonly unknown[];
   params: Record<string, unknown>; groupBy: readonly string[]; runId: string; at: string }): string {
   const num = (c: { kind: string }) => (c.kind === 'measure' ? ' class="so"' : '');
@@ -130,6 +168,10 @@ thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>
 </body></html>\n`;
 }
 
+/**
+ * Validate and register a `ReportDef`, returning `run` and `export` actions that load source rows, group by dimensions with exact decimal measures and audit each run; throws on an invalid definition.
+ * @bizcity-role DAT RNT
+ */
 export function defineReport<P extends z.ZodObject>(def: ReportDef<P>): { run: AnyActionDef; export: AnyActionDef; def: ReportDef<P> } {
   const bad: string[] = [];
   // [2026-12-03 12:20 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 — groupBy / format là tham số của lõi
@@ -217,6 +259,10 @@ export function defineReport<P extends z.ZodObject>(def: ReportDef<P>): { run: A
   return { run, export: exp, def };
 }
 
+/**
+ * Action `core.reports.list` (GET /api/v1/reports): list the registered reports the caller can run, with dimensions, measures and run path.
+ * @bizcity-role DAT
+ */
 export const reportsListAction = defineAction({
   id: 'core.reports.list', title: 'Báo cáo được chạy', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({}),
@@ -226,4 +272,8 @@ export const reportsListAction = defineAction({
     return { items: listReportDefs().filter((r) => ctx.can(r.permission)).map((r) => ({ key: r.key, label: r.label, dimensions: r.dimensions, measures: Object.fromEntries(Object.entries(r.measures).map(([m, md]) => [m, typeof md === 'string' ? md : `${md.op}(${md.of})`])), path: `/api/v1/reports/${r.key}` })) };
   },
 });
+/**
+ * Report actions an app mounts: currently only `reportsListAction` (`core.reports.list`).
+ * @bizcity-role DAT RNT
+ */
 export const REPORT_ACTIONS: readonly AnyActionDef[] = [reportsListAction] as AnyActionDef[];

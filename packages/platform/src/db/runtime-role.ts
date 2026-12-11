@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-06 10:14 PM Johnny Chu - Chu Hoàng Anh] ADR-0013 (cll:0001) — vai chạy của app: tạo vai NOLOGIN NOSUPERUSER NOBYPASSRLS nếu chưa có, cấp DML + dùng sequence + gọi hàm; chỉ ở bước migrate (D2), tên kiểm trước khi kết nối (D3), chạy lại được (D4).
 // [2026-12-07 08:57 AM Johnny Chu - Chu Hoàng Anh] ADR-0013 phụ lục A (cll:0001) — cấp quyền MỘT LẦN, đánh dấu bằng quyền mặc định (pg_default_acl); đã có ⇒ không GRANT lại (không trả quyền app đã thu: bảng sổ, cột tiền, hàm SECURITY DEFINER); bảng không có quyền nào ⇒ cảnh báo.
 /**
@@ -17,13 +18,24 @@
 import pg from 'pg';
 import { guardClient } from './site.js'; // [2026-12-10 07:37 PM Johnny Chu - Chu Hoàng Anh] L-204
 
+/**
+ * Pattern a runtime database role name must match: lowercase letter or underscore, then 1-62 lowercase letters, digits or underscores.
+ * @bizcity-role GRD
+ */
 export const RUNTIME_ROLE_RE = /^[a-z_][a-z0-9_]{1,62}$/;
 
+/**
+ * Error raised for an invalid (`RUNTIME_ROLE_INVALID`) or over-privileged (`RUNTIME_ROLE_PRIVILEGED`) runtime database role; the code prefixes the message.
+ * @bizcity-role GRD
+ */
 export class RuntimeRoleError extends Error {
   constructor(readonly code: 'RUNTIME_ROLE_INVALID' | 'RUNTIME_ROLE_PRIVILEGED', message: string) { super(`${code}: ${message}`); this.name = 'RuntimeRoleError'; }
 }
 
-/** Kiểm tên vai (không chạm CSDL). Sai ⇒ RuntimeRoleError RUNTIME_ROLE_INVALID. */
+/**
+ * Kiểm tên vai (không chạm CSDL). Sai ⇒ RuntimeRoleError RUNTIME_ROLE_INVALID.
+ * @bizcity-role GRD
+ */
 export function assertRuntimeRoleName(role: string): void {
   if (!RUNTIME_ROLE_RE.test(role)) throw new RuntimeRoleError('RUNTIME_ROLE_INVALID', `runtime role "${role}" must match ${RUNTIME_ROLE_RE}`);
 }
@@ -34,6 +46,10 @@ async function ddl(c: Q, template: string, ...names: string[]): Promise<void> {
   await c.query(q.rows[0]!.q);
 }
 
+/**
+ * SQL grant templates (with `%I` for the role) giving the app runtime role usage on `public` and DML, sequence and function execute rights on all its objects.
+ * @bizcity-role GRD DAT
+ */
 export const RUNTIME_ROLE_GRANTS = [
   'GRANT USAGE ON SCHEMA public TO %I',
   'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I',
@@ -41,7 +57,10 @@ export const RUNTIME_ROLE_GRANTS = [
   'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO %I',
 ] as const;
 
-/** Quyền mặc định cho đối tượng CURRENT_USER tạo sau này — cùng tập với RUNTIME_ROLE_GRANTS. Mục trên bảng là dấu "đã cấp" (phụ lục A). */
+/**
+ * Quyền mặc định cho đối tượng CURRENT_USER tạo sau này — cùng tập với RUNTIME_ROLE_GRANTS. Mục trên bảng là dấu "đã cấp" (phụ lục A).
+ * @bizcity-role GRD DAT
+ */
 export const RUNTIME_ROLE_DEFAULT_GRANTS = [
   'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO %I',
   'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO %I',
@@ -66,7 +85,10 @@ async function uncoveredTables(c: Q, role: string): Promise<string[]> {
   return r.rows.map((x) => x.t);
 }
 
-/** Tạo (nếu chưa có) và cấp quyền cho vai chạy của app. Gọi SAU khi áp migration, bằng kết nối chủ bảng. Trả `created` = vai mới tạo lần này, `granted` = lần này có cấp quyền (phụ lục A). */
+/**
+ * Tạo (nếu chưa có) và cấp quyền cho vai chạy của app. Gọi SAU khi áp migration, bằng kết nối chủ bảng. Trả `created` = vai mới tạo lần này, `granted` = lần này có cấp quyền (phụ lục A).
+ * @bizcity-role GRD DAT RNT
+ */
 export async function ensureRuntimeRole(connectionString: string, role: string, log: (msg: string) => void = () => {}): Promise<{ role: string; created: boolean; granted: boolean }> {
   assertRuntimeRoleName(role);
   const c = guardClient(new pg.Client({ connectionString }));

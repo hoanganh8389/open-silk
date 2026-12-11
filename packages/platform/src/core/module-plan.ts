@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (PHASE-005 · 50 §4) — dời từ @bizcity/module-sdk/src/vong-doi.ts (S005-ML-1) xuống lõi để trình cài / bật
 //   module của lõi (core/module-lifecycle.ts) dùng được; module-sdk xuất lại (một bản mã, chiều phụ thuộc module-sdk → platform giữ nguyên).
 //   Không thêm phụ thuộc (R-PLAT-5): bộ so semver tối giản (^ ~ >= > <= < =, khoảng trắng = và, || = hoặc, * / x).
@@ -59,11 +60,15 @@ function bound(c: string): Bound | null {
   }
 }
 const inBound = (x: Ver, b: Bound) => (b.min === null || (b.incMin ? cmp(x, b.min) >= 0 : cmp(x, b.min) > 0)) && (b.max === null || (b.incMax ? cmp(x, b.max) <= 0 : cmp(x, b.max) < 0));
-/** Khoảng semver hợp lệ (mọi điều kiện đọc được). */
+/**
+ * Khoảng semver hợp lệ (mọi điều kiện đọc được).
+ * @bizcity-role FND
+ */
 export const validRange = (range: string): boolean => range.split('||').every((alt) => alt.trim().split(/\s+/).every((c) => bound(c) !== null));
 /**
  * `version` thoả `range`? Sai khuôn ⇒ false. Bản prerelease chỉ thoả khi nhóm điều kiện có mốc prerelease cùng [chính, phụ, vá]
  * (luật node-semver), trừ khi `includePrerelease`.
+ * @bizcity-role FND RNT
  */
 export function satisfies(version: string, range: string, opts: { includePrerelease?: boolean } = {}): boolean {
   const x = parseVer(version); if (!x) return false;
@@ -76,11 +81,21 @@ export function satisfies(version: string, range: string, opts: { includePrerele
 }
 
 // ── khai báo ─────────────────────────────────────────────────────────────────────
-/** Phụ thuộc của module: bản lõi + module khác theo khoá (không theo gói npm — PHASE-005 · 50 §4). */
+/**
+ * Phụ thuộc của module: bản lõi + module khác theo khoá (không theo gói npm — PHASE-005 · 50 §4).
+ * @bizcity-role CTR RNT
+ */
 export interface ModuleRequires { core?: string; modules?: Record<string, string> }
 
-/** Ngữ cảnh hook vòng đời — runtime cài / bật module truyền vào (S005-ML-2). Hook phải IDEMPOTENT (chạy lại không hỏng). */
+/**
+ * Ngữ cảnh hook vòng đời — runtime cài / bật module truyền vào (S005-ML-2). Hook phải IDEMPOTENT (chạy lại không hỏng).
+ * @bizcity-role CTR RNT
+ */
 export interface LifecycleCtx { moduleKey: string; [k: string]: unknown }
+/**
+ * Optional module lifecycle hooks: `onInstall`, `onUpgrade`, `onEnable`/`onDisable` per tenant (disable keeps data), idempotent `onUninstall`, and `health` for readiness.
+ * @bizcity-role CTR RNT
+ */
 export interface ModuleLifecycle {
   /** Một lần mỗi bản cài, sau migration của module. */
   onInstall?: (ctx: LifecycleCtx) => Promise<void> | void;
@@ -97,12 +112,16 @@ export interface ModuleLifecycle {
   health?: (ctx: LifecycleCtx) => Promise<{ ok: boolean; detail?: string }> | { ok: boolean; detail?: string };
 }
 
-/** Đủ để lập kế hoạch: khoá, phiên bản, phụ thuộc. ModuleDef (defineModule) thoả kiểu này. */
+/**
+ * Đủ để lập kế hoạch: khoá, phiên bản, phụ thuộc. ModuleDef (defineModule) thoả kiểu này.
+ * @bizcity-role CTR RNT
+ */
 export interface PlannableModule { manifest: { key: string; version: string }; requires?: ModuleRequires }
 
 /**
  * Thứ tự cài / nâng theo đồ thị phụ thuộc (phụ thuộc trước). Lỗi: module cần chưa có trong danh sách, phiên bản không thoả khoảng,
  * vòng phụ thuộc, khoá trùng. Có lỗi ⇒ `order` chỉ gồm các module không dính lỗi (theo đúng thứ tự).
+ * @bizcity-role RNT
  */
 export function planModules<T extends PlannableModule>(mods: readonly T[]): { order: T[]; errors: string[] } {
   const errors: string[] = [];
@@ -129,6 +148,9 @@ export function planModules<T extends PlannableModule>(mods: readonly T[]): { or
   return { order, errors };
 }
 
-/** Tắt module `key` có làm hỏng module đang bật nào không (đặc tả 50 §4: chặn, nêu tên). Trả danh sách module đang bật cần `key`. */
+/**
+ * Tắt module `key` có làm hỏng module đang bật nào không (đặc tả 50 §4: chặn, nêu tên). Trả danh sách module đang bật cần `key`.
+ * @bizcity-role RNT GRD
+ */
 export const dependentsOf = (key: string, enabled: readonly PlannableModule[]): string[] =>
   enabled.filter((m) => m.manifest.key !== key && Object.keys(m.requires?.modules ?? {}).includes(key)).map((m) => m.manifest.key).sort();

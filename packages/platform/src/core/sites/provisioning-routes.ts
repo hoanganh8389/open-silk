@@ -1,4 +1,5 @@
 // @bizcity-layer P sites
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-09 12:20 AM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D2 app mỏng: route Provisioning API /_sites/v1 rút từ open-ketoan (apps/api/src/modules/sites/provisioning.routes.ts),
 //   cùng 14 route, cùng khuôn trả, cùng mã lỗi (hợp đồng với Hub không đổi). App gắn: app.register(provisioningRoutes).
 // [2026-11-22 10:48 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5a (D039-14): route Provisioning API /_sites/v1 — chỉ chế độ multi, chỉ tên miền điều hành, khoá prov_…, Idempotency-Key bắt buộc với lệnh ghi
@@ -81,7 +82,10 @@ const siteIdOf = (req: FastifyRequest) => (req.params as { siteId: string }).sit
 const SITE_STATUSES = ['provisioning', 'active', 'suspended', 'upgrading', 'migration_failed', 'deleted'] as const;
 const ATTENTION_FLAGS = ['backup_missing', 'backup_stale', 'schema_behind', 'migration_failed', 'upgrading', 'suspended'] as const;
 
-/** Số site theo trạng thái / dấu cần chú ý, đặt đủ mọi nhãn (0 khi không có) để giá trị cũ không đọng. Chế độ single: không làm gì. */
+/**
+ * Số site theo trạng thái / dấu cần chú ý, đặt đủ mọi nhãn (0 khi không có) để giá trị cũ không đọng. Chế độ single: không làm gì.
+ * @bizcity-role TRS
+ */
 export async function collectSiteMetrics(): Promise<void> {
   if (siteMode() !== 'multi') return;
   const h = await health();
@@ -89,6 +93,10 @@ export async function collectSiteMetrics(): Promise<void> {
   for (const f of ATTENTION_FLAGS) metrics.sitesAttention.set({ flag: f }, h.attention[f] ?? 0);
 }
 
+/**
+ * Mount the `/_sites/v1` Provisioning API routes (health, sites, lifecycle commands, domains, backups, restore, jobs) and register the site metrics collector.
+ * @bizcity-role RNT INT
+ */
 export async function provisioningRoutes(app: FastifyInstance): Promise<void> {
   registerCollector('sites', collectSiteMetrics, 5 * 60_000);
   const r = app.withTypeProvider<ZodTypeProvider>();

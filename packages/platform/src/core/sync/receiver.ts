@@ -1,4 +1,5 @@
 // @bizcity-layer P master-data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ phía bản chiếu (migration 0014, docs/DONG-BO-PHIA-NHAN.md).
 /**
  * syncReceiver — áp MỘT trang feed bizcity_sync@1 trong giao dịch của người gọi:
@@ -17,11 +18,31 @@ const any = (tx: unknown) => tx as Kysely<any>;
 const PEER_RE = /^[a-z0-9][a-z0-9._-]{0,119}$/;
 const AXIS_RE = /^[a-z][a-z0-9_-]{0,39}$/;
 
+/**
+ * Source of pulled sync data: peer instance id and master-data axis.
+ * @bizcity-role CTR EVT
+ */
 export interface SyncSource { peer: string; axis: string }
+/**
+ * Action applied to a replicated row: `insert`, `update` or `tombstone`.
+ * @bizcity-role CTR EVT
+ */
 export type AppliedAction = 'insert' | 'update' | 'tombstone';
 // [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b — tham số thứ năm: bên phát, trục, epoch chủ trên trang (bảng bản sao cần peer_instance + owner_epoch); gọi cũ vẫn chạy
+/**
+ * Context passed to an `OnApply` hook: peer instance, axis, owner epoch and whether ownership was unverified.
+ * @bizcity-role CTR EVT
+ */
 export interface ApplyContext { peer: string; axis: string; ownerEpoch: number | null; ownerUnverified: boolean }
+/**
+ * Hook called in the transaction for each applied replicated row, with tenant, row, action and `ApplyContext`.
+ * @bizcity-role CTR EVT
+ */
 export type OnApply = (tx: Db, tenantId: string, row: ChangeRow, action: AppliedAction, ctx: ApplyContext) => Promise<void>;
+/**
+ * Result of applying one sync page: row count, applied counts per action, skipped stale/duplicate counts, quarantined count, owner-unverified flag and cursor.
+ * @bizcity-role CTR EVT
+ */
 export interface ApplyPageResult {
   rows: number;
   applied: Record<AppliedAction, number>;
@@ -41,6 +62,10 @@ function checkSource(src: SyncSource): void {
   if (!AXIS_RE.test(src.axis)) throw Errors.validation(`Trục "${src.axis}" không hợp lệ`, { field: 'axis' });
 }
 
+/**
+ * Receiver side of pull sync: read the stored cursor per peer and axis, apply a change page idempotently (skipping stale/duplicate rows) and list quarantined rows.
+ * @bizcity-role EVT DAT
+ */
 export const syncReceiver = {
   /** Con trỏ đã áp tới đâu (null = chưa kéo lần nào ⇒ gửi `since` rỗng, bên phát trả con trỏ bắt đầu). */
   async cursor(tx: Db, tenantId: string, src: SyncSource): Promise<string | null> {

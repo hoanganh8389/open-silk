@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-05 06:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W1 nền: sổ quyền = 18 quyền Core (nhãn rủi ro / tài nguyên / thao tác) + quyền module; so bản chụp ra new / active / changed / removed; diff nâng cấp (ADR-0027 D1, SC-AUTH-05)
 /**
  * Sổ quyền nằm trong CODE (ADR-0027 D1). Bản chụp authz_registry_seen chỉ để biết quyền nào mới / đổi nghĩa / bị bỏ:
@@ -15,7 +16,10 @@ import { PERMISSIONS, impliersOf, listModulePermissions, type CorePermission } f
 type CoreMeta = Omit<AuthzPermissionDef, 'key' | 'label' | 'module'> & { label: string; defaults?: AuthzConditions };
 
 // [2026-11-24 06:20 PM Johnny Chu - Chu Hoàng Anh] P2b-3 — còn 12 quyền NỀN; siêu dữ liệu 6 quyền kế toán chuyển sang ketoanAuthzPreset (khai như quyền module, giữ nguyên rủi ro / tài nguyên / bí danh).
-/** Siêu dữ liệu quyền Core — chuỗi quyền giữ nguyên (D-AUTH-02). `high`: không mẫu *, không khoá API / trợ lý (AUTHZ-09). */
+/**
+ * Siêu dữ liệu quyền Core — chuỗi quyền giữ nguyên (D-AUTH-02). `high`: không mẫu *, không khoá API / trợ lý (AUTHZ-09).
+ * @bizcity-role GRD CTR
+ */
 export const CORE_PERMISSION_META: Record<CorePermission, CoreMeta> = {
   'documents:read': { label: 'Xem chứng từ', risk: 'low', resource: 'document', operation: 'read', scopeKinds: ['branch', 'warehouse'] },
   'documents:write': { label: 'Lập / sửa / huỷ chứng từ', risk: 'low', resource: 'document', operation: 'update', scopeKinds: ['branch', 'warehouse'] },
@@ -31,13 +35,19 @@ export const CORE_PERMISSION_META: Record<CorePermission, CoreMeta> = {
   'devtools:read': { label: 'Bàn điều tra cho nhà phát triển', risk: 'high', resource: 'devtools', operation: 'read' },
 };
 
-/** Băm NGHĨA của quyền — đổi nhãn / bí danh không đổi băm; đổi rủi ro / tài nguyên / thao tác / độ nhạy cảm thì đổi. */
+/**
+ * Băm NGHĨA của quyền — đổi nhãn / bí danh không đổi băm; đổi rủi ro / tài nguyên / thao tác / độ nhạy cảm thì đổi.
+ * @bizcity-role GRD FND
+ */
 export function meaningHash(def: Pick<AuthzPermissionDef, 'risk' | 'resource' | 'operation' | 'sensitive'>): string {
   const canon = JSON.stringify([def.risk ?? 'low', def.resource ?? null, def.operation ?? null, def.sensitive ?? null]);
   return `sha256:${createHash('sha256').update(canon).digest('hex')}`;
 }
 
-/** Mọi quyền đang có trong code: Core + module đã đăng ký lúc khởi động. */
+/**
+ * Mọi quyền đang có trong code: Core + module đã đăng ký lúc khởi động.
+ * @bizcity-role GRD
+ */
 export function codePermissions(): (AuthzPermissionDef & { defaults?: AuthzConditions })[] {
   const core = PERMISSIONS.map((key) => ({ key, module: 'core', ...CORE_PERMISSION_META[key] }));
   // auth.ts hôm nay chỉ khai key / label / roles / risk; trường mở rộng (resource, operation, …) đọc như tuỳ chọn để khi sổ quyền được mở rộng thì tự có.
@@ -53,10 +63,22 @@ export function codePermissions(): (AuthzPermissionDef & { defaults?: AuthzCondi
   return [...core, ...mods];
 }
 
+/**
+ * Previously stored permission catalog row (key, meaning hash, status) used by `buildCatalog` to detect new or changed permissions.
+ * @bizcity-role CTR GRD
+ */
 export interface SeenRow { permission_key: string; meaning_hash: string; status: AuthzPermissionStatus }
 
+/**
+ * Permission catalog entry with optional default conditions, as produced by `buildCatalog`.
+ * @bizcity-role CTR GRD
+ */
 export type CatalogEntry = AuthzCatalogEntry & { defaults?: AuthzConditions };
 
+/**
+ * Build the permission catalog map from definitions, defaulting risk to low and marking each entry active, new or changed by comparing meaning hashes with `seen` rows.
+ * @bizcity-role GRD
+ */
 export function buildCatalog(defs: readonly (AuthzPermissionDef & { defaults?: AuthzConditions })[], seen?: readonly SeenRow[]): Map<string, CatalogEntry> {
   const out = new Map<string, CatalogEntry>();
   const prev = seen ? new Map(seen.map((s) => [s.permission_key, s])) : null;
@@ -72,13 +94,20 @@ export function buildCatalog(defs: readonly (AuthzPermissionDef & { defaults?: A
   return out;
 }
 
+/**
+ * Result of `diffCatalog`: permission keys added, removed, and changed in meaning (with whether the risk level was raised).
+ * @bizcity-role CTR GRD
+ */
 export interface CatalogDiff {
   added: string[];
   removed: string[];
   changed: { key: string; riskRaised: boolean }[];
 }
 
-/** Diff hai lần nạp sổ (nâng cấp module): quyền mới, đổi nghĩa (rủi ro tăng → luật cấp quyền đó phải xác nhận lại), bị bỏ. */
+/**
+ * Diff hai lần nạp sổ (nâng cấp module): quyền mới, đổi nghĩa (rủi ro tăng → luật cấp quyền đó phải xác nhận lại), bị bỏ.
+ * @bizcity-role GRD
+ */
 export function diffCatalog(prev: ReadonlyMap<string, AuthzCatalogEntry>, next: ReadonlyMap<string, AuthzCatalogEntry>): CatalogDiff {
   const live = (m: ReadonlyMap<string, AuthzCatalogEntry>) => new Map([...m].filter(([, e]) => e.status !== 'removed'));
   const a = live(prev), b = live(next);

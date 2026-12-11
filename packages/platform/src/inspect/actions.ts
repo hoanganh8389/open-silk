@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] S006-I2-1 — Bàn soi (ADR-0006): đọc ra qua action — REST + MCP, quyền devtools:read, chỉ trace của đơn vị người gọi
 /**
  * ĐỌC RA của Bàn soi (PHASE-006 · 10 §7). Hai action chỉ đọc bộ đệm trong bộ nhớ (collector.ts), không chạm CSDL nghiệp vụ.
@@ -33,6 +34,10 @@ const TRACE_ID = z.string().regex(/^[0-9a-f]{32}$/, 'traceId là 32 ký tự hex
 
 const NOT_ENABLED = 'Bàn soi đang tắt (INSPECTOR). Bật ở máy phát triển: đặt INSPECTOR=dev rồi khởi động lại; bản thật không bật được chế độ này.';
 
+/**
+ * Action `core.inspect.traces` listing up to 50 recent requests captured by the in-process inspector, with its enabled state and mode.
+ * @bizcity-role TRS
+ */
 export const inspectTracesAction = defineAction({
   id: 'core.inspect.traces', title: 'Bàn soi: yêu cầu gần đây', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
   input: z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }),
@@ -58,6 +63,10 @@ export const inspectTracesAction = defineAction({
 // [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — Môi trường cho ô #i1: chỉ phiên bản + tên, không dữ liệu nghiệp vụ; đơn vị che còn 2 ký tự cuối.
 //   Bảng chưa có (CSDL dựng dở) ⇒ trường đó rỗng / null, không làm hỏng danh sách lượt.
 let aboutCache: ReturnType<typeof readAbout> | undefined;
+/**
+ * Mask a tenant id for display, keeping only its last two characters (e.g. `t-•••42`).
+ * @bizcity-role GRD TRS
+ */
 export const maskTenant = (id: string): string => (id.length > 2 ? `t-•••${id.slice(-2)}` : 't-•••');
 async function readEnv(ctx: ActionContext): Promise<{ openSilk: string; app: string | null; modules: { key: string; version: string }[]; lastMigration: string | null; tenant: string }> {
   aboutCache ??= readAbout();
@@ -69,6 +78,10 @@ async function readEnv(ctx: ActionContext): Promise<{ openSilk: string; app: str
   return { openSilk: aboutCache.openSilk.version, app: aboutCache.app ? `${aboutCache.app.id} ${aboutCache.app.version}` : null, modules, lastMigration, tenant: maskTenant(String(ctx.tenant.id)) };
 }
 
+/**
+ * Action `core.inspect.trace` (`GET /api/v1/system/inspect/traces/:traceId`) returning the captured spans of one request; throws if the inspector is disabled.
+ * @bizcity-role TRS
+ */
 export const inspectTraceAction = defineAction({
   id: 'core.inspect.trace', title: 'Bàn soi: một yêu cầu', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
   input: z.object({ traceId: TRACE_ID }),
@@ -83,6 +96,10 @@ export const inspectTraceAction = defineAction({
 });
 
 // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — số đếm từng vùng tên của lớp cache chung (cả tiến trình, chỉ số đếm — không khoá, không giá trị, không đơn vị). Bàn soi tắt ⇒ enabled=false, rỗng.
+/**
+ * Action `core.inspect.caches` (`GET /api/v1/system/inspect/caches`) reporting the shared cache layer per tenant or per process.
+ * @bizcity-role TRS
+ */
 export const inspectCachesAction = defineAction({
   id: 'core.inspect.caches', title: 'Bàn soi: lớp cache chung', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
   // [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — mặc định CHỈ số đếm của đơn vị người gọi; `view: 'process'` (cả tiến trình, mọi đơn vị) qua cổng Vận hành như core.inspect.sample
@@ -100,6 +117,10 @@ export const inspectCachesAction = defineAction({
 // [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 — từ trace ⇒ sự kiện đã đẩy (event_outbox theo trace_parent) + bằng chứng (audit_logs theo trace_id). Chỉ đọc thứ lõi đã lưu, không thêm bảng; không trả data / before / after.
 const cut = (s: string | null, n = 200): string | null => (s === null ? null : s.length > n ? s.slice(0, n) + '…' : s);
 
+/**
+ * Action `core.inspect.links` returning the outbox events and audit evidence recorded for one trace id.
+ * @bizcity-role TRS
+ */
 export const inspectLinksAction = defineAction({
   id: 'core.inspect.links', title: 'Bàn soi: sự kiện và bằng chứng của một yêu cầu', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
   input: z.object({ traceId: TRACE_ID }),
@@ -141,6 +162,10 @@ async function readLinks(tx: Transaction<Database>, tenantId: string, traceId: s
 }
 
 // [2026-11-29 08:07 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 — gói truy vết bizcity_trace_pack@1 (TP-1…7): một tệp JSON tái hiện được lỗi, không dữ liệu khách
+/**
+ * Action `core.inspect.pack` (`GET /api/v1/system/inspect/traces/:traceId/pack`) exporting a trace pack for one request; throws if the inspector is disabled.
+ * @bizcity-role TRS
+ */
 export const inspectPackAction = defineAction({
   id: 'core.inspect.pack', title: 'Bàn soi: xuất gói truy vết', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
   input: z.object({ traceId: TRACE_ID }),
@@ -185,6 +210,10 @@ async function opsGate(ctx: ActionContext): Promise<void> {
   if (Number(r.rows[0]?.n ?? 0) !== 1) throw Errors.forbidden('Bản cài có nhiều đơn vị — cờ lấy mẫu chưa mở (chờ vai trò vận hành liên đơn vị, Q018-6)');
 }
 
+/**
+ * Action `core.inspect.sample` (`POST /api/v1/system/inspect/sample`) arming or disarming time-limited trace sampling; requires the inspector in `sampled` mode.
+ * @bizcity-role TRS
+ */
 export const inspectSampleAction = defineAction({
   id: 'core.inspect.sample', title: 'Bàn soi: đặt / gỡ cờ lấy mẫu', permission: 'devtools:read', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
   input: z.object({
@@ -208,4 +237,8 @@ export const inspectSampleAction = defineAction({
   },
 });
 
+/**
+ * Inspector actions an app may mount: recent traces, one trace, caches, linked events and evidence, trace pack export and sampling control.
+ * @bizcity-role TRS
+ */
 export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction, inspectCachesAction, inspectLinksAction, inspectPackAction, inspectSampleAction];

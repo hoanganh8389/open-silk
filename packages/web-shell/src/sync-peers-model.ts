@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 09:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 / k3 — Liên kết ứng dụng (mockup chủ duyệt 2026-11-30): phần THUẦN trên khuôn
 //   core.sync.peers.list mà lane T chốt 2026-12-02 (GET /api/v1/sync/peers, sync:manage, chỉ đọc; chưa vào main — màn dựng trên khuôn, nối thật khi có).
 //   "Đang nối" tính theo BIÊN NHẬN KHỚP cuối (ADR-0003), không phải "gọi được". Tạm dừng / Thử kết nối / Đối soát / Lưu thông số: chờ lõi (LANES 2026-12-02).
@@ -6,9 +8,20 @@
 import type { UiError } from './ui-kit.js';
 import type { Tone } from './sync-mailbox-model.js';
 
+/**
+ * Pairing key of a sync peer: key id, direction (`gui` send / `nhan` receive) and fingerprint.
+ * @bizcity-role CTR EVT GRD
+ */
 export interface PeerKey { keyId: string; direction: 'gui' | 'nhan'; fingerprint: string }
+/**
+ * Delivery lane settings of a sync peer: retry delays, timeout, max attempts and circuit-breaker thresholds, plus any extra numeric keys.
+ * @bizcity-role CTR EVT
+ */
 export interface PeerLane { baseDelayMs?: number; maxDelayMs?: number; timeoutMs?: number; maxAttempts?: number; breakerAfter?: number; breakerBaseMs?: number; breakerMaxMs?: number; [k: string]: number | undefined }
-/** Một dòng của core.sync.peers.list. */
+/**
+ * Một dòng của core.sync.peers.list.
+ * @bizcity-role CTR EVT
+ */
 export interface PeerInfo {
   instance: string; url: string | null; sends: string[]; receives: string[]; keys: PeerKey[];
   // [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 — khớp #217: kho bí mật lỗi ⇒ keys rỗng + một câu; bản cài chỉ nhận ⇒ lane null
@@ -19,12 +32,19 @@ export interface PeerInfo {
   paused: { by: string; at: string; reason: string | null } | null;
   lane: PeerLane | null;
 }
+/**
+ * Result of `core.sync.peers.list`: the list of `PeerInfo` rows.
+ * @bizcity-role CTR EVT
+ */
 export interface PeerList { peers: PeerInfo[] }
 
 const t = (s: string | null | undefined) => (s ? Date.parse(s) : NaN);
 const hm = (iso: string) => { const d = new Date(iso); const p = (x: number) => String(x).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-/** Trạng thái một kết nối (k1). Thứ tự: tạm dừng › chưa có khoá › lỗi (mạch mở / gói hỏng hẳn) › đang nối (biên nhận khớp mới nhất) › đang thử lại › chưa khớp › chưa gửi. */
+/**
+ * Trạng thái một kết nối (k1). Thứ tự: tạm dừng › chưa có khoá › lỗi (mạch mở / gói hỏng hẳn) › đang nối (biên nhận khớp mới nhất) › đang thử lại › chưa khớp › chưa gửi.
+ * @bizcity-role EVT UIX
+ */
 export function peerStatus(p: PeerInfo): { key: string; label: string; tone: Tone; detail: string | null } {
   if (p.paused) return { key: 'paused', label: 'Tạm dừng', tone: 'warning', detail: `bởi ${p.paused.by}, ${hm(p.paused.at)}${p.paused.reason ? ` — "${p.paused.reason}"` : ''}` };
   // [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 — kho bí mật lỗi KHÔNG phải "chưa ghép cặp"
@@ -40,7 +60,10 @@ export function peerStatus(p: PeerInfo): { key: string; label: string; tone: Ton
   return { key: 'idle', label: 'Chưa gửi gói nào', tone: undefined, detail: null };
 }
 
-/** Năm ô số đầu trang (k1). "Cần người xem" = gói gửi không được (cách ly nằm ở hộp thư, truyền `quarantined` nếu có). */
+/**
+ * Năm ô số đầu trang (k1). "Cần người xem" = gói gửi không được (cách ly nằm ở hộp thư, truyền `quarantined` nếu có).
+ * @bizcity-role EVT UIX
+ */
 export function peerKpis(peers: PeerInfo[], quarantined = 0, now = Date.now()) {
   const st = peers.map(peerStatus);
   const pending = peers.reduce((a, p) => a + p.deliveries.pending, 0);
@@ -55,7 +78,10 @@ export function peerKpis(peers: PeerInfo[], quarantined = 0, now = Date.now()) {
   };
 }
 
-/** Ghép trục chủ dữ liệu (core.authority.list) vào từng kết nối: trục bên kia làm chủ ⇒ "bản chiếu" ở đây. */
+/**
+ * Ghép trục chủ dữ liệu (core.authority.list) vào từng kết nối: trục bên kia làm chủ ⇒ "bản chiếu" ở đây.
+ * @bizcity-role EVT UIX
+ */
 export function peerAxes(instance: string, items: { axis: string; ownerInstance: string | null }[] | undefined, labels: Record<string, string> = {}): string[] {
   return (items ?? []).filter((i) => i.ownerInstance === instance).map((i) => labels[i.axis] ?? i.axis);
 }
@@ -70,7 +96,10 @@ const LANE: [string, string, (v: number) => string][] = [
   ['breakerMaxMs', 'Mạch mở lâu nhất', (v) => sec(v)],
 ];
 function sec(ms: number): string { if (ms < 1000) return `${ms} ms`; const s = ms / 1000; if (s < 120) return `${+s.toFixed(1)} giây`; const m = s / 60; return m < 120 ? `${+m.toFixed(1)} phút` : `${+(m / 60).toFixed(1)} giờ`; }
-/** Thông số Lane (k3, chỉ đọc) ⇒ dòng có nhãn; khoá lạ vẫn hiện (không giấu). */
+/**
+ * Thông số Lane (k3, chỉ đọc) ⇒ dòng có nhãn; khoá lạ vẫn hiện (không giấu).
+ * @bizcity-role EVT UIX
+ */
 export function laneRows(lane: PeerLane | null | undefined): { key: string; label: string; value: string }[] {
   if (!lane) return []; // [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 — bản cài chỉ nhận: không có kênh gửi
   const known = LANE.filter(([k]) => typeof lane[k] === 'number').map(([k, label, f]) => ({ key: k, label, value: f(lane[k] as number) }));
@@ -80,14 +109,20 @@ export function laneRows(lane: PeerLane | null | undefined): { key: string; labe
 
 // [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — #218 / #229 đã vào main: nút theo dòng (mockup k1: "Thử kết nối · Tạm dừng" hoặc "Chạy lại"),
 //   kết quả thử kết nối (200 + ok / stage, KHÔNG phải lỗi HTTP) ⇒ câu theo chặng hỏng, lý do tạm dừng (lõi đòi ≥ 3 ký tự).
-/** Nút của một dòng: chỉ bản cài BẢN NÀY GỬI TỚI (lane khác null) mới thử / tạm dừng được; đang tạm dừng ⇒ chỉ "Chạy lại". */
+/**
+ * Nút của một dòng: chỉ bản cài BẢN NÀY GỬI TỚI (lane khác null) mới thử / tạm dừng được; đang tạm dừng ⇒ chỉ "Chạy lại".
+ * @bizcity-role EVT UIX
+ */
 export function peerRowActions(p: PeerInfo): { test: boolean; pause: boolean; resume: boolean } {
   const sends = p.lane !== null;
   if (!sends) return { test: false, pause: false, resume: false };
   return p.paused ? { test: false, pause: false, resume: true } : { test: true, pause: true, resume: false };
 }
 
-/** Lý do tạm dừng: lõi đòi 3…500 ký tự sau khi bỏ khoảng trắng. Trả câu lỗi hoặc null. */
+/**
+ * Lý do tạm dừng: lõi đòi 3…500 ký tự sau khi bỏ khoảng trắng. Trả câu lỗi hoặc null.
+ * @bizcity-role GRD EVT
+ */
 export function pauseReasonError(s: string): string | null {
   const n = s.trim().length;
   if (n < 3) return 'Ghi lý do tạm dừng (ít nhất 3 ký tự) — người khác đọc được trong nhật ký.';
@@ -95,6 +130,10 @@ export function pauseReasonError(s: string): string | null {
   return null;
 }
 
+/**
+ * Result of a connection test to a peer: ok flag, failing stage (key, network, http, receipt), test event id, HTTP status, reason, message, latency and receipt time.
+ * @bizcity-role CTR EVT TRS
+ */
 export interface PingResult { peer: string; ok: boolean; stage: 'ok' | 'key' | 'network' | 'http' | 'receipt'; eventId: string; httpStatus: number | null; reason: string | null; message: string; latencyMs: number; receivedAt: string | null }
 const STAGE: Record<PingResult['stage'], { title: string; hint: string }> = {
   ok: { title: 'Kết nối được', hint: '' },
@@ -103,7 +142,10 @@ const STAGE: Record<PingResult['stage'], { title: string; hint: string }> = {
   http: { title: 'Bên kia trả lỗi', hint: 'Xem nhật ký của bản cài bên kia với mã gói thử bên dưới.' },
   receipt: { title: 'Biên nhận không khớp', hint: 'Bên kia trả lời nhưng biên nhận sai chữ ký / sai gói — kiểm tra khoá hai bên có cùng cặp không.' },
 };
-/** Kết quả "Thử kết nối" ⇒ câu cho người dùng. Lỗi kết nối là KẾT QUẢ (ok = false), không phải lỗi gọi. */
+/**
+ * Kết quả "Thử kết nối" ⇒ câu cho người dùng. Lỗi kết nối là KẾT QUẢ (ok = false), không phải lỗi gọi.
+ * @bizcity-role EVT UIX TRS
+ */
 export function pingLine(r: PingResult): { tone: Tone; title: string; detail: string; hint: string } {
   const s = STAGE[r.stage];
   const bits = [r.stage === 'http' && r.httpStatus ? `HTTP ${r.httpStatus}` : null, `${r.latencyMs} ms`, r.reason].filter(Boolean).join(' · ');
@@ -112,15 +154,37 @@ export function pingLine(r: PingResult): { tone: Tone; title: string; detail: st
 
 // [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — #234 (core.sync.reconcile.list / .run): mockup k1 có ô số "Đối soát gần nhất",
 //   nút "⟳ Đối soát tất cả" ở đầu và "Đối soát ngay" theo dòng. Chỉ cặp (bản cài chủ, trục) app đã khai nguồn digest mới đối soát được.
+/**
+ * Row counts of a reconciliation between two instances: local, remote, missing, extra, stale, ahead and delete mismatches.
+ * @bizcity-role CTR EVT TRS
+ */
 export interface ReconcileCounts { local: number; remote: number; missing: number; extra: number; stale: number; ahead: number; deletedMismatch: number }
+/**
+ * Outcome of the latest reconciliation: `match` / `mismatch` / `error` status, stage, reason, message, counts, time and who ran it.
+ * @bizcity-role CTR EVT TRS
+ */
 export interface ReconcileLast { status: 'match' | 'mismatch' | 'error'; stage: string; reason: string | null; message: string; counts: ReconcileCounts; at: string; by?: string }
+/**
+ * Reconcilable pair from `core.sync.reconcile.list`: peer, axis, check id and its last result (or `null` if never run).
+ * @bizcity-role CTR EVT TRS
+ */
 export interface ReconcileItem { peer: string; axis: string; check: string; last: ReconcileLast | null }
+/**
+ * Result of `core.sync.reconcile.run` for one peer and axis: the `ReconcileLast` fields plus open quarantine count, unverified owner count and duration.
+ * @bizcity-role CTR EVT TRS
+ */
 export interface ReconcileResult extends ReconcileLast { peer: string; axis: string; check: string; quarantinedOpen: number; ownerUnverified: number; durationMs: number }
 
-/** Số dòng lệch của một lần đối soát. */
+/**
+ * Số dòng lệch của một lần đối soát.
+ * @bizcity-role EVT TRS
+ */
 export const diffRows = (c: ReconcileCounts) => c.missing + c.extra + c.stale + c.ahead + c.deletedMismatch;
 
-/** Ô số "Đối soát gần nhất" (mockup: "khớp 5 / 6 trục · lệch: Khách (2 dòng)"). Chưa đối soát lần nào ⇒ ran = 0. */
+/**
+ * Ô số "Đối soát gần nhất" (mockup: "khớp 5 / 6 trục · lệch: Khách (2 dòng)"). Chưa đối soát lần nào ⇒ ran = 0.
+ * @bizcity-role EVT UIX
+ */
 export function reconcileSummary(items: ReconcileItem[], axisLabels: Record<string, string> = {}) {
   const ran = items.filter((i) => i.last);
   const bad = ran.filter((i) => i.last!.status !== 'match');
@@ -130,7 +194,10 @@ export function reconcileSummary(items: ReconcileItem[], axisLabels: Record<stri
   };
 }
 
-/** Một kết quả đối soát ⇒ câu (câu chi tiết lấy nguyên của lõi — lõi đã nói cách sửa). */
+/**
+ * Một kết quả đối soát ⇒ câu (câu chi tiết lấy nguyên của lõi — lõi đã nói cách sửa).
+ * @bizcity-role EVT UIX
+ */
 export function reconcileLine(r: ReconcileLast, axisLabel: string): { tone: Tone; title: string; detail: string } {
   if (r.status === 'match') return { tone: 'success', title: `${axisLabel}: khớp`, detail: `${r.counts.local} / ${r.counts.remote} dòng` };
   if (r.status === 'mismatch') return { tone: 'warning', title: `${axisLabel}: lệch ${diffRows(r.counts)} dòng`, detail: r.message };
@@ -138,7 +205,10 @@ export function reconcileLine(r: ReconcileLast, axisLabel: string): { tone: Tone
   return { tone: 'danger', title: `${axisLabel}: ${STAGE[r.stage] ?? 'lỗi đối soát'}`, detail: r.message };
 }
 
-/** Lỗi đọc danh sách ⇒ câu + gợi ý. */
+/**
+ * Lỗi đọc danh sách ⇒ câu + gợi ý.
+ * @bizcity-role UIX TRS
+ */
 export function peersError(e: unknown): UiError {
   const x = (e ?? {}) as { code?: string; message?: string; requestId?: string };
   if (x.code === 'FORBIDDEN') return { message: 'Bạn không có quyền xem liên kết ứng dụng', hint: 'Nhờ chủ đơn vị cấp quyền sync:manage.', code: 'FORBIDDEN', ...(x.requestId ? { requestId: x.requestId } : {}) };

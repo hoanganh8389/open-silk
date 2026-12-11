@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-30 12:10 PM Johnny Chu - Chu Hoàng Anh] ADR-0007 — chuẩn hoá mã lỗi, quan sát, bộ giám sát, cài nhanh, kiến trúc, đóng góp.
 // [2026-11-01 12:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-018 — số đo ghi sổ / outbox / gửi lặp / đối soát / đơn vị theo dải; bộ thu có trần thời gian + bizcity_collector_errors_total
 // [2026-11-01 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời từ apps/api/src/core/metrics.ts sang packages/platform (@bizcity/platform, D010-7 chặng 2); import tương đối viết lại theo chỗ mới
@@ -19,6 +20,10 @@ const fmtLabels = (l: Labels) => {
 interface Metric { name: string; help: string; type: 'counter' | 'gauge' | 'histogram'; render(): string[] }
 const registry: Metric[] = [];
 
+/**
+ * Prometheus counter registered on construction; `inc(labels, n)` adds to the value for a label set and `render()` emits exposition lines.
+ * @bizcity-role TRS
+ */
 export class Counter implements Metric {
   readonly type = 'counter';
   private values = new Map<string, { labels: Labels; v: number }>();
@@ -31,6 +36,10 @@ export class Counter implements Metric {
   render() { return [...this.values.values()].map((x) => `${this.name}${fmtLabels(x.labels)} ${x.v}`); }
 }
 
+/**
+ * Prometheus gauge registered on construction; `set(labels, v)` stores the current value for a label set.
+ * @bizcity-role TRS
+ */
 export class Gauge implements Metric {
   readonly type = 'gauge';
   private values = new Map<string, { labels: Labels; v: number }>();
@@ -39,6 +48,10 @@ export class Gauge implements Metric {
   render() { return [...this.values.values()].map((x) => `${this.name}${fmtLabels(x.labels)} ${x.v}`); }
 }
 
+/**
+ * Prometheus histogram with fixed bucket bounds; `observe(labels, v)` updates cumulative buckets, sum and count for a label set.
+ * @bizcity-role TRS
+ */
 export class Histogram implements Metric {
   readonly type = 'histogram';
   private values = new Map<string, { labels: Labels; buckets: number[]; sum: number; count: number }>();
@@ -66,6 +79,10 @@ export class Histogram implements Metric {
 const HTTP_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
 const DB_BUCKETS = [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5];
 
+/**
+ * Platform metric registry: build info, HTTP requests / duration / errors, DB query timing and pool, actions, MCP calls, ledger event and other operational gauges.
+ * @bizcity-role TRS
+ */
 export const metrics = {
   buildInfo: new Gauge('bizcity_build_info', 'Phiên bản đang chạy (luôn = 1)'),
   httpRequests: new Counter('bizcity_http_requests_total', 'Số yêu cầu HTTP theo route, method, status'),
@@ -106,7 +123,10 @@ export const metrics = {
   startTime: new Gauge('process_start_time_seconds', 'Lúc tiến trình khởi động (giây Unix)'),
 };
 
-/** Loại câu SQL cho nhãn kind (ít giá trị). */
+/**
+ * Loại câu SQL cho nhãn kind (ít giá trị).
+ * @bizcity-role TRS
+ */
 export function observeDbQuery(sqlText: string, ms: number, failed: boolean): void {
   const verb = /^\s*(?:with\b[\s\S]*?\)\s*)?(select|insert|update|delete)\b/i.exec(sqlText)?.[1]?.toLowerCase();
   metrics.dbDuration.observe({ kind: verb ?? 'other' }, ms / 1000);
@@ -118,14 +138,23 @@ export function observeDbQuery(sqlText: string, ms: number, failed: boolean): vo
  * `everyMs` (mặc định 60 giây) — không có hẹn giờ chạy nền. Cùng tên đăng ký lại thì thay (buildApp chạy nhiều lần trong test).
  */
 const collectors = new Map<string, { fn: () => Promise<void>; everyMs: number; last: number }>();
+/**
+ * Register a named async metrics collector run by `collect()` at most every `everyMs` milliseconds (default 60 s).
+ * @bizcity-role TRS
+ */
 export function registerCollector(name: string, fn: () => Promise<void>, everyMs = 60_000): void {
   collectors.set(name, { fn, everyMs, last: 0 });
 }
 /**
  * Trần thời gian câu đếm của bộ thu (ms) — đặt ở CSDL qua readWithTimeout (db/client.ts), không hẹn giờ trong tiến trình (SC-EVT-1).
  * Bộ thu lỗi / quá giờ: số đo của bộ đó giữ giá trị cũ, tăng bizcity_collector_errors_total (cảnh báo MetricsCollectorFailing).
+ * @bizcity-role TRS
  */
 export const COLLECTOR_TIMEOUT_MS = 5_000;
+/**
+ * Run every registered collector whose interval has elapsed; a failing collector increments `collectorErrors` and is logged, without failing the others.
+ * @bizcity-role TRS
+ */
 export async function collect(log?: { warn(o: unknown, m: string): void }): Promise<void> {
   const now = Date.now();
   await Promise.all([...collectors.entries()].filter(([, c]) => now - c.last >= c.everyMs).map(async ([name, c]) => {
@@ -144,7 +173,10 @@ loop.enable();
 const started = Date.now() / 1000;
 let cpuSeen = 0;
 
-/** Văn bản Prometheus của mọi số đo; số đo tiến trình đọc ngay lúc gọi. */
+/**
+ * Văn bản Prometheus của mọi số đo; số đo tiến trình đọc ngay lúc gọi.
+ * @bizcity-role TRS
+ */
 export function renderMetrics(): string {
   const mem = process.memoryUsage();
   metrics.heapUsed.set({}, mem.heapUsed);

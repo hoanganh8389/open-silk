@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 06:02 PM Johnny Chu - Chu Hoàng Anh] S003-21 u3 — sheet "Mời / tạo người dùng" mặc định của lõi (mockup u3, chủ duyệt 2026-12-07).
 //   Hai cách: thư mời (core.users.invite — 72 giờ, một lần, người được mời tự đặt mật khẩu) · tạo ngay (core.users.create — mật khẩu tạm hiện MỘT lần, lần đầu phải đổi;
 //   lõi đòi xác thực lại ⇒ sheet hỏi mật khẩu của chính người tạo rồi gửi lại). Vai theo đơn vị tuỳ chọn: tạo xong mới gán (core.roles.assign, có lý do);
@@ -23,6 +25,10 @@ import {
 } from './invite-model.js';
 
 export type { AddedUser, AddDone };
+/**
+ * Props of `InviteUserSheet`: `open`, `call`, initial `mode`, `onClose`, `onDone`, `onOpenExisting`, optional `roles` and `scopeOptions`, `today`, `format` and initial state.
+ * @bizcity-role CTR UIX
+ */
 export interface InviteUserSheetProps {
   open: boolean;
   call: Call;
@@ -47,6 +53,10 @@ export interface InviteUserSheetProps {
 }
 type Done = AddDone;
 
+/**
+ * Sheet to invite or create a user with a primary role and optional scoped extra role, handling step-up, duplicate email and showing the temporary password once.
+ * @bizcity-role UIX GRD
+ */
 export function InviteUserSheet({ open, call, mode = 'invite', onClose, onDone, onOpenExisting, roles: roles0, scopeOptions = [], today: today0, format, initialForm, initialProblem, initialDone }: InviteUserSheetProps): ReactElement | null {
   const { t } = useT();
   const today = today0 ?? todayIso();
@@ -173,6 +183,10 @@ function Problem({ p, lead, action }: { p: AddProblem; lead?: string; action?: R
 }
 
 // [2026-12-08 06:02 PM Johnny Chu - Chu Hoàng Anh] S003-21 u3 — CSS chỉ token, lớp `bz-inv*` riêng (L-99); ô nhập dùng .bz-field của lõi
+/**
+ * Token-only CSS for the invite / account / role sheets (`.bz-inv*` classes).
+ * @bizcity-role UIX
+ */
 export const INVITE_CSS = `
 .bz-inv{display:flex;flex-direction:column;gap:var(--space-3)}
 .bz-inv fieldset{margin:0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;flex-direction:column;gap:var(--space-2)}
@@ -191,5 +205,8 @@ export const INVITE_CSS = `
 .bz-inv-pw code{font-family:var(--font-mono);font-size:var(--fs-lg);user-select:all}
 .bz-inv-pw .bz-inv-note{flex-basis:100%}
 `;
-/** CSS sheet mời / tạo: một lần mỗi trang (ScreenStyles đã kèm). */
+/**
+ * CSS sheet mời / tạo: một lần mỗi trang (ScreenStyles đã kèm).
+ * @bizcity-role UIX
+ */
 export function InviteStyles() { return styleEl('invite', INVITE_CSS); }

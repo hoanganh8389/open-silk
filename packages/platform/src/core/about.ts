@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // @bizcity-layer P config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — chủ: "open-cake, open-ketoan, các repo khác dùng Open Silk sẽ có thông tin phiên bản ở footer"
 /**
  * Thông tin bản đang chạy cho CHÂN TRANG của mọi app dùng Open Silk (một nguồn, không app nào tự ghép chuỗi phiên bản).
@@ -19,6 +20,10 @@ import { defineAction } from './actions.js';
 import { appRoot, PACKAGE_DIR } from './app-root.js';
 import { BUILD_VERSION } from './version.js';
 
+/**
+ * Build information returned by `core.meta.about`: running app id/name/version, Open Silk core version, declared Standard version and short commit hash.
+ * @bizcity-role CTR TRS
+ */
 export interface AboutInfo {
   /** App đang chạy: id + tên hiển thị + phiên bản (bizcity.app.json; thiếu ⇒ package.json gốc app). */
   app: { id: string; name: string; version: string };
@@ -35,7 +40,10 @@ function readJson(file: string): Record<string, unknown> | null {
 }
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
-/** Đọc thông tin bản đang chạy. Tham số cho test; mặc định là gốc app và gói lõi thật. */
+/**
+ * Đọc thông tin bản đang chạy. Tham số cho test; mặc định là gốc app và gói lõi thật.
+ * @bizcity-role TRS
+ */
 export function readAbout(o: { appDir?: string; coreDir?: string; sha?: string } = {}): AboutInfo {
   const appDir = o.appDir ?? appRoot();
   const manifest = readJson(path.join(appDir, 'bizcity.app.json'));
@@ -62,7 +70,10 @@ const Out = z.object({
   commit: z.string().nullable().optional(),
 });
 
-/** Phần trả cho người chưa đăng nhập. Hàm thuần để test. */
+/**
+ * Phần trả cho người chưa đăng nhập. Hàm thuần để test.
+ * @bizcity-role TRS GRD
+ */
 export function publicAbout(a: AboutInfo): Pick<AboutInfo, 'openSilk'> {
   return { openSilk: { version: a.openSilk.version } };
 }
@@ -70,6 +81,7 @@ export function publicAbout(a: AboutInfo): Pick<AboutInfo, 'openSilk'> {
 /**
  * `core.meta.about` — GET /api/v1/meta/about. Chưa đăng nhập: chỉ `{ openSilk }`. Đã đăng nhập: thêm app, chuẩn, commit.
  * Đọc tệp một lần mỗi tiến trình.
+ * @bizcity-role TRS
  */
 export const aboutMetaAction = defineAction({
   id: 'core.meta.about', title: 'Thông tin phiên bản', permission: 'public', effect: 'read', idempotency: 'natural',

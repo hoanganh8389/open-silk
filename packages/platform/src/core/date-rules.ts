@@ -1,4 +1,5 @@
 // @bizcity-layer P documents
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 // [2026-11-01 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời từ apps/api/src/core/date-rules.ts sang packages/platform (@bizcity/platform, D010-7 chặng 2); import tương đối viết lại theo chỗ mới
@@ -16,18 +17,33 @@ import type { Db } from '../db/client.js';
 import type { AuthContext } from './auth.js';
 import { Errors } from './errors.js';
 
+/**
+ * Zod schema of tenant date-lock settings: `lockUntil` date, `editWithinDays` window, `todayOnly` and `noCancelForAccountant` flags, with defaults.
+ * @bizcity-role CTR POL
+ */
 export const dataLockSchema = z.object({
   lockUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
   editWithinDays: z.number().int().min(0).max(3650).default(0),
   todayOnly: z.boolean().default(false),
   noCancelForAccountant: z.boolean().default(false),
 });
+/**
+ * Tenant date-lock settings type inferred from `dataLockSchema`.
+ * @bizcity-role CTR POL
+ */
 export type DataLock = z.infer<typeof dataLockSchema>;
 
+/**
+ * Parse the `dataLock` object out of tenant settings with `dataLockSchema`, applying defaults when it is absent; throws on invalid values.
+ * @bizcity-role POL
+ */
 export const readDataLock = (settings: unknown): DataLock =>
   dataLockSchema.parse((settings as { dataLock?: unknown } | null)?.dataLock ?? {});
 
-/** Ngày hôm nay theo giờ Việt Nam, YYYY-MM-DD. */
+/**
+ * Ngày hôm nay theo giờ Việt Nam, YYYY-MM-DD.
+ * @bizcity-role FND
+ */
 export function todayVN(now = new Date()): string {
   return new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 }
@@ -35,7 +51,10 @@ export function todayVN(now = new Date()): string {
 const vn = (d: string) => d.split('-').reverse().join('/');
 const minusDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
-/** Lý do bị chặn (null = được phép). `dates`: ngày cũ (khi sửa / huỷ) và ngày mới của chứng từ. */
+/**
+ * Lý do bị chặn (null = được phép). `dates`: ngày cũ (khi sửa / huỷ) và ngày mới của chứng từ.
+ * @bizcity-role POL GRD
+ */
 export function dateRuleViolation(
   rules: DataLock,
   auth: Pick<AuthContext, 'kind' | 'role' | 'permissions'>,
@@ -53,7 +72,10 @@ export function dateRuleViolation(
   return null;
 }
 
-/** Kiểm tra luật khoá theo ngày của đơn vị; vi phạm thì báo lỗi 403. */
+/**
+ * Kiểm tra luật khoá theo ngày của đơn vị; vi phạm thì báo lỗi 403.
+ * @bizcity-role GRD POL
+ */
 export async function assertDateRules(trx: Db, auth: AuthContext, action: 'lập' | 'sửa' | 'huỷ', dates: string[]): Promise<void> {
   if (auth.kind !== 'user' || auth.permissions.has('documents:bypass-date-lock')) return;
   const t = await trx.selectFrom('tenants').select('settings').where('id', '=', auth.tenantId).executeTakeFirstOrThrow();

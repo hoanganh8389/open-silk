@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 06:48 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — kiểu cho thành phần Dual Trust UI (mockup t01, t03, t06). Màu chỉ token (SC-UX-1); xanh (--success) chỉ cho lớp bz-trust-ok.
 /**
  *   import { TrustStyles } from '@bizcity/web-shell/trust-css';
@@ -8,6 +10,10 @@ import { styleEl } from './style-el.js';
 
 const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
 
+/**
+ * CSS string for trust UI: status badges by tone, the trust entry button and the trust center layout.
+ * @bizcity-role UIX TRS
+ */
 export const TRUST_CSS = `
 .bz-trust-badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid transparent}
 .bz-trust-icon{flex:none}
@@ -61,6 +67,10 @@ export const TRUST_CSS = `
 @media (max-width:640px){.bz-trust-more{display:none}.bz-trust-table th:nth-child(3),.bz-trust-table td:nth-child(3){display:none}}
 `;
 
+/**
+ * Inject the trust UI CSS (`TRUST_CSS`) once per page via `styleEl`.
+ * @bizcity-role UIX TRS
+ */
 export function TrustStyles(): ReactElement {
   return styleEl('trust', TRUST_CSS);
 }

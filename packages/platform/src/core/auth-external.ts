@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-11 01:07 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 — phiên lõi cho đăng nhập qua hệ thống ngoài (open-ketoan S045-23, chủ 2026-12-11 "SSO chọn a")
 /**
  * App tự kiểm vé của hệ thống ngoài (chữ ký, hạn, đối tượng, khớp người dùng) rồi gọi `issueExternalSession` để mở **phiên lõi**:
@@ -19,8 +20,16 @@ import { authError, enterTenant, issueSession, type LoginResult } from './auth-s
 
 const PERM = /^[A-Za-z0-9_.:*-]{1,120}$/;
 const SOURCE = /^[a-z0-9][a-z0-9._-]{0,39}$/;
+/**
+ * Maximum number of permissions an external system may grant to one session; `normalizeGrantedPerms` throws when exceeded.
+ * @bizcity-role GRD
+ */
 export const MAX_GRANTED_PERMS = 1000;
 
+/**
+ * Input for `issueExternalSession`: tenant and user ids, external source name, optional granted permissions, transport (cookie or body), HTTP context and transaction.
+ * @bizcity-role CTR GRD
+ */
 export interface ExternalSessionInput {
   tenantId: string | number;
   userId: string | number;
@@ -41,7 +50,10 @@ function invalid(message: string): AppError {
   return new AppError(ERROR_CODES.VALIDATION, message, 400);
 }
 
-/** Chuẩn hoá danh sách quyền: bỏ trùng, giữ thứ tự, từ chối mục sai khuôn hoặc quá dài. */
+/**
+ * Chuẩn hoá danh sách quyền: bỏ trùng, giữ thứ tự, từ chối mục sai khuôn hoặc quá dài.
+ * @bizcity-role GRD
+ */
 export function normalizeGrantedPerms(perms: readonly string[] | undefined): string[] | null {
   if (perms === undefined) return null;
   if (!Array.isArray(perms)) throw invalid('perms phải là mảng chuỗi');
@@ -52,6 +64,10 @@ export function normalizeGrantedPerms(perms: readonly string[] | undefined): str
   return out;
 }
 
+/**
+ * Issue a login session for an existing active user on behalf of an external system (e.g. SSO) and record evidence. Throws on invalid input or a disabled account.
+ * @bizcity-role GRD INT
+ */
 export async function issueExternalSession(input: ExternalSessionInput): Promise<LoginResult> {
   if (!SOURCE.test(String(input.source ?? ''))) throw invalid('source phải là tên ngắn chữ thường (vd. wp-sso)');
   const tenantId = String(input.tenantId);

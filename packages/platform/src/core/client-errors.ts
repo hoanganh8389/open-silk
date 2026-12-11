@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:09 PM Johnny Chu - Chu Hoàng Anh] S046-12 — lượt A app mỏng: cửa nhận lỗi giao diện rút nguyên từ open-ketoan (modules/system/client-errors.routes.ts, R-LOG-10)
 /**
  * POST /api/v1/system/client-errors — trình duyệt gửi lỗi lập trình của giao diện (ErrorBoundary theo màn, window.onerror, unhandledrejection);
@@ -21,7 +22,10 @@ import { Errors } from './errors.js';
 import { ok } from './http.js';
 
 const MOT_PHUT = 60_000;
-/** Trần chung mọi phiên: số dòng lỗi giao diện ghi tối đa mỗi phút (bảo vệ đĩa). */
+/**
+ * Trần chung mọi phiên: số dòng lỗi giao diện ghi tối đa mỗi phút (bảo vệ đĩa).
+ * @bizcity-role TRS GRD
+ */
 export const CLIENT_ERRORS_PER_MINUTE = 120;
 const nhip = new Map<string, number[]>();
 let chung: number[] = [];
@@ -36,10 +40,16 @@ function conLuot(key: string, now = Date.now()): boolean {
   return true;
 }
 
-/** Chỉ để test: xoá bộ đếm. */
+/**
+ * Chỉ để test: xoá bộ đếm.
+ * @bizcity-role TST
+ */
 export function _datLaiNhipLoiTrinhDuyet(): void { nhip.clear(); chung = []; }
 
-/** errFp của lỗi giao diện: loại + khung (tệp đã băm theo bản dựng ⇒ bản mới = dấu mới, đúng nghĩa "lỗi mới"). */
+/**
+ * errFp của lỗi giao diện: loại + khung (tệp đã băm theo bản dựng ⇒ bản mới = dấu mới, đúng nghĩa "lỗi mới").
+ * @bizcity-role TRS
+ */
 export function errFpWeb(type: string, frames: string[], message: string): string {
   const basis = frames.length ? frames.join(',') : message.replace(/\d+/g, 'N');
   return createHash('sha1').update(`web|${type}|${basis}`).digest('hex').slice(0, 12);
@@ -55,6 +65,10 @@ const body = z.object({
   sid: z.string().regex(/^[0-9a-f]{8,32}$/),
 }).strict();
 
+/**
+ * Mount the public `POST /api/v1/system/client-errors` route that logs browser programming errors (size- and rate-limited) to the web-client log file.
+ * @bizcity-role TRS UIX
+ */
 export async function mountClientErrorRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   // @bizcity-route: nhật ký lỗi kỹ thuật của giao diện — không phải thao tác nghiệp vụ, không đọc dữ liệu

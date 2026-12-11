@@ -1,4 +1,5 @@
 // @bizcity-layer P core
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — tuỳ chọn cá nhân (≈ wp_usermeta) ở lõi: sổ khoá + kiểm kiểu + ctx.userMeta + action core.me.meta.*.
 //   registerUserMetaKeys(app, defs)   khoá dạng `<app>.<…>` (lõi: `bizcity.<…>`), kiểu theo UserMetaKeyDef của authz manifest; khai trùng khoá ⇒ lỗi lúc nạp
 //   ctx.userMeta                      đọc / ghi tuỳ chọn của CHÍNH người đang gọi (người dùng); khoá API / công khai ⇒ UNAUTHORIZED
@@ -7,12 +8,23 @@ import type { Db } from '../db/client.js';
 import type { UserMetaKeyDef } from './authz-manifest.js';
 import { Errors } from './errors.js';
 
+/**
+ * Pattern for a per-user meta key: dotted lowercase segments (at least two), optionally prefixed `bizcity.`.
+ * @bizcity-role GRD
+ */
 export const USER_META_KEY_RE = /^(bizcity\.)?[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+/**
+ * Maximum JSON size of one per-user meta value: 16,384 bytes.
+ * @bizcity-role GRD
+ */
 export const USER_META_MAX_BYTES = 16_384;
 type Registered = UserMetaKeyDef & { app: string; values?: readonly string[] };
 const keys = new Map<string, Registered>();
 
-/** Khai các khoá tuỳ chọn cá nhân của một app. `values` (tuỳ chọn) cho kiểu enum. */
+/**
+ * Khai các khoá tuỳ chọn cá nhân của một app. `values` (tuỳ chọn) cho kiểu enum.
+ * @bizcity-role DAT RNT
+ */
 export function registerUserMetaKeys(app: string, defs: readonly (UserMetaKeyDef & { values?: readonly string[] })[]): void {
   const bad: string[] = [];
   for (const d of defs) {
@@ -27,17 +39,36 @@ export function registerUserMetaKeys(app: string, defs: readonly (UserMetaKeyDef
 }
 // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 (1) — khoá lõi cho bộ lọc đã lưu theo người: mọi app có ngay (web-shell ListScreen viewsKey="bizcity.list.saved_views";
 //   giá trị là bản đồ theo mã màn — saved-views-model.ts). App không phải tự khai.
+/**
+ * Core per-user meta key `bizcity.list.saved_views` storing saved list filters per screen.
+ * @bizcity-role DAT UIX
+ */
 export const SAVED_VIEWS_KEY = 'bizcity.list.saved_views';
 keys.set(SAVED_VIEWS_KEY, { key: SAVED_VIEWS_KEY, label: 'Bộ lọc đã lưu', type: 'json', app: 'bizcity' });
 // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — Q-N-1: cách ghép cột đã dùng, theo người + thực thể: { "<entity>": { "<trường>": "<tiêu đề>" } }.
 //   Lõi ghi khi một lần nhập chạy ngay ghi xong hoặc khi bắt đầu nhập nền (entity/entity.ts · entity/import-jobs.ts); màn đọc bằng core.me.meta.list (prefix bizcity.import) để ghép sẵn.
+/**
+ * Core per-user meta key `bizcity.import.mappings` storing the column mapping last used per import entity.
+ * @bizcity-role DAT UIX
+ */
 export const IMPORT_MAPPINGS_KEY = 'bizcity.import.mappings';
 keys.set(IMPORT_MAPPINGS_KEY, { key: IMPORT_MAPPINGS_KEY, label: 'Cách ghép cột khi nhập', type: 'json', app: 'bizcity' });
+/**
+ * Return the registered definition of a per-user meta key, or `undefined`.
+ * @bizcity-role DAT
+ */
 export const userMetaKeyOf = (key: string): Registered | undefined => keys.get(key);
+/**
+ * Return all registered per-user meta keys (with owning app) sorted by key.
+ * @bizcity-role DAT
+ */
 export const listUserMetaKeys = (): Registered[] => [...keys.values()].sort((a, b) => a.key.localeCompare(b.key));
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-/** Kiểm giá trị theo kiểu của khoá — trả câu lỗi tiếng Việt, hoặc null khi đúng. */
+/**
+ * Kiểm giá trị theo kiểu của khoá — trả câu lỗi tiếng Việt, hoặc null khi đúng.
+ * @bizcity-role GRD
+ */
 export function checkUserMetaValue(def: Pick<Registered, 'key' | 'label' | 'type' | 'values'>, v: unknown): string | null {
   const s = JSON.stringify(v);
   if (s === undefined) return `${def.label}: thiếu giá trị`;
@@ -55,6 +86,10 @@ export function checkUserMetaValue(def: Pick<Registered, 'key' | 'label' | 'type
   return `${def.label}: kiểu ${String(def.type)} lạ`;
 }
 
+/**
+ * Per-user preference store of the calling user: `get`, `list` by prefix, `set` and `delete` of registered meta keys.
+ * @bizcity-role CTR DAT
+ */
 export interface UserMetaApi {
   get(key: string): Promise<unknown | undefined>;
   /** Mọi khoá của người này (lọc theo tiền tố nếu có). */
@@ -69,7 +104,10 @@ const known = (key: string): Registered => {
   return d;
 };
 
-/** Tuỳ chọn của CHÍNH người gọi. `actor` dạng `user:<id>`; khác ⇒ mọi lời gọi ném UNAUTHORIZED. */
+/**
+ * Tuỳ chọn của CHÍNH người gọi. `actor` dạng `user:<id>`; khác ⇒ mọi lời gọi ném UNAUTHORIZED.
+ * @bizcity-role DAT GRD
+ */
 export function userMetaFor(tx: Db, tenantId: string, actor: string): UserMetaApi {
   const m = /^user:(\d{1,19})$/.exec(actor);
   const uid = () => { if (!m) throw Errors.unauthorized('Tuỳ chọn cá nhân chỉ dành cho người dùng đã đăng nhập'); return m[1]!; };
@@ -99,7 +137,10 @@ export function userMetaFor(tx: Db, tenantId: string, actor: string): UserMetaAp
 
 // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — Q-N-1: nhớ cách ghép cột (chỉ phần người dùng ghép tay, `""` = bỏ trường) theo thực thể.
 //   Không có ghép tay ⇒ giữ bản cũ. Quá 16 KB ⇒ chỉ giữ thực thể vừa nhập (bỏ các thực thể khác, không làm hỏng lần nhập).
-/** Ghi cách ghép cột của người gọi cho thực thể `entityKey` vào bizcity.import.mappings. */
+/**
+ * Ghi cách ghép cột của người gọi cho thực thể `entityKey` vào bizcity.import.mappings.
+ * @bizcity-role DAT
+ */
 export async function rememberImportMapping(me: UserMetaApi, entityKey: string, mapping: Record<string, string> | undefined): Promise<void> {
   if (!mapping || !Object.keys(mapping).length) return;
   const cur = await me.get(IMPORT_MAPPINGS_KEY);

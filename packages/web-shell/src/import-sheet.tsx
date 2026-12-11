@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-04 10:19 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 màn "Nhập từ tệp" (mockup n1…n7, chủ duyệt 2026-12-03) — sheet bốn bước ① Chọn tệp · ② Ghép cột · ③ Chạy thử · ④ Ghi
 /**
  * Luật của mockup (docs/ui/NHAP-TU-TEP.md):
@@ -17,6 +19,10 @@ import {
   runImport, startBackground, unusedHeaders, type ImportErrorView, type ImportJob, type ImportResult, type MapChoice, type MapRow, type PickedFile,
 } from './import-model.js';
 
+/**
+ * State of the import sheet: wizard step 1-4, run mode (`now` or background `bg`), busy phase, picked file, error, column mapping, check result, written count and background job.
+ * @bizcity-role CTR UIX
+ */
 export interface ImportState {
   step: 1 | 2 | 3 | 4;
   /** `now`: ≤ 5 000 dòng, chạy ngay · `bg`: nhập nền (n7). */
@@ -34,9 +40,16 @@ export interface ImportState {
   autoWrite: boolean;
   job: ImportJob | null;
 }
+/**
+ * Return a fresh `ImportState` at step 1 in `now` mode with no file, mapping, result or job.
+ * @bizcity-role UIX
+ */
 export const emptyImportState = (): ImportState => ({ step: 1, mode: 'now', busy: null, file: null, err: null, rows: [], headers: [], choice: {}, result: null, written: null, bgRows: null, autoWrite: true, job: null });
 
-/** Tải một tệp về máy (trình duyệt). Không có trình duyệt ⇒ không làm gì. */
+/**
+ * Tải một tệp về máy (trình duyệt). Không có trình duyệt ⇒ không làm gì.
+ * @bizcity-role UIX
+ */
 export function saveDownload(f: { filename: string; type: string; bytes: Uint8Array }): void {
   if (typeof document === 'undefined' || typeof URL?.createObjectURL !== 'function') return;
   const url = URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: f.type }));
@@ -45,6 +58,10 @@ export function saveDownload(f: { filename: string; type: string; bytes: Uint8Ar
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/**
+ * Props of `ImportSheet`: screen `meta`, `call`, `onClose`, `onWritten` (row count and time, so the list can reload) and optional `initial` state.
+ * @bizcity-role CTR UIX
+ */
 export interface ImportSheetProps {
   meta: ScreenMeta; call: Call; onClose: () => void;
   /** Ghi xong (chạy ngay hoặc nền): số dòng + lúc ghi ⇒ danh sách tải lại (Q-N-4). */
@@ -52,6 +69,10 @@ export interface ImportSheetProps {
   initial?: Partial<ImportState>;
 }
 
+/**
+ * Step-by-step import sheet for a screen: pick a file, map columns to fields, dry-run check with per-row errors, then write now or as a polled background job.
+ * @bizcity-role UIX DAT
+ */
 export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportSheetProps): ReactElement {
   const { t } = useT();
   const ids = importActions(meta);

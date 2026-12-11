@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 12:37 AM Johnny Chu - Chu Hoàng Anh] PHASE-001 — migration đúng chuẩn, vai trò CSDL thường cho API, bộ test xanh.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
@@ -15,6 +16,10 @@ import { currentSiteId, ticketSiteAccepted } from '../../db/site.js';
 let secretBytes: Uint8Array | undefined;
 const secret = (): Uint8Array => (secretBytes ??= new TextEncoder().encode(env.JWT_SECRET));
 
+/**
+ * Claims of a session JWT: user id, tenant id, role, name, optional granted permissions, session version and session row id (`ssn`).
+ * @bizcity-role CTR GRD
+ */
 export interface SessionClaims {
   sub: string; // user id
   tid: string; // tenant id
@@ -29,9 +34,16 @@ export interface SessionClaims {
   ssn?: string;
 }
 
-/** Hạn vé có ssn (R-USER-19: ≤ 30 phút). Vé không ssn (đường cũ của app) giữ JWT_TTL_HOURS. */
+/**
+ * Hạn vé có ssn (R-USER-19: ≤ 30 phút). Vé không ssn (đường cũ của app) giữ JWT_TTL_HOURS.
+ * @bizcity-role GRD POL
+ */
 export const ACCESS_TOKEN_SECONDS = 30 * 60;
 
+/**
+ * Sign an HS256 session JWT for the claims, bound to the current site; expires after `ACCESS_TOKEN_SECONDS` when `ssn` is set, else after `JWT_TTL_HOURS`.
+ * @bizcity-role GRD
+ */
 export async function signSession(claims: SessionClaims): Promise<string> {
   return new SignJWT({ tid: claims.tid, sid: currentSiteId(), role: claims.role, name: claims.name, sv: claims.sv ?? 0, ...(claims.perms ? { perms: claims.perms } : {}), ...(claims.ssn ? { ssn: claims.ssn } : {}) })
     .setProtectedHeader({ alg: 'HS256' })
@@ -41,6 +53,10 @@ export async function signSession(claims: SessionClaims): Promise<string> {
     .sign(secret());
 }
 
+/**
+ * Verify an HS256 session JWT and return its `SessionClaims`, or `null` if invalid, expired, missing subject/tenant, or issued for another site.
+ * @bizcity-role GRD
+ */
 export async function verifySession(token: string): Promise<SessionClaims | null> {
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'] });

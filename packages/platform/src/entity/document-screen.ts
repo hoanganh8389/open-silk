@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ (PHASE-005 · 40, ảnh "DB-2026-0142"): defineDocumentScreen khai màn cho một loại
 // chứng từ quản lý (defineDocumentType) ⇒ danh sách qua core.document.list (lọc sẵn loại), chi tiết có Hoạt động + Chuỗi chứng từ + nút workflow người gọi
 // được phép (workflow.allowed). Ba action chung: core.document.detail / .transition / .note — chuyển trạng thái luôn qua workflow.plan (quyền từng bước,
@@ -17,6 +18,10 @@ import { registerScreenDef, setDocumentScreenMeta, type DocumentScreenDef } from
 
 const DOC_COLUMNS = ['doc_no', 'doc_date', 'title', 'partner_ref', 'org_unit_code', 'status_raw', 'total', 'created_by'] as const;
 
+/**
+ * Input to `defineDocumentScreen`: managed document type, label, list columns and filters, and the app's create action.
+ * @bizcity-role CTR UIX DOC
+ */
 export interface DocumentScreenInput {
   /** Loại chứng từ đã khai bằng defineDocumentType (loại quản lý, có workflow). */
   type: string;
@@ -29,7 +34,10 @@ export interface DocumentScreenInput {
   menu?: { group: string; label?: string; order?: number };
 }
 
-/** Khai màn cho một loại chứng từ quản lý. Loại phản chiếu (mirror) không có nút workflow ở lõi — trạng thái thuộc app nguồn. */
+/**
+ * Khai màn cho một loại chứng từ quản lý. Loại phản chiếu (mirror) không có nút workflow ở lõi — trạng thái thuộc app nguồn.
+ * @bizcity-role UIX DOC
+ */
 export function defineDocumentScreen(input: DocumentScreenInput): DocumentScreenDef {
   const t = documentType(input.type);
   const who = `defineDocumentScreen ${input.type}`;
@@ -47,7 +55,10 @@ export function defineDocumentScreen(input: DocumentScreenInput): DocumentScreen
   });
 }
 
-/** Metadata màn chứng từ (cùng khuôn ScreenMeta của web-shell, `kind: 'document'`). */
+/**
+ * Metadata màn chứng từ (cùng khuôn ScreenMeta của web-shell, `kind: 'document'`).
+ * @bizcity-role UIX
+ */
 export function documentScreenMeta(s: DocumentScreenDef, can: (p: Permission) => boolean) {
   if (!can(s.permission)) return null;
   const lj = listDefJson(documentList.def);
@@ -76,7 +87,10 @@ const Ref = z.string().regex(/^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*:.+$/, 'docRef 
 const gateDoc = (ctx: { tenant: { id: string }; data: { tx: unknown } }, docRef: string) =>
   assertModuleKeyEnabled(docRef.split(".")[0]!, ctx.tenant.id || undefined, ctx.data.tx as never);
 
-/** `core.document.detail` — đầu phiếu + nhãn trạng thái + hoạt động + chuỗi chứng từ + nút workflow người gọi được phép. */
+/**
+ * `core.document.detail` — đầu phiếu + nhãn trạng thái + hoạt động + chuỗi chứng từ + nút workflow người gọi được phép.
+ * @bizcity-role DOC UIX
+ */
 export const documentDetailAction = defineAction({
   id: 'core.document.detail', title: 'Xem chứng từ', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ docRef: Ref }), output: z.record(z.string(), z.unknown()),
@@ -101,7 +115,10 @@ export const documentDetailAction = defineAction({
   },
 });
 
-/** `core.document.transition` — chuyển trạng thái qua workflow (quyền của bước, tách nhiệm, lý do); không có đường ghi trạng thái khác. */
+/**
+ * `core.document.transition` — chuyển trạng thái qua workflow (quyền của bước, tách nhiệm, lý do); không có đường ghi trạng thái khác.
+ * @bizcity-role DOC GRD
+ */
 export const documentTransitionAction = defineAction({
   id: 'core.document.transition', title: 'Chuyển trạng thái chứng từ', permission: 'documents:read', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   input: z.object({ docRef: Ref, verb: z.string().regex(/^[a-z][a-z0-9_-]*$/), reason: z.string().max(500).optional() }), output: z.record(z.string(), z.unknown()),
@@ -113,7 +130,10 @@ export const documentTransitionAction = defineAction({
   },
 });
 
-/** `core.document.note` — ghi chú vào Hoạt động của chứng từ (chỉ thêm). */
+/**
+ * `core.document.note` — ghi chú vào Hoạt động của chứng từ (chỉ thêm).
+ * @bizcity-role DOC
+ */
 export const documentNoteAction = defineAction({
   id: 'core.document.note', title: 'Ghi chú chứng từ', permission: 'documents:write', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   input: z.object({ docRef: Ref, body: z.string().trim().min(1).max(2000) }), output: z.object({ ok: z.boolean() }),

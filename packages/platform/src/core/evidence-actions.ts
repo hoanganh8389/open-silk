@@ -1,4 +1,5 @@
 // @bizcity-layer P audit
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:09 PM Johnny Chu - Chu Hoàng Anh] S046-12 — lượt A app mỏng: bề mặt bằng chứng rút từ open-ketoan (modules/system/evidence.routes.ts), cùng mã action, cùng đường
 //   core.evidence.verify  GET /api/v1/evidence/verify  (conformance:run) bản niêm phong theo ngày: tệp ↔ manifest ↔ CSDL; chỉ số đếm và mã, không nội dung dòng
 //   core.evidence.get     GET /api/v1/evidence/:id     (documents:read) một bản ghi + kiểm: băm tính lại có khớp, có nối đúng dòng liền trước
@@ -28,6 +29,10 @@ const evidenceSchema = z.object({
   verify: z.object({ hashValid: z.boolean().nullable(), linked: z.boolean().nullable() }).describe('null = dòng trước khi có chuỗi băm'),
 });
 
+/**
+ * Action `core.evidence.get`: return one evidence record with `verify.hashValid` (recomputed hash matches) and `verify.linked` (prev_hash chains to the prior row).
+ * @bizcity-role TRS
+ */
 export const evidenceGetAction = defineAction({
   id: 'core.evidence.get', title: 'Một bản ghi bằng chứng, kèm kiểm băm', tags: ['Bằng chứng'],
   description: 'Kiểm biên nhận: so `hash` với hash trong meta.receipt đã nhận; verify.hashValid = băm tính lại khớp, verify.linked = prev_hash bằng hash của dòng liền trước trong chuỗi của đơn vị.',
@@ -62,9 +67,17 @@ export const evidenceGetAction = defineAction({
   },
 });
 
+/**
+ * Finding codes reported by evidence seal verification: seal missing, file mismatch, database mismatch or broken day chain.
+ * @bizcity-role CTR TRS
+ */
 export const SEAL_CODES = ['EVIDENCE_SEAL_MISSING', 'EVIDENCE_SEAL_FILE', 'EVIDENCE_SEAL_DB', 'EVIDENCE_SEAL_CHAIN'] as const;
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'ngày dạng YYYY-MM-DD');
 
+/**
+ * Action `core.evidence.verify`: check daily evidence seals over a date range (default last 31 days) against files, the manifest chain and the database; returns counts, codes and dates only.
+ * @bizcity-role TRS
+ */
 export const evidenceVerifyAction = defineAction({
   id: 'core.evidence.verify', title: 'Kiểm bản niêm phong bằng chứng theo ngày', tags: ['Bằng chứng'],
   description: 'So ba chiều cho từng ngày trong khoảng (mặc định 31 ngày tới hôm qua): tệp tự kiểm (băm dòng, nối dòng, băm tệp), manifest nối ngày, manifest ↔ CSDL. Chỉ trả số đếm, mã và ngày — không nội dung bằng chứng.',
@@ -88,5 +101,8 @@ export const evidenceVerifyAction = defineAction({
   },
 });
 
-/** verify trước get: đường tĩnh /verify phải gắn trước /:id. */
+/**
+ * verify trước get: đường tĩnh /verify phải gắn trước /:id.
+ * @bizcity-role TRS RNT
+ */
 export const EVIDENCE_ACTIONS: readonly AnyActionDef[] = [evidenceVerifyAction, evidenceGetAction] as AnyActionDef[];

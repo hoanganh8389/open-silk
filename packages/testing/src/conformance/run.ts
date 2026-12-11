@@ -1,3 +1,5 @@
+// @bizcity-layer P testing
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-11 05:31 PM Johnny Chu - Chu Hoàng Anh] S046-6 — chạy bộ check + phán trạng thái + cập nhật baseline (bánh cóc), rút từ open-ketoan tests/conformance/selfcheck.mjs
 /**
  * Một lời gọi: tìm check trong các thư mục app chỉ định ⇒ selfcheck chạy song song trên worker, diagnostics chạy ở luồng chính
@@ -12,6 +14,10 @@ import { discoverChecks, type CheckDir } from './discover.js';
 import { runPool, type PoolResult } from './pool.js';
 import type { Baseline, DiscoveredCheck, Enforce, JudgedCheck, Status } from './types.js';
 
+/**
+ * Options for `runChecks`: root, check directories, baseline file, context module, mode and filters.
+ * @bizcity-role TST CTR
+ */
 export interface RunOptions {
   /** Gốc đang bị kiểm (đường dẫn tương đối trong kết quả tính từ đây). */
   root: string;
@@ -34,6 +40,10 @@ export interface RunOptions {
   strict?: boolean;
 }
 
+/**
+ * Report of a check run (`bizcity_check_result@1`): judged checks, counts per status, fixed debts and the exit code.
+ * @bizcity-role TST CTR
+ */
 export interface RunReport {
   contract: 'bizcity_check_result@1';
   results: JudgedCheck[];
@@ -47,7 +57,10 @@ export interface RunReport {
 
 const toUrl = (m: string | undefined): string | undefined => (m === undefined ? undefined : /^file:/.test(m) ? m : new URL(`file:///${path.resolve(m).split(path.sep).join('/').replace(/^\/+/, '')}`).href);
 
-/** Đọc baseline; thiếu tệp ⇒ null; sai `contract` ⇒ lỗi. */
+/**
+ * Đọc baseline; thiếu tệp ⇒ null; sai `contract` ⇒ lỗi.
+ * @bizcity-role TST
+ */
 export function readBaseline(file: string | undefined): Baseline | null {
   if (!file || !fs.existsSync(file)) return null;
   const b = JSON.parse(fs.readFileSync(file, 'utf8')) as Baseline;
@@ -55,7 +68,10 @@ export function readBaseline(file: string | undefined): Baseline | null {
   return b;
 }
 
-/** Chạy bộ check của app và phán từng check theo baseline; `exitCode` 1 khi có fail / error (hoặc strict còn nợ đã sửa chưa dọn). */
+/**
+ * Chạy bộ check của app và phán từng check theo baseline; `exitCode` 1 khi có fail / error (hoặc strict còn nợ đã sửa chưa dọn).
+ * @bizcity-role TST
+ */
 export async function runChecks(o: RunOptions): Promise<RunReport> {
   const base = baseOf(o);
   const checks = selectChecks(await discoverChecks(o.dirs), o);
@@ -112,7 +128,10 @@ async function runOne(check: DiscoveredCheck, ctx: unknown): Promise<RawResult> 
   try { return { check, ok: true, result: await check.run(ctx), ms: Date.now() - t }; } catch (e) { return { check, ok: false, error: String((e as Error)?.message ?? e), ms: Date.now() - t }; }
 }
 
-/** Gắn trạng thái: pass / debt / warn / fail / error / planned / skip. */
+/**
+ * Gắn trạng thái: pass / debt / warn / fail / error / planned / skip.
+ * @bizcity-role TST
+ */
 export function judge(x: { check: DiscoveredCheck; ok?: boolean; result?: any; error?: string; skip?: string; ms?: number }, baseline: Baseline | null, root: string): JudgedCheck {
   const r = recordOf(x.check, root, x.ms ?? 0);
   if (x.skip) return { ...r, status: 'skip', skip: x.skip };
@@ -154,6 +173,7 @@ function statusOf(findings: JudgedCheck['findings'], enforce: Enforce): Status {
 /**
  * Ghi baseline từ một lần chạy ĐỦ (không `only` / `lane`). Bánh cóc: thêm nợ mới bị từ chối trừ khi `allowIncrease`
  * (khi đó người duyệt phải điền `why` / `ref` trong PR). Trả số nợ trước / sau và các nợ thêm.
+ * @bizcity-role TST
  */
 export function updateBaseline(report: RunReport, file: string, { allowIncrease = false, today }: { allowIncrease?: boolean; today?: string } = {}): { before: number; after: number; added: Array<{ check: string; fp: string }> } {
   if (report.partial) throw new Error('cập nhật baseline cần một lần chạy đủ mọi check (bỏ only / lane)');

@@ -1,10 +1,15 @@
 // @bizcity-layer P testing
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 · EL-AT-10 (ADR-0016 D8) — lọc trước khi ghi: lệnh và báo cáo gốc (JUnit, nhật ký đầu ra) không mang
 //   DSN có mật khẩu, phép gán bí mật, JWT, đường dẫn máy hay tên máy. Đường dẫn trong repo đổi thành tương đối ("."), thư mục nhà thành "~".
 //   Cùng danh sách dấu hiệu với R-VR-9 (LEAKS) — sau khi lọc, LEAKS không được khớp nữa (test el-ghi ⑦ kiểm điều này).
 import { homedir, hostname } from 'node:os';
 
+/**
+ * Options for redaction: directories, host names and home directory to strip from recorded text.
+ * @bizcity-role TST CTR
+ */
 export interface RedactOptions {
   /** Thư mục tuyệt đối được đổi thành "." (repo, thư mục chạy). Thư mục dài hơn được thay trước. */
   roots?: string[];
@@ -25,7 +30,10 @@ function pathForms(p: string): RegExp | null {
   return new RegExp(`(?:file:\\/\\/\\/?)?${body}(?=[\\\\/"'\\s<>):,;]|$)`, 'gi');
 }
 
-/** Lọc một đoạn văn bản (lệnh, báo cáo, nhật ký). */
+/**
+ * Lọc một đoạn văn bản (lệnh, báo cáo, nhật ký).
+ * @bizcity-role TST
+ */
 export function redactText(text: string, opt: RedactOptions = {}): string {
   let out = text;
   const roots = [...(opt.roots ?? [])].sort((a, b) => b.length - a.length);
@@ -44,7 +52,10 @@ export function redactText(text: string, opt: RedactOptions = {}): string {
   return out;
 }
 
-/** Lọc một lệnh (argv): mỗi phần tử lọc riêng, cắt ở 400 ký tự, tối đa 60 phần tử (khuôn recipe.command). */
+/**
+ * Lọc một lệnh (argv): mỗi phần tử lọc riêng, cắt ở 400 ký tự, tối đa 60 phần tử (khuôn recipe.command).
+ * @bizcity-role TST
+ */
 export function redactCommand(argv: string[], opt: RedactOptions = {}): string[] {
   const out = argv.slice(0, 60).map((a) => { const r = redactText(a, opt); return r.length > 400 ? `${r.slice(0, 399)}…` : r; });
   return out.length ? out : ['<empty>'];

@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-09 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2b (S031-29, chữ chốt PHASE-031 · 00 §14): getPolicyVersion — một bản kèm nội dung inline, cho cửa nạp tính lại
 // [2026-11-08 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W3b (S031-26, chữ chốt PHASE-031 · 00 §11): bizcity.policy.published / .retired qua outbox, cùng giao dịch với việc ghi
 // [2026-11-07 09:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W1 (S031-4, chữ chốt PHASE-031 · 00 §7): sổ đăng ký chính sách — đăng ký bản, đóng bản cũ, tìm bản hiệu lực tại ngày chứng từ, liệt kê, ngừng
@@ -17,6 +18,10 @@ import { contentHash } from './documents.js';
 import { Errors } from './errors.js';
 import { emitEvent, type EventActorKind } from './events.js';
 
+/**
+ * Where a policy version's content lives: owner `module` table, `settings`, or `inline` in the registry row.
+ * @bizcity-role CTR POL
+ */
 export type PolicyStore = 'module' | 'settings' | 'inline';
 
 /** "user:5" / "apikey:3" → tác nhân của sự kiện; chuỗi khác (test, hệ thống) là system. */
@@ -25,6 +30,10 @@ function eventActor(actor: string | undefined): { kind: EventActorKind; id: stri
   return m ? { kind: m[1] as EventActorKind, id: m[2]! } : { kind: 'system', id: actor || 'system' };
 }
 
+/**
+ * Metadata of one policy version: key, id, version, owner module, rule contract, scope, effective dates, status, storage location, content hash and publisher.
+ * @bizcity-role CTR POL
+ */
 export interface PolicyEnvelope {
   policyKey: string;
   policyId: string;
@@ -45,6 +54,10 @@ export interface PolicyEnvelope {
   reason: string | null;
 }
 
+/**
+ * Input for `registerPolicyVersion`: tenant, owner module, policy key / id / version, rule contract, scope, effective date, store, content or hash, actor and reason.
+ * @bizcity-role CTR POL
+ */
 export interface RegisterPolicyInput {
   tenantId: string;
   ownerModule: string;
@@ -81,13 +94,19 @@ const toEnvelope = (r: Row): PolicyEnvelope => ({
   legalRef: r.legal_ref, publishedBy: r.published_by, publishedAt: r.published_at instanceof Date ? r.published_at.toISOString() : String(r.published_at), reason: r.reason,
 });
 
-/** Mọi bản của một chính sách, bản cũ trước. */
+/**
+ * Mọi bản của một chính sách, bản cũ trước.
+ * @bizcity-role POL DAT
+ */
 export async function listPolicyVersions(trx: Db, tenantId: string, policyId: string): Promise<PolicyEnvelope[]> {
   const r = await sql<Row>`SELECT ${COLS} FROM policy_registry WHERE tenant_id = ${tenantId} AND policy_id = ${policyId} ORDER BY version`.execute(trx);
   return r.rows.map(toEnvelope);
 }
 
-/** Bản phủ ngày chứng từ `at` (kể cả bản đã ngừng — chứng từ cũ vẫn trỏ được). */
+/**
+ * Bản phủ ngày chứng từ `at` (kể cả bản đã ngừng — chứng từ cũ vẫn trỏ được).
+ * @bizcity-role POL DAT
+ */
 export async function resolvePolicy(trx: Db, tenantId: string, policyId: string, at: string): Promise<PolicyEnvelope | undefined> {
   if (!DATE_RE.test(at)) throw Errors.validation(`Ngày "${at}" sai khuôn YYYY-MM-DD`);
   const r = await sql<Row>`
@@ -101,6 +120,7 @@ export async function resolvePolicy(trx: Db, tenantId: string, policyId: string,
 /**
  * Đăng ký một bản. Bản 1 được hiệu lực từ đầu (effectiveFrom null); bản sau có effectiveFrom không sớm hơn bản trước
  * (không viết lại quá khứ) và đóng bản trước ở effectiveFrom − 1 ngày trong cùng giao dịch.
+ * @bizcity-role POL DAT
  */
 export async function registerPolicyVersion(trx: Db, input: RegisterPolicyInput): Promise<PolicyEnvelope> {
   const { tenantId, policyId, version } = input;
@@ -138,6 +158,10 @@ export async function registerPolicyVersion(trx: Db, input: RegisterPolicyInput)
 }
 
 // [2026-11-08 01:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W3a (S031-13, chữ chốt PHASE-031 · 00 §9): liệt kê bản đang hiệu lực kèm nội dung inline; phát hành một bản inline
+/**
+ * A `PolicyEnvelope` plus its `content` when stored inline (null when the content lives in the owner module's table).
+ * @bizcity-role CTR POL
+ */
 export interface PublishedPolicy extends PolicyEnvelope {
   /** Nội dung khi `store = inline`; null khi nội dung ở bảng của module chủ. */
   content: unknown;
@@ -146,6 +170,7 @@ export interface PublishedPolicy extends PolicyEnvelope {
 /**
  * Các bản `published` phủ ngày `at` (hiệu lực của BẢN, theo ngày chứng từ). Mỗi chính sách tối đa một bản vì sổ đăng ký bảo đảm
  * mỗi ngày đúng một bản. `ruleContractPrefix` lọc theo miền, vd "sale." (bản ngừng và bản ngoài ngày không có mặt).
+ * @bizcity-role POL DAT
  */
 export async function listPublishedPolicies(trx: Db, tenantId: string, opts: { at: string; ruleContractPrefix?: string }): Promise<PublishedPolicy[]> {
   if (!DATE_RE.test(opts.at)) throw Errors.validation(`Ngày "${opts.at}" sai khuôn YYYY-MM-DD`);
@@ -159,6 +184,10 @@ export async function listPublishedPolicies(trx: Db, tenantId: string, opts: { a
   return r.rows.map((x) => ({ ...toEnvelope(x), content: x.content ?? null }));
 }
 
+/**
+ * Input for `publishInlinePolicy`: tenant, owner module, policy key, rule contract, scope, required effective date, content, actor and optional reason / legal reference.
+ * @bizcity-role CTR POL
+ */
 export interface PublishInlineInput {
   tenantId: string;
   /** Module chủ (vd ban-hang): phần đầu của policyId. */
@@ -174,12 +203,16 @@ export interface PublishInlineInput {
   legalRef?: string | null;
 }
 
-/** policyId ổn định của một chính sách inline: <module>:inline:<mã>. */
+/**
+ * policyId ổn định của một chính sách inline: <module>:inline:<mã>.
+ * @bizcity-role POL
+ */
 export const inlinePolicyId = (ownerModule: string, policyKey: string) => `${ownerModule}:inline:${policyKey}`;
 
 /**
  * Phát hành một bản chính sách inline (nội dung ở cột content). Bản kế = bản cuối + 1; bản trước tự đóng ở ngày áp − 1
  * (registerPolicyVersion). Chính sách đã ngừng không nhận thêm bản — dùng mã mới.
+ * @bizcity-role POL DAT
  */
 export async function publishInlinePolicy(trx: Db, input: PublishInlineInput): Promise<PolicyEnvelope> {
   if (!DATE_RE.test(input.effectiveFrom)) throw Errors.validation(`Ngày áp "${input.effectiveFrom}" sai khuôn YYYY-MM-DD`);
@@ -198,6 +231,7 @@ export async function publishInlinePolicy(trx: Db, input: PublishInlineInput): P
  * Ngừng chính sách: các bản đang published chuyển retired VÀ bản còn mở (effective_to NULL) được đóng ở `effectiveTo` (mặc định hôm nay;
  * không sớm hơn effective_from − 1). Chứng từ có ngày ≤ ngày ngừng vẫn hợp lệ, sau đó cửa nạp báo IN-POL-002; chứng từ cũ vẫn tra được.
  * Bản đã đóng từ trước (có bản mới thay) giữ nguyên. Trả số bản đổi.
+ * @bizcity-role POL DAT
  */
 export async function retirePolicy(trx: Db, tenantId: string, policyId: string, actor?: string, effectiveTo?: string): Promise<number> {
   if (effectiveTo !== undefined && !DATE_RE.test(effectiveTo)) throw Errors.validation(`Ngày ngừng "${effectiveTo}" sai khuôn YYYY-MM-DD`);
@@ -217,6 +251,7 @@ export async function retirePolicy(trx: Db, tenantId: string, policyId: string, 
 /**
  * Một bản cụ thể của một chính sách, kèm nội dung khi `store = inline` (null khi nội dung ở bảng của module chủ). Kể cả bản đã đóng /
  * ngừng — chứng từ cũ vẫn tính lại được theo đúng bản nguồn đã nêu (00 §14 mục 3).
+ * @bizcity-role POL DAT
  */
 export async function getPolicyVersion(trx: Db, tenantId: string, policyId: string, version: number): Promise<PublishedPolicy | undefined> {
   const r = await sql<Row & { content: unknown }>`SELECT ${COLS}, content FROM policy_registry WHERE tenant_id = ${tenantId} AND policy_id = ${policyId} AND version = ${version}`.execute(trx);
@@ -228,8 +263,13 @@ export async function getPolicyVersion(trx: Db, tenantId: string, policyId: stri
  * Kernel không được import Rule Contract (nằm ở apps/api, tầng module-sdk) và code ngoài Kernel chỉ đi qua cổng @bizcity/kernel (SC-KERNEL-6).
  * Platform là tầng trung lập cả hai cùng dùng: apps/api ĐĂNG KÝ một hàm tính lại khi nạp (cùng kiểu `registerSubscribers` của outbox); cửa nạp
  * (Kernel, policy-check.ts) gọi nó để kiểm kết quả nguồn gửi. Hàm trả null khi KHÔNG tính được — cửa nạp im lặng, không đoán. Chưa đăng ký → im lặng.
+ * @bizcity-role CTR POL
  */
 export interface RecomputeLine { lineKey?: string; sku: string; itemId?: string; qty: number }
+/**
+ * Input to the registered `PolicyRecompute` hook: tenant, the exact source policy version, document date, branch, channel and non-gift lines.
+ * @bizcity-role CTR POL
+ */
 export interface RecomputeRequest {
   tenantId: string;
   /** Phong bì của đúng bản nguồn nêu (không phải bản hiện hành). */
@@ -240,9 +280,25 @@ export interface RecomputeRequest {
   /** Các dòng KHÔNG phải quà — đầu vào của luật. */
   lines: RecomputeLine[];
 }
+/**
+ * Output of `PolicyRecompute`: the gift lines (sku, optional item id, quantity) the policy yields.
+ * @bizcity-role CTR POL
+ */
 export interface RecomputeResult { gifts: { sku: string; itemId?: string; qty: number }[] }
+/**
+ * Recompute hook signature: given a policy version and document lines, return expected gifts, or null when it cannot compute.
+ * @bizcity-role CTR POL
+ */
 export type PolicyRecompute = (trx: Db, req: RecomputeRequest) => Promise<RecomputeResult | null>;
 
 let recomputeImpl: PolicyRecompute | null = null;
+/**
+ * Register the process-wide `PolicyRecompute` hook the intake calls to recheck source policy results; replaces any previous hook.
+ * @bizcity-role POL RNT
+ */
 export function registerPolicyRecompute(fn: PolicyRecompute): void { recomputeImpl = fn; }
+/**
+ * Return the registered `PolicyRecompute` hook, or null when none is registered.
+ * @bizcity-role POL ADP
+ */
 export const policyRecompute = (): PolicyRecompute | null => recomputeImpl;

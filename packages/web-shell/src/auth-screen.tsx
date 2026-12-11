@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-07 10:29 PM Johnny Chu - Chu Hoàng Anh] S003-21 u1 · u9 — màn đăng nhập mặc định của lõi (chủ 2026-12-07: "UI UX signin, signout mặc định ở lõi open-silk";
 //   chủ duyệt mockup u1, u9 — docs/ui/mockup-src/nguoi-dung-vai.html). App dùng màn này, không tự vẽ màn đăng nhập riêng.
 /**
@@ -33,6 +35,10 @@ function Problem({ p }: { p: AuthProblem }) {
     <span className="bz-signin-ref">{[p.reason, p.requestId].filter(Boolean).join(' · ')}</span></div>;
 }
 
+/**
+ * Props of `SignInScreen`: `call`, `onSignedIn`, branding (`appName`, `subtitle`, `logo`), known `tenantCode`, controlled `mode`, alternative sign-in, footer and initial problem.
+ * @bizcity-role CTR UIX GRD
+ */
 export interface SignInScreenProps {
   call: Call;
   /** Đã nhận lời đăng nhập (vé + người dùng). `mustChangePassword` ⇒ app mở ChangePasswordScreen (nextAfterSignIn). */
@@ -58,6 +64,10 @@ export interface SignInScreenProps {
   footer?: ReactNode;
 }
 
+/**
+ * Sign-in screen with tenant code, email and password, forgot-password and lockout modes (countdown from `retryAfter`); calls `onSignedIn` with the login result.
+ * @bizcity-role UIX GRD
+ */
 export function SignInScreen({ call, onSignedIn, appName, subtitle, logo, tenantCode, mode: m0, onMode, initialProblem, now, rememberTenantCode = true, altSignIn, footer }: SignInScreenProps): ReactElement {
   const { t } = useT();
   const [own, setOwn] = useState<SignInMode>(isLockout(initialProblem) ? 'locked' : 'login');
@@ -147,6 +157,10 @@ export function SignInScreen({ call, onSignedIn, appName, subtitle, logo, tenant
   </form>{footer}</div>;
 }
 
+/**
+ * Props of `ChangePasswordScreen`: `call`, `onChanged` (receives the new login), optional `user`, `onSignedOut`, `minLength` and `logo`.
+ * @bizcity-role CTR UIX GRD
+ */
 export interface ChangePasswordScreenProps {
   call: Call;
   /** Đổi xong ⇒ vé MỚI (lõi thu hồi mọi phiên khác). */
@@ -160,6 +174,10 @@ export interface ChangePasswordScreenProps {
 }
 
 // [2026-12-07 10:29 PM Johnny Chu - Chu Hoàng Anh] S003-21 u9 ④ — bắt đổi mật khẩu tạm lần đầu (lõi chặn mọi action khác bằng AUTH_PASSWORD_CHANGE_REQUIRED)
+/**
+ * Screen that forces a user with a temporary password to set a new one, validating length and confirmation locally before calling the server.
+ * @bizcity-role UIX GRD
+ */
 export function ChangePasswordScreen({ call, onChanged, user, onSignedOut, minLength = 10, logo }: ChangePasswordScreenProps): ReactElement {
   const { t } = useT();
   const [current, setCurrent] = useState('');
@@ -194,6 +212,10 @@ export function ChangePasswordScreen({ call, onChanged, user, onSignedOut, minLe
 }
 
 // [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 — thước độ mạnh khi gõ mật khẩu mới (mockup u9 ①); luật thật ở máy chủ
+/**
+ * Render a four-step strength meter (`role="meter"`) for a new password; the server still enforces the real rules.
+ * @bizcity-role UIX
+ */
 export function PasswordMeter({ value, minLength = 10 }: { value: string; minLength?: number }): ReactElement {
   const { t } = useT();
   const n = passwordMeter(value, minLength);
@@ -214,6 +236,10 @@ function NewPasswordFields({ next, confirm, setNext, setConfirm, minLength }: { 
   </>;
 }
 
+/**
+ * Props of `AuthLinkInvalid`: optional `problem` (for its request id), `onRequestReset`, `onBackToLogin` and `logo`.
+ * @bizcity-role CTR UIX
+ */
 export interface AuthLinkInvalidProps {
   problem?: AuthProblem | null;
   /** Mở khung "Quên mật khẩu" (gửi yêu cầu đặt lại mới). */
@@ -223,6 +249,10 @@ export interface AuthLinkInvalidProps {
 }
 
 // [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u9 ③ — liên kết hết hạn / đã dùng / sai: MỘT câu cho cả ba (không cho người lạ dò mã)
+/**
+ * Card shown for an expired, used or wrong email link, using one message for all three cases, with buttons to request a new reset or go back to sign-in.
+ * @bizcity-role UIX GRD
+ */
 export function AuthLinkInvalid({ problem, onRequestReset, onBackToLogin, logo }: AuthLinkInvalidProps): ReactElement {
   const { t } = useT();
   return <div className="bz-signin"><div className="bz-signin-card">
@@ -236,6 +266,10 @@ export function AuthLinkInvalid({ problem, onRequestReset, onBackToLogin, logo }
 }
 
 interface InviteInfo { tenantName: string; email: string; invitedBy: string; role: string }
+/**
+ * Props of `AcceptInviteScreen`: `call`, invite `token`, `onSignedIn`, navigation callbacks, `minLength`, `logo` and optional initial invite / problem.
+ * @bizcity-role CTR UIX
+ */
 export interface AcceptInviteScreenProps {
   call: Call;
   /** Mã trong liên kết thư (parseAuthLink). */
@@ -253,6 +287,10 @@ export interface AcceptInviteScreenProps {
 }
 
 // [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u9 ① — nhận lời mời: đọc lời mời (core.auth.invite.inspect, không tiêu mã) ⇒ đặt mật khẩu (core.auth.invite.accept) ⇒ vào luôn
+/**
+ * Invite acceptance screen: reads the invite with `core.auth.invite.inspect`, lets the user set name and password, accepts it and signs in.
+ * @bizcity-role UIX GRD
+ */
 export function AcceptInviteScreen({ call, token, onSignedIn, onRequestReset, onBackToLogin, minLength = 10, logo, initialInvite, initialProblem }: AcceptInviteScreenProps): ReactElement {
   const { t } = useT();
   const [invite, setInvite] = useState<InviteInfo | null>(initialInvite ?? null);
@@ -301,6 +339,10 @@ export function AcceptInviteScreen({ call, token, onSignedIn, onRequestReset, on
   </form></div>;
 }
 
+/**
+ * Props of `ResetPasswordScreen`: `call`, reset `token`, `onBackToLogin`, `onRequestReset`, `minLength`, `logo` and optional initial problem.
+ * @bizcity-role CTR UIX
+ */
 export interface ResetPasswordScreenProps {
   call: Call;
   token: string;
@@ -314,6 +356,10 @@ export interface ResetPasswordScreenProps {
 }
 
 // [2026-12-07 11:05 PM Johnny Chu - Chu Hoàng Anh] S003-21 u9 ② — đặt lại mật khẩu từ thư (core.auth.password.reset); mọi máy đang đăng nhập bị đăng xuất
+/**
+ * Screen that sets a new password from an email reset link; on success it does not sign in but sends the user back to sign-in, and shows `AuthLinkInvalid` for bad tokens.
+ * @bizcity-role UIX GRD
+ */
 export function ResetPasswordScreen({ call, token, onBackToLogin, onRequestReset, minLength = 10, logo, initialProblem }: ResetPasswordScreenProps): ReactElement {
   const { t } = useT();
   const [next, setNext] = useState('');
@@ -349,6 +395,10 @@ export function ResetPasswordScreen({ call, token, onBackToLogin, onRequestReset
   </form></div>;
 }
 
+/**
+ * Props of `SignOutButton`: `call`, `onSignedOut` (called after the server revoked the session), `all` devices flag, `className` and `label`.
+ * @bizcity-role CTR UIX
+ */
 export interface SignOutButtonProps {
   call: Call;
   /** Gọi SAU KHI máy chủ đã thu hồi phiên; app bỏ vé và về màn đăng nhập. */
@@ -360,6 +410,10 @@ export interface SignOutButtonProps {
 }
 
 // [2026-12-07 10:29 PM Johnny Chu - Chu Hoàng Anh] S003-21 — nút Đăng xuất: lỗi ⇒ nói "chưa đăng xuất được", KHÔNG báo app đã ra (phiên có thể còn mở ở máy chủ)
+/**
+ * Sign-out button that calls `core.auth.logout` and only calls `onSignedOut` on success; on failure it shows an inline error instead.
+ * @bizcity-role UIX GRD
+ */
 export function SignOutButton({ call, onSignedOut, all, className, label }: SignOutButtonProps): ReactElement {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
@@ -378,6 +432,10 @@ export function SignOutButton({ call, onSignedOut, all, className, label }: Sign
 }
 
 // [2026-12-07 10:29 PM Johnny Chu - Chu Hoàng Anh] S003-21 — kiểu: chỉ token (SC-UX-1); nền tối như trang đăng nhập ERP (foreground ⇒ primary), thẻ trắng, nút chính full-width; có bản ≤ 640 px
+/**
+ * Token-only CSS for the sign-in / password screens (`.bz-signin*` classes), including a narrow-screen variant.
+ * @bizcity-role UIX
+ */
 export const AUTH_CSS = `
 .bz-signin{min-height:100vh;display:grid;place-items:center;padding:var(--space-6);background:linear-gradient(135deg,var(--foreground),var(--primary));font-family:var(--font-sans);color:var(--foreground)}
 .bz-signin-card{width:100%;max-width:400px;background:var(--card);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:var(--space-7);display:grid;gap:var(--space-4)}
@@ -412,6 +470,10 @@ export const AUTH_CSS = `
 @media (max-width:640px){.bz-signin-wide,.bz-signin .bz-btn{min-height:var(--control)}}
 `;
 
+/**
+ * Render a `<style>` element that injects `AUTH_CSS` once.
+ * @bizcity-role UIX
+ */
 export function AuthStyles(): ReactElement {
   return styleEl('signin', AUTH_CSS);
 }

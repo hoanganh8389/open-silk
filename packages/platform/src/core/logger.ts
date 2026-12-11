@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-21 03:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B1 (S038-3, S038-4, S038-11): nhật ký lỗi cố định logs/ — tách dòng ≥ LOG_FILE_LEVEL ra tệp xoay vòng, lỗi khởi động / tiến trình ghi đồng bộ, version + commit trong mọi dòng
 /**
  * Nhật ký lỗi cố định của bản cài (PHASE-038, docs/phases/PHASE-038-NHAT-KY-LOI-CO-DINH/10-NGHIEN-CUU-GHI-LOG.md §7).
@@ -20,13 +21,23 @@ import { BUILD_VERSION } from './version.js';
 import { currentRequest } from './request-context.js';
 import { DEFAULT_SITE_ID } from '../db/site.js';
 
-/** Số mức của pino (OBSERVABILITY §2; OpenTelemetry SeverityNumber ở 10 §5.1). */
+/**
+ * Số mức của pino (OBSERVABILITY §2; OpenTelemetry SeverityNumber ở 10 §5.1).
+ * @bizcity-role TRS
+ */
 export const LEVELS = { trace: 10, debug: 20, info: 30, warn: 40, error: 50, fatal: 60 } as const;
+/**
+ * Log level name: a key of `LEVELS` (`trace`, `debug`, `info`, `warn`, `error`, `fatal`).
+ * @bizcity-role CTR TRS
+ */
 export type LevelName = keyof typeof LEVELS;
 
 const MB = 1024 * 1024;
 
-/** Lý do khởi động thất bại (`reason` của evt bizcity.system.start_failed, 10 §7.2). */
+/**
+ * Lý do khởi động thất bại (`reason` của evt bizcity.system.start_failed, 10 §7.2).
+ * @bizcity-role CTR TRS
+ */
 export type StartFailReason = 'MIGRATION_PENDING' | 'DB_UNREACHABLE' | 'DB_AUTH_FAILED' | 'ENV_INVALID' | 'PORT_IN_USE' | 'UNKNOWN';
 
 const START_HINTS: Record<StartFailReason, string> = {
@@ -38,13 +49,19 @@ const START_HINTS: Record<StartFailReason, string> = {
   UNKNOWN: 'Chạy ./scripts/lay-log.sh và gửi gói log (có logs/api/<ngày>.log) cho người hỗ trợ',
 };
 
-/** Trường chung của mọi dòng (R-LOG-5): biết lỗi thuộc dịch vụ nào, bản nào. */
+/**
+ * Trường chung của mọi dòng (R-LOG-5): biết lỗi thuộc dịch vụ nào, bản nào.
+ * @bizcity-role TRS
+ */
 export function baseFields(service: string): { service: string; version: string; commit: string | null } {
   const sha = (process.env.BIZCITY_GIT_SHA ?? '').trim();
   return { service, version: BUILD_VERSION.version, commit: /^[0-9a-f]{7,40}$/i.test(sha) ? sha.slice(0, 12).toLowerCase() : null };
 }
 
-/** Tệp ghi thêm, xoay vòng theo dung lượng: tên.log → tên.log.1 → … → tên.log.<keep-1>, bản cũ nhất bị xoá. */
+/**
+ * Tệp ghi thêm, xoay vòng theo dung lượng: tên.log → tên.log.1 → … → tên.log.<keep-1>, bản cũ nhất bị xoá.
+ * @bizcity-role TRS
+ */
 export class RotatingFile {
   private size = -1;
   private broken = false;
@@ -84,18 +101,32 @@ export class RotatingFile {
 
 // [2026-11-22 07:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B6 (S038-16, D038-7): nhật ký lỗi chia theo ngày, mỗi dịch vụ một thư mục logs/<dịch vụ>/<YYYY-MM-DD>.log, giữ 30 ngày, trần từng thư mục
 
-/** Ngày theo giờ Việt Nam (UTC+7, không đổi giờ mùa hè) dạng YYYY-MM-DD — tên tệp nhật ký. */
+/**
+ * Ngày theo giờ Việt Nam (UTC+7, không đổi giờ mùa hè) dạng YYYY-MM-DD — tên tệp nhật ký.
+ * @bizcity-role FND
+ */
 export function ngayVN(ms = Date.now()): string {
   return new Date(ms + 7 * 3_600_000).toISOString().slice(0, 10);
 }
 
-/** Trần từng thư mục (PHASE-038 · 10 §7.3): một tệp (quá thì <ngày>.1.log…), cả thư mục. Cộng ≤ 200 MB cùng gói lay-log. */
+/**
+ * Trần từng thư mục (PHASE-038 · 10 §7.3): một tệp (quá thì <ngày>.1.log…), cả thư mục. Cộng ≤ 200 MB cùng gói lay-log.
+ * @bizcity-role TRS
+ */
 export const TRAN_NHAT_KY = {
   api: { tep: 20 * MB, thuMuc: 100 * MB },
   'db-migrate': { tep: 5 * MB, thuMuc: 15 * MB },
   'web-client': { tep: 5 * MB, thuMuc: 15 * MB },
 } as const;
+/**
+ * Name of a per-service log directory: a key of `TRAN_NHAT_KY`.
+ * @bizcity-role CTR TRS
+ */
 export type ThuMucNhatKy = keyof typeof TRAN_NHAT_KY;
+/**
+ * Default number of days daily log files are kept before cleanup (30).
+ * @bizcity-role TRS
+ */
 export const GIU_NGAY = 30;
 
 const TEP_NGAY_RE = /^(\d{4}-\d{2}-\d{2})(?:\.(\d+))?\.log$/;
@@ -105,6 +136,7 @@ const GIO = 3_600_000;
  * Nhật ký một dịch vụ: <thuMuc>/<YYYY-MM-DD>.log, sang ngày mới là tệp mới. Một ngày quá trần một tệp → <ngày>.1.log, <ngày>.2.log.
  * Dọn (lúc mở tệp đầu tiên, khi sang ngày, và mỗi giờ khi đang ghi): xoá tệp của ngày cũ hơn `giuNgay`; thư mục vượt trần thì xoá
  * tệp cũ nhất trước (không bao giờ xoá tệp đang ghi). Ghi hỏng → báo một lần ra stderr, bỏ qua tệp (như RotatingFile).
+ * @bizcity-role TRS
  */
 export class DailyFile {
   private ngay = '';
@@ -176,7 +208,10 @@ export class DailyFile {
 }
 
 const daily = new Map<string, DailyFile>();
-/** Một DailyFile cho mỗi thư mục dịch vụ trong tiến trình. LOG_DIR trống (dev, test) → null = không ghi tệp. */
+/**
+ * Một DailyFile cho mỗi thư mục dịch vụ trong tiến trình. LOG_DIR trống (dev, test) → null = không ghi tệp.
+ * @bizcity-role TRS
+ */
 export function dailyFile(thuMuc: ThuMucNhatKy, dir = process.env.LOG_DIR): DailyFile | null {
   const goc = (dir ?? '').trim();
   if (!goc) return null;
@@ -186,7 +221,10 @@ export function dailyFile(thuMuc: ThuMucNhatKy, dir = process.env.LOG_DIR): Dail
   return f;
 }
 
-/** Tệp kiểu cũ ở gốc logs/ (bản cài trước D038-7: api-loi.log, web-loi.log, web-client.log, db-migrate.log và bản xoay .1…): xoá khi quá 30 ngày. */
+/**
+ * Tệp kiểu cũ ở gốc logs/ (bản cài trước D038-7: api-loi.log, web-loi.log, web-client.log, db-migrate.log và bản xoay .1…): xoá khi quá 30 ngày.
+ * @bizcity-role TRS
+ */
 export function donTepKieuCu(dir = process.env.LOG_DIR, now = Date.now()): string[] {
   const goc = (dir ?? '').trim();
   if (!goc || !existsSync(goc)) return [];
@@ -205,14 +243,20 @@ export function donTepKieuCu(dir = process.env.LOG_DIR, now = Date.now()): strin
 
 const levelOf = (name: string | undefined, fallback: LevelName): number => LEVELS[(name ?? '') as LevelName] ?? LEVELS[fallback];
 
-/** Đường dẫn tệp trong LOG_DIR; LOG_DIR trống (dev, test) = không ghi tệp. */
+/**
+ * Đường dẫn tệp trong LOG_DIR; LOG_DIR trống (dev, test) = không ghi tệp.
+ * @bizcity-role TRS
+ */
 export function logFilePath(name: string, dir = process.env.LOG_DIR): string | null {
   const d = (dir ?? '').trim();
   return d ? path.join(d, name) : null;
 }
 
 const files = new Map<string, RotatingFile>();
-/** Một RotatingFile cho mỗi đường dẫn trong tiến trình (logger Fastify và ghi đồng bộ dùng chung bộ đếm dung lượng). */
+/**
+ * Một RotatingFile cho mỗi đường dẫn trong tiến trình (logger Fastify và ghi đồng bộ dùng chung bộ đếm dung lượng).
+ * @bizcity-role TRS
+ */
 export function rotatingFile(file: string, maxBytes?: number, keep?: number): RotatingFile {
   let f = files.get(file);
   if (!f) { f = new RotatingFile(file, maxBytes, keep); files.set(file, f); }
@@ -224,6 +268,7 @@ const LEVEL_RE = /^\{"level":(\d+)/;
 /**
  * Luồng ghi cho pino / Fastify: mọi dòng ra stdout (lọc theo mức của logger), dòng có mức ≥ fileLevel chép thêm vào tệp.
  * pino luôn đặt "level" đầu dòng JSON nên đọc mức bằng một biểu thức, không phải parse cả dòng.
+ * @bizcity-role TRS
  */
 export function teeStream(opts: { file: { write(line: string): void } | null; fileLevel: number; out?: { write(s: string): unknown } }) {
   const out = opts.out ?? process.stdout;
@@ -240,6 +285,7 @@ export function teeStream(opts: { file: { write(line: string): void } | null; fi
 /**
  * Cấu hình logger cho Fastify (apps/api/src/app.ts). Mức của logger = mức thấp hơn giữa stdout và tệp, để dòng warn vẫn tới tệp
  * khi LOG_LEVEL=error; stdout lọc lại theo LOG_LEVEL trong teeStream.
+ * @bizcity-role TRS RNT
  */
 export function loggerOptions(opts: { service: string; level: string; silent?: boolean; dir?: string; fileLevel?: string }) {
   if (opts.silent) return { level: 'silent' as const };
@@ -266,7 +312,10 @@ export function loggerOptions(opts: { service: string; level: string; silent?: b
   };
 }
 
-/** Mã site của ngữ cảnh đang chạy, trừ site ngầm định (bản cài một công ty: dòng nhật ký không đổi). Mã site là ULID: tập nhỏ, không phải dữ liệu khách. */
+/**
+ * Mã site của ngữ cảnh đang chạy, trừ site ngầm định (bản cài một công ty: dòng nhật ký không đổi). Mã site là ULID: tập nhỏ, không phải dữ liệu khách.
+ * @bizcity-role TRS
+ */
 export function siteField(): { site?: string } {
   const s = currentRequest()?.siteId;
   return s && s !== DEFAULT_SITE_ID ? { site: s } : {};
@@ -285,6 +334,7 @@ const FRAME_RE = /^\s*at (?:.*? \()?(?:file:\/\/)?(.+?):(\d+)(?::\d+)?\)?\s*$/;
 /**
  * Khung stack đầu tiên trong mã của repo (apps/ hoặc packages/), dạng "apps/api/src/main.ts:33" — bỏ phần đường dẫn trước
  * apps/ | packages/ (máy dev, container /app/… cho cùng một dấu), bỏ số cột.
+ * @bizcity-role TRS
  */
 export function ownFrames(stack: string | undefined, n = 3): string[] {
   const out: string[] = [];
@@ -304,6 +354,7 @@ export function ownFrames(stack: string | undefined, n = 3): string[] {
  * Dấu vân lỗi (10 §5.4, G9): cùng loại lỗi ném từ cùng chỗ trong mã → cùng errFp, dù thông báo khác (mã chứng từ, số tiền).
  * 1.000 dòng một lỗi gom thành một việc; errFp lạ sau bản cập nhật = lỗi mới. Không có khung nào trong repo (lỗi thư viện thuần)
  * thì dùng thông báo đã thay chữ số / mã định danh.
+ * @bizcity-role TRS
  */
 export function errFp(err: unknown): string {
   const e = err instanceof Error ? err : null;
@@ -315,7 +366,10 @@ export function errFp(err: unknown): string {
   return createHash('sha1').update(`${type}|${basis}`).digest('hex').slice(0, 12);
 }
 
-/** Lỗi thành trường `err` (R-LOG-1): loại, thông báo, mã, trường Postgres an toàn, stack, chuỗi cause tối đa 5 lớp. */
+/**
+ * Lỗi thành trường `err` (R-LOG-1): loại, thông báo, mã, trường Postgres an toàn, stack, chuỗi cause tối đa 5 lớp.
+ * @bizcity-role TRS
+ */
 export function serializeError(err: unknown, depth = 0): Record<string, unknown> {
   if (!(err instanceof Error)) {
     // đã tuần tự hoá rồi (logError với lỗi không phải Error, dòng đọc lại từ tệp) → giữ nguyên, không bọc lần hai
@@ -344,10 +398,18 @@ export function serializeError(err: unknown, depth = 0): Record<string, unknown>
  */
 const SENSITIVE = ['password', 'passwd', 'token', 'accessToken', 'refreshToken', 'apiKey', 'secret', 'authorization', 'cookie',
   'body', 'payload', 'taxCode', 'mst', 'phone', 'email', 'bankAccount', 'accountNumber', 'idNumber', 'cccd'] as const;
+/**
+ * Pino redact paths: sensitive keys (passwords, tokens, tax codes, phone, email, bank accounts...) at top level and one level deep, plus auth and cookie headers.
+ * @bizcity-role TRS GRD
+ */
 export const REDACT_PATHS: string[] = [
   ...SENSITIVE.flatMap((k) => [k, `*.${k}`]),
   'req.headers.authorization', 'req.headers.cookie', 'req.headers["x-api-key"]', 'res.headers["set-cookie"]',
 ];
+/**
+ * Replacement string `***` written in place of redacted log values.
+ * @bizcity-role TRS GRD
+ */
 export const REDACT_CENSOR = '***';
 
 type LogFn = (obj: object, msg?: string) => void;
@@ -358,6 +420,7 @@ type LoggerLike = { error: LogFn; warn: LogFn; fatal?: LogFn };
  * Dòng có `err` (đối tượng lỗi — logger của Platform tuần tự hoá bằng serializeError), `errFp`, `evt`. Dùng được với logger
  * không phải của Platform (logger con, logger test): errFp tính ở đây, không chờ mixin.
  * `level`: 'warn' khi đã lùi / thử lại được (R-LOG-7), 'fatal' khi tiến trình sắp dừng.
+ * @bizcity-role TRS
  */
 export function logError(
   log: LoggerLike,
@@ -373,7 +436,10 @@ export function logError(
   else log.error(line, text);
 }
 
-/** Đoán lý do khởi động thất bại từ lỗi (mã PG / mã hệ thống / câu báo của main.ts). */
+/**
+ * Đoán lý do khởi động thất bại từ lỗi (mã PG / mã hệ thống / câu báo của main.ts).
+ * @bizcity-role TRS
+ */
 export function classifyStartError(err: unknown): StartFailReason {
   const e = err as { code?: unknown; message?: unknown; name?: unknown } | null;
   const code = typeof e?.code === 'string' ? e.code : '';
@@ -389,6 +455,7 @@ export function classifyStartError(err: unknown): StartFailReason {
 /**
  * Ghi một dòng JSON khuôn pino ĐỒNG BỘ ra stderr và tệp (R-LOG-3) — dùng khi tiến trình sắp thoát, logger có thể chưa có.
  * `thuMuc` = thư mục dịch vụ trong LOG_DIR (api, db-migrate) — tệp của ngày hôm nay.
+ * @bizcity-role TRS
  */
 export function writeSync(level: LevelName, fields: Record<string, unknown>, opts: { service: string; thuMuc?: ThuMucNhatKy; dir?: string }): string {
   const line = `${JSON.stringify({ level: LEVELS[level], time: Date.now(), pid: process.pid, ...baseFields(opts.service), ...fields })}\n`;
@@ -402,6 +469,7 @@ export function writeSync(level: LevelName, fields: Record<string, unknown>, opt
  * Ghi một dòng lỗi giao diện vào <LOG_DIR>/web-client/<YYYY-MM-DD>.log (service "web"; version / commit của bản cài — web và api cùng một
  * bản dựng). Chỉ route POST /api/v1/system/client-errors gọi, SAU khi đã kiểm khuôn và che dữ liệu (loi-trinh-duyet.ts).
  * LOG_DIR trống (dev, test) = không ghi. Trả dòng đã ghi (test đọc), null nếu không ghi.
+ * @bizcity-role TRS
  */
 export function ghiLoiTrinhDuyet(fields: Record<string, unknown>, dir?: string): string | null {
   const tep = dailyFile('web-client', dir);
@@ -411,7 +479,10 @@ export function ghiLoiTrinhDuyet(fields: Record<string, unknown>, dir?: string):
   return line;
 }
 
-/** Dòng fatal "khởi động thất bại" (evt bizcity.system.start_failed, 10 §7.2). */
+/**
+ * Dòng fatal "khởi động thất bại" (evt bizcity.system.start_failed, 10 §7.2).
+ * @bizcity-role TRS
+ */
 export function logStartFailure(err: unknown, opts: { service: string; thuMuc?: ThuMucNhatKy; dir?: string }): StartFailReason {
   const reason = classifyStartError(err);
   writeSync('fatal', {
@@ -429,6 +500,7 @@ let installed = false;
 /**
  * Bắt lỗi ở mức tiến trình (R-LOG-3): ghi fatal đồng bộ rồi thoát mã 1 để Docker khởi động lại — không "nuốt rồi chạy tiếp"
  * (trạng thái sau lỗi không bắt là không biết được). Gọi một lần, sớm nhất có thể (main.ts, setup.ts).
+ * @bizcity-role TRS RNT
  */
 export function installProcessHandlers(opts: { service: string; thuMuc?: ThuMucNhatKy; dir?: string; exit?: (code: number) => void }): void {
   if (installed) return;

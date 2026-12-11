@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-08 05:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-49a (B3a, PHASE-030 · 26 §6): xác nhận theo đơn vị = bằng chứng của action core.library.attest (audit_logs, object_type 'library-item') — đọc lần xác nhận mới nhất của từng mục, hết hiệu lực khi băm của mục đổi
 /**
  * Không bảng riêng: action ghi `core.library.attest` để lại đúng một bản ghi audit_logs (bizcity_evidence@1) với
@@ -11,17 +12,36 @@ import type { Db } from '../../db/client.js';
 import { hashItems } from './engine.js';
 import type { Library } from './types.js';
 
+/**
+ * Evidence action name (`core.library.attest`) under which library item attestations and withdrawals are recorded.
+ * @bizcity-role TRS CTR
+ */
 export const ATTEST_ACTION = 'core.library.attest';
+/**
+ * Evidence object type (`library-item`) used for library item attestation records.
+ * @bizcity-role TRS CTR
+ */
 export const ATTEST_OBJECT = 'library-item';
 
-/** Băm nội dung một mục (cùng thuật toán băm thư viện). Không có mục → undefined. */
+/**
+ * Băm nội dung một mục (cùng thuật toán băm thư viện). Không có mục → undefined.
+ * @bizcity-role FND TRS
+ */
 export function itemHash(lib: Library, code: string): string | undefined {
   const it = lib.items.find((i) => i.code === code);
   return it ? hashItems(it) : undefined;
 }
 
+/**
+ * Note stored with an attestation evidence record: library id, item code, library version, item hash and whether it attests or withdraws.
+ * @bizcity-role CTR TRS
+ */
 export interface AttestNote { libraryId: string; code: string; version: string; itemHash: string; attested: boolean }
 
+/**
+ * Latest attestation state of a library item: code, attested flag, validity (attested and hash unchanged), version, hash, actor, time, reason and evidence id.
+ * @bizcity-role CTR TRS
+ */
 export interface Attestation {
   code: string;
   attested: boolean;
@@ -35,7 +55,10 @@ export interface Attestation {
   evidenceId: string;
 }
 
-/** Lần xác nhận / gỡ mới nhất của từng mục trong một thư viện, cho đơn vị đang gắn (RLS + điều kiện tenant_id). */
+/**
+ * Lần xác nhận / gỡ mới nhất của từng mục trong một thư viện, cho đơn vị đang gắn (RLS + điều kiện tenant_id).
+ * @bizcity-role TRS DAT
+ */
 export async function libraryAttestations(db: Db, tenantId: string | number, lib: Library): Promise<Attestation[]> {
   const rows = await sql<{ object_id: string; actor: string; created_at: Date; id: string; note: AttestNote | null; reason: string | null }>`
     SELECT DISTINCT ON (object_id) object_id, actor, created_at, id::text AS id,

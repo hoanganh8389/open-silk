@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 05:31 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — R-USER-29 (bizcity_users@1 1.2.0 §14.4): xác thực lại bằng mật khẩu trước việc rủi ro cao, có hãm số lần nhập sai.
 /**
  * XÁC THỰC LẠI (step-up). Một chỗ ghi: `user_sessions.step_up_at` của phiên `ssn` đang gọi (không gắn vào người). Còn hiệu lực ≤ 10 phút (`stepUpValid`).
@@ -20,6 +21,10 @@ import { AppError } from './errors.js';
 import * as P from './security/auth-policy.js';
 import { verifyPassword } from './security/password.js';
 
+/**
+ * Build a 403 `FORBIDDEN` `AppError` with reason `AUTH_STEP_UP_REQUIRED`, telling the user to re-enter their password before retrying.
+ * @bizcity-role GRD
+ */
 export const stepUpRequired = (message = 'Việc này rủi ro cao — nhập lại mật khẩu của bạn (trong 10 phút) rồi làm lại'): AppError =>
   new AppError(ERROR_CODES.FORBIDDEN, message, 403, { reason: 'AUTH_STEP_UP_REQUIRED' });
 
@@ -43,7 +48,10 @@ async function proveOwnPassword(tx: Db, me: AuthContext & { userId: string }, pa
   throw stepUpRequired('Mật khẩu xác nhận không đúng — nhập lại mật khẩu của bạn');
 }
 
-/** Cổng xác thực lại cho action rủi ro cao. Vé không có phiên (`ssn`): chỉ confirmPassword trong chính lời gọi, không ghi gì. */
+/**
+ * Cổng xác thực lại cho action rủi ro cao. Vé không có phiên (`ssn`): chỉ confirmPassword trong chính lời gọi, không ghi gì.
+ * @bizcity-role GRD
+ */
 export async function requireStepUp(tx: Db, me: AuthContext & { userId: string }, confirmPassword?: string): Promise<void> {
   if (me.sessionId) {
     const s = await tx.selectFrom('user_sessions').select('step_up_at').where('id', '=', me.sessionId).where('user_id', '=', me.userId).executeTakeFirst();
@@ -54,6 +62,10 @@ export async function requireStepUp(tx: Db, me: AuthContext & { userId: string }
   if (me.sessionId) await tx.updateTable('user_sessions').set({ step_up_at: sql`now()` }).where('id', '=', me.sessionId).execute();
 }
 
+/**
+ * Action `core.auth.step-up`: the signed-in user re-enters their password so the session may perform high-risk operations for a short time; returns the expiry.
+ * @bizcity-role GRD
+ */
 export const authStepUpAction = defineAction({
   id: 'core.auth.step-up', title: 'Nhập lại mật khẩu để làm việc rủi ro cao', tags: ['auth'],
   description: 'Nhập lại mật khẩu của chính mình ⇒ phiên này được làm việc rủi ro cao (khoá người dùng, đặt lại mật khẩu, tạo với mật khẩu tạm, gán vai quyền cao) trong 10 phút. Sai nhiều lần ⇒ tạm khoá như đăng nhập.',

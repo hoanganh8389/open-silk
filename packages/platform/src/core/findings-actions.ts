@@ -1,4 +1,5 @@
 // @bizcity-layer P diagnostics
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:09 PM Johnny Chu - Chu Hoàng Anh] S046-12 — lượt A app mỏng: tra mã phát hiện rút từ open-ketoan (modules/system/findings.routes.ts), cùng mã action, cùng đường
 //   core.findings.list     GET /api/v1/findings?gate=A|B|L&level=&q=   mọi mã Gate A / Gate B / cổng L (FINDINGS_LIBRARY + mã luật riêng của thư viện)
 //   core.findings.explain  GET /api/v1/findings/:code                  một mã: vì sao, cách sửa, luật gốc, trang học
@@ -19,7 +20,10 @@ const entry = z.object({
 });
 const tags = ['Thư viện mã'];
 
-/** Hai action tra mã phát hiện, đọc bằng quyền `permission` (mặc định documents:read). */
+/**
+ * Hai action tra mã phát hiện, đọc bằng quyền `permission` (mặc định documents:read).
+ * @bizcity-role TRS
+ */
 export function findingsActions(permission: Permission = 'documents:read'): readonly AnyActionDef[] {
   const findingsListAction = defineAction({
     id: 'core.findings.list', title: 'Danh sách mã phát hiện của hai cổng kiểm chuẩn', tags,
@@ -54,5 +58,8 @@ export function findingsActions(permission: Permission = 'documents:read'): read
   return [findingsListAction, findingsExplainAction] as AnyActionDef[];
 }
 
-/** Bản mặc định (documents:read). */
+/**
+ * Bản mặc định (documents:read).
+ * @bizcity-role TRS
+ */
 export const FINDINGS_ACTIONS: readonly AnyActionDef[] = findingsActions();

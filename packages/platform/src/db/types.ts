@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-08 06:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — S029-19 đợt 1: kiểu bảng entity_attributes (0087); cột partner_name / partner_attr_id trên ledger_entries và ledger_lines
 // [2026-11-08 01:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-026 — S026-4 + S030-41b: kiểu bảng entity_codes (0085); LedgerEntriesTable.event_id: string (NOT NULL từ 0077)
 // [2026-11-02 02:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — kiểu bảng accounting_profiles (0049, ADR-0013).
@@ -37,18 +38,46 @@
  */
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely';
 
+/**
+ * Kysely column type for a required timestamp: read as `Date`, written as `Date` or string.
+ * @bizcity-role CTR DAT FND
+ */
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
-/** Thời điểm có giá trị mặc định (now()) — không bắt buộc khi insert. */
+/**
+ * Thời điểm có giá trị mặc định (now()) — không bắt buộc khi insert.
+ * @bizcity-role CTR DAT FND
+ */
 export type TimestampDefault = ColumnType<Date, Date | string | undefined, Date | string>;
+/**
+ * Kysely column type for a SQL `date`, read and written as a `YYYY-MM-DD` string.
+ * @bizcity-role CTR DAT FND
+ */
 export type DateOnly = ColumnType<string, string, string>;
+/**
+ * Kysely column type for SQL `numeric`: read as an exact decimal string, written from a number or string.
+ * @bizcity-role CTR DAT FND
+ */
 export type Numeric = ColumnType<string, number | string, number | string>;
-/** Cột jsonb: đọc ra object, ghi vào bằng chuỗi JSON (JSON.stringify). */
+/**
+ * Cột jsonb: đọc ra object, ghi vào bằng chuỗi JSON (JSON.stringify).
+ * @bizcity-role CTR DAT
+ */
 export type Json<T = Record<string, unknown>> = ColumnType<T, string, string>;
-/** Cột jsonb có giá trị mặc định. */
+/**
+ * Cột jsonb có giá trị mặc định.
+ * @bizcity-role CTR DAT
+ */
 export type JsonDefault<T = Record<string, unknown>> = ColumnType<T, string | undefined, string>;
-/** Cột jsonb cho phép NULL. */
+/**
+ * Cột jsonb cho phép NULL.
+ * @bizcity-role CTR DAT
+ */
 export type JsonNullable<T = Record<string, unknown>> = ColumnType<T | null, string | null, string | null>;
 
+/**
+ * Kysely row type of `tenants`: code, name, tax code, address, phone, JSON settings and active flag (further columns merged elsewhere).
+ * @bizcity-role CTR DAT
+ */
 export interface TenantsTable {
   id: Generated<string>;
   code: string;
@@ -62,6 +91,10 @@ export interface TenantsTable {
 }
 
 
+/**
+ * Kysely row type of `users`: tenant, email, name, password hash, role, active flag, session version and auth lifecycle columns merged in by later migrations.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface UsersTable {
   id: Generated<string>;
   tenant_id: string;
@@ -77,6 +110,10 @@ export interface UsersTable {
 }
 
 
+/**
+ * Kysely row type of `api_keys`: tenant, name, key prefix and hash, scopes, last-used and revoked timestamps, and optional app key for out-of-process apps.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface ApiKeysTable {
   id: Generated<string>;
   tenant_id: string;
@@ -92,7 +129,10 @@ export interface ApiKeysTable {
 }
 
 
-/** Module / add-in đã cài vào bản cài (0052, ADR-0011 D1, D2). Cấp bản cài, không tenant_id. */
+/**
+ * Module / add-in đã cài vào bản cài (0052, ADR-0011 D1, D2). Cấp bản cài, không tenant_id.
+ * @bizcity-role CTR DAT RNT
+ */
 export interface ModuleRegistryTable {
   key: string;
   kind: 'module' | 'addin';
@@ -109,7 +149,10 @@ export interface ModuleRegistryTable {
 }
 
 
-/** Bật / tắt module theo đơn vị (0052). Không có dòng = bật. */
+/**
+ * Bật / tắt module theo đơn vị (0052). Không có dòng = bật.
+ * @bizcity-role CTR DAT RNT
+ */
 export interface TenantModulesTable {
   tenant_id: string;
   module_key: string;
@@ -120,7 +163,10 @@ export interface TenantModulesTable {
 }
 
 
-/** App ngoài tiến trình đã kết nối với đơn vị (0051, ADR-0011 mức 2). */
+/**
+ * App ngoài tiến trình đã kết nối với đơn vị (0051, ADR-0011 mức 2).
+ * @bizcity-role CTR DAT INT
+ */
 export interface AppInstallationsTable {
   tenant_id: string;
   app_key: string;
@@ -136,6 +182,10 @@ export interface AppInstallationsTable {
 }
 
 
+/**
+ * Kysely row type of `audit_logs`: actor, action, object, before / after data and evidence fields (actor kind, hash chain) filled by triggers.
+ * @bizcity-role CTR DAT TRS
+ */
 export interface AuditLogsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -169,7 +219,10 @@ export interface AuditLogsTable {
 }
 
 
-/** Idempotency của action ghi (migration 0035, bizcity_action@1 §8). */
+/**
+ * Idempotency của action ghi (migration 0035, bizcity_action@1 §8).
+ * @bizcity-role CTR DAT EVT
+ */
 export interface ActionRequestsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -183,7 +236,10 @@ export interface ActionRequestsTable {
 }
 
 
-/** Sự kiện miền (migration 0039, bizcity_event@1): outbox ghi cùng giao dịch; chỉ thêm. */
+/**
+ * Sự kiện miền (migration 0039, bizcity_event@1): outbox ghi cùng giao dịch; chỉ thêm.
+ * @bizcity-role CTR DAT EVT
+ */
 export interface EventOutboxTable {
   id: string;
   seq: Generated<string>;
@@ -204,7 +260,10 @@ export interface EventOutboxTable {
 }
 
 
-/** Giao sự kiện cho từng subscriber (migration 0039). */
+/**
+ * Giao sự kiện cho từng subscriber (migration 0039).
+ * @bizcity-role CTR DAT EVT
+ */
 export interface EventDeliveriesTable {
   tenant_id: string;
   consumer: string;
@@ -226,7 +285,10 @@ export interface EventDeliveriesTable {
 }
 
 
-/** Token xác nhận trước khi ghi qua MCP (migration 0037, bizcity_mcp@1 STD-MCP-4). */
+/**
+ * Token xác nhận trước khi ghi qua MCP (migration 0037, bizcity_mcp@1 STD-MCP-4).
+ * @bizcity-role CTR DAT GRD
+ */
 export interface McpConfirmTokensTable {
   jti: string;
   tenant_id: string;
@@ -240,6 +302,10 @@ export interface McpConfirmTokensTable {
 }
 
 
+/**
+ * Kysely row type of document signatures: either an accounting event or a module `doc_ref`, version, signing role, signer and time.
+ * @bizcity-role CTR DAT DOC
+ */
 export interface DocumentSignaturesTable {
   id: Generated<string>;
   tenant_id: string;
@@ -258,7 +324,10 @@ export interface DocumentSignaturesTable {
 
 
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G4): thông báo trong ứng dụng (0060)
-/** Thông báo trong ứng dụng (migration 0060, notify.inapp). */
+/**
+ * Thông báo trong ứng dụng (migration 0060, notify.inapp).
+ * @bizcity-role CTR DAT
+ */
 export interface NotificationsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -272,6 +341,10 @@ export interface NotificationsTable {
   created_at: TimestampDefault;
 }
 
+/**
+ * Kysely row type recording when a user read a notification.
+ * @bizcity-role CTR DAT
+ */
 export interface NotificationReadsTable {
   notification_id: string;
   user_id: string;
@@ -280,6 +353,10 @@ export interface NotificationReadsTable {
 }
 
 
+/**
+ * Kysely row type of `document_sequences`: last issued number per tenant, document type and year.
+ * @bizcity-role CTR DAT DOC
+ */
 export interface DocumentSequencesTable {
   tenant_id: string;
   doc_type: string;
@@ -288,7 +365,10 @@ export interface DocumentSequencesTable {
 }
 
 
-/** 0045 (documents.versions): ảnh chụp phiên bản chứng từ, chỉ thêm. */
+/**
+ * 0045 (documents.versions): ảnh chụp phiên bản chứng từ, chỉ thêm.
+ * @bizcity-role CTR DAT DOC
+ */
 export interface DocumentVersionsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -301,7 +381,10 @@ export interface DocumentVersionsTable {
 }
 
 
-/** 0156: sổ chứng từ chung — đầu phiếu mọi chứng từ nghiệp vụ, đồng bộ bằng trigger từ bảng nguồn (không ghi tay). */
+/**
+ * 0156: sổ chứng từ chung — đầu phiếu mọi chứng từ nghiệp vụ, đồng bộ bằng trigger từ bảng nguồn (không ghi tay).
+ * @bizcity-role CTR DAT DOC
+ */
 export interface BusinessDocumentsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -336,7 +419,10 @@ export interface BusinessDocumentsTable {
 }
 
 
-/** Lõi 0005: hoạt động trên chứng từ (chỉ thêm). */
+/**
+ * Lõi 0005: hoạt động trên chứng từ (chỉ thêm).
+ * @bizcity-role CTR DAT DOC
+ */
 export interface DocumentActivitiesTable {
   id: Generated<string>;
   tenant_id: string;
@@ -352,7 +438,10 @@ export interface DocumentActivitiesTable {
 }
 
 // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-2 — lõi 0007: ánh xạ ID xuyên instance (chỉ thêm; đóng = valid_to)
-/** Lõi 0007: ánh xạ ID của app ↔ instance khác (NC-008 ADR-P6). */
+/**
+ * Lõi 0007: ánh xạ ID của app ↔ instance khác (NC-008 ADR-P6).
+ * @bizcity-role CTR DAT INT
+ */
 export interface EntityLinksTable {
   id: Generated<string>;
   tenant_id: string;
@@ -370,7 +459,10 @@ export interface EntityLinksTable {
 }
 
 // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-3 — lõi 0007: chủ của trục danh mục trong tenant
-/** Lõi 0007: chủ dữ liệu theo trục (NC-008 ADR-P3 §2). */
+/**
+ * Lõi 0007: chủ dữ liệu theo trục (NC-008 ADR-P3 §2).
+ * @bizcity-role CTR DAT
+ */
 // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — 0017 tuỳ chọn cá nhân (≈ wp_usermeta)
 export interface UserMetaValuesTable {
   tenant_id: string;
@@ -381,6 +473,10 @@ export interface UserMetaValuesTable {
   updated_by: string;
 }
 
+/**
+ * Kysely row type of `data_authority`: per tenant and axis the owning installation, epoch, state (`local` / `transferring` / `replica`), history and current handover offer.
+ * @bizcity-role CTR DAT EVT
+ */
 export interface DataAuthorityTable {
   tenant_id: string;
   axis: string;
@@ -393,7 +489,10 @@ export interface DataAuthorityTable {
   offer: ColumnType<Record<string, unknown> | null, string | null | undefined, string | null>;
 }
 
-/** 0045 (documents.links): tham chiếu giữa chứng từ. */
+/**
+ * 0045 (documents.links): tham chiếu giữa chứng từ.
+ * @bizcity-role CTR DAT DOC
+ */
 export interface DocumentLinksTable {
   id: Generated<string>;
   tenant_id: string;
@@ -405,7 +504,10 @@ export interface DocumentLinksTable {
 }
 
 
-/** 0045 (documents.attachments): tệp đính kèm chung; nội dung trên ổ DATA_DIR/attachments. */
+/**
+ * 0045 (documents.attachments): tệp đính kèm chung; nội dung trên ổ DATA_DIR/attachments.
+ * @bizcity-role CTR DAT DOC
+ */
 export interface DocumentAttachmentsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -426,6 +528,10 @@ export interface DocumentAttachmentsTable {
 }
 
 
+/**
+ * Kysely row type of the migration ledger: migration name, applied time, owning module and source (app, core source or `mod_<key>`).
+ * @bizcity-role CTR DAT RNT
+ */
 export interface SchemaMigrationsTable {
   name: string;
   applied_at: TimestampDefault;
@@ -450,10 +556,17 @@ export interface UsersTable {
 //   declare module '@bizcity/platform/db/types' { interface AppDatabase { catalog_items: CatalogItemsTable } }
 //   ⇒ db.selectFrom('catalog_items') có kiểu ở mọi nơi dùng db / Db. Tên bảng app không được trùng bảng nền (TS báo lỗi khi trùng mà khác kiểu).
 // <!-- [2026-11-28 11:54 PM Johnny Chu - Chu Hoàng Anh] S004-W2-2 — Database chỉ còn bảng do migration lõi tạo (CoreDatabase); bảng kế toán ở src/ketoan-legacy/db-types.ts (cách ly, chỉ có khi import). -->
+/**
+ * Empty interface apps augment via declaration merging to add their own typed tables to `Database`.
+ * @bizcity-role CTR DAT
+ */
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 export interface AppDatabase {}
 
-/** Bảng do migration của lõi tạo (packages/platform/db/migrations) + sổ migration. Lõi chỉ truy vấn có kiểu các bảng này (R-CORE-8). */
+/**
+ * Bảng do migration của lõi tạo (packages/platform/db/migrations) + sổ migration. Lõi chỉ truy vấn có kiểu các bảng này (R-CORE-8).
+ * @bizcity-role CTR DAT
+ */
 export interface CoreDatabase {
   tenants: TenantsTable;
   users: UsersTable;
@@ -482,6 +595,10 @@ export interface CoreDatabase {
   schema_migrations: SchemaMigrationsTable;
 }
 
+/**
+ * Full Kysely database type: core tables (`CoreDatabase`) merged with app-declared tables (`AppDatabase`).
+ * @bizcity-role CTR DAT
+ */
 export interface Database extends CoreDatabase, AppDatabase {}
 
 // [2026-12-05 12:16 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B2 (PHASE-003 · 50): cột users (0021) + bảng user_sessions (0021), user_tokens, auth_throttle (0022). Gộp khai báo ở cuối tệp (SC-SIG-2).
@@ -497,7 +614,10 @@ export interface UsersTable {
   failed_login_count: Generated<number>;
   locked_until: TsNull;
 }
-/** Phiên đăng nhập (0021): id = claim ssn; chỉ lưu băm vé làm mới. */
+/**
+ * Phiên đăng nhập (0021): id = claim ssn; chỉ lưu băm vé làm mới.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface UserSessionsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -518,7 +638,10 @@ export interface UserSessionsTable {
   step_up_at: TsNull;
   second_factor_at: TsNull;
 }
-/** Mã dùng một lần (0022): mời, đặt lại mật khẩu, xác nhận đăng ký — chỉ lưu băm. */
+/**
+ * Mã dùng một lần (0022): mời, đặt lại mật khẩu, xác nhận đăng ký — chỉ lưu băm.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface UserTokensTable {
   id: Generated<string>;
   tenant_id: string;
@@ -531,7 +654,10 @@ export interface UserTokensTable {
   created_at: Ts;
   revoked_at: TsNull;
 }
-/** Bộ đếm bộ hãm (0022): khoá băm, không RLS. */
+/**
+ * Bộ đếm bộ hãm (0022): khoá băm, không RLS.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface AuthThrottleTable {
   bucket_hash: string;
   window_start: ColumnType<string, number | string, number | string>;
@@ -548,6 +674,10 @@ export interface CoreDatabase {
 // [2026-12-08 07:32 PM Johnny Chu - Chu Hoàng Anh] S046-14 — lượt C app mỏng: bảng 0024 (thẻ hướng dẫn, hồ sơ in, cấu hình mẫu in — rút từ open-ketoan). Gộp khai báo ở cuối tệp (SC-SIG-2).
 // Kiểu GIỐNG HỆT bản open-ketoan (packages/ketoan-legacy/src/db-types.ts): app đang khai cùng bốn bảng trong AppDatabase; hai khai báo
 //   trùng tên phải trùng kiểu thì Database (CoreDatabase + AppDatabase) mới hợp lệ. Đổi kiểu ở đây = phá app.
+/**
+ * Kysely row type of help cards: per-tenant title, body, format, source key and audit columns.
+ * @bizcity-role CTR DAT UIX
+ */
 export interface HelpCardsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -560,6 +690,10 @@ export interface HelpCardsTable {
   created_at: TimestampDefault;
   updated_at: TimestampDefault;
 }
+/**
+ * Kysely row type mapping a UI place key to a help card per tenant, with label and updater.
+ * @bizcity-role CTR DAT UIX
+ */
 export interface HelpPlacesTable {
   tenant_id: string;
   place_key: string;
@@ -568,6 +702,10 @@ export interface HelpPlacesTable {
   updated_by: Generated<string>;
   updated_at: TimestampDefault;
 }
+/**
+ * Kysely row type of print profiles: per tenant and branch a JSON print profile with updater.
+ * @bizcity-role CTR DAT UIX
+ */
 export interface PrintProfilesTable {
   id: Generated<string>;
   tenant_id: string;
@@ -576,6 +714,10 @@ export interface PrintProfilesTable {
   updated_by: Generated<string>;
   updated_at: TimestampDefault;
 }
+/**
+ * Kysely row type of print template settings: template code, scope, enabled / default flags and JSON overrides.
+ * @bizcity-role CTR DAT UIX
+ */
 export interface PrintTemplateSettingsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -595,6 +737,10 @@ export interface CoreDatabase {
   print_template_settings: PrintTemplateSettingsTable;
 }
 // [2026-12-10 12:12 AM Johnny Chu - Chu Hoàng Anh] DU-I5 — Item Serial (lõi 0025, ADR-0017): định danh từng đơn vị + truy vết đơn vị ↔ dòng chứng từ
+/**
+ * Kysely row type of `item_serials`: per-unit identity with item, manufacturer serial and namespace, tag code and source document line.
+ * @bizcity-role CTR DAT
+ */
 export interface ItemSerialsTable {
   seri_item_id: string;
   tenant_id: string;
@@ -609,6 +755,10 @@ export interface ItemSerialsTable {
   created_by: string;
   created_at: TimestampDefault;
 }
+/**
+ * Kysely row type of item serial trace lines: serial unit, item, document line, lifecycle transition (from / to state) and item type version.
+ * @bizcity-role CTR DAT DOC
+ */
 export interface ItemSerialLinesTable {
   id: Generated<string>;
   tenant_id: string;

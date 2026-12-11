@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 12:58 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 5a — phần thuần của ô ngày / giờ / ngày giờ và kỳ xem của open-ketoan về lõi
 //   (open-ketoan `lib/ngayNhap.ts` + `PERIOD_PRESETS` trong `lib/format.ts`): đọc chữ gõ dd/mm/yyyy · HH:mm (24 giờ), tự chèn dấu, kiểm min / max, lịch tháng,
 //   kỳ chọn nhanh, câu kỳ. Lỗi trả MÃ + tham số (chữ đi qua i18n, khoá `date.*`); giờ máy và chỗ nhớ kỳ truyền vào được (test, app khác tiền tố).
@@ -10,21 +12,50 @@
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const pad4 = (n: number) => String(n).padStart(4, '0');
 
+/**
+ * Kind of date input handled by the date model: `date`, `time` or `datetime-local`.
+ * @bizcity-role CTR FND
+ */
 export type DateKind = 'date' | 'time' | 'datetime-local';
+/**
+ * Error codes for date, time and datetime input parsing and min / max checks.
+ * @bizcity-role CTR FND
+ */
 export type DateErrorCode = 'date_format' | 'no_year' | 'year_4' | 'year_bad' | 'month_range' | 'day_range' | 'time_format' | 'hour_range' | 'minute_range' | 'datetime_format' | 'no_time' | 'min' | 'max';
+/**
+ * Date parse or limit error: a `DateErrorCode` plus optional message parameters.
+ * @bizcity-role CTR FND
+ */
 export type DateError = { code: DateErrorCode; params?: Record<string, string | number> };
-/** Kết quả đọc chữ người gõ: giá trị ISO ('' = trống) hoặc lỗi (mã + tham số). */
+/**
+ * Kết quả đọc chữ người gõ: giá trị ISO ('' = trống) hoặc lỗi (mã + tham số).
+ * @bizcity-role CTR FND
+ */
 export type ParseResult = { ok: true; value: string } | ({ ok: false } & DateError);
 
+/**
+ * Return the number of days in month `m` (1-12) of year `y`.
+ * @bizcity-role FND
+ */
 export const daysInMonth = (y: number, m: number): number => new Date(Date.UTC(y, m, 0)).getUTCDate();
+/**
+ * Format year, month and day numbers as a zero-padded `yyyy-mm-dd` string.
+ * @bizcity-role FND
+ */
 export const isoDate = (y: number, m: number, d: number): string => `${pad4(y)}-${pad2(m)}-${pad2(d)}`;
 
-/** Ngày hôm nay 'yyyy-mm-dd' theo giờ máy (như ô gốc). */
+/**
+ * Ngày hôm nay 'yyyy-mm-dd' theo giờ máy (như ô gốc).
+ * @bizcity-role FND
+ */
 export function todayIso(now: Date = new Date()): string {
   return isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
-/** 'yyyy-mm-dd' hợp lệ ⇒ { y, m, d }; khác ⇒ null. */
+/**
+ * 'yyyy-mm-dd' hợp lệ ⇒ { y, m, d }; khác ⇒ null.
+ * @bizcity-role FND
+ */
 export function splitIso(v: string | null | undefined): { y: number; m: number; d: number } | null {
   const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(v ?? '');
   if (!a) return null;
@@ -35,25 +66,38 @@ export function splitIso(v: string | null | undefined): { y: number; m: number; 
 
 // ---------- viết (giá trị ⇒ chữ hiện) ----------
 
-/** 'yyyy-mm-dd' ⇒ 'dd/mm/yyyy'; trống ⇒ ''; không phải ngày ⇒ giữ nguyên chữ. */
+/**
+ * 'yyyy-mm-dd' ⇒ 'dd/mm/yyyy'; trống ⇒ ''; không phải ngày ⇒ giữ nguyên chữ.
+ * @bizcity-role FND UIX
+ */
 export function showDate(v: string | null | undefined): string {
   if (!v) return '';
   const p = splitIso(v);
   return p ? `${pad2(p.d)}/${pad2(p.m)}/${pad4(p.y)}` : String(v);
 }
-/** 'HH:mm' / 'HH:mm:ss' ⇒ 'HH:mm'. */
+/**
+ * 'HH:mm' / 'HH:mm:ss' ⇒ 'HH:mm'.
+ * @bizcity-role FND UIX
+ */
 export function showTime(v: string | null | undefined): string {
   if (!v) return '';
   const a = /^(\d{2}):(\d{2})/.exec(v);
   return a ? `${a[1]}:${a[2]}` : String(v);
 }
-/** 'yyyy-mm-ddTHH:mm' ⇒ 'dd/mm/yyyy HH:mm'. */
+/**
+ * 'yyyy-mm-ddTHH:mm' ⇒ 'dd/mm/yyyy HH:mm'.
+ * @bizcity-role FND UIX
+ */
 export function showDateTime(v: string | null | undefined): string {
   if (!v) return '';
   const a = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(v);
   if (a) return `${showDate(a[1])} ${a[2]}`;
   return splitIso(v) ? showDate(v) : String(v);
 }
+/**
+ * Format an ISO value for display according to `kind`, using `showDate`, `showTime` or `showDateTime`.
+ * @bizcity-role FND UIX
+ */
 export function showByKind(kind: DateKind, v: string | null | undefined): string {
   return kind === 'date' ? showDate(v) : kind === 'time' ? showTime(v) : showDateTime(v);
 }
@@ -62,7 +106,10 @@ export function showByKind(kind: DateKind, v: string | null | undefined): string
 
 const bad = (code: DateErrorCode, params?: DateError['params']): ParseResult => (params ? { ok: false, code, params } : { ok: false, code });
 
-/** '01/12/2026', '1/12/2026', '1-12-2026', '1.12.2026', '01122026', dán '2026-12-01'. `final`: thêm '1/12/26', '011226', '1/12', '0112' (năm của `today`). */
+/**
+ * '01/12/2026', '1/12/2026', '1-12-2026', '1.12.2026', '01122026', dán '2026-12-01'. `final`: thêm '1/12/26', '011226', '1/12', '0112' (năm của `today`).
+ * @bizcity-role FND
+ */
 export function parseDate(text: string, opts: { final?: boolean; today?: string } = {}): ParseResult {
   const s = text.trim();
   if (s === '') return { ok: true, value: '' };
@@ -96,7 +143,10 @@ export function parseDate(text: string, opts: { final?: boolean; today?: string 
   return { ok: true, value: isoDate(y, m, d) };
 }
 
-/** Giờ 24 giờ: '08:30', '8:30', '0830', '8h30', '8h', '8.30'. `final`: thêm '8', '830'. */
+/**
+ * Giờ 24 giờ: '08:30', '8:30', '0830', '8h30', '8h', '8.30'. `final`: thêm '8', '830'.
+ * @bizcity-role FND
+ */
 export function parseTime(text: string, opts: { final?: boolean } = {}): ParseResult {
   const s = text.trim().toLowerCase();
   if (s === '') return { ok: true, value: '' };
@@ -116,7 +166,10 @@ export function parseTime(text: string, opts: { final?: boolean } = {}): ParseRe
   return { ok: true, value: `${pad2(h)}:${pad2(mi)}` };
 }
 
-/** Ngày giờ 'dd/mm/yyyy HH:mm' (dán 'yyyy-mm-ddTHH:mm' cũng được). `final`: thiếu giờ ⇒ 00:00. */
+/**
+ * Ngày giờ 'dd/mm/yyyy HH:mm' (dán 'yyyy-mm-ddTHH:mm' cũng được). `final`: thiếu giờ ⇒ 00:00.
+ * @bizcity-role FND
+ */
 export function parseDateTime(text: string, opts: { final?: boolean; today?: string } = {}): ParseResult {
   const s = text.trim();
   if (s === '') return { ok: true, value: '' };
@@ -134,11 +187,18 @@ export function parseDateTime(text: string, opts: { final?: boolean; today?: str
   return { ok: true, value: `${day.value}T${time.value}` };
 }
 
+/**
+ * Parse typed text as a date, time or datetime according to `kind`, dispatching to `parseDate`, `parseTime` or `parseDateTime`, and return a `ParseResult`.
+ * @bizcity-role FND
+ */
 export function parseByKind(kind: DateKind, text: string, opts: { final?: boolean; today?: string } = {}): ParseResult {
   return kind === 'date' ? parseDate(text, opts) : kind === 'time' ? parseTime(text, opts) : parseDateTime(text, opts);
 }
 
-/** Giới hạn min / max (so chuỗi ISO cùng khuôn, như ô gốc). Ngày giờ: min / max chỉ có ngày thì so phần ngày. */
+/**
+ * Giới hạn min / max (so chuỗi ISO cùng khuôn, như ô gốc). Ngày giờ: min / max chỉ có ngày thì so phần ngày.
+ * @bizcity-role FND GRD
+ */
 export function checkLimits(kind: DateKind, value: string, min?: string | number, max?: string | number): DateError | null {
   if (!value) return null;
   const lo = min === undefined || min === '' ? '' : String(min);
@@ -151,7 +211,10 @@ export function checkLimits(kind: DateKind, value: string, min?: string | number
 
 // ---------- gõ (tự chèn dấu) ----------
 
-/** Tự chèn dấu khi gõ tới (không chèn khi xoá): '01' ⇒ '01/', gõ liền '01122026' ⇒ '01/12/2026'; giờ '0830' ⇒ '08:30'; ngày giờ đủ ngày thì thêm dấu cách. */
+/**
+ * Tự chèn dấu khi gõ tới (không chèn khi xoá): '01' ⇒ '01/', gõ liền '01122026' ⇒ '01/12/2026'; giờ '0830' ⇒ '08:30'; ngày giờ đủ ngày thì thêm dấu cách.
+ * @bizcity-role FND UIX
+ */
 export function autoInsert(kind: DateKind, before: string, after: string): string {
   const kept = (kind === 'time' ? after.replace(/[^\d:hH.]/g, '') : kind === 'date' ? after.replace(/[^\d/.\-]/g, '') : after.replace(/[^\d/.\-: T]/g, ''))
     .replace(/([/.\-:])[/.\-:]+/g, '$1').replace(/ {2,}/g, ' ');
@@ -187,7 +250,10 @@ function insertTime(s: string): string {
   return s.slice(0, 5);
 }
 
-/** Chữ đã gõ đủ hình — lúc này sai mới báo đỏ ngay khi đang gõ. */
+/**
+ * Chữ đã gõ đủ hình — lúc này sai mới báo đỏ ngay khi đang gõ.
+ * @bizcity-role FND UIX
+ */
 export function isComplete(kind: DateKind, text: string): boolean {
   const s = text.trim();
   const day = /^(\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4}|\d{8})$/;
@@ -200,7 +266,10 @@ export function isComplete(kind: DateKind, text: string): boolean {
 
 // ---------- lịch tháng ----------
 
-/** 42 ô (6 tuần) của lịch tháng, tuần bắt đầu thứ Hai. */
+/**
+ * 42 ô (6 tuần) của lịch tháng, tuần bắt đầu thứ Hai.
+ * @bizcity-role FND UIX
+ */
 export function monthGrid(y: number, m: number): { iso: string; d: number; inMonth: boolean }[] {
   const first = new Date(Date.UTC(y, m - 1, 1));
   const back = (first.getUTCDay() + 6) % 7;
@@ -211,18 +280,29 @@ export function monthGrid(y: number, m: number): { iso: string; d: number; inMon
   }
   return out;
 }
+/**
+ * Return the ISO date `n` days after (or before, if negative) `iso`, computed in UTC.
+ * @bizcity-role FND
+ */
 export function addDays(iso: string, n: number): string {
   const p = splitIso(iso)!;
   const x = new Date(Date.UTC(p.y, p.m - 1, p.d + n));
   return isoDate(x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate());
 }
-/** Cộng tháng, giữ ngày (31/01 + 1 tháng ⇒ 28 / 29/02). */
+/**
+ * Cộng tháng, giữ ngày (31/01 + 1 tháng ⇒ 28 / 29/02).
+ * @bizcity-role FND
+ */
 export function addMonths(iso: string, n: number): string {
   const p = splitIso(iso)!;
   const t = p.y * 12 + (p.m - 1) + n;
   const y = Math.floor(t / 12), m = (t % 12) + 1;
   return isoDate(y, m, Math.min(p.d, daysInMonth(y, m)));
 }
+/**
+ * Return true when the ISO date `iso` lies within the optional `min` / `max` bounds (compared on their first 10 characters).
+ * @bizcity-role FND GRD
+ */
 export function inRange(iso: string, min?: string | number, max?: string | number): boolean {
   const lo = min ? String(min).slice(0, 10) : '';
   const hi = max ? String(max).slice(0, 10) : '';
@@ -234,9 +314,20 @@ export function inRange(iso: string, min?: string | number, max?: string | numbe
 const local = (d: Date): string => isoDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
 const monthRange = (y: number, m: number, months = 1): [string, string] => [local(new Date(y, m, 1)), local(new Date(y, m + months, 0))];
 
-/** Các kỳ chọn nhanh (khoá chữ: `period.<key>`). Cùng bộ với open-ketoan `PERIOD_PRESETS`. */
+/**
+ * Các kỳ chọn nhanh (khoá chữ: `period.<key>`). Cùng bộ với open-ketoan `PERIOD_PRESETS`.
+ * @bizcity-role FND UIX
+ */
 export const PERIOD_KEYS = ['today', 'yesterday', 'this-week', 'this-month', 'full-month', 'last-month', 'this-quarter', 'full-quarter', 'last-quarter', 'this-year', 'full-year', 'last-year'] as const;
+/**
+ * Quick period key, one of `PERIOD_KEYS` (e.g. `today`, `last-month`, `full-year`).
+ * @bizcity-role CTR FND
+ */
 export type PeriodKey = typeof PERIOD_KEYS[number];
+/**
+ * Return the `[from, to]` ISO date range of a quick period key (today, this week, last month, full quarter, etc.) relative to `now`.
+ * @bizcity-role FND
+ */
 export function periodRange(key: PeriodKey, now: Date = new Date()): [string, string] {
   const n = now; const today = local(n); const y = n.getFullYear(); const q = Math.floor(n.getMonth() / 3) * 3;
   switch (key) {
@@ -254,11 +345,17 @@ export function periodRange(key: PeriodKey, now: Date = new Date()): [string, st
     case 'last-year': return [`${y - 1}-01-01`, `${y - 1}-12-31`];
   }
 }
-/** Kỳ có sẵn khớp đúng khoảng ngày; không khớp ⇒ '' (Tuỳ chọn). */
+/**
+ * Kỳ có sẵn khớp đúng khoảng ngày; không khớp ⇒ '' (Tuỳ chọn).
+ * @bizcity-role FND UIX
+ */
 export function presetOf(from: string, to: string, now: Date = new Date()): PeriodKey | '' {
   return PERIOD_KEYS.find((k) => { const [a, b] = periodRange(k, now); return a === from && b === to; }) ?? '';
 }
-/** Câu kỳ của sổ / báo cáo: tháng, quý, năm khi khớp trọn; khác ⇒ khoảng ngày. Trả MÃ để dịch: `period.text_*`. */
+/**
+ * Câu kỳ của sổ / báo cáo: tháng, quý, năm khi khớp trọn; khác ⇒ khoảng ngày. Trả MÃ để dịch: `period.text_*`.
+ * @bizcity-role FND UIX
+ */
 export function periodText(from: string, to: string): { key: 'month' | 'quarter' | 'year' | 'range'; params: Record<string, string | number> } {
   const [fy, fm, fd] = from.split('-').map(Number);
   const [ty, tm, td] = to.split('-').map(Number);
@@ -271,13 +368,28 @@ export function periodText(from: string, to: string): { key: 'month' | 'quarter'
   return { key: 'range', params: { from: showDate(from), to: showDate(to) } };
 }
 
-/** Kỳ người dùng chọn gần nhất trong phiên — mở báo cáo khác vẫn đúng kỳ đang xem. Chỗ nhớ + khoá truyền vào được (open-ketoan: 'ketoan.period'). */
+/**
+ * Kỳ người dùng chọn gần nhất trong phiên — mở báo cáo khác vẫn đúng kỳ đang xem. Chỗ nhớ + khoá truyền vào được (open-ketoan: 'ketoan.period').
+ * @bizcity-role CTR DAT
+ */
 export interface PeriodStore { getItem(k: string): string | null; setItem(k: string, v: string): void }
 const sessionStore = (): PeriodStore | null => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; } };
+/**
+ * Default session storage key under which the last chosen report period is remembered.
+ * @bizcity-role FND DAT
+ */
 export const PERIOD_STORE_KEY = 'bizcity.period';
+/**
+ * Save the chosen `{ from, to }` period as JSON in session storage under `key`, ignoring storage errors.
+ * @bizcity-role FND DAT
+ */
 export function rememberPeriod(from: string, to: string, store: PeriodStore | null = sessionStore(), key = PERIOD_STORE_KEY): void {
   try { store?.setItem(key, JSON.stringify({ from, to })); } catch { /* chế độ riêng tư: bỏ qua */ }
 }
+/**
+ * Read the remembered `{ from, to }` period from session storage, returning null when missing, malformed or storage is unavailable.
+ * @bizcity-role FND DAT
+ */
 export function recallPeriod(store: PeriodStore | null = sessionStore(), key = PERIOD_STORE_KEY): { from: string; to: string } | null {
   try {
     const v = JSON.parse(store?.getItem(key) ?? 'null');

@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Docs (library metadata for `@bizcity/web-shell`; META-2 step 5, bizcity-platform LCL-META) <!-- [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 -->
+
+- Every public symbol of `@bizcity/web-shell` (990) now has a TSDoc summary and a `@bizcity-role` tag, and its 84 source files carry `// @bizcity-layer U web-shell`. The 461 missing summaries are written in English (Q-LCL-20); existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N). Comments only, no behaviour change (K0). With this step every package in the library allowlist (module-sdk, server, contracts, testing, platform, web-shell) has full summary, role and layer coverage.
+
+### Docs (library metadata for `@bizcity/platform`; META-2 step 4, bizcity-platform LCL-META) <!-- [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 -->
+
+- Every public symbol of `@bizcity/platform` (1,890) now has a TSDoc summary and a `@bizcity-role` tag (roles of bizcity_code_quality@1 §10.1). The 931 missing summaries are written in English (Q-LCL-20); existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N). Comments only, no behaviour change (K0).
+
+### Docs (library metadata for `@bizcity/testing`; META-2 step 3, bizcity-platform LCL-META) <!-- [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 -->
+
+- Every public symbol of `@bizcity/testing` (94) now has a TSDoc summary and a `@bizcity-role` tag; the 42 missing summaries are written in English (Q-LCL-20). Files of `conformance/` and `server/src/backup*.ts` now carry `// @bizcity-layer`. Comments only, no behaviour change (K0).
+
 ## [0.8.0-beta.21] — 2026-12-12
 <!-- [2026-12-11 11:14 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.21 — lane R (chủ duyệt "ok, phát hành nhé", 2026-12-11) -->
 

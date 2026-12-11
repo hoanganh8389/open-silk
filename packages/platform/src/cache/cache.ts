@@ -1,4 +1,5 @@
 // @bizcity-layer P core
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 — lớp cache chung (ADR-0007, FND-11): defineCache — lõi tự ghép site / đơn vị vào khoá, hạn + phiên bản, LRU, chống dồn nạp, số đo theo vùng tên
 /**
  * LỚP CACHE CHUNG (ADR-0007; PHASE-006 · 20). Chỉ trong bộ nhớ của tiến trình (L1). Không là nguồn sự thật: không cho ghi dựa trên đệm.
@@ -35,9 +36,21 @@ import { currentSiteId } from '../db/site.js';
 // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — Bàn soi thấy từng lần đọc đệm trong yêu cầu (tắt ⇒ trả về ngay)
 import { inspectCacheRead } from '../inspect/collector.js';
 
+/**
+ * Cache partitioning scope: `site`, `tenant` (keys isolated per tenant) or `global`.
+ * @bizcity-role CTR DAT
+ */
 export type CacheScope = 'site' | 'tenant' | 'global';
+/**
+ * Version stamp (string or number) an entry must match to be served, e.g. a tenant's authz version.
+ * @bizcity-role CTR DAT
+ */
 export type CacheVersion = string | number;
 
+/**
+ * Options for `defineCache`: dotted lowercase `name`, `scope`, `ttlMs` (max 5 minutes), required `invalidatedBy` list and LRU `max` entry count.
+ * @bizcity-role CTR DAT
+ */
 export interface CacheOptions {
   /** Vùng tên: chữ thường, số, chấm, gạch ngang (vd core.authz.extra-roles). Là nhãn số đo. */
   name: string;
@@ -53,6 +66,10 @@ export interface CacheOptions {
   now?: () => number;
 }
 
+/**
+ * Per-call cache options: explicit `tenantId` for tenant-scoped caches (mismatch with the request context throws `CacheScopeError`) and an entry `version` to match.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface CacheReadOptions {
   // [2026-11-29 04:14 PM Johnny Chu - Chu Hoàng Anh] S006-C1-2 — scope tenant nhận đơn vị tường minh (ctx.tenant.id của action): runAction gọi thẳng (MCP / CLI) không có đơn vị trong ngữ cảnh yêu cầu
   /** Đơn vị cho scope 'tenant' khi ngữ cảnh yêu cầu không có (action: truyền ctx.tenant.id). Có cả hai mà khác nhau ⇒ ném CacheScopeError. */
@@ -61,6 +78,10 @@ export interface CacheReadOptions {
   version?: CacheVersion;
 }
 
+/**
+ * Counters and configuration of one cache namespace (size, max, TTL, invalidation sources, hit/miss/load stats); `size` is null for shared scopes in a tenant view.
+ * @bizcity-role CTR TRS
+ */
 export interface CacheStats {
   name: string;
   scope: CacheScope;
@@ -82,6 +103,10 @@ export interface CacheStats {
   evictions: { lru: number; forget: number };
 }
 
+/**
+ * Error thrown when a tenant-scoped cache is read or written without a resolvable tenant, or with a `tenantId` that conflicts with the request context.
+ * @bizcity-role GRD
+ */
 export class CacheScopeError extends Error {
   constructor(name: string, why = "phạm vi 'tenant' cần đơn vị (ngữ cảnh yêu cầu hoặc { tenantId }) — không có đơn vị thì không đọc / ghi đệm") {
     super(`defineCache(${name}): ${why}`);
@@ -89,6 +114,10 @@ export class CacheScopeError extends Error {
   }
 }
 
+/**
+ * In-process cache namespace returned by `defineCache`: `get`/`wrap`/`wrapSync` with a loader, `set`/`del`/`peek`, scoped `forget*` and per-tenant `stats`.
+ * @bizcity-role CTR DAT
+ */
 export interface Cache<T> {
   readonly name: string;
   // [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — R-STD-CACHE-1: get / set / del / wrap
@@ -115,8 +144,15 @@ const registry = new Map<string, CacheImpl<unknown>>();
 const requests = new Counter('bizcity_cache_requests_total', 'Lần đọc lớp cache chung theo vùng tên và kết quả (hit / miss / stale)');
 const evictions = new Counter('bizcity_cache_evictions_total', 'Mục bị bỏ khỏi lớp cache chung theo vùng tên và lý do (lru / forget)');
 // [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — R-CACHE-3
+/**
+ * Upper bound (300 000 ms, five minutes) for a cache entry TTL; `defineCache` rejects any `ttlMs` above it and uses it as the default.
+ * @bizcity-role POL DAT
+ */
 export const CACHE_TTL_MAX_MS = 300_000;
-/** CACHE=off (đọc lúc gọi, không lúc nạp tệp — test bật / tắt được). */
+/**
+ * CACHE=off (đọc lúc gọi, không lúc nạp tệp — test bật / tắt được).
+ * @bizcity-role FND DAT
+ */
 export const cacheOff = (): boolean => env.CACHE === 'off';
 
 // [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — `t`: đơn vị sở hữu mục (vùng 'tenant'); vùng dùng chung ⇒ không có
@@ -325,6 +361,10 @@ class CacheImpl<T> implements Cache<T> {
   }
 }
 
+/**
+ * Register and return a named in-process LRU `Cache<T>`; throws on an invalid or duplicate name, bad `max`, `ttlMs` outside 1…300 000 or empty `invalidatedBy`.
+ * @bizcity-role DAT
+ */
 export function defineCache<T>(opts: CacheOptions): Cache<T> {
   if (!NAME.test(opts.name)) throw new Error(`defineCache: tên "${opts.name}" phải là chữ thường, số, chấm, gạch ngang (vd core.authz.extra-roles)`);
   if (registry.has(opts.name)) throw new Error(`defineCache: trùng vùng tên ${opts.name}`);
@@ -338,7 +378,10 @@ export function defineCache<T>(opts: CacheOptions): Cache<T> {
   return c;
 }
 
-/** Số đếm mọi vùng tên (Bàn soi I-7, màn vận hành). Không khoá, không giá trị. `tenantId` ⇒ chỉ số của đơn vị đó (Q-I-6). */
+/**
+ * Số đếm mọi vùng tên (Bàn soi I-7, màn vận hành). Không khoá, không giá trị. `tenantId` ⇒ chỉ số của đơn vị đó (Q-I-6).
+ * @bizcity-role TRS DAT
+ */
 // [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — Bàn soi của người dev một đơn vị không thấy mức hoạt động của đơn vị khác
 export function listCaches(opts: { tenantId?: string } = {}): CacheStats[] {
   return [...registry.values()].map((c) => c.stats(opts.tenantId)).sort((a, b) => a.name.localeCompare(b.name));

@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-22 10:26 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B4a (ADR-0036, D039-9, D039-10, D039-19, R-SITE-2): Site Provisioner — database site từ database mẫu, vai trò ứng dụng riêng từng site, dọn khi hỏng
 // [2026-11-22 10:36 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B4b: bước khởi tạo do lớp gọi truyền vào (đơn vị đầu + chủ site), chạy bằng kết nối quản trị tới database site mới; hỏng thì dọn như bước khác
 /**
@@ -30,9 +31,16 @@ import { controlPool, encryptSiteSecret, ensureControlSchema, invalidateSiteCach
 // [2026-11-22 11:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3 (R-SITE-9): site mới ghi schema_version (lược đồ của database mẫu) ngay khi tạo
 import { appliedSchemaVersion } from './migrate.js';
 
+/**
+ * Fixed error code of a site provisioning failure: invalid or taken slug / domain, missing template database, or generic failure.
+ * @bizcity-role CTR GRD
+ */
 export type SiteProvisionCode = 'SITE_SLUG_INVALID' | 'SITE_DOMAIN_INVALID' | 'SITE_SLUG_TAKEN' | 'SITE_DOMAIN_TAKEN' | 'SITE_TEMPLATE_MISSING' | 'SITE_PROVISION_FAILED';
 
-/** Lỗi tạo site: mã cố định + câu dễ hiểu. Không mang mật khẩu, chuỗi kết nối. */
+/**
+ * Lỗi tạo site: mã cố định + câu dễ hiểu. Không mang mật khẩu, chuỗi kết nối.
+ * @bizcity-role GRD
+ */
 export class SiteProvisionError extends Error {
   constructor(readonly code: SiteProvisionCode, message: string, options?: { cause?: unknown }) {
     super(message, options);
@@ -40,6 +48,10 @@ export class SiteProvisionError extends Error {
   }
 }
 
+/**
+ * Input for `createSite`: optional pre-issued site id, slug, primary domain, display name, owner email, external reference and a step progress callback.
+ * @bizcity-role CTR RNT
+ */
 export interface CreateSiteInput {
   /** Mã site cấp trước (Provisioning API trả ngay cho phía gọi, B5a); trống = tự sinh. */
   siteId?: string;
@@ -54,11 +66,22 @@ export interface CreateSiteInput {
   onStep?: (key: SiteStepKey, status: 'running' | 'done') => void | Promise<void>;
 }
 
+/**
+ * Step of site provisioning: `validate`, `create_database`, `seed_owner`, `activate`.
+ * @bizcity-role CTR RNT
+ */
 export type SiteStepKey = 'validate' | 'create_database' | 'seed_owner' | 'activate';
 
-/** Bước khởi tạo dữ liệu của site mới: chạy trong ngữ cảnh site tạm (`db` trỏ tới database mới, vai trò quản trị). */
+/**
+ * Bước khởi tạo dữ liệu của site mới: chạy trong ngữ cảnh site tạm (`db` trỏ tới database mới, vai trò quản trị).
+ * @bizcity-role CTR RNT
+ */
 export type SiteInitializer<T> = (site: { siteId: string; slug: string; dbName: string }) => Promise<T>;
 
+/**
+ * Newly provisioned site: id, slug, database name, application role and primary domain.
+ * @bizcity-role CTR RNT
+ */
 export interface CreatedSite {
   siteId: string;
   slug: string;
@@ -76,31 +99,46 @@ let cfg = {
   parentRole: env.SITE_APP_PARENT_ROLE,
 };
 
-/** Đổi cấu hình lúc chạy. Chỉ cho test. */
+/**
+ * Đổi cấu hình lúc chạy. Chỉ cho test.
+ * @bizcity-role TST
+ */
 export function configureProvisionerForTest(next: Partial<typeof cfg>): void {
   cfg = { ...cfg, ...next };
 }
 
 // [2026-11-22 11:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3: Migration Runner theo site dùng cùng kết nối quản trị
-/** Cấu hình đang dùng (database mẫu, vai trò cha). Không trả chuỗi kết nối quản trị. */
+/**
+ * Cấu hình đang dùng (database mẫu, vai trò cha). Không trả chuỗi kết nối quản trị.
+ * @bizcity-role RNT
+ */
 export function provisionerConfig(): { templateDb: string | undefined; parentRole: string } {
   return { templateDb: cfg.templateDb, parentRole: cfg.parentRole };
 }
 
-/** Chuỗi kết nối quản trị (PROVISION_DATABASE_URL, trống = DATABASE_URL) tới một database. */
+/**
+ * Chuỗi kết nối quản trị (PROVISION_DATABASE_URL, trống = DATABASE_URL) tới một database.
+ * @bizcity-role DAT
+ */
 export function adminUrlFor(dbName: string): string {
   const u = new URL(cfg.adminUrl);
   u.pathname = `/${dbName}`;
   return u.toString();
 }
 
-/** Tên database và vai trò của site, dựng từ slug đã kiểm. */
+/**
+ * Tên database và vai trò của site, dựng từ slug đã kiểm.
+ * @bizcity-role DAT
+ */
 export function siteDbNames(slug: string): { dbName: string; appRole: string } {
   const dbName = `kt_${slug.replace(/-/g, '_')}`;
   return { dbName, appRole: `${dbName}_app` };
 }
 
-/** Mã site dạng ULID (Crockford base32: 10 ký tự thời gian + 16 ký tự ngẫu nhiên), sắp theo thời gian tạo. */
+/**
+ * Mã site dạng ULID (Crockford base32: 10 ký tự thời gian + 16 ký tự ngẫu nhiên), sắp theo thời gian tạo.
+ * @bizcity-role FND
+ */
 export function newSiteId(now = Date.now()): string {
   const A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   let t = now;
@@ -124,7 +162,10 @@ function adminClient(): pg.Client {
   return guardClient(new pg.Client({ connectionString: u.toString() }));
 }
 
-/** Tạo một site. Thành công: site `active`, nhận yêu cầu theo tên miền sau khi bộ đệm tên miền hết hạn (đã xoá bộ đệm ở tiến trình này). */
+/**
+ * Tạo một site. Thành công: site `active`, nhận yêu cầu theo tên miền sau khi bộ đệm tên miền hết hạn (đã xoá bộ đệm ở tiến trình này).
+ * @bizcity-role RNT DAT
+ */
 export async function createSite<T = undefined>(input: CreateSiteInput, initialize?: SiteInitializer<T>): Promise<CreatedSite & { initialized?: T }> {
   const slug = String(input.slug ?? '').trim().toLowerCase();
   const domain = String(input.domain ?? '').trim().toLowerCase();

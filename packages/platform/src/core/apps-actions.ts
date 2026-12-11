@@ -1,4 +1,5 @@
 // @bizcity-layer P apps.external
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 08:25 PM Johnny Chu - Chu Hoàng Anh] S046-13 — lượt B app mỏng: kết nối app ngoài tiến trình (ADR-0011 mức 2) rút từ open-ketoan (modules/apps/apps.{routes,service}.ts), cùng mã action, cùng đường
 /**
  * Kết nối app ngoài tiến trình với đơn vị. Dữ liệu: app_installations + api_keys.app_key.
@@ -25,6 +26,10 @@ import { generateApiKey } from './security/password.js';
 import { appEventTypes, getAppManifest, listAppManifests, newWebhookSalt, signAppTicket, verifyAppTicket, webhookSecret, type AppManifest } from './apps.js';
 import { assertNotSampleTenant, defineAction, mountActions, sameTx, type ActionTx, type AnyActionDef } from './actions.js';
 
+/**
+ * Options for `mountAppRoutes`; `reportedPermissions` supplies the permission list reported to an external app when it exchanges a ticket.
+ * @bizcity-role CTR INT
+ */
 export interface AppRoutesOptions {
   /** Quyền được báo cho app ngoài lúc đổi vé (lọc từ quyền của khoá app). */
   reportedPermissions?: () => readonly string[];
@@ -56,6 +61,10 @@ const secretsOut = (tenantId: string, m: AppManifest, salt: string, key: { key: 
   webhookSecret: m.app.webhook?.url ? webhookSecret(tenantId, m.key, salt) : null,
 });
 
+/**
+ * Service for per-tenant app installations: list manifests with connection status, install, enable/disable, accept scope changes, rotate keys, and issue/exchange one-time iframe tickets.
+ * @bizcity-role INT DAT
+ */
 export const appInstallations = {
   /** App cài trong bản này + trạng thái kết nối của đơn vị. */
   async list(auth: AuthContext) {
@@ -190,6 +199,10 @@ export const appInstallations = {
 const tags = ['App ngoài tiến trình'];
 const keyParam = z.object({ key: z.string().regex(/^[a-z][a-z0-9-]*$/, 'Khoá app sai khuôn') });
 
+/**
+ * Register the app routes on Fastify: GET /api/v1/apps, iframe ticket issue and exchange endpoints, and mount `APP_ACTIONS`.
+ * @bizcity-role INT RNT
+ */
 export async function mountAppRoutes(app: FastifyInstance, opts: AppRoutesOptions = {}): Promise<void> {
   if (opts.reportedPermissions) reportedPermissions = opts.reportedPermissions;
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -215,6 +228,10 @@ export async function mountAppRoutes(app: FastifyInstance, opts: AppRoutesOption
 // Mã cũ trong handler chạy trong giao dịch của action (sameTx); service tự mở giao dịch có bản *In.
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 
+/**
+ * Write actions for out-of-process app connections: `core.app.install`, `enable`, `disable`, `scope` (accept new manifest scopes) and `rotate` (new API key and webhook secret).
+ * @bizcity-role INT GRD
+ */
 export const APP_ACTIONS: readonly AnyActionDef[] = [
   defineAction({
     id: 'core.app.install', title: 'Kết nối app với đơn vị (khoá API và bí mật webhook chỉ trả về một lần)', tags,

@@ -1,4 +1,5 @@
 // @bizcity-layer P cli
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-02 07:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-022 — W1: remedy có cấu trúc cho từng kiểm (bizcity_remedy@1, R-FIX-1).
 // [2026-10-30 10:29 AM Johnny Chu - Chu Hoàng Anh] PHASE-003 — tự chẩn đoán L1 / L3, diagnostic_runs, khoá kỳ chặn khi sổ lỗi (PHASES 2.10).
 // [2026-10-30 11:27 AM Johnny Chu - Chu Hoàng Anh] PHASE-003 — bằng chứng chỉ thêm, chuỗi băm theo đơn vị, biên nhận (PHASES 2.6).
@@ -32,22 +33,43 @@ import { STOP_THE_LINE_STEP } from '@bizcity/contracts';
 import { defineSubscriber } from '../core/events.js';
 import { appendRunLog, pruneRunLog, readRunLog } from '../core/run-log.js';
 
-/** L1 sẵn sàng · L3 toàn vẹn sổ · L5 tuân thủ cấu hình (Conformance Engine, ADR-0012) — RULE-SELF-DIAGNOSTICS §1. */
+/**
+ * L1 sẵn sàng · L3 toàn vẹn sổ · L5 tuân thủ cấu hình (Conformance Engine, ADR-0012) — RULE-SELF-DIAGNOSTICS §1.
+ * @bizcity-role CTR TRS
+ */
 export type DiagLayer = 'L1' | 'L3' | 'L5';
+/**
+ * Severity of a diagnostic finding: `error`, `warn` or `info`.
+ * @bizcity-role CTR TRS
+ */
 export type DiagLevel = 'error' | 'warn' | 'info';
+/**
+ * Outcome of one check run: `pass`, `empty` (nothing to examine) or a `DiagLevel`.
+ * @bizcity-role CTR TRS
+ */
 export type DiagOutcome = 'pass' | 'empty' | DiagLevel;
 
 // [2026-11-10 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-032 — B2c-2 (S032-35): phép kiểm trỏ điều kiện khoá sổ closeRef (RULE-SELF-DIAGNOSTICS §2b, PHASE-032 · 70 §3a)
-/** Kỳ kiểm: hằng ngày · hằng tuần · cuối tháng (R-DIAG-11). Ngày và tuần chỉ nhắc việc, không chặn. */
+/**
+ * Kỳ kiểm: hằng ngày · hằng tuần · cuối tháng (R-DIAG-11). Ngày và tuần chỉ nhắc việc, không chặn.
+ * @bizcity-role CTR TRS
+ */
 export type DiagCadence = 'day' | 'week' | 'period';
-/** Bước của khoá sổ: trước kết chuyển · sau kết chuyển · lúc khoá. */
+/**
+ * Bước của khoá sổ: trước kết chuyển · sau kết chuyển · lúc khoá.
+ * @bizcity-role CTR TRS
+ */
 export type DiagStage = 'pre' | 'post' | 'lock';
-/** Mức khi khoá kỳ, lời kế toán (R-DIAG-12): chặn khoá sổ · cần giải trình · để biết. */
+/**
+ * Mức khi khoá kỳ, lời kế toán (R-DIAG-12): chặn khoá sổ · cần giải trình · để biết.
+ * @bizcity-role CTR TRS
+ */
 export type CloseSeverity = 'block' | 'explain' | 'note';
 
 /**
  * Điều kiện khoá sổ (PC, R-DIAG-10). Sổ PC là kiến thức kế toán nên Kernel khai (periods/close-conditions.ts); Platform chỉ giữ sổ
  * đăng ký, cùng khuôn registerDiagnostics (LAYOUT-1). Kỳ kiểm và bước khoá đặt ở PC, phép kiểm chỉ trỏ closeRef.
+ * @bizcity-role CTR TRS
  */
 export interface CloseCondition {
   code: `PC-${string}`;
@@ -59,7 +81,10 @@ export interface CloseCondition {
   checkedElsewhere?: string;
 }
 
-/** Phạm vi một lần chạy: cả sổ của đơn vị, hoặc một khoảng ngày hạch toán (khoá kỳ), một chi nhánh. */
+/**
+ * Phạm vi một lần chạy: cả sổ của đơn vị, hoặc một khoảng ngày hạch toán (khoá kỳ), một chi nhánh.
+ * @bizcity-role CTR TRS
+ */
 export interface DiagScope {
   tenantId: string;
   from?: string;
@@ -67,6 +92,10 @@ export interface DiagScope {
   branchId?: string;
 }
 
+/**
+ * Registered diagnostic check: stable code, layer, level, title, fix text, structured remedy, whether it can be date-scoped, linked close condition and the run function.
+ * @bizcity-role CTR TRS
+ */
 export interface DiagCheck {
   /** Mã ổn định, trùng mã ở DIAGNOSTICS.md §2 và metrics.code của check DG-* (R-DIAG-1). */
   code: string;
@@ -95,13 +124,23 @@ export interface DiagCheck {
 }
 
 // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (L-139, Trust Engine §5.3) — trạng thái chung của một kết quả kiểm: tách "không chạy được" khỏi "có chỗ sai"
-/** PASS · FAIL · WARN · NOT_APPLICABLE (không có gì để xét) · UNKNOWN (phép kiểm không chạy được) · BLOCKED (thiếu quyền chạy) · SKIPPED. Không bao giờ coi UNKNOWN / BLOCKED / SKIPPED là đạt. */
+/**
+ * PASS · FAIL · WARN · NOT_APPLICABLE (không có gì để xét) · UNKNOWN (phép kiểm không chạy được) · BLOCKED (thiếu quyền chạy) · SKIPPED. Không bao giờ coi UNKNOWN / BLOCKED / SKIPPED là đạt.
+ * @bizcity-role CTR TRS
+ */
 export type CheckStatus = 'PASS' | 'FAIL' | 'WARN' | 'NOT_APPLICABLE' | 'UNKNOWN' | 'BLOCKED' | 'SKIPPED';
-/** Trạng thái của một phép kiểm ĐÃ chạy, từ mức (level) + số đã xét. */
+/**
+ * Trạng thái của một phép kiểm ĐÃ chạy, từ mức (level) + số đã xét.
+ * @bizcity-role TRS
+ */
 export function checkStatus(level: DiagOutcome): CheckStatus {
   return level === 'pass' ? 'PASS' : level === 'empty' ? 'NOT_APPLICABLE' : level === 'error' ? 'FAIL' : 'WARN';
 }
 
+/**
+ * Result of one diagnostic check: code, outcome, whether it ran, status and reason, title, fix, remedy, rows examined, problem count and samples.
+ * @bizcity-role CTR TRS
+ */
 export interface DiagResult {
   code: string;
   level: DiagOutcome;
@@ -128,6 +167,10 @@ export interface DiagResult {
   atClose?: CloseSeverity;
 }
 
+/**
+ * Report of a diagnostics run for one layer: time, scope, outcome counts, number of checks that could not run, and per-check results.
+ * @bizcity-role CTR TRS
+ */
 export interface DiagReport {
   layer: DiagLayer;
   at: string;
@@ -145,7 +188,10 @@ const overrides: { code: string; title: string; replacedTitle: string; reason: s
 /** Cùng một phép kiểm nạp lại (buildApp chạy nhiều lần trong test) — không phải ghi đè. */
 const sameCheck = (a: DiagCheck, b: DiagCheck) => a === b || (a.title === b.title && a.layer === b.layer && a.level === b.level && String(a.run) === String(b.run));
 
-/** Đăng ký kiểm (Kernel, module sau này). Cùng mã: phép kiểm giống hệt (nạp lại) ⇒ thay im lặng; phép kiểm KHÁC ⇒ vẫn thay nhưng ghi lại + cảnh báo (DIAGNOSTIC_OVERRIDES). */
+/**
+ * Đăng ký kiểm (Kernel, module sau này). Cùng mã: phép kiểm giống hệt (nạp lại) ⇒ thay im lặng; phép kiểm KHÁC ⇒ vẫn thay nhưng ghi lại + cảnh báo (DIAGNOSTIC_OVERRIDES).
+ * @bizcity-role TRS RNT
+ */
 export function registerDiagnostics(checks: DiagCheck[]): void {
   for (const c of checks) {
     const old = registry.get(c.code);
@@ -157,20 +203,34 @@ export function registerDiagnostics(checks: DiagCheck[]): void {
   }
 }
 
-/** Các lần một phép kiểm khác thay phép kiểm cùng mã (kể từ khi tiến trình chạy). */
+/**
+ * Các lần một phép kiểm khác thay phép kiểm cùng mã (kể từ khi tiến trình chạy).
+ * @bizcity-role TRS
+ */
 export function diagnosticOverrides(): readonly { code: string; title: string; replacedTitle: string; reason: string | null }[] { return overrides; }
 
+/**
+ * Return the registered diagnostic checks, optionally only those of one layer.
+ * @bizcity-role TRS
+ */
 export function listDiagnostics(layer?: DiagLayer): DiagCheck[] {
   return [...registry.values()].filter((c) => !layer || c.layer === layer);
 }
 
 const closeConditions = new Map<string, CloseCondition>();
 
-/** Đăng ký điều kiện khoá sổ (Kernel lúc lắp ráp). Cùng mã đăng ký lại thì thay — buildApp chạy nhiều lần trong test. */
+/**
+ * Đăng ký điều kiện khoá sổ (Kernel lúc lắp ráp). Cùng mã đăng ký lại thì thay — buildApp chạy nhiều lần trong test.
+ * @bizcity-role TRS RNT
+ */
 export function registerCloseConditions(list: CloseCondition[]): void {
   for (const p of list) closeConditions.set(p.code, p);
 }
 
+/**
+ * Return all registered period-close conditions.
+ * @bizcity-role TRS
+ */
 export function listCloseConditions(): CloseCondition[] {
   return [...closeConditions.values()];
 }
@@ -178,6 +238,7 @@ export function listCloseConditions(): CloseCondition[] {
 /**
  * Mức khi khoá kỳ mặc định — đúng khoá thật hôm nay (R-DIAG-4): lỗi thì phải ghi lý do khi khoá, còn lại để biết.
  * 'block' chỉ có hiệu lực cùng danh sách D032-11 ở S032-30; B2c-2 chỉ hiện mức, không đổi khoá kỳ.
+ * @bizcity-role TRS POL
  */
 export function defaultSeverityAtClose(level: DiagLevel): CloseSeverity {
   return level === 'error' ? 'explain' : 'note';
@@ -198,7 +259,10 @@ function closeFields(c: DiagCheck, level: DiagOutcome, r: { count: number; sampl
   };
 }
 
-/** Chạy các kiểm của một tầng trong giao dịch READ ONLY (R-DIAG-2). Kiểm lỗi SQL thì ghi là error kèm thông báo, không dừng cả lượt. */
+/**
+ * Chạy các kiểm của một tầng trong giao dịch READ ONLY (R-DIAG-2). Kiểm lỗi SQL thì ghi là error kèm thông báo, không dừng cả lượt.
+ * @bizcity-role TRS
+ */
 export async function runDiagnostics(scope: DiagScope, opts: { layer: DiagLayer; codes?: string[]; branchCode?: string; db?: Kysely<Database> }): Promise<DiagReport> {
   const conn = opts.db ?? db; // test truyền kết nối riêng: chạy được sau khi tệp test đã đóng pool chung
   const checks = listDiagnostics(opts.layer).filter((c) => !opts.codes || opts.codes.includes(c.code));
@@ -237,6 +301,7 @@ export async function runDiagnostics(scope: DiagScope, opts: { layer: DiagLayer;
  * Tự chẩn đoán L3 mỗi đêm (PHASE-032 B2c-1, S032-27): đồng hồ ngày phát lúc 01:00 giờ VN, mỗi đơn vị một lượt, cả sổ.
  * Lưu lượt với trigger 'schedule', người chạy 'system:nightly'. Sáng ra thẻ Việc hôm nay (HT08) đọc lượt này, không phải chạy lại.
  * runDiagnostics tự mở giao dịch READ ONLY riêng (R-DIAG-2); RLS theo đơn vị nhờ ngữ cảnh yêu cầu của dispatcher.
+ * @bizcity-role TRS EVT
  */
 export const diagnosticsNightlySubscriber = defineSubscriber({
   id: 'core.diagnostics-nightly',
@@ -250,9 +315,15 @@ export const diagnosticsNightlySubscriber = defineSubscriber({
 });
 
 // [2026-11-11 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-032 — B4a (S032-31 phần xem): kết quả từng tuần gom từ lượt tự kiểm L3 đã lưu, tuần ISO tách theo tháng, chỉ đọc
-/** Một việc còn mở ở cuối một lát tuần: kiểm nào, mức gì, bao nhiêu chỗ, có từ ngày nào (liên tục qua các lượt). */
+/**
+ * Một việc còn mở ở cuối một lát tuần: kiểm nào, mức gì, bao nhiêu chỗ, có từ ngày nào (liên tục qua các lượt).
+ * @bizcity-role CTR TRS
+ */
 export interface WeekIssue { code: string; title: string; level: DiagOutcome; count: number; since: string; owner?: string; closeTitle?: string }
-/** Kết quả một lát tuần = (tuần ISO × tháng): tuần vắt hai tháng tách hai lát, mỗi tháng có đủ tuần của chính nó (PHASE-032 · 60 §9.1). */
+/**
+ * Kết quả một lát tuần = (tuần ISO × tháng): tuần vắt hai tháng tách hai lát, mỗi tháng có đủ tuần của chính nó (PHASE-032 · 60 §9.1).
+ * @bizcity-role CTR TRS
+ */
 export interface WeekResult {
   week: string;          // 2026-W45
   period: string;        // 2026-11
@@ -289,6 +360,7 @@ function isoWeek(s: string): { week: string; monday: number } {
  * core.diagnostics-nightly và Kiểm lại tất cả). Kết quả lát = lượt cuối của lát; việc mới / đã đóng so với lượt cuối lát trước;
  * "có từ" = lượt đầu tiên của chuỗi lượt liên tục còn báo mã đó. Lượt giữ 90 ngày (R-DIAG-5): xem được khoảng 12 tuần gần nhất;
  * bản lưu tuần lâu dài là bước B4b.
+ * @bizcity-role TRS
  */
 export async function weeklyDiagnostics(tenantId: string, opts: { weeks?: number; db?: Kysely<Database> } = {}): Promise<WeekResult[]> {
   const conn = opts.db ?? db;
@@ -347,6 +419,10 @@ export async function weeklyDiagnostics(tenantId: string, opts: { weeks?: number
 }
 
 // [2026-11-18 Nguyễn Văn Thủy] lượt tự chẩn đoán ghi nhật ký JSONL luồng "chan-doan" (0161, bỏ bảng diagnostic_runs) (đóng góp)
+/**
+ * Saved diagnostics run entry in the JSONL log: id, time, tenant, layer, trigger, scope, summary, check results, error count and actor.
+ * @bizcity-role CTR TRS
+ */
 export interface DiagnosticRun {
   id: string; at: string; tenantId: string; layer: 'L1' | 'L3'; trigger: string;
   scope: { from?: string; to?: string; branchCode?: string } & Record<string, unknown>; summary: Record<string, number>; checks: DiagResult[]; errorCount: number; actor: string;
@@ -356,7 +432,10 @@ type DiagRunData = Omit<DiagnosticRun, 'id' | 'at' | 'tenantId'>;
 const DIAG_STREAM = 'chan-doan';
 const DIAG_KEEP_MONTHS = 4;
 
-/** Lưu một lượt (chỉ thêm, R-DIAG-5) vào nhật ký JSONL. */
+/**
+ * Lưu một lượt (chỉ thêm, R-DIAG-5) vào nhật ký JSONL.
+ * @bizcity-role TRS DAT
+ */
 export async function saveDiagnosticRun(report: DiagReport, meta: { tenantId: string; actor: string; trigger: 'manual' | 'period-lock' | 'schedule' | 'release' }): Promise<string> {
   // L5 lưu ở lượt Kiểm chuẩn, không ở lượt tự chẩn đoán.
   if (report.layer === 'L5') throw new Error('Lượt L5 lưu ở lượt Kiểm chuẩn, không ở lượt tự chẩn đoán');
@@ -368,7 +447,10 @@ export async function saveDiagnosticRun(report: DiagReport, meta: { tenantId: st
   return e.id;
 }
 
-/** Các lượt tự chẩn đoán, cũ → mới; bỏ tenantId = mọi đơn vị (số đo). */
+/**
+ * Các lượt tự chẩn đoán, cũ → mới; bỏ tenantId = mọi đơn vị (số đo).
+ * @bizcity-role TRS DAT
+ */
 export async function readDiagnosticRuns(tenantId?: string): Promise<DiagnosticRun[]> {
   return (await readRunLog<DiagRunData>(DIAG_STREAM, tenantId === undefined ? {} : { tenantId })).map((e) => ({ id: e.id, at: e.at, tenantId: e.tenantId, ...e.data }));
 }
@@ -376,6 +458,7 @@ export async function readDiagnosticRuns(tenantId?: string): Promise<DiagnosticR
 /**
  * Tiện ích cho kiểm viết bằng SQL: `examined` trả { n } (số đơn vị đã xét), `bad` trả { key, total } các chỗ sai —
  * `total` = count(*) OVER () để biết tổng khi `bad` đã LIMIT lấy mẫu.
+ * @bizcity-role TRS DAT
  */
 export async function sqlCounts(trx: Transaction<Database>, examined: RawBuilder<unknown>, bad: RawBuilder<unknown>) {
   const n = Number(((await examined.execute(trx)).rows[0] as { n?: number } | undefined)?.n ?? 0);
@@ -383,7 +466,10 @@ export async function sqlCounts(trx: Transaction<Database>, examined: RawBuilder
   return { examined: n, count: Number(rows[0]?.total ?? 0), sample: rows.map((r) => String(r.key)) }; // kiem-tien: bỏ qua — total là số dòng đếm được, không phải tiền
 }
 
-/** Kiểm L1 chung của Platform. */
+/**
+ * Kiểm L1 chung của Platform.
+ * @bizcity-role TRS
+ */
 export const PLATFORM_DIAGNOSTICS: DiagCheck[] = [
   {
     code: 'MIGRATIONS_PENDING', closeRef: 'none', layer: 'L1', level: 'error', scoped: false,

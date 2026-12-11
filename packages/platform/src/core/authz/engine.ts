@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-05 06:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W1 nền: bộ tính quyền thuần (ADR-0027 D5, 20-KIEN-TRUC §4): Cấm thắng, Cho gộp HOẶC chỉ trong lần gán chứa tài nguyên, Nới chỉ nới điều kiện, mẫu * không phủ quyền cao / quyền chưa duyệt, khoá API / trợ lý không nhận quyền cao
 /**
  * authorize(input) — HÀM THUẦN: không đọc CSDL, không đọc đồng hồ (nhận `now`), không sinh ngẫu nhiên khi truyền `decisionId`.
@@ -20,8 +21,16 @@ import {
   type AuthzScopeResult,
 } from './types.js';
 
+/**
+ * Subject of an authorization check: principal kind and id.
+ * @bizcity-role CTR GRD
+ */
 export interface AuthzPrincipal { kind: AuthzPrincipalKind; id: string }
 
+/**
+ * Input to the authorization engine: principal, permission, purpose, resource context, time, authz version, permission catalog, roles and assignments.
+ * @bizcity-role CTR GRD
+ */
 export interface AuthorizeInput {
   principal: AuthzPrincipal;
   permission: string;
@@ -36,14 +45,25 @@ export interface AuthorizeInput {
   decisionId?: string;
 }
 
+/**
+ * One step in an authorization trace: step name, outcome (`true`/`false`/`null`) and a human-readable detail.
+ * @bizcity-role CTR TRS
+ */
 export interface AuthzTraceStep { ok: boolean | null; step: string; detail: string }
+/**
+ * Authorization decision together with the step-by-step trace explaining how it was reached.
+ * @bizcity-role CTR GRD
+ */
 export type AuthzExplained = AuthzDecision & { trace: AuthzTraceStep[] };
 
 // ── mẫu quyền ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 // [2026-12-10 08:56 PM Johnny Chu - Chu Hoàng Anh] L-120 (DK-080 D11) — miễn: chỉ biên dịch mẫu quyền (chuỗi trong mã) thành RegExp, không đọc dữ liệu; không cần hạn / CACHE=off
 const patternCache = new Map<string, RegExp>(); // kiem-dem: miễn — RegExp biên dịch từ mẫu quyền trong mã, không đọc dữ liệu
 const isWildcard = (pattern: string): boolean => pattern.includes('*');
-/** `*` khớp `[a-z0-9-]*` trong một vế; không vượt dấu `:`. */
+/**
+ * `*` khớp `[a-z0-9-]*` trong một vế; không vượt dấu `:`.
+ * @bizcity-role GRD
+ */
 export function matchPattern(pattern: string, permission: string): boolean {
   if (!isWildcard(pattern)) return pattern === permission;
   let re = patternCache.get(pattern);
@@ -67,9 +87,17 @@ function ruleCovers(rule: AuthzRule, entry: AuthzCatalogEntry): boolean {
 }
 
 // ── phạm vi ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Separator (backslash) between unit codes in an org-unit path; subtree scopes match paths that start with `<path>\`.
+ * @bizcity-role GRD FND
+ */
 export const ORG_PATH_SEP = '\\';
 const located = (r?: AuthzResourceContext): boolean => !!(r && (r.branchId || r.warehouseId || r.orgPath));
 
+/**
+ * Check whether a scope (all, branch, warehouse or org unit, optionally subtree) contains the resource; resources with no location are always contained.
+ * @bizcity-role GRD
+ */
 export function scopeContains(scope: AuthzScope, r?: AuthzResourceContext): boolean {
   if (scope.kind === 'all' || !located(r)) return true;
   switch (scope.kind) {
@@ -98,6 +126,7 @@ type CondFail = { condition: AuthzConditionKey; need: unknown; have: unknown };
 /**
  * Kiểm điều kiện trên tài nguyên. Không có tài nguyên (kiểm trước cho menu / nút) → bỏ qua điều kiện.
  * Có tài nguyên mà thiếu trường điều kiện cần → TRƯỢT (đóng an toàn): bộ nạp tài nguyên phải nạp đủ trường.
+ * @bizcity-role GRD
  */
 export function checkConditions(c: AuthzConditions, r: AuthzResourceContext | undefined, p: AuthzPrincipal, now: Date): CondFail | null {
   if (!r) return null;
@@ -125,6 +154,10 @@ export function checkConditions(c: AuthzConditions, r: AuthzResourceContext | un
 // ── tính ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const DEFAULT_STEP_UP_MINUTES = 5;
 
+/**
+ * Evaluate a permission against catalog, delegation risk, live assignments, deny and allow rules and conditions; return the decision with a full trace.
+ * @bizcity-role GRD TRS
+ */
 export function explain(input: AuthorizeInput): AuthzExplained {
   const { principal, permission, resource, now, catalog } = input;
   const purpose = input.purpose ?? 'operate';
@@ -187,12 +220,19 @@ export function explain(input: AuthorizeInput): AuthzExplained {
   return done(false, AUTHZ_REASONS.NO_ALLOW);
 }
 
+/**
+ * Decide whether a principal holds a permission for a resource; returns the `AuthzDecision` from `explain` without the trace.
+ * @bizcity-role GRD
+ */
 export function authorize(input: AuthorizeInput): AuthzDecision {
   const { trace: _trace, ...decision } = explain(input);
   return decision;
 }
 
-/** Nhiều quyền một lần (menu, nút): cùng hàm với gọi lẻ — kết quả bằng nhau theo định nghĩa (T028-18). */
+/**
+ * Nhiều quyền một lần (menu, nút): cùng hàm với gọi lẻ — kết quả bằng nhau theo định nghĩa (T028-18).
+ * @bizcity-role GRD
+ */
 export function batchAuthorize(input: Omit<AuthorizeInput, 'permission'>, permissions: readonly string[]): Map<string, AuthzDecision> {
   return new Map(permissions.map((permission) => [permission, authorize({ ...input, permission })]));
 }
@@ -200,6 +240,7 @@ export function batchAuthorize(input: Omit<AuthorizeInput, 'permission'>, permis
 /**
  * Phạm vi được phép cho truy vấn báo cáo / xuất: hợp các phạm vi của lần gán sống có luật Cho khớp (không điều kiện tài nguyên),
  * trừ khi có luật Cấm khớp. Route dùng `requested ∩ allowed`; rỗng là rỗng — không bao giờ "rỗng = tất cả".
+ * @bizcity-role GRD
  */
 export function scopeOf(input: Omit<AuthorizeInput, 'resource'>): AuthzScopeResult {
   const purpose = input.purpose ?? 'report';

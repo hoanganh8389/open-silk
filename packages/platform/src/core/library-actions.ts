@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:40 PM Johnny Chu - Chu Hoàng Anh] S046-13 — lượt B app mỏng: bề mặt thư viện dùng chung rút từ open-ketoan (modules/system/libraries.routes.ts), cùng 13 mã action, cùng đường
 /**
  *   GET  /api/v1/libraries                       core.library.list      GET  /api/v1/libraries/:id/items      core.library.items
@@ -45,8 +46,15 @@ async function needFor(tx: Parameters<typeof currentLibraryConfig>[0], tenantId:
 }
 // [2026-11-09 11:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51a (26 §4.1 ④): core.library.modules — module khai libraries[] và kết luận thời gian chạy (§9)
 interface ModuleLibDecl { id: string; fields?: string[]; at?: 'docDate' | 'today'; required?: boolean }
+/**
+ * Runtime verdict of a module's library usage: `'dat'` (pass), `'co-dieu-kien'` (conditional) or `'khong-dat'` (fail).
+ * @bizcity-role CTR TRS
+ */
 export type ModuleVerdictStatus = 'dat' | 'co-dieu-kien' | 'khong-dat';
-/** Kết luận thời gian chạy một module (26 §9): chỉ từ manifest, cấu hình đơn vị và số đếm 30 ngày. Phần tĩnh (mã cứng, khai mà không dùng) là của SC-LIB-2. */
+/**
+ * Kết luận thời gian chạy một module (26 §9): chỉ từ manifest, cấu hình đơn vị và số đếm 30 ngày. Phần tĩnh (mã cứng, khai mà không dùng) là của SC-LIB-2.
+ * @bizcity-role TRS
+ */
 export function moduleVerdict(m: {
   decls: { id: string; required: boolean; exists: boolean; enabled: boolean; deprecatedOnly: boolean; calls: number }[];
   total: number; block: number; deprecated: number; undeclaredUse: string[];
@@ -67,8 +75,15 @@ export function moduleVerdict(m: {
 }
 
 
-/** Module khai thư viện (bizcity.module.json › libraries[]). */
+/**
+ * Module khai thư viện (bizcity.module.json › libraries[]).
+ * @bizcity-role CTR
+ */
 export interface LibraryModuleSource { key: string; label: string; libraries?: readonly ModuleLibDecl[] }
+/**
+ * Options for `libraryActions`: read and write permissions, the module library declarations source and the legal-basis library id.
+ * @bizcity-role CTR RNT
+ */
 export interface LibraryActionOptions {
   /** Quyền đọc (mặc định documents:read). */
   read?: Permission;
@@ -82,7 +97,10 @@ export interface LibraryActionOptions {
 
 let flushLogger: (msg: string) => void = () => undefined;
 
-/** 13 action thư viện dùng chung với phần theo app ở `o`. Gắn một bản duy nhất. */
+/**
+ * 13 action thư viện dùng chung với phần theo app ở `o`. Gắn một bản duy nhất.
+ * @bizcity-role RNT
+ */
 export function libraryActions(o: LibraryActionOptions = {}): readonly AnyActionDef[] {
   const read: Permission = o.read ?? 'documents:read';
   const write: Permission = o.write ?? 'settings:write';
@@ -413,7 +431,10 @@ export function libraryActions(o: LibraryActionOptions = {}): readonly AnyAction
   return [list, get, items, validate, usage, modulesReport, attest, attestations, config, configure, propose, proposals, proposalUpdate] as AnyActionDef[];
 }
 
-/** Gắn action thư viện; máy chủ tắt thì ghi nốt số đếm còn trong bộ nhớ. */
+/**
+ * Gắn action thư viện; máy chủ tắt thì ghi nốt số đếm còn trong bộ nhớ.
+ * @bizcity-role RNT
+ */
 export async function mountLibraryRoutes(app: FastifyInstance, actions: readonly AnyActionDef[] = libraryActions()): Promise<void> {
   flushLogger = (msg) => app.log.warn(msg);
   mountActions(app, [...actions]);

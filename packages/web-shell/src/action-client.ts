@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — action-client HTTP của web-shell: gọi action theo MÃ qua REST của lõi, trả ĐẦU RA action (quy ước Call)
 /**
  * Biến bảng tuyến (mã action ⇒ method + đường dẫn) thành hàm `Call` cho mọi thành phần web-shell.
@@ -19,8 +21,20 @@ import type { Call } from './components.js';
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — câu lỗi phía trình khách qua khoá `shell` (HttpCallOptions.t / tham số `t`, mặc định tiếng Việt)
 import { shellT, type ShellT } from './i18n-core.js';
 
+/**
+ * HTTP route of one action: method, path template with `:param` placeholders, and optional `write` flag overriding the method-based default.
+ * @bizcity-role CTR INT
+ */
 export interface ActionRoute { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; write?: boolean }
+/**
+ * Map from action id to its `ActionRoute`, used by `createHttpCall`.
+ * @bizcity-role CTR INT
+ */
 export type ActionRoutes = Record<string, ActionRoute>;
+/**
+ * Options of `createHttpCall`: API base URL, per-call extra headers, custom `fetch`, idempotency key generator and translator for client-side error messages.
+ * @bizcity-role CTR INT
+ */
 export interface HttpCallOptions {
   /** Gốc API, mặc định '' (cùng nguồn). */
   base?: string;
@@ -32,11 +46,18 @@ export interface HttpCallOptions {
   /** Hàm dịch câu lỗi phía trình khách (mặc định tiếng Việt). Lỗi do máy chủ trả giữ nguyên câu của máy chủ. */
   t?: ShellT;
 }
+/**
+ * Error shape thrown by the HTTP action client: `code`, `message`, optional `details` and `requestId`, and HTTP `status` (0 for client-side errors).
+ * @bizcity-role CTR INT
+ */
 export interface CallError { code: string; message: string; details?: Record<string, unknown>; requestId?: string; status: number }
 
 const PARAM = /:([A-Za-z_][A-Za-z0-9_]*)/g;
 
-/** Dựng yêu cầu HTTP cho một lời gọi action (hàm thuần — test được không cần mạng). */
+/**
+ * Dựng yêu cầu HTTP cho một lời gọi action (hàm thuần — test được không cần mạng).
+ * @bizcity-role INT
+ */
 export function buildRequest(route: ActionRoute, input: Record<string, unknown>, base = '', t: ShellT = shellT): { url: string; method: string; body?: string } {
   const used = new Set<string>();
   const path = route.path.replace(PARAM, (_m, name: string) => {
@@ -55,6 +76,10 @@ export function buildRequest(route: ActionRoute, input: Record<string, unknown>,
   return { url: `${base}${path}`, method: route.method, body: JSON.stringify(Object.fromEntries(rest)) };
 }
 
+/**
+ * Build a `Call` that maps action ids to HTTP requests via `routes`, adds idempotency keys on writes and unwraps the envelope, throwing a `CallError` on failure.
+ * @bizcity-role INT RNT
+ */
 export function createHttpCall(routes: ActionRoutes, opts: HttpCallOptions = {}): Call {
   const f = opts.fetch ?? globalThis.fetch.bind(globalThis);
   const key = opts.idempotencyKey ?? (() => globalThis.crypto.randomUUID());

@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-08 07:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-49b (B3b, PHASE-030 · 26 §7.1): cấu hình thư viện theo đơn vị có phiên bản (library_settings, chỉ thêm) — kiểm khuôn, chặn kỳ đã khoá cho ghi đè, đọc bản hiện hành / lịch sử
 /**
  * config = { enabled?, atPolicy?, ruleLevels?, overrides? } (chữ chốt 26 §7.1):
@@ -17,7 +18,15 @@ import { lockedPeriodAt } from '../settings.js';
 import { checkSchema, overrideAt, valueSchemaOf } from './engine.js';
 import type { FindingLevel, Library } from './types.js';
 
+/**
+ * Tenant override of a library item's value effective from a date, with reason and optional legal-basis key.
+ * @bizcity-role CTR POL
+ */
 export interface OverrideEntry { from: string; value: unknown; reason: string; basisKey?: string }
+/**
+ * Tenant configuration of a library: enabled flag, effective-date policy, per-rule level downgrades, dated value overrides and intake field-binding downgrades.
+ * @bizcity-role CTR POL
+ */
 export interface LibraryConfig {
   enabled?: boolean;
   atPolicy?: 'docDate' | 'today';
@@ -26,12 +35,19 @@ export interface LibraryConfig {
   // [2026-11-09 08:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b (26 §4.2): đơn vị hạ (info) hoặc tắt (off) từng gắn trường ↔ thư viện của cửa nạp; chỉ hạ, không nâng
   bindings?: Record<string, 'off' | 'info'>;
 }
+/**
+ * One append-only saved version of a tenant library configuration with reason, author and timestamp.
+ * @bizcity-role CTR DAT
+ */
 export interface LibraryConfigVersion { version: number; config: LibraryConfig; reason: string; createdBy: string; createdAt: string }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const RANK: Record<FindingLevel, number> = { block: 3, warn: 2, info: 1 };
 
-/** Lỗi khuôn của cấu hình (rỗng = hợp lệ). basisKeys: mã + bí danh của vn.can-cu-phap-ly. */
+/**
+ * Lỗi khuôn của cấu hình (rỗng = hợp lệ). basisKeys: mã + bí danh của vn.can-cu-phap-ly.
+ * @bizcity-role GRD
+ */
 export function checkLibraryConfig(lib: Library, cfg: LibraryConfig, basisKeys?: Set<string>): string[] {
   const errs: string[] = [];
   const known = new Set(['enabled', 'atPolicy', 'ruleLevels', 'overrides', 'bindings']);
@@ -75,7 +91,10 @@ export function checkLibraryConfig(lib: Library, cfg: LibraryConfig, basisKeys?:
 
 export { overrideAt };
 
-/** Bản cấu hình hiện hành của đơn vị cho một thư viện (null = chưa cấu hình). */
+/**
+ * Bản cấu hình hiện hành của đơn vị cho một thư viện (null = chưa cấu hình).
+ * @bizcity-role DAT
+ */
 export async function currentLibraryConfig(db: Db, tenantId: string | number, libraryId: string): Promise<LibraryConfigVersion | null> {
   const r = await sql<{ version: number; config: LibraryConfig; reason: string; created_by: string; created_at: Date }>`
     SELECT version, config, reason, created_by, created_at FROM library_settings
@@ -84,7 +103,10 @@ export async function currentLibraryConfig(db: Db, tenantId: string | number, li
   return x ? { version: x.version, config: x.config, reason: x.reason, createdBy: x.created_by, createdAt: new Date(x.created_at).toISOString() } : null;
 }
 
-/** Cấu hình hiện hành của mọi thư viện ở đơn vị (map id → config). */
+/**
+ * Cấu hình hiện hành của mọi thư viện ở đơn vị (map id → config).
+ * @bizcity-role DAT
+ */
 export async function tenantLibraryConfigs(db: Db, tenantId: string | number): Promise<Map<string, LibraryConfigVersion>> {
   const r = await sql<{ library_id: string; version: number; config: LibraryConfig; reason: string; created_by: string; created_at: Date }>`
     SELECT DISTINCT ON (library_id) library_id, version, config, reason, created_by, created_at FROM library_settings
@@ -92,6 +114,10 @@ export async function tenantLibraryConfigs(db: Db, tenantId: string | number): P
   return new Map(r.rows.map((x) => [x.library_id, { version: x.version, config: x.config, reason: x.reason, createdBy: x.created_by, createdAt: new Date(x.created_at).toISOString() }]));
 }
 
+/**
+ * Return up to the 100 most recent configuration versions of a library for a tenant, newest first.
+ * @bizcity-role DAT TRS
+ */
 export async function libraryConfigHistory(db: Db, tenantId: string | number, libraryId: string): Promise<LibraryConfigVersion[]> {
   const r = await sql<{ version: number; config: LibraryConfig; reason: string; created_by: string; created_at: Date }>`
     SELECT version, config, reason, created_by, created_at FROM library_settings
@@ -102,6 +128,7 @@ export async function libraryConfigHistory(db: Db, tenantId: string | number, li
 /**
  * Lưu một phiên bản cấu hình mới (chỉ thêm). Kiểm khuôn; mọi khoảng ghi đè MỚI (chưa có ở bản trước) có `from` rơi vào kỳ đã khoá
  * → PERIOD_LOCKED. Trả phiên bản vừa ghi.
+ * @bizcity-role DAT GRD
  */
 export async function saveLibraryConfig(
   db: Db, tenantId: string | number, lib: Library, cfg: LibraryConfig, reason: string, actor: string, basisKeys?: Set<string>,

@@ -1,5 +1,6 @@
 // @bizcity-layer T testing
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 10:05 PM Johnny Chu - Chu Hoàng Anh] UAR-03 (S005-ML-4, ADR-0012 D1) — @bizcity/testing: bộ thử cho app chạy trên Runner. CHỈ devDependencies, không vào runtime.
 //   Rút từ hai bản đang trùng: platform/test/_csdl.mjs (csdlMoi) và open-cake apps/api/test/fresh-db.ts (R-CORE-10 đường A).
 //   freshDb: một CSDL sạch mỗi tệp test (xoá nếu còn), migration lõi + app qua migrate() của @bizcity/server, vai app KHÔNG đặc quyền được cấp DML,
@@ -8,7 +9,10 @@ import { createHash } from 'node:crypto';
 import pg from 'pg';
 import type { CreateServerOptions, ServerHandle } from '@bizcity/server';
 
-/** Lý do bỏ qua test cần CSDL (không có máy chủ thử), hoặc false. Dùng: `test('…', { skip: testDbSkip() }, …)`. */
+/**
+ * Lý do bỏ qua test cần CSDL (không có máy chủ thử), hoặc false. Dùng: `test('…', { skip: testDbSkip() }, …)`.
+ * @bizcity-role TST
+ */
 export const testDbSkip = (source: NodeJS.ProcessEnv = process.env): string | false => (source.TEST_DATABASE_URL ? false : 'TEST_DATABASE_URL is not set');
 
 const NAME_RE = /^[a-z][a-z0-9_]{0,40}$/;
@@ -17,6 +21,7 @@ const ROLE_RE = /^[a-z_][a-z0-9_]*$/;
 /**
  * Tên CSDL thử thật: `<name>_<6 hex>` — hậu tố theo thư mục làm việc (hai worktree / hai lane dùng chung một máy Postgres thử không xoá CSDL của nhau).
  * TEST_DB_SUFFIX ghi đè (rỗng = không hậu tố).
+ * @bizcity-role TST
  */
 export function testDbName(name: string, cwd = process.cwd(), source: NodeJS.ProcessEnv = process.env): string {
   if (!NAME_RE.test(name)) throw new Error(`testDbName: "${name}" — use lowercase letters, digits and _ (max 41 chars)`);
@@ -40,17 +45,26 @@ async function createDatabase(admin: pg.Client, name: string, tries = 40): Promi
   }
 }
 
+/**
+ * Options for `freshDb`: extra app migration sources and the app role granted DML.
+ * @bizcity-role TST CTR
+ */
 export interface FreshDbOptions {
   /** Nguồn migration của app (ngoài lõi). */
   migrations?: readonly { name: string; dir: string }[];
   /** Vai app (NOLOGIN, không superuser, không BYPASSRLS) được cấp DML; đặt DB_SET_ROLE = vai này. Mặc định `app_test`. */
   appRole?: string;
 }
+/**
+ * A fresh test database returned by `freshDb`: its URL, name, app role and the migrations applied.
+ * @bizcity-role TST CTR
+ */
 export interface FreshDb { url: string; name: string; appRole: string; applied: string[] }
 
 /**
  * Dựng CSDL thử sạch cho MỘT tệp test và trỏ lõi vào đó. Gọi TRƯỚC mọi import lõi / app trong tệp test (lõi đọc DATABASE_URL một lần lúc nạp).
  * Không có TEST_DATABASE_URL ⇒ `undefined` (test tự bỏ qua bằng testDbSkip()).
+ * @bizcity-role TST
  */
 export async function freshDb(name: string, opts: FreshDbOptions = {}): Promise<FreshDb | undefined> {
   process.env.NODE_ENV ??= 'test';
@@ -90,7 +104,10 @@ export async function freshDb(name: string, opts: FreshDbOptions = {}): Promise<
   return { url, name: db, appRole: role, applied };
 }
 
-/** Thêm một đơn vị (tenant) bằng kết nối chủ bảng; trả id dạng chuỗi. */
+/**
+ * Thêm một đơn vị (tenant) bằng kết nối chủ bảng; trả id dạng chuỗi.
+ * @bizcity-role TST
+ */
 export async function addTenant(url: string, code: string, name = code): Promise<string> {
   const c = new pg.Client({ connectionString: url }); await c.connect();
   try {
@@ -99,7 +116,10 @@ export async function addTenant(url: string, code: string, name = code): Promise
   } finally { await c.end(); }
 }
 
-/** createServer hồ sơ dev cho test (inject, không listen). Nhớ `await server.close()` ở after(). */
+/**
+ * createServer hồ sơ dev cho test (inject, không listen). Nhớ `await server.close()` ở after().
+ * @bizcity-role TST
+ */
 export async function testServer(opts: CreateServerOptions = {}): Promise<ServerHandle> {
   const { createServer } = await import('@bizcity/server');
   return createServer({ profile: 'dev', ...opts });
@@ -107,12 +127,20 @@ export async function testServer(opts: CreateServerOptions = {}): Promise<Server
 
 // [2026-12-05 11:55 PM Johnny Chu - Chu Hoàng Anh] UAR-03 (Q-UAR-2 chủ duyệt, UAR-AT-15) — hook vòng đời PHẢI chạy lại được: #317 chạy hook TRƯỚC khi ghi sổ, nên tiến trình chết giữa
 //   hook xong và ghi sổ ⇒ lần sau hook chạy lại. Hôm nay chưa có máy kiểm "chạy hai lần = một lần"; đây là máy đó.
+/**
+ * Options for `assertHookIdempotent`: extra tables outside the module schema to watch, and the user the hook runs as.
+ * @bizcity-role TST CTR
+ */
 export interface HookIdempotentOptions {
   /** Bảng ngoài schema mod_<khoá> mà hook có thể ghi (dạng `schema.bảng`, vd `public.t_items`). */
   watch?: readonly string[];
   /** Khoá chủ ở lần gọi hook (mặc định theo module). */
   by?: string;
 }
+/**
+ * Result of `assertHookIdempotent`: whether running `onInstall` twice left the same state, the tables compared and their differences.
+ * @bizcity-role TST CTR
+ */
 export interface HookIdempotentResult { ok: boolean; hook: 'onInstall'; tables: string[]; diff: string[] }
 
 type SnapshotConn = pg.Client;
@@ -131,6 +159,7 @@ async function snapshotTables(c: SnapshotConn, tables: readonly string[]): Promi
  * Chạy `onInstall` của module HAI LẦN trên CSDL của freshDb và so trạng thái các bảng trước / sau lần hai. Khác ⇒ hook không idempotent ⇒ ném lỗi nêu bảng và dòng lệch.
  * Cần `freshDb` đã gọi (CSDL + DATABASE_URL), và vai kết nối TEST_DATABASE_URL đọc được các bảng (thường là chủ / superuser của máy chủ thử).
  * Module được cài đủ (migration riêng, sổ) bằng installModules lần đầu; lần đầu đã gọi onInstall, lần hai gọi thẳng `lifecycle.onInstall` — đúng trường hợp "chết giữa hook và sổ".
+ * @bizcity-role TST
  */
 export async function assertHookIdempotent(mod: { manifest: { key: string; version: string }; lifecycle?: { onInstall?: (ctx: never) => unknown }; migrations?: URL | string; requires?: { modules?: Record<string, string> } },
   opts: HookIdempotentOptions = {}): Promise<HookIdempotentResult> {

@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 — kiểu màn Hành trình (mockup j1…j11). Màu chỉ token (SC-UX-1); trạng thái bằng CHỮ + ký hiệu, không chỉ màu.
 /**
  *   import { JourneyStyles } from '@bizcity/web-shell/journey-css';
@@ -10,6 +12,10 @@ import { styleEl } from './style-el.js';
 
 const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
 
+/**
+ * CSS string for the item journey screen: header tags, notes, summary tiles, timeline and lifecycle map.
+ * @bizcity-role UIX
+ */
 export const JOURNEY_CSS = `
 .bz-jr{display:grid;gap:14px;font-family:${v('font-sans', 'Manrope, "Segoe UI", sans-serif')};color:${v('foreground')}}
 .bz-jr-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -61,4 +67,8 @@ export const JOURNEY_CSS = `
 @media (prefers-reduced-motion:reduce){.bz-jr *{transition:none!important;animation:none!important}}
 `;
 
+/**
+ * Inject the journey screen CSS (`JOURNEY_CSS`) once per page via `styleEl`.
+ * @bizcity-role UIX
+ */
 export function JourneyStyles(): ReactElement { return styleEl('journey', JOURNEY_CSS); }

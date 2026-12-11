@@ -1,4 +1,5 @@
 // @bizcity-layer P master-data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 07:37 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 Đối chiếu ngay — đối chiếu digest một trục giữa bản chiếu ở đây và chủ (R-SPINE-8, RC-SPINE-<trục>).
 /**
  * ĐỐI CHIẾU (reconcile) — "Đối chiếu ngay" ở sheet liên kết (docs/ui/KHUNG-DASHBOARD-CHAN-TRANG.md R-UX-15). Chủ chọn làm 2026-12-02.
@@ -22,11 +23,21 @@ import type { Db } from '../../db/client.js';
 const any = (tx: unknown) => tx as Kysely<any>;
 const PEER_RE = /^[a-z0-9][a-z0-9._-]{0,119}$/;
 const AXIS_RE = /^[a-z][a-z0-9_-]{0,39}$/;
-/** Trần số dòng digest một lần (bizcity_master_data@1 §3.1: tối đa 50 000 dòng). */
+/**
+ * Trần số dòng digest một lần (bizcity_master_data@1 §3.1: tối đa 50 000 dòng).
+ * @bizcity-role EVT
+ */
 export const DIGEST_MAX_ROWS = 50_000;
-/** Số mã mẫu trả về cho mỗi loại lệch (đủ để người vận hành tra, không đổ cả danh sách). */
+/**
+ * Số mã mẫu trả về cho mỗi loại lệch (đủ để người vận hành tra, không đổ cả danh sách).
+ * @bizcity-role EVT
+ */
 export const RECONCILE_SAMPLE = 20;
 
+/**
+ * Source of a master install's digest for one peer and axis: `digest` fetches `{ id, version, deleted? }` rows (optionally per bucket) and optional `buckets` fetches per-bucket hashes.
+ * @bizcity-role CTR EVT
+ */
 export interface DigestSourceDef {
   /** Bản cài chủ (khớp `peer_instance` của sổ nhận bản chiếu). */
   peer: string;
@@ -40,6 +51,10 @@ export interface DigestSourceDef {
 const sources = new Map<string, DigestSourceDef>();
 const keyOf = (peer: string, axis: string) => `${peer}|${axis}`;
 
+/**
+ * Register the digest source for a peer/axis pair; throws on a malformed peer or axis code or a duplicate registration.
+ * @bizcity-role EVT RNT
+ */
 export function registerDigestSource(def: DigestSourceDef): void {
   if (!PEER_RE.test(def.peer)) throw new Error(`Nguồn digest "${def.peer}": mã bản cài sai khuôn`);
   if (!AXIS_RE.test(def.axis)) throw new Error(`Nguồn digest ${def.peer}: trục "${def.axis}" sai khuôn`);
@@ -47,17 +62,34 @@ export function registerDigestSource(def: DigestSourceDef): void {
   if (sources.has(k)) throw new Error(`Nguồn digest ${def.peer}/${def.axis} khai hai lần`);
   sources.set(k, def);
 }
+/**
+ * Return all registered digest sources sorted by peer and axis.
+ * @bizcity-role EVT
+ */
 export const listDigestSources = (): DigestSourceDef[] => [...sources.values()].sort((a, b) => keyOf(a.peer, a.axis).localeCompare(keyOf(b.peer, b.axis)));
+/**
+ * Return the registered `DigestSourceDef` for a peer and axis, or `undefined`.
+ * @bizcity-role EVT
+ */
 export const digestSourceOf = (peer: string, axis: string): DigestSourceDef | undefined => sources.get(keyOf(peer, axis));
-/** Chỉ cho test. */
+/**
+ * Chỉ cho test.
+ * @bizcity-role TST
+ */
 export function resetDigestSourcesForTest(): void { sources.clear(); }
 
-/** Lỗi lấy digest có lý do đọc được (không mang thân phản hồi của bên kia). */
+/**
+ * Lỗi lấy digest có lý do đọc được (không mang thân phản hồi của bên kia).
+ * @bizcity-role EVT
+ */
 export class DigestFetchError extends Error {
   constructor(readonly reason: string, message: string) { super(message); this.name = 'DigestFetchError'; }
 }
 
-/** Gọi `GET` digest của chủ: hết giờ, không theo chuyển hướng, chỉ nhận JSON 2xx, có trần cỡ thân. Không ghi nhật ký thân phản hồi. */
+/**
+ * Gọi `GET` digest của chủ: hết giờ, không theo chuyển hướng, chỉ nhận JSON 2xx, có trần cỡ thân. Không ghi nhật ký thân phản hồi.
+ * @bizcity-role EVT INT
+ */
 export async function httpDigest(url: string, opts: { headers?: Record<string, string>; timeoutMs?: number; maxBytes?: number } = {}): Promise<unknown> {
   let res: Response;
   try {
@@ -80,8 +112,20 @@ export async function httpDigest(url: string, opts: { headers?: Record<string, s
 
 const digestRows = z.array(z.object({ id: z.string().min(1).max(64), version: z.number().int().nonnegative(), deleted: z.boolean().optional() }).passthrough());
 
+/**
+ * Overall reconciliation outcome: `match`, `mismatch` or `error`.
+ * @bizcity-role CTR EVT
+ */
 export type ReconcileStatus = 'match' | 'mismatch' | 'error';
+/**
+ * Stage a reconciliation reached: `done`, `fetch` (digest fetch failed), `shape` (bad digest shape) or `too_large`.
+ * @bizcity-role CTR EVT
+ */
 export type ReconcileStage = 'done' | 'fetch' | 'shape' | 'too_large';
+/**
+ * Result of reconciling one axis with a peer: check code, status, stage, reason, message, local/remote and diff counts, sample ids and open quarantine count.
+ * @bizcity-role CTR EVT TRS
+ */
 export interface ReconcileResult {
   peer: string;
   axis: string;
@@ -122,7 +166,10 @@ function mismatchMessage(c: ReturnType<typeof countOf>): string {
   return `Lệch: ${parts.join('; ')}. Kéo tiếp feed từ chủ rồi đối chiếu lại; không sửa tay bên nào.`;
 }
 
-/** Đối chiếu digest một trục. Không ghi gì (bằng chứng do action ghi). */
+/**
+ * Đối chiếu digest một trục. Không ghi gì (bằng chứng do action ghi).
+ * @bizcity-role EVT TRS
+ */
 export async function reconcileAxis(tx: Db, a: { tenantId: string; tenantCode: string; peer: string; axis: string }): Promise<ReconcileResult | null> {
   const src = digestSourceOf(a.peer, a.axis);
   if (!src) return null;

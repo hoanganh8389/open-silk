@@ -1,5 +1,6 @@
 // @bizcity-layer P platform
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-10 12:12 AM Johnny Chu - Chu Hoàng Anh] DU-I5 — Item Serial Framework (ADR-0017): cấp / tra định danh từng đơn vị vật lý (`seri_item_id`)
 //   và ghi bước vòng đời theo TỪNG đơn vị gắn dòng chứng từ. Bảng `item_serials` + `item_serial_lines` (lõi 0025).
 //   Chạy trong giao dịch của action (ctx.data.tx; RLS theo đơn vị). Lõi không giữ tiền / tài khoản / khấu hao — đó là hồ sơ của app.
@@ -19,8 +20,13 @@ import { validateItemStep } from './item-step.js';
 /**
  * Cổng ITEM_MASTER — TUỲ CHỌN, app cấp: trả các `item_id` CÓ trong bảng chủ của app. Có cổng ⇒ đăng ký serial cho mặt hàng lạ bị chặn;
  * không có ⇒ vẫn đăng ký, kết quả mang `itemVerified:false` (không im lặng coi là đúng). App giữ bảng chủ thì nên thêm khoá ngoài ở migration của mình.
+ * @bizcity-role CTR INT
  */
 export interface ItemMasterPort { existing(itemIds: readonly string[]): Promise<readonly string[]> }
+/**
+ * Optional port `item.master` through which an app confirms which item ids exist in its item master.
+ * @bizcity-role INT
+ */
 export const ITEM_MASTER = definePort<ItemMasterPort>('item.master');
 
 type Tx = Transaction<Database>;
@@ -41,17 +47,26 @@ const toLine = (r: LineRow): ItemSerialLine => ({
 const srcKey = (s: SerialSource) => `${s.doc_ref}|${s.line_key}|${s.ordinal}`;
 const MAX_BATCH = 1000;
 
+/**
+ * Options for `registerSerialsTx` migrations: `adoptExisting` keeps app-issued serial ids, `allowMissingItem` permits legacy units without an item.
+ * @bizcity-role CTR DAT
+ */
 export interface RegisterOptions {
   /** Chuyển dữ liệu cũ: cho phép `seri_item_id` do app cấp trước đây (giữ ID, không cấp lại). Đường thường để lõi cấp. */
   adoptExisting?: boolean;
   /** Dữ liệu cũ chưa gắn mặt hàng (cách ly): cho phép bỏ `item_id`. Chỉ đi cùng `adoptExisting`. */
   allowMissingItem?: boolean;
 }
+/**
+ * Registered serial unit plus whether it was newly `created` (false on idempotent resend) and whether its item was verified against the item master.
+ * @bizcity-role CTR DAT
+ */
 export type RegisteredSerial = ItemSerial & { created: boolean; itemVerified: boolean };
 
 /**
  * Đăng ký nhiều đơn vị trong giao dịch `tx` của đơn vị `tenantId` — dùng ở action (qua `itemSerials.register`) hoặc việc chuyển dữ liệu của app.
  * Kiểm HẾT trước khi ghi; cùng nguồn (chứng từ, dòng, thứ tự) gửi lại ⇒ trả serial cũ (`created:false`); trùng số hãng trong vùng, trùng mã tem ⇒ CONFLICT.
+ * @bizcity-role DAT GRD
  */
 export async function registerSerialsTx(tx: Tx, tenantId: string, actor: string, raw: readonly unknown[], opts: RegisterOptions = {}, master?: ItemMasterPort | null): Promise<RegisteredSerial[]> {
   if (!Array.isArray(raw) || !raw.length) throw Errors.validation('Cần ít nhất một đơn vị', { reason: 'SERIAL_INPUT_EMPTY' });
@@ -151,13 +166,24 @@ export async function registerSerialsTx(tx: Tx, tenantId: string, actor: string,
 
 // [2026-12-10 03:48 PM Johnny Chu - Chu Hoàng Anh] DU-I5b — gắn / đổi / bỏ mặt hàng của một đơn vị đã đăng ký (ADR-0017 D4, §3 K2–K3 bản sửa):
 //   app có hồ sơ riêng trỏ cùng seri_item_id (vd thẻ tài sản của open-ketoan sửa được mặt hàng) giữ item_serials khớp qua đây, không UPDATE thẳng bảng lõi.
+/**
+ * Options for `assignSerialItemTx`; `reassign` must be true to change or clear an item already assigned, otherwise CONFLICT `SERIAL_ITEM_REASSIGN_REQUIRED`.
+ * @bizcity-role CTR DAT
+ */
 export interface AssignItemOptions {
   /** Đơn vị ĐÃ gắn mặt hàng khác (hoặc bỏ mặt hàng): phải nói rõ là điều chỉnh (D4). Không có ⇒ CONFLICT SERIAL_ITEM_REASSIGN_REQUIRED. */
   reassign?: boolean;
 }
+/**
+ * Result of assigning an item to a serial unit: the updated serial, whether it changed and the previous item id.
+ * @bizcity-role CTR DAT
+ */
 export interface AssignedSerial { serial: ItemSerial; changed: boolean; previousItemId: string | null }
 
-/** Tra nhiều đơn vị theo ID; thiếu thì KHÔNG báo lỗi (khác `get`) — để app hỏi "đã đăng ký chưa" trước khi đăng ký với ID có sẵn. */
+/**
+ * Tra nhiều đơn vị theo ID; thiếu thì KHÔNG báo lỗi (khác `get`) — để app hỏi "đã đăng ký chưa" trước khi đăng ký với ID có sẵn.
+ * @bizcity-role DAT
+ */
 export async function serialsByIdTx(tx: Tx, tenantId: string, ids: readonly string[]): Promise<Map<string, ItemSerial>> {
   const out = new Map<string, ItemSerial>();
   if (!ids.length) return out;
@@ -170,6 +196,7 @@ export async function serialsByIdTx(tx: Tx, tenantId: string, ids: readonly stri
  * Đặt mặt hàng của đơn vị `seriItemId` thành `itemId` (null = bỏ mặt hàng, đơn vị về cách ly). Cùng mặt hàng ⇒ không ghi (`changed:false`).
  * Chưa gắn ⇒ gắn. Đã gắn mặt hàng khác / bỏ ⇒ cần `reassign:true` (đặt `bizcity.serial_reassign` trong giao dịch, trigger của 0025 cho qua).
  * Có cổng ITEM_MASTER ⇒ mặt hàng lạ bị chặn. Khoá dòng (FOR UPDATE) trước khi đọc để hai phiên không đè nhau.
+ * @bizcity-role DAT GRD
  */
 export async function assignSerialItemTx(tx: Tx, tenantId: string, actor: string, seriItemId: string, itemId: string | null, opts: AssignItemOptions = {}, master?: ItemMasterPort | null): Promise<AssignedSerial> {
   const id = String(seriItemId ?? '');
@@ -219,14 +246,22 @@ async function currentStates(tx: Tx, tenantId: string, ids: readonly string[]): 
   return out;
 }
 
-/** Một bước theo từng đơn vị: `step` là bước vòng đời chuẩn (ItemStepInput) với `keys.serial` = `seri_item_id`, `keys.qty` = '1'. */
+/**
+ * Một bước theo từng đơn vị: `step` là bước vòng đời chuẩn (ItemStepInput) với `keys.serial` = `seri_item_id`, `keys.qty` = '1'.
+ * @bizcity-role CTR DOC
+ */
 export interface SerialStepEntry { lineKey: string; step: unknown }
+/**
+ * Result of recording a lifecycle step for one serial unit: the item step result plus serial id, line key, `replay` flag and whether the prior state was known.
+ * @bizcity-role CTR DOC
+ */
 export interface SerialStepResult extends ItemStepResult { seriItemId: string; lineKey: string; replay: boolean; serialStateKnown: boolean }
 
 /**
  * Ghi bước vòng đời cho TỪNG đơn vị, gắn dòng chứng từ (ADR-0017 D6). Thứ tự: (1) kiểm thuần mọi bước + đơn vị, (2) khoá các dòng `item_serials`
  * (FOR UPDATE, thứ tự cố định — hai phiên đồng thời xếp hàng, không bán hai lần), (3) đối chiếu trạng thái hiện tại của từng đơn vị với `fromState`,
  * (4) `recordItemSteps` (liên kết, phiên bản, sự kiện), (5) thêm dòng truy vết. Gửi lại đúng (đơn vị, chứng từ, dòng, chuyển) ⇒ `replay:true`, không ghi đôi.
+ * @bizcity-role DOC DAT
  */
 export async function recordSerialSteps(ctx: ActionContext, entries: readonly SerialStepEntry[]): Promise<SerialStepResult[]> {
   if (!Array.isArray(entries) || !entries.length) throw Errors.validation('Cần ít nhất một bước', { reason: 'STEP_INVALID' });
@@ -290,7 +325,10 @@ export async function recordSerialSteps(ctx: ActionContext, entries: readonly Se
   }));
 }
 
-/** API đơn vị cho action của app (tenant + giao dịch lấy từ ctx). Đọc nhiều đơn vị bằng một câu (không N+1). */
+/**
+ * API đơn vị cho action của app (tenant + giao dịch lấy từ ctx). Đọc nhiều đơn vị bằng một câu (không N+1).
+ * @bizcity-role DAT
+ */
 export const itemSerials = {
   register(ctx: ActionContext, inputs: readonly unknown[], opts: RegisterOptions = {}): Promise<RegisteredSerial[]> {
     return registerSerialsTx(ctx.data.tx, ctx.tenant.id, ctx.actor.id, inputs, opts, hasPort(ITEM_MASTER) ? ctx.port(ITEM_MASTER) : null);
