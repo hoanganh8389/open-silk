@@ -119,6 +119,19 @@ export interface SessionUser {
   granted_perms?: string[] | null;
 }
 
+// [2026-12-11 06:09 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 / T09 — tách dấu vết máy khách + claim vé khỏi issueSession (độ phức tạp 16 → dưới ngưỡng 12)
+/** Dấu vết máy khách của phiên: user-agent (≤ 200 ký tự) và tiền tố IP; không có lớp HTTP ⇒ null. */
+function clientOf(ctx: Pick<ActionContext, 'http'>): { ua: string | null; ipp: string | null } {
+  const h = ctx.http;
+  if (!h) return { ua: null, ipp: null };
+  return { ua: h.userAgent === undefined ? null : h.userAgent.slice(0, 200), ipp: h.ip ? (P.ipPrefix(h.ip) ?? null) : null };
+}
+
+/** Claim của vé truy cập 1.2.0 (ssn); phiên SSO thêm `perms` đã lưu ở phiên. */
+function accessClaims(u: SessionUser, sessionId: string, perms: string[] | null) {
+  return { sub: u.id, tid: u.tenant_id, role: u.role, name: u.full_name, sv: u.session_version, ssn: sessionId, ...(perms ? { perms } : {}) };
+}
+
 /** Tạo một dòng user_sessions + vé truy cập (ssn) + vé làm mới. `family` có ⇒ dòng xoay (cùng họ, cùng đầu họ). */
 export async function issueSession(tx: Db, ctx: Pick<ActionContext, 'http'>, u: SessionUser, transport: 'cookie' | 'body', family?: { id: string; startedSec: number }): Promise<{ result: LoginResult; sessionId: string }> {
   const perms = u.granted_perms ?? null;
@@ -126,14 +139,13 @@ export async function issueSession(tx: Db, ctx: Pick<ActionContext, 'http'>, u: 
   const raw = P.newRawToken();
   const famStart = family?.startedSec ?? now;
   const exp = P.refreshExpiresAt(famStart, now);
-  const ua = ctx.http?.userAgent?.slice(0, 200);
-  const ipp = ctx.http?.ip ? P.ipPrefix(ctx.http.ip) : undefined;
+  const { ua, ipp } = clientOf(ctx);
   const row = await tx.insertInto('user_sessions').values({
     tenant_id: u.tenant_id, user_id: u.id, refresh_hash: P.tokenHash(raw), family_id: family?.id ?? randomUUID(), family_started_at: new Date(famStart * 1000),
-    session_version: u.session_version, expires_at: new Date(exp * 1000), user_agent: ua ?? null, ip_prefix: ipp ?? null, granted_perms: perms,
+    session_version: u.session_version, expires_at: new Date(exp * 1000), user_agent: ua, ip_prefix: ipp, granted_perms: perms,
   }).returning('id').executeTakeFirstOrThrow();
   const sessionId = String(row.id);
-  const accessToken = await signSession({ sub: u.id, tid: u.tenant_id, role: u.role, name: u.full_name, sv: u.session_version, ssn: sessionId, ...(perms ? { perms } : {}) });
+  const accessToken = await signSession(accessClaims(u, sessionId, perms));
   const useCookie = transport === 'cookie' && !!ctx.http;
   if (useCookie) setRefreshCookie(ctx, raw, exp - now);
   return {
