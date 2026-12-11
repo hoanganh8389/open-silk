@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 — màn Hành trình mặt hàng (mockup j0…j11 chủ DUYỆT 2026-12-06). Chỉ ĐỌC: không nút Thêm / Sửa / Xoá (bước mới do app tạo qua recordItemStep).
 /**
  *   import { ItemJourneyScreen } from '@bizcity/web-shell/journey';
@@ -17,6 +19,10 @@ import {
   type ChainNode, type JourneyEntry, type JourneyFilter, type JourneyProfile, type JourneyResult,
 } from './journey-model.js';
 
+/**
+ * Props of `ItemJourneyScreen`: `call`, `itemId`, optional item type profile resolver, URL `search` / `onSearch`, `onOpenDoc`, `pageSize` and preloaded data.
+ * @bizcity-role CTR UIX
+ */
 export interface ItemJourneyProps {
   call: Call; itemId: string;
   /** Hồ sơ vàng của loại mặt hàng (nhãn trạng thái, vai liên kết). Không có ⇒ màn vẫn chạy, nhãn là mã. */
@@ -39,6 +45,10 @@ function Tile({ k, v, s }: { k: string; v: string; s?: string }): ReactElement {
   return <div className="bz-jr-tile"><small>{k}</small><b>{v}</b>{s ? <span>{s}</span> : null}</div>;
 }
 
+/**
+ * Read-only item journey screen loaded from `core.item.journey`: summary, filters kept in the URL, timeline grouped by document, document chain panel and lifecycle map.
+ * @bizcity-role UIX DAT
+ */
 export function ItemJourneyScreen({ call, itemId, resolveProfile, search = '', onSearch, onOpenDoc, pageSize = 50, initial, initialChain }: ItemJourneyProps): ReactElement {
   const [data, setData] = useState<JourneyResult | null>(initial ?? null);
   const [err, setErr] = useState<UiError | null>(null);

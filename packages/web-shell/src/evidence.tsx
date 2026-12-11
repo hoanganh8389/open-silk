@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-06 04:20 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — EvidenceDrawer (bằng chứng của một thẻ số) và RunReceiptDrawer (biên nhận của một lượt kiểm); mockup t02 chủ duyệt 2026-12-05.
 /**
  *   <EvidenceDrawer open onClose title="Tổng giá mua" value="123.140.000 ₫" view={metricEvidenceView({ evidence, status, accounting })} onOpenTrust={…} />
@@ -17,7 +19,10 @@ function Row({ label, children }: { label: string; children: ReactNode }): React
   return <div className="bz-ev-row"><dt>{label}</dt><dd>{children}</dd></div>;
 }
 
-/** Ngăn bằng chứng của MỘT thẻ số: nghĩa, nguồn, cách tính, mã bằng chứng, và vì sao chưa kiểm chứng. */
+/**
+ * Ngăn bằng chứng của MỘT thẻ số: nghĩa, nguồn, cách tính, mã bằng chứng, và vì sao chưa kiểm chứng.
+ * @bizcity-role UIX TRS
+ */
 export function EvidenceDrawer({ open, onClose, title, value, fetchedAt, view, onOpenTrust, onOpenReceipt }: {
   open: boolean; onClose: () => void; title: string; value: string; view: MetricEvidenceView;
   /** Giờ lấy dữ liệu của thẻ (hiện để tham khảo; KHÔNG phải mốc bằng chứng). */
@@ -57,7 +62,10 @@ export function EvidenceDrawer({ open, onClose, title, value, fetchedAt, view, o
 
 type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'ready'; view: RunReceiptView | null };
 
-/** Biên nhận của một lượt kiểm: đọc lại lượt đã lưu bằng \`load(runId)\`, hiện mã, thời điểm, băm, số phép kiểm theo trạng thái. */
+/**
+ * Biên nhận của một lượt kiểm: đọc lại lượt đã lưu bằng \`load(runId)\`, hiện mã, thời điểm, băm, số phép kiểm theo trạng thái.
+ * @bizcity-role UIX TRS
+ */
 export function RunReceiptDrawer({ runId, onClose, load, now = Date.now }: {
   runId: string | null; onClose: () => void; load: (runId: string) => Promise<RunReceiptInput>; now?: () => number;
 }): ReactElement | null {
@@ -83,7 +91,10 @@ export function RunReceiptDrawer({ runId, onClose, load, now = Date.now }: {
   );
 }
 
-/** Thân biên nhận (đã tải xong): tách ra để vẽ / test không cần chờ tải. */
+/**
+ * Thân biên nhận (đã tải xong): tách ra để vẽ / test không cần chờ tải.
+ * @bizcity-role UIX TRS
+ */
 export function RunReceiptBody({ v }: { v: RunReceiptView }): ReactElement {
   const { t } = useT();
   return (

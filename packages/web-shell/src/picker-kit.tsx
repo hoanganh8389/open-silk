@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 01:06 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 5b — ô chọn mã có gợi ý của open-ketoan về lõi (`@bizcity/web-shell/picker-kit`):
 //   CodePicker (một mã / nhiều mã kiểu tích, danh sách xổ dạng bảng, thêm mới tại chỗ F9, chỉ nhận mã có trong danh sách) + ListPicker (lọc tại chỗ, không dấu).
 //   Cùng props open-ketoan; nguồn dữ liệu là của app (options / onSearch) — PartnerPicker / ItemPicker / AccountPicker ở lại app, bọc CodePicker.
@@ -10,6 +12,10 @@ import { fold } from './grid-model.js';
 
 const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ') || undefined;
 
+/**
+ * Picker option: code and name, plus optional hint, indent level, bold flag and extra table cells.
+ * @bizcity-role CTR UIX
+ */
 export interface PickOption {
   code: string; name: string;
   /** Chữ nhỏ bên phải: "TK tổng hợp", ĐVT, MST… */ hint?: string;
@@ -17,17 +23,29 @@ export interface PickOption {
   /** In đậm (tài khoản tổng hợp). */ strong?: boolean;
   /** Ô thêm sau Mã, Tên khi ô chọn có `columns`. */ cells?: (string | number | null | undefined)[];
 }
-/** Cột thêm của danh sách xổ dạng bảng: tiêu đề, bề rộng (px), căn phải cho số. */
+/**
+ * Cột thêm của danh sách xổ dạng bảng: tiêu đề, bề rộng (px), căn phải cho số.
+ * @bizcity-role CTR UIX
+ */
 export interface PickColumn { label: string; width: number; num?: boolean }
 
 // ---------- hàm thuần ----------
 
+/**
+ * Maximum number of options rendered in a picker dropdown.
+ * @bizcity-role UIX
+ */
 export const MAX_SHOWN = 300;
-/** Tách danh sách mã gõ / dán: phẩy, chấm phẩy, dấu cách; bỏ trùng, giữ thứ tự. */
+/**
+ * Tách danh sách mã gõ / dán: phẩy, chấm phẩy, dấu cách; bỏ trùng, giữ thứ tự.
+ * @bizcity-role UIX FND
+ */
 export const splitCodes = (v: string): string[] => [...new Set(v.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean))];
 
 /** ListPicker: lọc theo mọi từ (không dấu) trong mã + tên + chú thích; mã đúng / bắt đầu bằng chữ gõ lên đầu.
- *  Vừa bấm vào ô đang có giá trị (chữ chưa đổi) ⇒ đủ danh sách để chọn dòng khác. */
+ *  Vừa bấm vào ô đang có giá trị (chữ chưa đổi) ⇒ đủ danh sách để chọn dòng khác.
+ * @bizcity-role UIX
+ */
 export function filterOptions(items: PickOption[], q: string, value = ''): PickOption[] {
   const words = fold(q).split(/\s+/).filter(Boolean);
   if (!words.length || (value && q.trim() === value)) return items;
@@ -36,7 +54,10 @@ export function filterOptions(items: PickOption[], q: string, value = ''): PickO
   return hit.sort((a, b) => Number(fold(b.code) === s) - Number(fold(a.code) === s) || Number(fold(b.code).startsWith(s)) - Number(fold(a.code).startsWith(s)));
 }
 
-/** Chốt chữ trong ô (rời ô / Enter): chuẩn hoá; `strict` mà mã lạ ⇒ null (giữ giá trị cũ). */
+/**
+ * Chốt chữ trong ô (rời ô / Enter): chuẩn hoá; `strict` mà mã lạ ⇒ null (giữ giá trị cũ).
+ * @bizcity-role UIX GRD
+ */
 export function commitText(v: string, o: { multiple?: boolean; strict?: boolean; known: (code: string) => boolean }): string | null {
   const clean = o.multiple ? splitCodes(v).join(',') : v.trim();
   if (o.strict && !o.multiple && clean && !o.known(clean)) return null;
@@ -44,25 +65,36 @@ export function commitText(v: string, o: { multiple?: boolean; strict?: boolean;
 }
 
 /** Enter trong ô một mã: gõ đúng một mã có sẵn (trong gợi ý, hoặc có tên trong danh mục khi gợi ý chưa kịp lọc) ⇒ chốt chữ đang gõ;
- *  danh sách đang mở + có chữ + không khớp ⇒ lấy dòng đang chọn (trả chỉ số). */
+ *  danh sách đang mở + có chữ + không khớp ⇒ lấy dòng đang chọn (trả chỉ số).
+ * @bizcity-role UIX
+ */
 export function enterChoice(query: string, shown: PickOption[], active: number, open: boolean, known: (code: string) => boolean): 'commit' | number {
   const exact = shown.some((o) => o.code === query) || (!!query && known(query));
   return open && query && !exact && shown[active] ? active : 'commit';
 }
 
-/** Gõ / dán nhiều mã trong ô chọn nhiều rồi Enter: thêm cả loạt (≥ 2 mã, hoặc 1 mã có thật). null = không phải gõ mã, để Enter lấy dòng đang chọn. */
+/**
+ * Gõ / dán nhiều mã trong ô chọn nhiều rồi Enter: thêm cả loạt (≥ 2 mã, hoặc 1 mã có thật). null = không phải gõ mã, để Enter lấy dòng đang chọn.
+ * @bizcity-role UIX
+ */
 export function typedCodes(q: string, shown: PickOption[], known: (code: string) => boolean): string[] | null {
   const ds = splitCodes(q);
   if (ds.length > 1 || (ds.length === 1 && (shown.some((o) => o.code === ds[0]) || known(ds[0]!)))) return ds;
   return null;
 }
 
-/** Bề rộng danh sách xổ dạng bảng: Mã + Tên + cột thêm + khe + lề dòng + viền + chỗ thanh cuộn (cột cuối căn phải không bị thanh cuộn che). */
+/**
+ * Bề rộng danh sách xổ dạng bảng: Mã + Tên + cột thêm + khe + lề dòng + viền + chỗ thanh cuộn (cột cuối căn phải không bị thanh cuộn che).
+ * @bizcity-role UIX
+ */
 export function dropTableWidth(columns: readonly { width: number }[], nameWidth: number): number {
   const n = 2 + columns.length;
   return 110 + nameWidth + columns.reduce((s, c) => s + c.width, 0) + (n - 1) * 8 + 16 + 2 + 18;
 }
-/** Vị trí danh sách xổ: dưới ô; thiếu chỗ (< 260px) mà trên rộng hơn thì bật lên trên. Không tràn mép cửa sổ. */
+/**
+ * Vị trí danh sách xổ: dưới ô; thiếu chỗ (< 260px) mà trên rộng hơn thì bật lên trên. Không tràn mép cửa sổ.
+ * @bizcity-role UIX
+ */
 export function dropPlace(r: { left: number; top: number; bottom: number; width: number }, view: { width: number; height: number }, minWidth: number): { left: number; width: number; top?: number; bottom?: number } {
   const below = view.height - r.bottom;
   const width = Math.min(Math.max(r.width, minWidth), view.width - 16);
@@ -83,6 +115,10 @@ interface BaseProps {
   /** Thêm mới tại chỗ (nút +, F9, dòng cuối danh sách); nhận chữ đang gõ để điền sẵn. */ onAdd?: (typed: string) => void; addLabel?: string;
   locale?: string;
 }
+/**
+ * Props of `CodePicker`: suggestion `options`, `nameOf` lookup, `onSearch` for remote filtering, loading and empty text, and optional table `columns`.
+ * @bizcity-role CTR UIX
+ */
 export interface CodePickerProps extends BaseProps {
   /** Gợi ý theo chữ đang gõ (đã lọc sẵn hoặc lọc phía máy chủ). */ options: PickOption[];
   /** Tên của mã (undefined = mã không có trong danh mục). */ nameOf: (code: string) => string | undefined;
@@ -92,7 +128,9 @@ export interface CodePickerProps extends BaseProps {
 }
 
 /** Ô chọn mã có gợi ý (số tài khoản, mã đối tượng, mã hàng): bấm là hiện "mã — tên"; gõ có dấu / không dấu để lọc; ↑ ↓ Enter Esc; rời ô lấy đúng chữ gõ.
- *  `onChange` chỉ gọi khi chốt (chọn dòng, Enter, rời ô). `multiple`: danh sách mã cách nhau dấu phẩy, chọn kiểu tích. */
+ *  `onChange` chỉ gọi khi chốt (chọn dòng, Enter, rời ô). `multiple`: danh sách mã cách nhau dấu phẩy, chọn kiểu tích.
+ * @bizcity-role UIX
+ */
 export function CodePicker(p: CodePickerProps) { return p.multiple ? <MultiPicker {...p} /> : <SinglePicker {...p} />; }
 
 function useDrop(open: boolean, anchor: { current: HTMLElement | null }, minWidth: number, dep?: unknown) {
@@ -237,7 +275,10 @@ function MultiPicker({ value, onChange, options, nameOf, onSearch, loading, empt
   );
 }
 
-/** Ô chọn từ một danh sách có sẵn (lọc tại chỗ, không dấu). Mặc định chỉ nhận mã có trong danh sách. */
+/**
+ * Ô chọn từ một danh sách có sẵn (lọc tại chỗ, không dấu). Mặc định chỉ nhận mã có trong danh sách.
+ * @bizcity-role UIX
+ */
 export function ListPicker({ items, emptyText, strict = true, ...p }: BaseProps & { items: PickOption[]; emptyText?: string; columns?: PickColumn[]; nameWidth?: number; title?: string }) {
   const [q, setQ] = useState('');
   const options = useMemo(() => filterOptions(items, q, p.value), [items, q, p.value]);
@@ -246,6 +287,10 @@ export function ListPicker({ items, emptyText, strict = true, ...p }: BaseProps 
 }
 
 // [2026-12-08 01:06 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 5b — CSS chỉ token, lớp `bz-pick*` riêng (L-99)
+/**
+ * CSS string for the picker kit: code input, add button, multi-select tags and the dropdown option list or table.
+ * @bizcity-role UIX
+ */
 export const PICKER_KIT_CSS = `
 .bz-pick{position:relative;display:inline-block;max-width:100%;vertical-align:middle}
 .bz-pick-multi{display:block}
@@ -272,5 +317,8 @@ export const PICKER_KIT_CSS = `
 .bz-pick-foot-add{padding:0;border:0;background:none;color:var(--primary);font:inherit;font-weight:600;cursor:pointer}
 @media print{.bz-pick-add,.bz-pick-drop{display:none}.bz-pick-input{border:0;padding:0}}
 `;
-/** CSS của picker-kit: một lần mỗi trang (ScreenStyles đã kèm). */
+/**
+ * CSS của picker-kit: một lần mỗi trang (ScreenStyles đã kèm).
+ * @bizcity-role UIX
+ */
 export function PickerKitStyles() { return styleEl('picker-kit', PICKER_KIT_CSS); }

@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 11:57 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 — màn "Cài đặt chung" (mockup f9, chủ duyệt 2026-11-28) vẽ từ sổ cài đặt của lõi (#241, #247):
 //   "Đang xem ở bậc" (Đơn vị · Chi nhánh · Cá nhân), nhóm theo miền khoá, mỗi khoá: nhãn, khoá · lớp · bậc ghi đè · căn cứ, giá trị theo kiểu, nguồn giá trị.
 //   Bậc Chi nhánh khoá: chưa có nguồn danh sách chi nhánh.
@@ -13,6 +15,10 @@ import { useT } from './i18n.js';
 import { basisText, editInput, editProblems, editRules, groupSettings, historyRows, parseSettingInput, setError, settingInput, settingNote, settingSourceLabel, settingValueText, settingsError, vnToday,
   type EditDraft, type SettingItem, type SettingSource, type SettingVersion, type SettingView } from './settings-model.js';
 
+/**
+ * Props of `SettingsScreen`: `call`, current level `view` and `onView`, preloaded values and personal values, and a fixed `today` for tests.
+ * @bizcity-role CTR UIX
+ */
 export interface SettingsScreenProps {
   call: Call;
   /** Bậc đang xem; app giữ trên URL (R-ROUTE). Thiếu ⇒ màn tự giữ, mặc định "tenant". */
@@ -32,6 +38,10 @@ const VIEWS: { id: SettingView; lock?: boolean }[] = [
   { id: 'user' },
 ];
 
+/**
+ * Settings screen built from `core.settings.values`: pick a level (tenant, branch, personal), see settings grouped by domain with value and source, edit or view history.
+ * @bizcity-role UIX POL
+ */
 export function SettingsScreen({ call, view: v0, onView, initial, initialPersonal, today }: SettingsScreenProps): ReactElement {
   const { t } = useT();
   // [2026-12-03 12:21 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — sheet sửa / lịch sử của một khoá
@@ -94,6 +104,10 @@ const rawOf = (valueType: string, v: unknown): unknown => {
   if (k === 'enum[]') return Array.isArray(v) ? v : [];
   return v ?? (k === 'bool' ? false : '');
 };
+/**
+ * Sheet to edit one setting: typed value input, effective date, reason and legal basis, validated by the setting's class rules and saved via `core.settings.set`.
+ * @bizcity-role UIX POL
+ */
 export function SettingEditSheet({ call, item, onClose, onSaved, today = vnToday() }: { call: Call; item: SettingItem; onClose: () => void; onSaved: () => void; today?: string }): ReactElement {
   // [2026-12-03 08:14 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — mọi chữ của sheet sửa (nhãn, gợi ý, lỗi, hộp xác nhận lớp A) qua khoá settings.*
   const { t } = useT();
@@ -153,6 +167,10 @@ const CLASS_KEY: Record<string, string> = { A: 'settings.class.a', B: 'settings.
 const dmy = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
 
 // [2026-12-03 12:21 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — mockup s3: sheet "Lịch sử" (core.settings.history), đánh dấu đang áp / sắp hiệu lực, bốn trạng thái
+/**
+ * Sheet listing the version history of one setting from `core.settings.history`, marking the active and upcoming versions, with loading, error and empty states.
+ * @bizcity-role UIX POL
+ */
 export function SettingHistorySheet({ call, item, onClose, today = vnToday(), initial }: { call: Call; item: SettingItem; onClose: () => void; today?: string; initial?: SettingVersion[] | { error: unknown } }): ReactElement {
   // [2026-12-03 08:14 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — chữ của sheet Lịch sử (tiêu đề, cột, dấu đang áp / sắp hiệu lực, bốn trạng thái) qua khoá settings.hist.*
   const { t } = useT();
@@ -174,7 +192,10 @@ export function SettingHistorySheet({ call, item, onClose, today = vnToday(), in
 }
 const safeJson = (s: string): unknown => { try { return JSON.parse(s); } catch { return s; } };
 
-/** CSS riêng (chỉ token, không dấu nháy, không mã màu). */
+/**
+ * CSS riêng (chỉ token, không dấu nháy, không mã màu).
+ * @bizcity-role UIX
+ */
 export const SETTINGS_CSS = `
 .bz-set{display:grid;gap:var(--space-4);font-family:var(--font-sans);color:var(--foreground);min-width:0}
 .bz-set-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.bz-set-head h3{margin:0}
@@ -196,4 +217,8 @@ export const SETTINGS_CSS = `
 .bz-set-hist tr[data-mark=current]{background:var(--success-soft)}.bz-set-hist .bz-badge{margin-left:var(--space-1)}
 @media (max-width:640px){.bz-set-row{grid-template-columns:1fr}.bz-set-basis{grid-template-columns:1fr}.bz-set-foot{display:none}}
 `;
+/**
+ * Inject the settings screen CSS (`SETTINGS_CSS`) once per page via `styleEl`.
+ * @bizcity-role UIX
+ */
 export function SettingsStyles(): ReactElement { return styleEl('settings', SETTINGS_CSS); }

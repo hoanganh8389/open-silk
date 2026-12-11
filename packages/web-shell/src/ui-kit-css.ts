@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 12:00 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 — CSS thành phần ui-kit: tiền tố bz-, chỉ var(--tên) (SC-UX-1 — không mã màu ở đây),
 //   thẻ không đổ bóng (viền 1 px, chuẩn §1), điện thoại ≥ 360 px: sheet toàn màn (R-UX-12).
 const BASE_CSS = `
@@ -66,6 +68,10 @@ const BASE_CSS = `
 @media (max-width:640px){.bz-overlay:not(.bz-overlay-center){align-items:flex-end}.bz-overlay:not(.bz-overlay-center)>.bz-panel{max-height:92vh;border-top:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0}.bz-panel footer{flex-wrap:wrap}.bz-panel footer .bz-btn{flex:1 1 0;min-height:var(--control)}.bz-panel header .bz-btn{min-width:var(--control);min-height:var(--control)}.bz-panel .bz-body input,.bz-panel .bz-body select,.bz-panel .bz-body textarea{min-height:var(--control)}}
 `;
 // [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số (PinDisplay / PinInput); chỉ var(--tên)
+/**
+ * Token-only CSS for the 4-digit pairing code display and input (`.bz-pin*` classes).
+ * @bizcity-role UIX
+ */
 export const PIN_CSS = `
 .bz-pin-box{display:flex;align-items:center;gap:var(--space-5);flex-wrap:wrap;border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-3) var(--space-4);background:var(--background)}
 .bz-pin-box small,.bz-pin-in small{color:var(--muted-foreground);font-size:var(--fs-xs)}
@@ -79,5 +85,8 @@ export const PIN_CSS = `
 .bz-pin-in{display:grid;gap:var(--space-1)}.bz-pin-in .bz-err{color:var(--destructive);font-size:var(--fs-sm)}
 `;
 
-/** CSS thành phần ui-kit (gồm mã ghép). */
+/**
+ * CSS thành phần ui-kit (gồm mã ghép).
+ * @bizcity-role UIX
+ */
 export const UI_KIT_CSS = BASE_CSS + PIN_CSS;

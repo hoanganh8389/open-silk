@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 05:47 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — thanh + bảng Bàn soi theo mockup ban-soi.html #i1…#i5 (Q-I5-1…4 chấp nhận theo đề xuất)
 /**
  * Thanh Bàn soi gắn ở chân app (ngay trên chân trang Open Silk). App gắn MỘT lần:
@@ -28,12 +30,19 @@ import { INSPECTOR_CSS } from './inspector-css.js';
 import { styleEl } from './style-el.js';
 
 // [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — ô Môi trường (#i1) từ core.inspect.traces.env
+/**
+ * Runtime environment summary shown by the inspector: Open Silk version, app, module versions, last migration and tenant.
+ * @bizcity-role CTR DEV
+ */
 export interface EnvLike { openSilk: string; app: string | null; modules: { key: string; version: string }[]; lastMigration: string | null; tenant: string }
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- phong bì action của app
 const unwrap = (r: Any) => (r && typeof r === 'object' && 'data' in r ? r.data : r);
 const errOf = (e: Any): InspectorError => ({ code: e?.code ?? e?.error?.code, message: e?.message ?? e?.error?.message, requestId: e?.requestId ?? e?.error?.requestId });
 
-/** Trạng thái đã nạp — truyền `initial` để vẽ sẵn (render máy chủ, ảnh chụp, test). */
+/**
+ * Trạng thái đã nạp — truyền `initial` để vẽ sẵn (render máy chủ, ảnh chụp, test).
+ * @bizcity-role CTR DEV
+ */
 export interface InspectorInitial {
   traces?: TraceSummaryLike[];
   enabled?: boolean;
@@ -49,7 +58,10 @@ export interface InspectorInitial {
 }
 
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 / S006-I5-2 — thanh Bàn soi cắm vào khe công khai shell:footer:before (app không tự đặt thanh nữa)
-/** Đăng ký thanh Bàn soi vào khe `shell:footer:before`. App đặt `<Slot name="shell:footer:before" ctx={{ call }} />` ngay trên chân trang. */
+/**
+ * Đăng ký thanh Bàn soi vào khe `shell:footer:before`. App đặt `<Slot name="shell:footer:before" ctx={{ call }} />` ngay trên chân trang.
+ * @bizcity-role DEV UIX
+ */
 export function registerInspectorBar(reg: SlotRegistry = slots): void {
   reg.register({ id: 'core.inspector-bar', slot: 'shell:footer:before', priority: 0, render: ({ call }) => (call ? <InspectorBar call={call} /> : null) });
 }
@@ -59,6 +71,7 @@ export function registerInspectorBar(reg: SlotRegistry = slots): void {
  * Mở Bàn soi ở lượt `traceId`, thẻ `tab` (bỏ trống: Lỗi nếu lượt có lỗi, không thì Tổng quan).
  * Vị trí đi vào URL (`?soi=…&soi_the=…`, R-ROUTE: mở một chỗ = đẩy lịch sử) ⇒ F5 vẫn ở đúng lượt; Back đóng bảng.
  * Bàn soi tắt / người dùng không có devtools:read ⇒ không có thanh, lời gọi không làm gì thấy được.
+ * @bizcity-role DEV UIX
  */
 export function openInspector(traceId: string, tab?: TabKey): void {
   const loc = globalThis.location, hist = globalThis.history;
@@ -67,7 +80,10 @@ export function openInspector(traceId: string, tab?: TabKey): void {
   globalThis.dispatchEvent?.(new Event(SOI_EVENT));
 }
 
-/** Đường dẫn (tương đối) mở Bàn soi ở lượt `traceId` trên trang hiện tại — cho thẻ `<a href>`, menu, thư báo lỗi. */
+/**
+ * Đường dẫn (tương đối) mở Bàn soi ở lượt `traceId` trên trang hiện tại — cho thẻ `<a href>`, menu, thư báo lỗi.
+ * @bizcity-role DEV UIX
+ */
 export function inspectorHref(traceId: string, tab?: TabKey): string {
   return soiHref(globalThis.location?.href ?? '/', traceId, tab);
 }
@@ -81,6 +97,7 @@ const saveCollapsed = (v: boolean): void => { try { globalThis.localStorage?.set
 /**
  * `auto` (chân trang chung đặt): lỗi khi đọc danh sách (chưa gắn `core.inspect.*`, không quyền…) ⇒ ẩn hẳn thay vì hiện khung lỗi —
  * người dùng thường không thấy gì; app chủ động gắn thanh (không `auto`) thì vẫn thấy bốn trạng thái.
+ * @bizcity-role UIX DEV TRS
  */
 export function InspectorBar({ call, initial, limit = 20, auto = false }: { call: Call; initial?: InspectorInitial; limit?: number; auto?: boolean }): ReactElement | null {
   const [traces, setTraces] = useState<TraceSummaryLike[] | undefined>(initial?.traces);

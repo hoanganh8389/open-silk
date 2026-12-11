@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 09:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 / k3 — Liên kết ứng dụng (mockup chủ duyệt 2026-11-30, `docs/ui/mockup-src/ket-noi.html`):
 //   k1 LinkedAppsScreen — năm ô số, bảng kết nối (trạng thái theo BIÊN NHẬN KHỚP, lần gửi cuối, chờ gửi, lỗi, trục bên kia làm chủ, sự kiện gửi · nhận),
 //   nút Mở hộp thư / Thông số / Thêm kết nối. k3 PeerSettingsView — thông số kết nối CHỈ ĐỌC (định danh, điểm nhận, khoá: mã + vân tay, nhịp gửi Lane).
@@ -13,10 +15,18 @@ import { shortAt } from './sync-mailbox-model.js';
 // [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — nút theo dòng + kết quả thử kết nối + lý do tạm dừng
 import { laneRows, pauseReasonError, peerAxes, peerKpis, peerRowActions, peerStatus, peersError, pingLine, reconcileLine, reconcileSummary, type PeerInfo, type PeerList, type PingResult, type ReconcileItem, type ReconcileResult } from './sync-peers-model.js';
 
+/**
+ * Display label for a linked instance id.
+ * @bizcity-role CTR UIX
+ */
 export interface LinkedPeerLabel { instance: string; label: string }
 type AuthItems = { axis: string; ownerInstance: string | null }[];
 const nameOf = (labels: LinkedPeerLabel[], id: string) => labels.find((p) => p.instance === id)?.label ?? id;
 
+/**
+ * Props of `LinkedAppsScreen`: `call`, peer labels, this instance id, quarantined count, axis labels, mailbox / settings / add callbacks and preloaded data.
+ * @bizcity-role CTR UIX INT
+ */
 export interface LinkedAppsProps {
   call: Call;
   /** Tên hiển thị của từng bản cài (app biết; lõi chỉ có instance). */
@@ -36,7 +46,10 @@ export interface LinkedAppsProps {
   now?: number;
 }
 
-/** k1 — Kết nối › Liên kết ứng dụng. */
+/**
+ * k1 — Kết nối › Liên kết ứng dụng.
+ * @bizcity-role UIX INT
+ */
 export function LinkedAppsScreen({ call, labels = [], self, quarantined = 0, axisLabels = {}, onOpenMailbox, onSettings, onAdd, initial, initialAuthority, initialReconcile, now }: LinkedAppsProps): ReactElement {
   const [data, setData] = useState<PeerList | null>(initial ?? null);
   const [auth, setAuth] = useState<AuthItems | undefined>(initialAuthority);
@@ -110,7 +123,10 @@ type Sheet1 = { kind: 'test'; busy: boolean; res: PingResult | null; err: string
 const callErr = (e: unknown, fallback: string) => { const x = (e ?? {}) as { code?: string; message?: string; requestId?: string };
   return x.code === 'FORBIDDEN' ? 'Bạn chưa có quyền sync:manage — nhờ chủ đơn vị cấp quyền.' : `${x.message ?? fallback}${x.requestId ? ` (mã ${x.requestId})` : ''}`; };
 
-/** Nút thao tác của một kết nối (k1 theo dòng, k3 đầu trang). Bản cài chỉ nhận ⇒ không có nút. */
+/**
+ * Nút thao tác của một kết nối (k1 theo dòng, k3 đầu trang). Bản cài chỉ nhận ⇒ không có nút.
+ * @bizcity-role UIX INT
+ */
 export function PeerActions({ call, peer, label, onChanged }: { call: Call; peer: PeerInfo; label?: string; onChanged?: () => void }): ReactElement | null {
   const [sh, setSh] = useState<Sheet1>(null);
   const a = peerRowActions(peer);
@@ -156,6 +172,10 @@ export function PeerActions({ call, peer, label, onChanged }: { call: Call; peer
 // [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — chạy core.sync.reconcile.run lần lượt từng cặp (bản cài chủ, trục) trong một sheet,
 //   hiện tiến độ + kết quả từng trục (câu của lõi); lỗi một trục không chặn trục sau. Xong ⇒ onDone (màn đọc lại ô số "Đối soát gần nhất").
 type RcRow = { peer: string; axis: string; state: 'wait' | 'run' | 'done' | 'fail'; res?: ReconcileResult; err?: string };
+/**
+ * Sheet that runs `core.sync.reconcile.run` sequentially for each peer / axis pair and shows per-pair progress, results or errors.
+ * @bizcity-role UIX EVT TRS
+ */
 export function ReconcileSheet({ call, open, title, pairs, axisLabels = {}, onClose, onDone }: { call: Call; open: boolean; title: string; pairs: { peer: string; axis: string }[];
   axisLabels?: Record<string, string>; onClose: () => void; onDone?: () => void }): ReactElement | null {
   const [rows, setRows] = useState<RcRow[]>([]);
@@ -190,7 +210,10 @@ export function ReconcileSheet({ call, open, title, pairs, axisLabels = {}, onCl
   </Sheet>;
 }
 
-/** k3 — Thông số kết nối, CHỈ ĐỌC (lõi chưa cho lưu từ màn: peer khai trong mã app). */
+/**
+ * k3 — Thông số kết nối, CHỈ ĐỌC (lõi chưa cho lưu từ màn: peer khai trong mã app).
+ * @bizcity-role UIX INT
+ */
 // [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — k3 có "Thử kết nối" + Tạm dừng / Chạy lại như mockup (khi app truyền `call`)
 export function PeerSettingsView({ peer, label, onBack, self, call, onChanged }: { peer: PeerInfo; label?: string; onBack?: () => void; self?: string | null; call?: Call; onChanged?: () => void }): ReactElement {
   const s = peerStatus(peer);
@@ -223,7 +246,10 @@ export function PeerSettingsView({ peer, label, onBack, self, call, onChanged }:
   </div>;
 }
 
-/** CSS riêng (chỉ token, không dấu nháy, không mã màu). */
+/**
+ * CSS riêng (chỉ token, không dấu nháy, không mã màu).
+ * @bizcity-role UIX
+ */
 export const SYNC_PEERS_CSS = `
 .bz-peer-err{margin:0;padding:var(--space-2) var(--space-3);border:1px solid var(--destructive);background:var(--destructive-soft);border-radius:var(--radius-sm);font-size:var(--fs-sm)}.bz-peer-err b{color:var(--destructive)}
 .bz-peers{display:grid;gap:var(--space-4);font-family:var(--font-sans);color:var(--foreground);min-width:0}
@@ -253,7 +279,10 @@ export const SYNC_PEERS_CSS = `
 .bz-peer-set dt{color:var(--muted-foreground)}.bz-peer-set dd{margin:0}.bz-peer-set dd small{display:block;font-family:var(--font-sans);color:var(--muted-foreground)}
 `;
 
-/** Chèn SYNC_PEERS_CSS một lần (cạnh UiKitStyles). */
+/**
+ * Chèn SYNC_PEERS_CSS một lần (cạnh UiKitStyles).
+ * @bizcity-role UIX
+ */
 export function SyncPeersStyles(): ReactElement {
   return styleEl('sync-peers', SYNC_PEERS_CSS);
 }

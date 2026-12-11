@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — bước 2 của chuyển chủ (mockup c3, chủ duyệt 2026-12-01) trên hợp đồng #174:
 //   bên GIAO: mã ghép 4 số (core.authority.pairing / reissue), trạng thái lời mời, huỷ chuyển; bên NHẬN: gõ mã ⇒ core.authority.accept, hoặc từ chối kèm lý do
 //   ⇒ core.authority.decline. "Như ghép đôi hai thiết bị": trục chỉ gắn khi bên nhận đồng ý bằng mã. Màn tự đọc lại khi đang chờ bên kia.
@@ -13,6 +15,10 @@ const ErrLine = ({ err }: { err: UiError | null }) => err ? <p className="bz-aut
 const Status = ({ tone, title, detail }: { tone: Tone; title: string; detail: string }) => <div className={`bz-auth-st bz-auth-st-${tone}`} role="status"><b>{title}</b>{detail && <span>{detail}</span>}</div>;
 
 // [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — dòng "lời mời đã tới bên kia chưa" (+ nút tới Kết nối / Hộp thư khi app truyền)
+/**
+ * Props shared by handover sheets for showing message delivery status, with callbacks to open the Connections screen or a mailbox event.
+ * @bizcity-role CTR UIX EVT
+ */
 export interface DeliveryLinks { delivery?: OfferDelivery | null; onOpenConnections?: () => void; onOpenMailbox?: (eventId: string) => void }
 function DeliveryLine({ role, peer, delivery, onOpenConnections, onOpenMailbox }: DeliveryLinks & { role: 'giver' | 'receiver'; peer: string }) {
   const v = deliveryView(delivery, role, peer);
@@ -27,6 +33,10 @@ function usePoll(on: boolean, fn: () => void, ms = 5000) {
   useEffect(() => { if (!on) return; const t = setInterval(fn, ms); return () => clearInterval(t); }, [on, fn, ms]);
 }
 
+/**
+ * Giver-side ownership handover sheet: shows the pairing code, offer status and delivery line, and lets the user reissue the code, map records, activate or cancel the transfer.
+ * @bizcity-role UIX EVT
+ */
 export function GiverHandover({ def, offer, call, onChanged, onCancel, onClose, initialCode, now, propose, delivery, onOpenConnections, onOpenMailbox }: DeliveryLinks & {
   def: AxisDef; offer: GiverOffer; call: Call; onChanged: () => void; onCancel: () => void; onClose: () => void;
   // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — hàm ghép mã của @bizcity/contracts (app truyền vào) */
@@ -71,6 +81,10 @@ export function GiverHandover({ def, offer, call, onChanged, onCancel, onClose, 
   );
 }
 
+/**
+ * Receiver-side ownership handover sheet: enter the 4-digit pairing code to accept or decline with a reason, polling while waiting for the giver.
+ * @bizcity-role UIX EVT
+ */
 export function ReceiverHandover({ def, offer, call, onChanged, onClose, delivery, onOpenConnections, onOpenMailbox }: DeliveryLinks & {
   def: AxisDef; offer: ReceiverOffer; call: Call; onChanged: () => void; onClose: () => void;
 }): ReactElement {

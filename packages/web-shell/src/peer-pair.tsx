@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 10:01 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 / k2b — đối chiếu khoá kết nối bằng mã 4 số (chủ 2026-12-01: "mã 4 số chỉ cho phần nhập tay"):
 //   khoá kết nối VẪN dán tay ở bước 3; mã 4 số tính từ bí mật khoá để hai người so qua điện thoại kiểu Bluetooth "so số".
 //   Bên ĐỌC: core.sync.pair-code ⇒ mã + vân tay mỗi khoá (gửi đi / nhận về). Bên GÕ: core.sync.pair-check ⇒ khớp / không khớp (không trả mã).
@@ -8,18 +10,28 @@ import type { Call } from './components.js';
 import { Btn, PinDisplay, PinInput, PIN_LENGTH, State, type UiError } from './ui-kit.js';
 import { styleEl } from './style-el.js';
 
+/**
+ * Connection key shown during peer pairing: key id, direction (`gui` outgoing / `nhan` incoming), fingerprint and optional check code.
+ * @bizcity-role CTR INT GRD
+ */
 export interface PairKeyView { keyId: string; direction: 'gui' | 'nhan'; fingerprint: string; checkCode?: string }
 const DIR: Record<PairKeyView['direction'], string> = { gui: 'khoá gửi đi (bản cài này ký)', nhan: 'khoá nhận về (bên kia ký)' };
 const toUi = (e: unknown): UiError => { const x = (e ?? {}) as { code?: string; message?: string; requestId?: string }; return { message: x.message ?? 'Không làm được', code: x.code ?? 'INTERNAL_ERROR', ...(x.requestId ? { requestId: x.requestId } : {}) }; };
 
-/** Câu kết quả đối chiếu (thuần — test được). */
+/**
+ * Câu kết quả đối chiếu (thuần — test được).
+ * @bizcity-role UIX INT
+ */
 export function pairResultLine(r: { match: boolean; keyId: string | null; keys: PairKeyView[] }): { tone: 'ok' | 'bad'; title: string; detail: string } {
   if (r.match) { const k = r.keys.find((x) => x.keyId === r.keyId); return { tone: 'ok', title: `Khớp — khoá ${r.keyId} đã dán đúng`, detail: k ? `${DIR[k.direction]} · vân tay ${k.fingerprint}` : '' }; }
   if (r.keys.length === 0) return { tone: 'bad', title: 'Chưa có khoá nào để đối chiếu', detail: 'Dán khoá kết nối ở bước 3 trước, rồi đối chiếu.' };
   return { tone: 'bad', title: 'Không khớp', detail: 'Khoá dán ở đây khác khoá bên kia: dán lại khoá (bước 3) rồi đối chiếu lại. Hỏi lại số bên kia đọc nếu nghe chưa rõ.' };
 }
 
-/** Bên đọc: mã đối chiếu của từng khoá — đọc cho người quản trị bên kia. `initial` có sẵn ⇒ khỏi gọi (render máy chủ / test). */
+/**
+ * Bên đọc: mã đối chiếu của từng khoá — đọc cho người quản trị bên kia. `initial` có sẵn ⇒ khỏi gọi (render máy chủ / test).
+ * @bizcity-role UIX INT
+ */
 export function PairCodeCard({ peer, peerLabel, call, initial }: { peer: string; peerLabel?: string; call: Call; initial?: PairKeyView[] }): ReactElement {
   const [keys, setKeys] = useState<PairKeyView[] | null>(initial ?? null);
   const [err, setErr] = useState<UiError | null>(null);
@@ -36,7 +48,10 @@ export function PairCodeCard({ peer, peerLabel, call, initial }: { peer: string;
   </div>;
 }
 
-/** Bên gõ: gõ mã vừa nghe ⇒ khớp / không khớp với khoá đã dán ở đây. */
+/**
+ * Bên gõ: gõ mã vừa nghe ⇒ khớp / không khớp với khoá đã dán ở đây.
+ * @bizcity-role UIX INT GRD
+ */
 export function PairCheckCard({ peer, peerLabel, call, initialResult }: {
   peer: string; peerLabel?: string; call: Call; initialResult?: { match: boolean; keyId: string | null; keys: PairKeyView[] };
 }): ReactElement {
@@ -57,7 +72,10 @@ export function PairCheckCard({ peer, peerLabel, call, initialResult }: {
   </div>;
 }
 
-/** CSS riêng (chỉ token, không dấu nháy). */
+/**
+ * CSS riêng (chỉ token, không dấu nháy).
+ * @bizcity-role UIX
+ */
 export const PEER_PAIR_CSS = `
 .bz-pair{display:grid;gap:var(--space-3);justify-items:start;font-family:var(--font-sans);color:var(--foreground)}
 .bz-pair-key{display:grid;gap:var(--space-1)}
@@ -66,7 +84,10 @@ export const PEER_PAIR_CSS = `
 .bz-pair-res code{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--subtle-foreground)}
 `;
 
-/** Chèn PEER_PAIR_CSS một lần (cạnh UiKitStyles). */
+/**
+ * Chèn PEER_PAIR_CSS một lần (cạnh UiKitStyles).
+ * @bizcity-role UIX
+ */
 export function PeerPairStyles(): ReactElement {
   return styleEl('peer-pair', PEER_PAIR_CSS);
 }

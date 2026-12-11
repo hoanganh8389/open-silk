@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — sổ kiểu trường của renderer: một chỗ quyết hiện / nhập / kiểm cho mỗi `kind`; số và tiền là CHUỖI thập phân (R-MONEY)
 /**
  * Sổ kiểu trường (field kind registry) của web-shell. Renderer (ListScreen / FormSheet / DetailScreen) và `validateForm` đều đi qua đây —
@@ -14,10 +16,17 @@ import type { FieldMeta } from './model.js';
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — câu báo / chữ "Có·Không" qua khoá `shell`: display / check nhận `t` tuỳ chọn (mặc định tiếng Việt)
 import { shellT, type ShellT } from './i18n-core.js';
 
+/**
+ * Maximum number of digits accepted in a decimal field (15), matching `DECIMAL_MAX_DIGITS` of `@bizcity/contracts`.
+ * @bizcity-role CTR FND
+ */
 export const DECIMAL_MAX_DIGITS = 15; // khớp @bizcity/contracts DECIMAL_MAX_DIGITS
 const DEC_RE = /^-?\d+(\.\d+)?$/; // khớp @bizcity/contracts
 
-/** Giá trị số từ máy chủ / ô nhập ⇒ chuỗi thập phân, hoặc null nếu không phải số thập phân hợp lệ. Số JSON có số mũ ⇒ null (đã mất chính xác). */
+/**
+ * Giá trị số từ máy chủ / ô nhập ⇒ chuỗi thập phân, hoặc null nếu không phải số thập phân hợp lệ. Số JSON có số mũ ⇒ null (đã mất chính xác).
+ * @bizcity-role FND
+ */
 export function decimalText(v: unknown): string | null {
   if (typeof v === 'number') { if (!Number.isFinite(v)) return null; const s = String(v); return /e/i.test(s) ? null : s; }
   if (typeof v !== 'string') return null;
@@ -25,7 +34,10 @@ export function decimalText(v: unknown): string | null {
   return DEC_RE.test(s) ? s : null;
 }
 
-/** "1234567.5" ⇒ "1.234.567,5" (nhóm nghìn kiểu Việt), bằng thao tác chuỗi. `scale` cho trước ⇒ đệm số 0 tới đủ chữ số lẻ. */
+/**
+ * "1234567.5" ⇒ "1.234.567,5" (nhóm nghìn kiểu Việt), bằng thao tác chuỗi. `scale` cho trước ⇒ đệm số 0 tới đủ chữ số lẻ.
+ * @bizcity-role FND UIX
+ */
 export function fmtDecimal(v: unknown, scale?: number): string {
   const t = decimalText(v);
   if (t === null) return v == null ? '' : String(v);
@@ -37,7 +49,10 @@ export function fmtDecimal(v: unknown, scale?: number): string {
   return `${neg && /[1-9]/.test(i + f) ? '-' : ''}${grouped}${f ? `,${f}` : ''}`;
 }
 
-/** So hai chuỗi thập phân bằng số nguyên lớn: -1 · 0 · 1. */
+/**
+ * So hai chuỗi thập phân bằng số nguyên lớn: -1 · 0 · 1.
+ * @bizcity-role FND
+ */
 export function compareDecimal(a: string, b: string): -1 | 0 | 1 {
   const n = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length);
   const big = (s: string): bigint => {
@@ -50,7 +65,10 @@ export function compareDecimal(a: string, b: string): -1 | 0 | 1 {
   return x < y ? -1 : x > y ? 1 : 0;
 }
 
-/** Kiểm một ô số / tiền theo luật lõi. Trả câu lỗi có "Cách sửa", hoặc null. */
+/**
+ * Kiểm một ô số / tiền theo luật lõi. Trả câu lỗi có "Cách sửa", hoặc null.
+ * @bizcity-role GRD FND
+ */
 export function checkDecimalField(v: unknown, f: Pick<FieldMeta, 'label' | 'kind' | 'min' | 'max' | 'scale'>, t: ShellT = shellT): string | null {
   const raw = typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'NaN') : String(v ?? '').trim();
   if (!DEC_RE.test(raw) || /e/i.test(raw)) return t('kind.not_number', { label: f.label });
@@ -69,7 +87,15 @@ export function checkDecimalField(v: unknown, f: Pick<FieldMeta, 'label' | 'kind
 }
 
 // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô chọn tham chiếu
+/**
+ * Input control a field kind renders: `text`, `decimal`, `date`, `checkbox`, `select` or `ref`.
+ * @bizcity-role CTR UIX
+ */
 export type InputKind = 'text' | 'decimal' | 'date' | 'checkbox' | 'select' | 'ref';
+/**
+ * Definition of a field kind: `display` formatter, `input` control kind and optional `check` validator for non-empty values returning an error message or `null`.
+ * @bizcity-role CTR UIX
+ */
 export interface FieldKindDef {
   /** Hiện giá trị (bảng, chi tiết). */
   display(v: unknown, f?: Partial<FieldMeta>, t?: ShellT): string;
@@ -103,12 +129,22 @@ const kinds = new Map<string, FieldKindDef>([
   ['date', { display: (v) => { const s = v == null ? '' : String(v); const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? `${m[3]}/${m[2]}/${m[1]}` : s; }, input: 'date', check: (v, f, t = shellT) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? null : t('kind.date_invalid', { label: f.label })) }],
 ]);
 
-/** Kiểu đã biết; kiểu lạ ⇒ hiện như chữ (không vỡ màn khi lõi thêm kiểu trước web-shell). */
+/**
+ * Kiểu đã biết; kiểu lạ ⇒ hiện như chữ (không vỡ màn khi lõi thêm kiểu trước web-shell).
+ * @bizcity-role UIX
+ */
 export function fieldKind(kind: string | undefined): FieldKindDef {
   return kinds.get(kind ?? '') ?? text;
 }
+/**
+ * Return the names of all registered field kinds.
+ * @bizcity-role UIX
+ */
 export const knownFieldKinds = (): string[] => [...kinds.keys()];
-/** Thêm kiểu trường (vd `ref`). Trùng tên kiểu đã có ⇒ lỗi (không ghi đè ngầm kiểu của lõi). */
+/**
+ * Thêm kiểu trường (vd `ref`). Trùng tên kiểu đã có ⇒ lỗi (không ghi đè ngầm kiểu của lõi).
+ * @bizcity-role UIX CTR
+ */
 export function registerFieldKind(kind: string, def: FieldKindDef): void {
   if (!/^[a-z][a-z0-9-]*$/.test(kind)) throw new Error(`Tên kiểu trường "${kind}" sai khuôn`);
   if (kinds.has(kind)) throw new Error(`Kiểu trường "${kind}" đã có — không ghi đè`);

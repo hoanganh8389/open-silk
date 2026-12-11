@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — bước 3 duyệt ánh xạ + bước 4 kích hoạt (mockup c4, c5; chủ duyệt 2026-12-01):
 //   danh sách bản ghi ở đây (core.authority.records) + tệp bản ghi bên kia ⇒ proposeMapping (app truyền vào) ⇒ bốn nhóm; người chọn chỗ trùng,
 //   bỏ chọn được cặp khớp mã; nút kích hoạt khoá tới khi chọn hết ⇒ xác nhận gõ MÃ TRỤC ⇒ core.authority.activate { axis, eventPrefix, entityType, pairs }.
@@ -10,7 +12,10 @@ import { ambiguousKey, authorityError, checkRecordsFile, mappingResult, type Amb
 
 const uiErr = (e: unknown): UiError => { const x = authorityError((e ?? {}) as ScreenError); return { message: x.message, ...(x.hint ? { hint: x.hint } : {}), code: x.code, ...(x.requestId ? { requestId: x.requestId } : {}) }; };
 
-/** Đọc hết danh sách bản ghi của trục (theo trang). */
+/**
+ * Đọc hết danh sách bản ghi của trục (theo trang).
+ * @bizcity-role DAT EVT
+ */
 export async function loadAllRecords(call: Call, axis: string): Promise<RecordsFile> {
   let cursor: string | null = null; const items: RecordItem[] = []; let head: { axis: string; instance: string | null; at: string; entityType?: string } | null = null;
   do {
@@ -22,7 +27,10 @@ export async function loadAllRecords(call: Call, axis: string): Promise<RecordsF
   return { ...head!, items };
 }
 
-/** Bên nhận: tải tệp danh sách bản ghi để gửi bên giao. */
+/**
+ * Bên nhận: tải tệp danh sách bản ghi để gửi bên giao.
+ * @bizcity-role UIX DAT
+ */
 export function RecordsDownload({ def, call }: { def: AxisDef; call: Call }): ReactElement {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<UiError | null>(null); const [n, setN] = useState<number | null>(null);
   const go = async () => {
@@ -46,7 +54,10 @@ export function RecordsDownload({ def, call }: { def: AxisDef; call: Call }): Re
 
 type Tab = 'exact' | 'ambiguous' | 'localOnly' | 'remoteOnly';
 
-/** Bên giao: bước 3 + 4. `local` / `remote` có sẵn ⇒ khỏi gọi (render máy chủ / test). */
+/**
+ * Bên giao: bước 3 + 4. `local` / `remote` có sẵn ⇒ khỏi gọi (render máy chủ / test).
+ * @bizcity-role UIX EVT
+ */
 export function MappingStep({ def, offer, call, propose, onDone, local: local0, remote: remote0 }: {
   def: AxisDef; offer: GiverOffer; call: Call; propose: ProposeMapping | undefined; onDone: () => void; local?: RecordsFile; remote?: RecordsFile;
 }): ReactElement {

@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 01:18 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 6b (Q-UI-3) — vùng làm việc nhiều thẻ + thanh cửa sổ dưới đáy của open-ketoan về lõi
 //   (`@bizcity/web-shell/dock-kit`): TabWorkspace (mỗi màn một thẻ, giữ nguyên trạng thái khi chuyển, đóng / kéo xếp / chuột phải, nhớ trong phiên),
 //   WindowDock + useDockWindow (hộp thoại thu nhỏ xuống thanh dưới, giữ nguyên dữ liệu đang nhập; đóng nhiều có phiếu chưa lưu thì hỏi lại bằng Confirm của lõi,
@@ -13,13 +15,23 @@ const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).jo
 
 // ================= thẻ màn =================
 
+/**
+ * Workspace tab: `pathname`, `search` and a render `key` that changes when the tab must be rebuilt.
+ * @bizcity-role CTR UIX
+ */
 export interface Tab { pathname: string; search: string; key: number }
+/**
+ * Location of a tab: `pathname` and `search`.
+ * @bizcity-role CTR UIX
+ */
 export interface Address { pathname: string; search: string }
 let seq = 0;
 const nextKey = () => ++seq;
 
 /** Mở địa chỉ thành thẻ: có rồi ⇒ chuyển (đổi tham số thì vẽ lại thẻ, trừ khi bấm từ thanh thẻ `fromTab` hoặc thay địa chỉ `replace` — giữ nguyên);
- *  chưa có ⇒ thêm cuối; quá `max` ⇒ đóng thẻ cũ nhất (không phải thẻ vừa mở). Thuần — test được. */
+ *  chưa có ⇒ thêm cuối; quá `max` ⇒ đóng thẻ cũ nhất (không phải thẻ vừa mở). Thuần — test được.
+ * @bizcity-role UIX
+ */
 export function openTab(tabs: Tab[], at: Address, o: { fromTab?: boolean; replace?: boolean; max?: number } = {}): Tab[] {
   const found = tabs.find((t) => t.pathname === at.pathname);
   if (found) {
@@ -31,7 +43,10 @@ export function openTab(tabs: Tab[], at: Address, o: { fromTab?: boolean; replac
   while (next.length > max) { const i = next.findIndex((x) => x.pathname !== at.pathname); next = next.filter((_, k) => k !== i); }
   return next;
 }
-/** Đóng các thẻ không giữ; thẻ đang xem bị đóng ⇒ chuyển sang thẻ cùng vị trí (hoặc thẻ cuối, hoặc `home`). */
+/**
+ * Đóng các thẻ không giữ; thẻ đang xem bị đóng ⇒ chuyển sang thẻ cùng vị trí (hoặc thẻ cuối, hoặc `home`).
+ * @bizcity-role UIX
+ */
 export function closeTabs(tabs: Tab[], keep: (t: Tab) => boolean, current: string, home = '/'): { tabs: Tab[]; goTo?: string; closed: string[] } {
   const rest = tabs.filter(keep);
   const closed = tabs.filter((t) => !keep(t)).map((t) => t.pathname);
@@ -40,7 +55,10 @@ export function closeTabs(tabs: Tab[], keep: (t: Tab) => boolean, current: strin
   const to = rest[Math.min(Math.max(i, 0), rest.length - 1)];
   return { tabs: rest, closed, goTo: to ? to.pathname + to.search : home };
 }
-/** Kéo thẻ `from` thả trước / sau thẻ `to`. */
+/**
+ * Kéo thẻ `from` thả trước / sau thẻ `to`.
+ * @bizcity-role UIX
+ */
 export function moveTab(tabs: Tab[], from: string, to: string, after: boolean): Tab[] {
   if (from === to) return tabs;
   const moving = tabs.find((t) => t.pathname === from);
@@ -51,7 +69,10 @@ export function moveTab(tabs: Tab[], from: string, to: string, after: boolean): 
   rest.splice(after ? i + 1 : i, 0, moving);
   return rest;
 }
-/** Tên thẻ: tên của đường dẫn; không có ⇒ tên của màn cha dài nhất + phần đuôi ("Phiếu thu · PT0012"). */
+/**
+ * Tên thẻ: tên của đường dẫn; không có ⇒ tên của màn cha dài nhất + phần đuôi ("Phiếu thu · PT0012").
+ * @bizcity-role UIX
+ */
 export function tabLabel(pathname: string, titles: ReadonlyMap<string, { label: string; code?: string }>): { label: string; code?: string } {
   const own = titles.get(pathname);
   if (own) return own;
@@ -59,15 +80,25 @@ export function tabLabel(pathname: string, titles: ReadonlyMap<string, { label: 
   if (parent) return { label: `${titles.get(parent)!.label} · ${decodeURIComponent(pathname.slice(parent.length + 1))}`, code: titles.get(parent)!.code };
   return { label: decodeURIComponent(pathname) };
 }
-/** Thẻ khôi phục sau tải lại: bỏ các tham số "lệnh" (mở / lập phiếu…) để không mở thêm phiếu trắng. */
+/**
+ * Thẻ khôi phục sau tải lại: bỏ các tham số "lệnh" (mở / lập phiếu…) để không mở thêm phiếu trắng.
+ * @bizcity-role UIX
+ */
 export function dropParams(search: string, keys: readonly string[]): string {
   const q = new URLSearchParams(search);
   for (const k of keys) q.delete(k);
   const r = q.toString();
   return r ? `?${r}` : '';
 }
+/**
+ * Minimal storage interface (`getItem` / `setItem`, like `sessionStorage`) used to remember open tabs.
+ * @bizcity-role CTR DAT
+ */
 export interface TabStore { getItem(k: string): string | null; setItem(k: string, v: string): void }
-/** Đọc thẻ đã nhớ (bỏ trùng đường dẫn, bỏ tham số lệnh); hỏng / không có ⇒ []. */
+/**
+ * Đọc thẻ đã nhớ (bỏ trùng đường dẫn, bỏ tham số lệnh); hỏng / không có ⇒ [].
+ * @bizcity-role UIX DAT
+ */
 export function loadTabs(store: TabStore | null, key: string, drop: readonly string[] = []): Tab[] {
   try {
     const v = JSON.parse(store?.getItem(key) ?? '[]') as { pathname: string; search?: string }[];
@@ -80,6 +111,7 @@ const sessionStore = (): TabStore | null => { try { return typeof sessionStorage
  * Vùng làm việc nhiều thẻ: mỗi màn (đường dẫn) một thẻ; mọi thẻ đã mở cùng được dựng, thẻ không xem thì ẩn (không dựng lại khi quay lại) — ô lọc,
  * số liệu đang xem giữ nguyên. App đưa địa chỉ đang mở, `onNavigate` và `render(tab)` (app tự dựng router theo địa chỉ của thẻ nếu cần).
  * Thao tác: bấm thẻ để chuyển; × hoặc chuột giữa để đóng; chuột phải: đóng thẻ khác / đóng tất cả; kéo thả để xếp lại. Nhớ trong phiên (`store` / `storeKey`).
+ * @bizcity-role UIX
  */
 export function TabWorkspace({ current, onNavigate, render, titles, home = '/', max = 20, store, storeKey = 'bizcity.tabs', dropOnRestore = [], onClosed, strip }: {
   current: Address; onNavigate: (href: string, o?: { fromTab?: boolean }) => void; render: (tab: Tab, active: boolean) => ReactNode;
@@ -151,8 +183,15 @@ export function TabWorkspace({ current, onNavigate, render, titles, home = '/', 
 
 // ================= thanh cửa sổ =================
 
+/**
+ * Dialog window registered in the dock: id, label, owning tab, minimized / dirty flags, order and `minimize` / `restore` / `close` handlers.
+ * @bizcity-role CTR UIX
+ */
 export interface DockWin { id: string; key?: string; label: string; tab: string; minimized: boolean; dirty: boolean; order: number; minimize(): void; restore(): void; close(): void }
-/** Kho cửa sổ (không gắn React): đăng ký / cập nhật / gỡ, đọc ảnh chụp, theo dõi. Mỗi app một kho (`dockStore` mặc định). */
+/**
+ * Kho cửa sổ (không gắn React): đăng ký / cập nhật / gỡ, đọc ảnh chụp, theo dõi. Mỗi app một kho (`dockStore` mặc định).
+ * @bizcity-role UIX
+ */
 export function createDockStore() {
   let wins: DockWin[] = [];
   let order = 0;
@@ -175,25 +214,48 @@ export function createDockStore() {
     yieldTab(id: string, tab: string) { for (const x of wins) if (x.id !== id && !x.minimized && sameTab(x.tab, tab)) x.minimize(); },
   };
 }
+/**
+ * Type of a dock window store returned by `createDockStore`.
+ * @bizcity-role CTR UIX
+ */
 export type DockStore = ReturnType<typeof createDockStore>;
+/**
+ * Default shared dock window store used when `DockProvider` gets no `store`.
+ * @bizcity-role UIX
+ */
 export const dockStore = createDockStore();
 const sameTab = (a: string, b: string) => a.split('?')[0] === b.split('?')[0];
-/** Ô đang "mở" trên thanh: không thu nhỏ và thuộc thẻ đang xem. */
+/**
+ * Ô đang "mở" trên thanh: không thu nhỏ và thuộc thẻ đang xem.
+ * @bizcity-role UIX
+ */
 export const dockActive = (w: Pick<DockWin, 'minimized' | 'tab'>, currentPath: string) => !w.minimized && sameTab(w.tab, currentPath);
-/** Đóng nhiều cửa sổ: các ô chưa lưu (để hỏi lại một lần). */
+/**
+ * Đóng nhiều cửa sổ: các ô chưa lưu (để hỏi lại một lần).
+ * @bizcity-role UIX
+ */
 export const dirtyOf = <W extends Pick<DockWin, 'dirty'>>(ws: W[]): W[] => ws.filter((w) => w.dirty);
 
 const DockCtx = createContext<{ store: DockStore; tab: string; onNavigate?: (href: string) => void } | null>(null);
 const Nested = createContext(false);
-/** Đặt một lần ở khung trang: kho cửa sổ + địa chỉ đang mở + điều hướng (mở lại cửa sổ ở thẻ khác thì chuyển thẻ). */
+/**
+ * Đặt một lần ở khung trang: kho cửa sổ + địa chỉ đang mở + điều hướng (mở lại cửa sổ ở thẻ khác thì chuyển thẻ).
+ * @bizcity-role UIX
+ */
 export function DockProvider({ store = dockStore, current, onNavigate, children }: { store?: DockStore; current: string; onNavigate?: (href: string) => void; children?: ReactNode }) {
   const v = useMemo(() => ({ store, tab: current, onNavigate }), [store, current, onNavigate]);
   return <DockCtx.Provider value={v}>{children}</DockCtx.Provider>;
 }
-/** Hộp thoại cha bọc nội dung: hộp thoại con lồng bên trong không tạo ô riêng (đi theo cha). */
+/**
+ * Hộp thoại cha bọc nội dung: hộp thoại con lồng bên trong không tạo ô riêng (đi theo cha).
+ * @bizcity-role UIX
+ */
 export function DockScope({ children }: { children?: ReactNode }) { return <Nested.Provider value>{children}</Nested.Provider>; }
 
-/** Chữ của tiêu đề (bỏ chữ của nút / ô chọn / nhãn trạng thái) làm tên ô. */
+/**
+ * Chữ của tiêu đề (bỏ chữ của nút / ô chọn / nhãn trạng thái) làm tên ô.
+ * @bizcity-role UIX
+ */
 export function headText(el: Node | null): string {
   if (!el) return '';
   if (el.nodeType === 3) return el.textContent ?? '';
@@ -206,6 +268,7 @@ export function headText(el: Node | null): string {
  * Gắn vào một hộp thoại cấp ngoài (trong DockProvider, không nằm trong DockScope khác). Trả `minimized` (ẩn bằng CSS, KHÔNG gỡ — dữ liệu đang nhập còn),
  * `minimize`, `headRef` (tiêu đề ⇒ tên ô), `top`. Ngoài DockProvider ⇒ top = false, không làm gì.
  * Dùng với Modal của lõi: `<Modal {...dockModalProps(d)} />`.
+ * @bizcity-role UIX
  */
 export function useDockWindow(onClose: () => void, o: { dirty?: boolean; key?: string; label?: string } = {}) {
   const ctx = useContext(DockCtx);
@@ -236,18 +299,26 @@ export function useDockWindow(onClose: () => void, o: { dirty?: boolean; key?: s
   return { minimized: top && minimized, minimize: () => setMin(true), headRef, top };
 }
 
-/** Nút "—" cạnh ✕ ở tiêu đề hộp thoại. */
+/**
+ * Nút "—" cạnh ✕ ở tiêu đề hộp thoại.
+ * @bizcity-role UIX
+ */
 export function MinimizeButton({ onClick }: { onClick: () => void }) {
   const { t } = useT();
   return <button type="button" className="bz-dock-min" data-view-ok onClick={onClick} aria-label={t('dock.minimize')} title={t('dock.minimize_title')}>—</button>;
 }
-/** Props nối useDockWindow vào Modal của lõi (form-kit): ẩn khi thu nhỏ, tên ô lấy từ tiêu đề, nút "—" ở đầu hộp. */
+/**
+ * Props nối useDockWindow vào Modal của lõi (form-kit): ẩn khi thu nhỏ, tên ô lấy từ tiêu đề, nút "—" ở đầu hộp.
+ * @bizcity-role UIX ADP
+ */
 export function dockModalProps(d: ReturnType<typeof useDockWindow>): { minimized: boolean; headRef: (el: HTMLDivElement | null) => void; headExtra?: ReactNode } {
   return { minimized: d.minimized, headRef: (el) => { d.headRef.current = el; }, ...(d.top ? { headExtra: <MinimizeButton onClick={d.minimize} /> } : {}) };
 }
 
 /** Thanh dưới đáy: mỗi hộp thoại một ô (chấm = chưa lưu); bấm ô đang mở = thu nhỏ, bấm ô khác = mở lại (tự chuyển thẻ); × đóng; "Đóng tất cả" và chuột phải
- *  (thu nhỏ tất cả, đóng ô này / các ô khác / tất cả). Đóng mà có phiếu chưa lưu ⇒ hỏi lại một lần (Confirm của lõi). Không có hộp thoại ⇒ không hiện. */
+ *  (thu nhỏ tất cả, đóng ô này / các ô khác / tất cả). Đóng mà có phiếu chưa lưu ⇒ hỏi lại một lần (Confirm của lõi). Không có hộp thoại ⇒ không hiện.
+ * @bizcity-role UIX
+ */
 export function WindowDock({ store: store0 }: { store?: DockStore }) {
   const { t } = useT();
   const ctx = useContext(DockCtx);
@@ -304,6 +375,10 @@ export function WindowDock({ store: store0 }: { store?: DockStore }) {
 }
 
 // [2026-12-08 01:18 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 6b — CSS chỉ token, lớp `bz-ws*` / `bz-dock*` / `bz-ctx*` riêng (L-99)
+/**
+ * Token-only CSS for the tab workspace, window dock and context menu (`.bz-ws*`, `.bz-dock*`, `.bz-ctx*`).
+ * @bizcity-role UIX
+ */
 export const DOCK_KIT_CSS = `
 .bz-ws{display:flex;flex-direction:column;min-width:0}
 .bz-ws-tabs{display:flex;align-items:flex-end;gap:2px;overflow-x:auto;border-bottom:1px solid var(--border);padding:0 var(--space-2)}
@@ -333,5 +408,8 @@ export const DOCK_KIT_CSS = `
 .bz-dock-min:hover{background:var(--muted);color:var(--foreground)}
 @media print{.bz-ws-tabs,.bz-dock,.bz-ctx{display:none}.bz-ws-panel[hidden]{display:none}}
 `;
-/** CSS của dock-kit: một lần mỗi trang (ScreenStyles đã kèm). */
+/**
+ * CSS của dock-kit: một lần mỗi trang (ScreenStyles đã kèm).
+ * @bizcity-role UIX
+ */
 export function DockKitStyles() { return styleEl('dock-kit', DOCK_KIT_CSS); }

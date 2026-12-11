@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 06:34 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4b — hai sheet mặc định của lõi cho màn Chi tiết người dùng (mockup u4, chủ duyệt 2026-12-07):
 //   ResetPasswordSheet: chọn gửi liên kết qua email (đề xuất) hoặc mật khẩu tạm hiện MỘT lần; lõi đòi xác thực lại ⇒ hiện ô mật khẩu của chính mình.
 //   ChangeRoleSheet: chọn vai chính mới, nói rõ hậu quả (người đó bị đăng xuất mọi máy ngay). Lỗi của lõi hiện trong sheet: câu + cách sửa + mã.
@@ -13,11 +15,18 @@ import type { LockProblem } from './lock-model.js';
 import type { RoleOption } from './invite-model.js';
 import { RESET_MODES, roleChoices, runReset, runRoleChange, type ResetDone, type ResetMode } from './account-model.js';
 
+/**
+ * Minimal user shape (`id`, `email`, optional `fullName` and `role`) shown by the account sheets.
+ * @bizcity-role CTR UIX
+ */
 export interface AccountUser { id: string; fullName?: string; email: string; role?: string }
 const nameOf = (u: AccountUser) => u.fullName || u.email;
 
 // [2026-12-08 06:48 PM Johnny Chu - Chu Hoàng Anh] S003-21 u4c — xuất để sheet gán / thu hồi vai dùng chung
-/** Lỗi lõi trong sheet: câu + cách sửa + mã · lý do · mã yêu cầu (dùng chung cho các sheet người dùng). */
+/**
+ * Lỗi lõi trong sheet: câu + cách sửa + mã · lý do · mã yêu cầu (dùng chung cho các sheet người dùng).
+ * @bizcity-role UIX TRS
+ */
 export function ProblemBox({ p }: { p: LockProblem }) {
   return <div className="bz-inv-bad" role="alert" data-reason={p.reason}>
     <b>{p.message}</b>{p.hint ? <> {p.hint}</> : null}
@@ -25,6 +34,10 @@ export function ProblemBox({ p }: { p: LockProblem }) {
   </div>;
 }
 
+/**
+ * Props of `ResetPasswordSheet`: `open`, `call`, target `user`, `onClose`, `onDone`, date `format` and optional initial mode / problem / result for server render or tests.
+ * @bizcity-role CTR UIX
+ */
 export interface ResetPasswordSheetProps {
   open: boolean; call: Call; user: AccountUser; onClose: () => void;
   /** Xong (email: liên kết đã gửi; tạm: mật khẩu đã hiện) — màn tải lại. */ onDone?: (d: ResetDone) => void;
@@ -32,6 +45,10 @@ export interface ResetPasswordSheetProps {
   /** Có sẵn (vẽ ở máy chủ / test). */ initialMode?: ResetMode; initialProblem?: LockProblem; initialDone?: ResetDone;
 }
 
+/**
+ * Sheet that resets a user's password by email link or temporary password, asks for step-up password when required, and shows the one-time temporary password with a copy button.
+ * @bizcity-role UIX GRD
+ */
 export function ResetPasswordSheet({ open, call, user, onClose, onDone, format, initialMode, initialProblem, initialDone }: ResetPasswordSheetProps): ReactElement | null {
   const { t } = useT();
   const [mode, setMode] = useState<ResetMode>(initialMode ?? 'email');
@@ -84,6 +101,10 @@ export function ResetPasswordSheet({ open, call, user, onClose, onDone, format, 
   );
 }
 
+/**
+ * Props of `ChangeRoleSheet`: `open`, `call`, the user with current `role`, optional preloaded `roles`, open `sessions` count, `onDone` and initial state for server render / tests.
+ * @bizcity-role CTR UIX
+ */
 export interface ChangeRoleSheetProps {
   open: boolean; call: Call; user: AccountUser & { role: string }; onClose: () => void;
   /** Vai có sẵn (core.roles.list); thiếu ⇒ sheet tự tải. */ roles?: RoleOption[];
@@ -92,6 +113,10 @@ export interface ChangeRoleSheetProps {
   initialRole?: string; initialProblem?: LockProblem;
 }
 
+/**
+ * Sheet that changes a user's role: loads `core.roles.list` when `roles` is not given, shows the consequence for open sessions and calls `onDone` with the new role.
+ * @bizcity-role UIX GRD
+ */
 export function ChangeRoleSheet({ open, call, user, onClose, roles: roles0, sessions = 0, onDone, initialRole, initialProblem }: ChangeRoleSheetProps): ReactElement | null {
   const { t } = useT();
   const [roles, setRoles] = useState<RoleOption[] | null>(roles0 ?? null);

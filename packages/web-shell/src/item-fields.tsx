@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-06 11:02 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-7 — màn danh sách trường tuỳ biến theo loại: bảng + xuất .xlsx + nhập hàng loạt (chạy thử → lỗi theo dòng → ghi).
 /**
  *   import { ItemFieldsTable } from '@bizcity/web-shell/item-fields';
@@ -10,7 +12,15 @@ import type { Call } from './components.js';
 import { Btn, Sheet, State, type UiError } from './ui-kit.js';
 import { cellText, importErrorLine, importOutcome, missingRequired, parseImportText, tableSummary, type FieldsTable, type ImportError, type ImportRow } from './item-fields-model.js';
 
+/**
+ * Base64-encoded file returned for download (e.g. the item fields export): filename, content type and content.
+ * @bizcity-role CTR DAT
+ */
 export interface DownloadFile { filename: string; contentType: string; content: string; encoding: 'base64' }
+/**
+ * Props of `ItemFieldsTable`: `call`, item `typeKey`, page size, download and open-item callbacks, `canImport` flag and preloaded `initial` table.
+ * @bizcity-role CTR UIX
+ */
 export interface ItemFieldsTableProps {
   call: Call; typeKey: string; pageSize?: number;
   onDownload?: (f: DownloadFile) => void; onOpenItem?: (itemId: string) => void;
@@ -21,6 +31,10 @@ export interface ItemFieldsTableProps {
 const errOf = (e: unknown): UiError => { const x = e as { code?: string; message?: string; hint?: string; details?: { remedy?: { hint?: string } }; requestId?: string } | null;
   return { code: x?.code, message: typeof x?.message === 'string' && x.message ? x.message : 'Không đọc được danh sách', hint: x?.hint ?? x?.details?.remedy?.hint, requestId: x?.requestId }; };
 
+/**
+ * Table of custom item fields for one item type, with paging, `.xlsx` export via `onDownload` and bulk import that dry-runs, shows row errors and then writes.
+ * @bizcity-role UIX DAT
+ */
 export function ItemFieldsTable({ call, typeKey, pageSize = 50, onDownload, onOpenItem, canImport = true, initial }: ItemFieldsTableProps): ReactElement {
   const [t, setT] = useState<FieldsTable | null>(initial ?? null);
   const [err, setErr] = useState<UiError | null>(null); const [moreErr, setMoreErr] = useState<UiError | null>(null); const [busy, setBusy] = useState(false);

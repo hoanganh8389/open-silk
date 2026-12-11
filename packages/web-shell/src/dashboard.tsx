@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 09:13 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 / R-UX-14 — DashboardScreen theo mockup d1 / d3 chủ duyệt 2026-11-29
 /**
  * Màn Tổng quan chung cho mọi app dùng Open Silk. App chỉ KHAI thẻ; màn lo tải, bốn trạng thái và bố cục:
@@ -32,8 +34,16 @@ type Err = { code?: string; message?: string; details?: { remedy?: { hint?: stri
 
 interface CardBase { key: string; title: string; action: string; input?: Record<string, unknown>; note?: string }
 // [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ — tham số thứ hai `meta` (phong bì danh sách: total, sums…): thẻ số đếm bằng `count=exact` của action list. Thêm tham số, không đổi tham số cũ.
+/**
+ * Dashboard KPI card: `value` and optional `delta` format the action data, with optional `evidence` describing the number's source.
+ * @bizcity-role CTR UIX
+ */
 export interface KpiCard extends CardBase { kind: 'kpi'; value: (d: Data, meta?: Data) => string; delta?: (d: Data, meta?: Data) => { text: string; tone?: Tone } | undefined; evidence?: KpiEvidence }
 // [2026-12-05 06:52 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — thẻ số có nguồn (D-DT-6, DTUI-04/05): app khai NGHĨA của số và NGUỒN; trạng thái KHÔNG do app đặt — lấy từ `trust` của DashboardScreen (nguồn phép kiểm), thiếu ⇒ "Chưa kiểm chứng".
+/**
+ * Evidence for a KPI number: meaning, source and link, calculation note, evidence reference and the id of the trust check behind it.
+ * @bizcity-role CTR TRS UIX
+ */
 export interface KpiEvidence {
   /** Nghĩa của số, phân biệt các loại giá trị (vd "Giá mua đã nhập — không phải giá trị hiện tại"). */
   semantic?: string;
@@ -49,14 +59,32 @@ export interface KpiEvidence {
   // [2026-12-06 06:25 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 — mã của PHÉP KIỂM sau con số này (id trong `trustChecks` của DashboardScreen). Có ⇒ trạng thái và mã bằng chứng của thẻ lấy từ phép kiểm đó; không tìm thấy ⇒ Chưa kiểm chứng.
   check?: string;
 }
+/**
+ * Dashboard list card: `rows` maps the action data to labelled rows with optional tag, tone, meta text and link.
+ * @bizcity-role CTR UIX
+ */
 export interface ListCard extends CardBase { kind: 'list'; rows: (d: Data) => { label: string; tag?: string; tone?: 'ok' | 'warn' | 'bad'; meta?: string; href?: string }[]; empty?: string }
+/**
+ * Dashboard bar-chart card: `bars` maps the action data to labelled values, with optional empty text.
+ * @bizcity-role CTR UIX
+ */
 export interface BarsCard extends CardBase { kind: 'bars'; bars: (d: Data) => { label: string; value: number }[]; empty?: string }
+/**
+ * Dashboard card definition: a `KpiCard`, `ListCard` or `BarsCard`.
+ * @bizcity-role CTR UIX
+ */
 export type DashboardCard = KpiCard | ListCard | BarsCard;
 
-/** Kết quả đã tải của một thẻ: dữ liệu (phần `data` của phong bì action) hoặc lỗi. */
+/**
+ * Kết quả đã tải của một thẻ: dữ liệu (phần `data` của phong bì action) hoặc lỗi.
+ * @bizcity-role CTR UIX
+ */
 export type CardResult = { data: Data; meta?: Data } | { error: Err };
 
-/** Hàm thuần: trạng thái của một thẻ. Không có kết quả ⇒ đang tải; lỗi quyền ⇒ forbidden; kpi luôn "ready" khi có dữ liệu. */
+/**
+ * Hàm thuần: trạng thái của một thẻ. Không có kết quả ⇒ đang tải; lỗi quyền ⇒ forbidden; kpi luôn "ready" khi có dữ liệu.
+ * @bizcity-role UIX
+ */
 export function cardState(card: DashboardCard, r: CardResult | undefined): ViewState {
   if (!r) return 'loading';
   if ('error' in r) return viewState({ error: r.error });
@@ -131,6 +159,10 @@ function KpiEvidenceLine({ ev, status, onOpen }: { ev: KpiEvidence; status?: Tru
   );
 }
 
+/**
+ * Render one dashboard card: calls its action, shows loading, error, empty or data states, and an evidence drawer with trust status for KPI cards.
+ * @bizcity-role UIX DAT
+ */
 export function DashboardCardView({ card, call, initial, reloadKey = 0, trust, accounting, onOpenTrust, onOpenReceipt, startOpen = false, check, trustAt }: { card: DashboardCard; call: Call; initial?: CardResult; reloadKey?: number; trust?: TrustStatus; check?: TrustCheck; trustAt?: number; accounting?: AccountingApplicability; onOpenTrust?: () => void; onOpenReceipt?: (runId: string) => void; startOpen?: boolean }): ReactElement {
   const [res, setRes] = useState<CardResult | undefined>(initial);
   const [drawer, setDrawer] = useState(startOpen);
@@ -162,6 +194,10 @@ export function DashboardCardView({ card, call, initial, reloadKey = 0, trust, a
   );
 }
 
+/**
+ * Dashboard page with a title, optional toolbar and a grid of `DashboardCard`s, passing preloaded results, trust status and evidence callbacks to each card.
+ * @bizcity-role UIX
+ */
 export function DashboardScreen({ title, cards, call, initial, toolbar, trust, accounting, onOpenTrust, onOpenReceipt, openEvidence, trustChecks, trustAt }: {
   title: string; cards: DashboardCard[]; call: Call;
   /** Kết quả sẵn theo `key` (render máy chủ / test); có thì thẻ đó không gọi action ở lần đầu. */

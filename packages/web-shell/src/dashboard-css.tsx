@@ -1,3 +1,5 @@
+// @bizcity-layer U web-shell
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 10:26 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 / R-UX-13 — kiểu cho DashboardScreen + OpenSilkFooter theo mockup d1 / d3 / d4 đã duyệt
 /**
  * CSS của phần dashboard và chân trang, xuất dạng CHUỖI (gói xuất `./* → dist/*.js`, tệp .css riêng không có đường import).
@@ -22,6 +24,10 @@ const mfg = v('muted-foreground');
 const primary = v('primary');
 
 // [2026-12-01 02:24 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — .bz-btn trong phạm vi .bz-dashboard (lớp của ui-kit; trước: trần, và `font:600 14px inherit` không hợp lệ nên trình duyệt bỏ cả dòng phông)
+/**
+ * CSS string for the dashboard layout, KPI, list and bar cards and footer, built on theme CSS variables.
+ * @bizcity-role UIX
+ */
 export const DASHBOARD_CSS = `
 .bz-dashboard{display:grid;gap:16px;align-content:start;color:${fg};font-family:${v('font-sans', 'Manrope, "Segoe UI", sans-serif')}}
 .bz-dashboard .bz-head{display:flex;align-items:center;gap:12px}
@@ -69,7 +75,10 @@ export const DASHBOARD_CSS = `
 }
 `;
 
-/** Chèn CSS của dashboard + chân trang một lần. */
+/**
+ * Chèn CSS của dashboard + chân trang một lần.
+ * @bizcity-role UIX
+ */
 export function DashboardStyles(): ReactElement {
   // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
   return styleEl('dashboard', DASHBOARD_CSS);

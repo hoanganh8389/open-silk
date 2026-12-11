@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 10:31 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 — Hộp thư kết nối (mockup chủ duyệt 2026-11-30, `docs/ui/mockup-src/ket-noi.html`):
 //   k4 SyncMailboxScreen — thư mục trái (Hộp đến · Đã gửi · Chờ gửi · Đệm · Cách ly · Lỗi + theo ứng dụng), danh sách gói với HAI cột tách nhau
 //   (Vận chuyển ≠ Nghiệp vụ), ô tìm. k5 SyncPackageView — đầu thư, nội dung đã che (chỉ đọc), hai biên nhận, dòng thời gian, bản cách ly,
@@ -14,9 +16,17 @@ import {
   type MailFilter, type MailFolder, type MailList, type MailPackage, type MailRow,
 } from './sync-mailbox-model.js';
 
+/**
+ * Linked instance shown in the sync mailbox: instance id and display label.
+ * @bizcity-role CTR UIX
+ */
 export interface MailPeer { instance: string; label: string }
 const peerName = (peers: MailPeer[], id: string) => peers.find((p) => p.instance === id)?.label ?? id;
 
+/**
+ * Props of `SyncMailboxScreen`: `call`, linked peers, quarantine permission, controlled folder / peer / filter with change callbacks, `onOpen` and preloaded list.
+ * @bizcity-role CTR UIX EVT
+ */
 export interface SyncMailboxProps {
   call: Call;
   /** Bản cài đã liên kết (cột trái "Theo ứng dụng" + tên hiển thị). */
@@ -33,7 +43,10 @@ export interface SyncMailboxProps {
   filter?: MailFilter; onFilter?: (f: MailFilter) => void;
 }
 
-/** k4 — Hộp thư kết nối. */
+/**
+ * k4 — Hộp thư kết nối.
+ * @bizcity-role UIX EVT
+ */
 export function SyncMailboxScreen({ call, peers = [], canQuarantine = false, folder: f0, onFolder, peer: p0, onPeer, onOpen, initial, filter: fl0, onFilter }: SyncMailboxProps): ReactElement {
   const [fIn, setFIn] = useState<MailFolder>(f0 ?? initial?.folder ?? 'inbox');
   const [pIn, setPIn] = useState<string | null>(p0 ?? null);
@@ -119,6 +132,10 @@ function KeyVals({ obj }: { obj: unknown }): ReactElement {
   return <dl className="bz-mail-dl">{ent.map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd className="bz-mono">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd></span>)}</dl>;
 }
 
+/**
+ * Props of `SyncPackageView`: `call`, direction and package ref, peers, quarantine permission, back and trace callbacks, and preloaded package.
+ * @bizcity-role CTR UIX EVT
+ */
 export interface SyncPackageProps {
   call: Call; dir: 'in' | 'out'; pkgRef: string; peers?: MailPeer[]; canQuarantine?: boolean;
   onBack?: () => void;
@@ -127,7 +144,10 @@ export interface SyncPackageProps {
   initial?: MailPackage;
 }
 
-/** k5 — mở một gói. */
+/**
+ * k5 — mở một gói.
+ * @bizcity-role UIX EVT
+ */
 export function SyncPackageView({ call, dir, pkgRef, peers = [], canQuarantine = false, onBack, onTrace, initial }: SyncPackageProps): ReactElement {
   const [p, setP] = useState<MailPackage | null>(initial ?? null);
   const [err, setErr] = useState<UiError | null>(null);
@@ -208,7 +228,10 @@ export function SyncPackageView({ call, dir, pkgRef, peers = [], canQuarantine =
   </div>;
 }
 
-/** CSS riêng (chỉ token, không dấu nháy, không mã màu). */
+/**
+ * CSS riêng (chỉ token, không dấu nháy, không mã màu).
+ * @bizcity-role UIX
+ */
 export const SYNC_MAILBOX_CSS = `
 .bz-mail{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--space-4);font-family:var(--font-sans);color:var(--foreground)}
 .bz-mail-box{display:grid;align-content:start;gap:2px;padding:var(--space-2);border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
@@ -250,7 +273,10 @@ export const SYNC_MAILBOX_CSS = `
 @media (max-width:860px){.bz-mail,.bz-mail-read{grid-template-columns:minmax(0,1fr)}.bz-mail-box{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto}.bz-mail-box h6{display:none}}
 `;
 
-/** Chèn SYNC_MAILBOX_CSS một lần (cạnh UiKitStyles). */
+/**
+ * Chèn SYNC_MAILBOX_CSS một lần (cạnh UiKitStyles).
+ * @bizcity-role UIX
+ */
 export function SyncMailboxStyles(): ReactElement {
   return styleEl('sync-mailbox', SYNC_MAILBOX_CSS);
 }

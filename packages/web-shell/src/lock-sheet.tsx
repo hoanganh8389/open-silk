@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 06:12 PM Johnny Chu - Chu Hoàng Anh] S003-21 u7 — sheet "Khoá / mở khoá người dùng" mặc định của lõi: nói HẬU QUẢ trước (R-UX-7), lý do bắt buộc
 //   (vào bằng chứng), khoá cần xác thực lại ⇒ hỏi mật khẩu của chính người khoá rồi gửi lại; lõi chặn (người quản trị cuối, việc còn dở của app, tự khoá mình) ⇒ câu + cách sửa trong sheet.
 //   UsersScreen dùng sẵn khi app không đưa onLock / onUnlock riêng.
@@ -9,6 +11,10 @@ import { Field } from './form-kit.js';
 import { useT } from './i18n.js';
 import { reasonProblem, runLock, type LockAction, type LockProblem } from './lock-model.js';
 
+/**
+ * Props of `LockUserSheet`: open flag, `call`, lock / unlock action, target user, close and done callbacks, and preset reason / problem for rendering.
+ * @bizcity-role CTR UIX GRD
+ */
 export interface LockUserSheetProps {
   open: boolean; call: Call; action: LockAction;
   user: { id: string; full_name?: string; email: string; status?: string };
@@ -19,6 +25,10 @@ export interface LockUserSheetProps {
   initialReason?: string; initialProblem?: LockProblem;
 }
 
+/**
+ * Sheet to lock, unlock or approve a user: states the consequence, requires a reason, asks for the admin's password on step-up, and shows core rejections with fixes.
+ * @bizcity-role UIX GRD
+ */
 export function LockUserSheet({ open, call, action, user, onClose, onDone, initialReason, initialProblem }: LockUserSheetProps): ReactElement | null {
   const { t } = useT();
   const [reason, setReason] = useState(initialReason ?? '');

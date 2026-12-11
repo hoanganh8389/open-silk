@@ -1,4 +1,6 @@
+// @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 12:49 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 4 — hộp thoại nhập liệu + ô nhập của open-ketoan về lõi (`@bizcity/web-shell/form-kit`):
 //   Modal (chế độ xem trước rồi Sửa, Ctrl+S, Esc chỉ hộp trên cùng, "Ghi và thoát", khung chứng từ), Field, NumInput, dấu ? / !, useViewAgain, openNextInEdit.
 //   Cùng props vẽ với open-ketoan (Modal 110 tệp, Field 60, NumInput 23, Money 25). Phần dính app thành chỗ cắm: ngăn hướng dẫn (onHelp), thu nhỏ xuống
@@ -17,11 +19,17 @@ const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).jo
 
 // ---------- dấu nhỏ ----------
 
-/** Dấu ? nhỏ: rê chuột xem giải thích (thay dòng chữ giải thích dài trên màn). open-ketoan: `Hoi`. */
+/**
+ * Dấu ? nhỏ: rê chuột xem giải thích (thay dòng chữ giải thích dài trên màn). open-ketoan: `Hoi`.
+ * @bizcity-role UIX
+ */
 export function HelpMark({ text }: { text: string }) {
   return <span className="bz-mark bz-mark-help" role="img" title={text} aria-label={text}>?</span>;
 }
-/** Dấu ! nhỏ màu đỏ: lỗi / cảnh báo phụ, rê chuột xem chi tiết. open-ketoan: `CanhBao`. */
+/**
+ * Dấu ! nhỏ màu đỏ: lỗi / cảnh báo phụ, rê chuột xem chi tiết. open-ketoan: `CanhBao`.
+ * @bizcity-role UIX
+ */
 export function WarnMark({ text }: { text: string }) {
   return <span className="bz-mark bz-mark-warn" role="img" title={text} aria-label={text}>!</span>;
 }
@@ -30,7 +38,9 @@ export function WarnMark({ text }: { text: string }) {
 
 const REQ = /\s*\(\*\)$/;
 /** Ô nhập có nhãn — cùng lớp với ô của FormScreen (`bz-field` / `bz-invalid` / `bz-field-error` / `bz-req`, CSS ở ScreenStyles). Nhãn kết thúc "(*)" hoặc `required` ⇒ dấu sao bắt buộc; `hint` / `tip` ⇒ dấu ? cạnh nhãn; `error` ⇒ viền đỏ + chữ dưới ô;
- *  `name` = tên trường gửi lên máy chủ (`data-field`) để app tô đỏ đúng ô khi máy chủ báo lỗi trường đó (open-ketoan: `truong`). */
+ *  `name` = tên trường gửi lên máy chủ (`data-field`) để app tô đỏ đúng ô khi máy chủ báo lỗi trường đó (open-ketoan: `truong`).
+ * @bizcity-role UIX
+ */
 export function Field({ label, children, full, hint, tip, error, name, required, htmlFor }: {
   label: string; children?: ReactNode; full?: boolean; hint?: string; tip?: string; error?: string | null; name?: string; required?: boolean; htmlFor?: string;
 }) {
@@ -49,17 +59,26 @@ export function Field({ label, children, full, hint, tip, error, name, required,
 
 // ---------- NumInput ----------
 
-/** Chữ hiện trong ô số khi KHÔNG gõ: trống nếu null / 0 (blankZero), làm tròn `decimals` chữ số lẻ, dấu theo ngôn ngữ. */
+/**
+ * Chữ hiện trong ô số khi KHÔNG gõ: trống nếu null / 0 (blankZero), làm tròn `decimals` chữ số lẻ, dấu theo ngôn ngữ.
+ * @bizcity-role UIX FND
+ */
 export function numText(value: number | null | undefined, decimals = 4, blankZero = true, format?: FormatOptions): string {
   if (value === null || value === undefined || (value === 0 && blankZero)) return '';
   return price(Math.round(value * 10 ** decimals) / 10 ** decimals, format); // kiem-tien: bỏ qua — chữ hiện trong ô số khi không gõ (hiển thị, cùng cách làm tròn của open-ketoan), không phải phép tính tiền ghi sổ
 }
-/** Bấm ▲▼ (hoặc Ctrl + ↑ ↓): cộng `delta`, làm tròn, không âm trừ khi allowNegative. */
+/**
+ * Bấm ▲▼ (hoặc Ctrl + ↑ ↓): cộng `delta`, làm tròn, không âm trừ khi allowNegative.
+ * @bizcity-role UIX FND
+ */
 export function numStep(value: number | null | undefined, delta: number, decimals = 4, allowNegative?: boolean): number {
   const n = Math.round(((value ?? 0) + delta) * 10 ** decimals) / 10 ** decimals;
   return allowNegative ? n : Math.max(0, n);
 }
-/** Gõ vào ô số: bỏ dấu trừ nếu không nhận số âm; trống ⇒ null. Trả về cả chữ (giữ nguyên chữ người dùng đang gõ) và số. */
+/**
+ * Gõ vào ô số: bỏ dấu trừ nếu không nhận số âm; trống ⇒ null. Trả về cả chữ (giữ nguyên chữ người dùng đang gõ) và số.
+ * @bizcity-role UIX FND
+ */
 export function numTyped(raw: string, decimals = 4, allowNegative?: boolean): { text: string; value: number | null } {
   const text = allowNegative ? raw : raw.replace(/-/g, '');
   return { text, value: parseNum(text, decimals) };
@@ -68,6 +87,7 @@ export function numTyped(raw: string, decimals = 4, allowNegative?: boolean): { 
 /**
  * Ô nhập số có số lẻ (đơn giá, số lượng): đang gõ thì giữ nguyên chữ người dùng gõ (gõ được "506.018,52"), rời ô mới định dạng lại.
  * Không nhận số âm (trừ khi allowNegative). Trống ⇒ onChange(null). `step` ⇒ nút ▲▼ (và Ctrl + ↑ ↓ trong ô).
+ * @bizcity-role UIX FND
  */
 export function NumInput({ value, onChange, decimals = 4, allowNegative, blankZero = true, step, className, format, ...rest }: {
   value: number | null | undefined; onChange: (v: number | null) => void; decimals?: number; allowNegative?: boolean; blankZero?: boolean;
@@ -103,15 +123,25 @@ function nodeText(n: ReactNode): string {
   if (isValidElement(n)) return nodeText((n.props as { children?: ReactNode }).children);
   return '';
 }
-/** Định danh hướng dẫn của một hộp thoại: đường dẫn màn + phần tiêu đề trước " — ", bỏ các từ có chữ số (số phiếu, mã) để ổn định. */
+/**
+ * Định danh hướng dẫn của một hộp thoại: đường dẫn màn + phần tiêu đề trước " — ", bỏ các từ có chữ số (số phiếu, mã) để ổn định.
+ * @bizcity-role UIX
+ */
 export function modalHelpKey(title: ReactNode, path: string, fallback: { key: string; label: string } = { key: 'hop-thoai', label: 'Hộp thoại' }): { key: string; label: string } {
   const head = nodeText(title).split(/\s[—–-]\s/)[0] ?? '';
   const label = head.split(/\s+/).filter((w) => w && !/\d/.test(w)).join(' ').trim();
   return { key: `modal:${path}#${label || fallback.key}`, label: label || fallback.label };
 }
 
+/**
+ * Action resolved from a key press inside a modal: `close`, `save`, `edit` or null.
+ * @bizcity-role CTR UIX
+ */
 export type ModalKey = 'close' | 'save' | 'edit' | null;
-/** Phím trong hộp thoại: Esc đóng; đang sửa thì Ctrl/⌘ + S = Ghi; đang xem thì F2 hoặc Enter (không ở nút / liên kết / ô nhiều dòng) = Sửa. */
+/**
+ * Phím trong hộp thoại: Esc đóng; đang sửa thì Ctrl/⌘ + S = Ghi; đang xem thì F2 hoặc Enter (không ở nút / liên kết / ô nhiều dòng) = Sửa.
+ * @bizcity-role UIX
+ */
 export function modalKey(e: { key: string; ctrlKey?: boolean; metaKey?: boolean; inButtonOrText?: boolean }, locked: boolean): ModalKey {
   if (e.key === 'Escape') return 'close';
   if (!locked && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') return 'save';
@@ -119,7 +149,9 @@ export function modalKey(e: { key: string; ctrlKey?: boolean; metaKey?: boolean;
   return null;
 }
 /** Đang XEM: có chặn thao tác này không. Không chặn: phần tử của hộp con mở chồng, phần tử được phép khi xem (thẻ, Hướng dẫn, liên kết, data-view-ok),
- *  phần tử không nhập liệu; với phím: Tab, Esc, Ctrl + C / A (chép, chọn chữ). */
+ *  phần tử không nhập liệu; với phím: Tab, Esc, Ctrl + C / A (chép, chọn chữ).
+ * @bizcity-role UIX GRD
+ */
 export function blockInView(e: { type: string; key?: string; ctrlKey?: boolean; metaKey?: boolean }, at: { sameModal: boolean; viewOk: boolean; interactive: boolean }): boolean {
   if (!at.sameModal || at.viewOk || !at.interactive) return false;
   if (e.type === 'keydown') {
@@ -131,11 +163,22 @@ export function blockInView(e: { type: string; key?: string; ctrlKey?: boolean; 
 
 /** Nút Sửa ở thanh công cụ gọi trước khi mở form: hộp thoại viewFirst mở kế tiếp vào thẳng chế độ sửa. Hết hạn sau 8 giây. */
 let editIntentAt = 0;
+/**
+ * Mark that the next `viewFirst` `Modal` opened within 8 seconds should start in edit mode instead of view mode.
+ * @bizcity-role UIX
+ */
 export function openNextInEdit(now: number = Date.now()) { editIntentAt = now; }
 function takeEditIntent(now: number = Date.now()) { const hit = now - editIntentAt < 8000; editIntentAt = 0; return hit; }
 
+/**
+ * Tuple returned by `useViewAgain`: a counter and a callback that returns the `Modal` to view mode after saving.
+ * @bizcity-role CTR UIX
+ */
 export type ViewAgain = readonly [number, () => void];
-/** Ghi xong bản ghi đã có: `const viewAgain = useViewAgain()`, truyền `<Modal viewAgain={viewAgain}>`, lưu xong gọi `viewAgain[1]()` thay cho onClose(). */
+/**
+ * Ghi xong bản ghi đã có: `const viewAgain = useViewAgain()`, truyền `<Modal viewAgain={viewAgain}>`, lưu xong gọi `viewAgain[1]()` thay cho onClose().
+ * @bizcity-role UIX
+ */
 export function useViewAgain(): ViewAgain {
   const [n, setN] = useState(0);
   const back = useCallback(() => setN((x) => x + 1), []);
@@ -157,7 +200,15 @@ function keepInView(node: ReactNode): ReactNode[] {
 const VIEW_OK = '[data-view-ok], [role="tab"], [role="tablist"], .bz-tabs, .bz-modal-help, a[href]';
 const INTERACTIVE = 'input, select, textarea, button, label, [role="button"], [role="option"], [contenteditable="true"], [data-pick]';
 
+/**
+ * Voucher-style modal options: total amount shown large in the header, its label and the shortcut-key hint line.
+ * @bizcity-role CTR UIX
+ */
 export interface VoucherFrame { total?: number | null; totalLabel?: string; keys?: string }
+/**
+ * Props of `Modal`: title, close handler, body and footer, size variants, view-first mode with edit actions, voucher frame, help button and keyboard selectors.
+ * @bizcity-role CTR UIX
+ */
 export interface ModalProps {
   title: ReactNode; onClose: () => void; children?: ReactNode; footer?: ReactNode;
   /** Bản rộng cho phiếu có bảng nhiều cột. */ wide?: boolean;
@@ -179,7 +230,10 @@ export interface ModalProps {
   format?: FormatOptions;
 }
 
-/** Hộp thoại nhập liệu của lõi (cùng hành vi Modal open-ketoan). */
+/**
+ * Hộp thoại nhập liệu của lõi (cùng hành vi Modal open-ketoan).
+ * @bizcity-role UIX
+ */
 export function Modal(p: ModalProps) {
   const { t } = useT();
   const { title, onClose, footer, viewFirst, viewAgain, voucher } = p;
@@ -264,6 +318,10 @@ export function Modal(p: ModalProps) {
 }
 
 // [2026-12-08 12:49 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 4 — CSS chỉ đọc token, lớp `bz-` riêng của form-kit (L-99: không trùng hằng khác)
+/**
+ * CSS string for the form kit: help / warning marks, number inputs with steppers, and modal dialog layout.
+ * @bizcity-role UIX
+ */
 export const FORM_KIT_CSS = `
 .bz-field-full{grid-column:1/-1}
 .bz-mark{display:inline-flex;margin-left:var(--space-1);vertical-align:middle;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;font-size:10px;font-weight:700;line-height:1;cursor:help;flex:none}
@@ -301,5 +359,8 @@ export const FORM_KIT_CSS = `
 @media (prefers-reduced-motion:reduce){.bz-blink{animation:none}}
 @media print{.bz-modal-mask{position:static;background:none;padding:0}.bz-modal{box-shadow:none;border:0}.bz-modal-help,.bz-modal-x,.bz-modal-foot,.bz-modal-keys{display:none}}
 `;
-/** CSS của form-kit: một lần mỗi trang (ScreenStyles đã kèm). */
+/**
+ * CSS của form-kit: một lần mỗi trang (ScreenStyles đã kèm).
+ * @bizcity-role UIX
+ */
 export function FormKitStyles() { return styleEl('form-kit', FORM_KIT_CSS); }
