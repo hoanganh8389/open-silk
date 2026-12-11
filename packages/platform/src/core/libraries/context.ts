@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-09 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51a (B5a, PHASE-030 · 26 §4.1 ①): ctx.libraries trong action — validate / require theo thư viện dùng chung, đã áp cấu hình đơn vị; ghi bằng chứng, đếm sử dụng, cảnh báo qua ctx.meta
 // [2026-11-22 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B5 (R-LOG-2): chú thích lý do cho chỗ bỏ qua lỗi có chủ ý
 /**
@@ -23,12 +24,28 @@ import type { LibraryFinding, LibraryInput, ValidateResult } from './types.js';
 import { appRoot } from '../app-root.js';
 import { defineCache } from '../../cache/cache.js';
 
+/**
+ * Library usage declared in a module's `bizcity.module.json` `libraries[]`: id, fields, date basis (`docDate` or `today`) and whether it is required.
+ * @bizcity-role CTR GRD
+ */
 export interface LibraryDecl { id: string; fields?: string[]; at?: 'docDate' | 'today'; required?: boolean }
+/**
+ * Options for a `ctx.libraries` call: effective date `at` (`YYYY-MM-DD`) and the input field name being checked.
+ * @bizcity-role CTR GRD
+ */
 export interface LibraryCallOpts { at?: string; field?: string }
+/**
+ * `ctx.libraries` API for actions: `validate` checks input against a reference library and records evidence; `require` also throws on blocking findings.
+ * @bizcity-role CTR GRD
+ */
 export interface ActionLibraries {
   validate(id: string, input: LibraryInput, opts?: LibraryCallOpts): Promise<ValidateResult | null>;
   require(id: string, input: LibraryInput, opts?: LibraryCallOpts): Promise<ValidateResult | null>;
 }
+/**
+ * Evidence row of one library check in an action: library id, version, hash, date, field, matched code/value, value source and outcome (pass, warn, block, off).
+ * @bizcity-role CTR TRS
+ */
 export interface LibraryEvidenceRow {
   library: string; version: string; hash: string; at: string; field?: string; code?: string; value?: unknown;
   valueSource: 'library' | 'tenant'; outcome: 'pass' | 'warn' | 'block' | 'off';
@@ -44,7 +61,10 @@ const modulesDir = (): string => (env.BIZCITY_MODULES_DIR ? path.resolve(env.BIZ
 //   (tệp manifest của mã, không thuộc site / đơn vị nào), hạn 5 phút ⇒ sửa manifest có hiệu lực không cần khởi động lại; hiện ở listCaches / Bàn soi; CACHE=off đọc thẳng tệp.
 const declCache = defineCache<LibraryDecl[]>({ name: 'core.libraries.module-decls', scope: 'global', max: 500,
   invalidatedBy: ['bizcity.module.json của module đổi (hết hạn 5 phút)', 'resetModuleLibraryDecls (test)'] });
-/** `libraries[]` trong bizcity.module.json của module (theo thư mục modules/<key>); module không có manifest → []. */
+/**
+ * `libraries[]` trong bizcity.module.json của module (theo thư mục modules/<key>); module không có manifest → [].
+ * @bizcity-role GRD
+ */
 export function moduleLibraryDecls(moduleKey: string): LibraryDecl[] {
   const dir = modulesDir();
   return declCache.wrapSync(`${dir}\u0001${moduleKey}`, {}, () => {
@@ -59,7 +79,10 @@ export function moduleLibraryDecls(moduleKey: string): LibraryDecl[] {
     return out;
   });
 }
-/** Nạp lại (test). */
+/**
+ * Nạp lại (test).
+ * @bizcity-role TST
+ */
 export function resetModuleLibraryDecls(): void {
   declCache.forgetAll();
 }
@@ -74,6 +97,10 @@ function itemCodeOf(r: ValidateResult, input: LibraryInput): string | undefined 
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
+/**
+ * Dependencies for `makeLibraryContext`: transaction, tenant, action id (module prefix), dry-run flag and callbacks to add evidence notes and response meta.
+ * @bizcity-role CTR GRD
+ */
 export interface LibraryContextDeps {
   trx: Db;
   tenantId: string;
@@ -84,6 +111,10 @@ export interface LibraryContextDeps {
   meta: (key: string, value: unknown) => void;
 }
 
+/**
+ * Build `ctx.libraries` for one action call: validates input against reference libraries using tenant config, records evidence notes, and in `require` mode throws validation on block findings.
+ * @bizcity-role GRD
+ */
 export function makeLibraryContext(deps: LibraryContextDeps): ActionLibraries {
   const moduleKey = deps.actionId.split('.')[0]!;
   const rows: LibraryEvidenceRow[] = [];
@@ -134,7 +165,10 @@ export function makeLibraryContext(deps: LibraryContextDeps): ActionLibraries {
   };
 }
 
-/** Ghi bộ đếm sử dụng khi đủ 30 giây / 200 dòng (SC-EVT-1: không hẹn giờ — gom theo lượt). Lỗi ghi: bỏ lô, không làm hỏng action. */
+/**
+ * Ghi bộ đếm sử dụng khi đủ 30 giây / 200 dòng (SC-EVT-1: không hẹn giờ — gom theo lượt). Lỗi ghi: bỏ lô, không làm hỏng action.
+ * @bizcity-role TRS DAT
+ */
 export async function flushLibraryUsageIfDue(db: Db): Promise<void> {
   if (!shouldFlush()) return;
   // nuot-loi: bộ đếm dùng thư viện là số quan sát; lượt ghi sau ghi tiếp, không làm hỏng yêu cầu

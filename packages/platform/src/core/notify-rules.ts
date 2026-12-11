@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — quy tắc thông báo khai báo (PHASE-005 · 75, TP-27): defineNotificationRule ⇒ một subscriber
 // outbox cho MỖI kênh (thử lại / dead riêng từng kênh); sổ kênh ngoài (email / zalo / webhook); kênh chưa cấu hình ⇒ ghi skipped; khoá chống trùng cho
 // lần gửi ra ngoài; tuỳ chọn nhận của người dùng; action chuông (core.notify.mine / read) + tuỳ chọn (core.notify.prefs / prefs-set).
@@ -30,24 +31,45 @@ import { audiencesOf, markNotificationsRead, myNotifications, sendNotification }
 import { extraAuthz } from './security/role-assignments.js';
 import { egressPermit } from './egress.js';
 
+/**
+ * Supported notification channels: `in_app`, `email`, `zalo` and `webhook`.
+ * @bizcity-role EVT CTR
+ */
 export const NOTIFY_CHANNELS = ['in_app', 'email', 'zalo', 'webhook'] as const;
+/**
+ * Notification channel name, one of `NOTIFY_CHANNELS`.
+ * @bizcity-role CTR EVT
+ */
 export type NotifyChannel = (typeof NOTIFY_CHANNELS)[number];
+/**
+ * Notification channel delivered outside the app (`email`, `zalo` or `webhook`), i.e. any channel except `in_app`.
+ * @bizcity-role CTR INT
+ */
 export type ExternalChannel = Exclude<NotifyChannel, 'in_app'>;
 const EXTERNAL: readonly ExternalChannel[] = ['email', 'zalo', 'webhook'];
-/** Trần người nhận của một lần gửi theo quyền qua kênh ngoài (đơn vị lớn: dùng in_app theo quyền). */
+/**
+ * Trần người nhận của một lần gửi theo quyền qua kênh ngoài (đơn vị lớn: dùng in_app theo quyền).
+ * @bizcity-role GRD EVT
+ */
 export const MAX_RECIPIENTS = 200;
 const ID_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const TYPE_RE = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+){2,}$/;
 const any = (tx: unknown) => tx as Kysely<any>;
 
-/** Một tin gửi qua kênh ngoài tới một người. */
+/**
+ * Một tin gửi qua kênh ngoài tới một người.
+ * @bizcity-role CTR INT
+ */
 export interface ChannelMessage {
   tenantId: string; userId: string; ruleId: string; eventId: string;
   title: string; body: string | null; link: string | null;
   /** `<quy tắc>:<sự kiện>:<người>:<kênh>` — bộ gửi chuyển cho nhà cung cấp để chống gửi trùng khi thử lại. */
   idempotencyKey: string;
 }
-/** Bộ gửi của một kênh ngoài (app / add-on đăng ký; lõi không giữ khoá nhà cung cấp). */
+/**
+ * Bộ gửi của một kênh ngoài (app / add-on đăng ký; lõi không giữ khoá nhà cung cấp).
+ * @bizcity-role CTR INT
+ */
 export interface ChannelSender {
   channel: ExternalChannel;
   /** Kênh đã cấu hình ở đơn vị này chưa (khoá, địa chỉ webhook…). false ⇒ ghi skipped, không thử lại. */
@@ -56,21 +78,39 @@ export interface ChannelSender {
   send(trx: Db, msg: ChannelMessage): Promise<void>;
 }
 const senders = new Map<ExternalChannel, ChannelSender>();
-/** Đăng ký bộ gửi một kênh. Đăng ký lại cùng đối tượng thì bỏ qua; đối tượng khác cho cùng kênh ⇒ lỗi (một kênh một bộ gửi). */
+/**
+ * Đăng ký bộ gửi một kênh. Đăng ký lại cùng đối tượng thì bỏ qua; đối tượng khác cho cùng kênh ⇒ lỗi (một kênh một bộ gửi).
+ * @bizcity-role INT RNT
+ */
 export function registerNotificationChannel(s: ChannelSender): void {
   if (!EXTERNAL.includes(s.channel)) throw new Error(`Kênh "${s.channel}" không phải kênh ngoài (${EXTERNAL.join(', ')})`);
   const cur = senders.get(s.channel);
   if (cur && cur !== s) throw new Error(`Kênh ${s.channel} đã có bộ gửi`);
   senders.set(s.channel, s);
 }
+/**
+ * Return the external notification channels that currently have a registered sender.
+ * @bizcity-role INT
+ */
 export const notificationChannels = (): ExternalChannel[] => [...senders.keys()];
 // [2026-12-05 03:06 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — cổng thư giao dịch (core/mailer.ts) dùng lại bộ gửi kênh email đã đăng ký (Q-U-13)
-/** Bộ gửi đã đăng ký của một kênh ngoài (hoặc undefined). */
+/**
+ * Bộ gửi đã đăng ký của một kênh ngoài (hoặc undefined).
+ * @bizcity-role INT
+ */
 export const notificationChannelSender = (channel: ExternalChannel): ChannelSender | undefined => senders.get(channel);
+/**
+ * Remove all registered notification channel senders (tests only).
+ * @bizcity-role TST
+ */
 export function resetNotificationChannelsForTest(): void { senders.clear(); }
 
 type Text = string | ((e: EventEnvelope) => string);
 type OptText = string | ((e: EventEnvelope) => string | null | undefined);
+/**
+ * Declarative notification rule: stable id, module, triggering event types, recipients (user, permission holders or function), title/body/link text, channels and optional filter.
+ * @bizcity-role CTR EVT
+ */
 export interface NotificationRuleDef {
   /** `<module>.<quy-tắc>`, ổn định (là tiền tố id subscriber; đổi = mất lịch sử đã gửi). */
   id: string;
@@ -98,7 +138,10 @@ async function active(trx: Db, tenantId: string, ids: string[]): Promise<string[
   return rows.map((r) => String(r.id));
 }
 
-/** Người dùng đang hoạt động của đơn vị hiện có một quyền (vai trò chính ∪ vai trò bổ sung còn hiệu lực, như lúc đăng nhập). */
+/**
+ * Người dùng đang hoạt động của đơn vị hiện có một quyền (vai trò chính ∪ vai trò bổ sung còn hiệu lực, như lúc đăng nhập).
+ * @bizcity-role GRD DAT
+ */
 export async function holdersOf(trx: Db, tenantId: string, permission: string): Promise<string[]> {
   const rows = await any(trx).selectFrom('users').select(['id', 'role']).where('tenant_id', '=', tenantId).where('is_active', '=', true).orderBy('id').execute();
   const out: string[] = [];
@@ -122,6 +165,7 @@ async function optedOut(trx: Db, tenantId: string, userId: string, channel: Exte
 /**
  * Biên dịch một quy tắc thành các subscriber (một mỗi kênh, id `<quy tắc>.<kênh>`). Kiểm khai báo ngay lúc nạp.
  * Trả mảng để rải vào `defineModule({ subscribers: [...] })`.
+ * @bizcity-role EVT
  */
 export function defineNotificationRule(rule: NotificationRuleDef): SubscriberDef[] {
   const bad: string[] = [];
@@ -193,7 +237,10 @@ const userOf = (actor: string): string => {
 };
 const Item = z.object({ id: z.string(), source: z.string(), title: z.string(), body: z.string().nullable(), link: z.string().nullable(), createdAt: z.string(), read: z.boolean() });
 
-/** `core.notify.mine` — chuông: 50 thông báo mới nhất của người gọi (gửi riêng + theo quyền đang có) và số chưa đọc. */
+/**
+ * `core.notify.mine` — chuông: 50 thông báo mới nhất của người gọi (gửi riêng + theo quyền đang có) và số chưa đọc.
+ * @bizcity-role UIX EVT
+ */
 export const notifyMineAction = defineAction({
   id: 'core.notify.mine', title: 'Thông báo của tôi', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({}), output: z.object({ items: z.array(Item), unread: z.number().int() }), expose: { http: { method: 'GET', path: '/api/v1/notifications' }, mcp: true },
@@ -204,7 +251,10 @@ export const notifyMineAction = defineAction({
   },
 });
 
-/** `core.notify.read` — đánh dấu đã đọc (chỉ thông báo người gọi thấy được). */
+/**
+ * `core.notify.read` — đánh dấu đã đọc (chỉ thông báo người gọi thấy được).
+ * @bizcity-role UIX
+ */
 export const notifyReadAction = defineAction({
   id: 'core.notify.read', title: 'Đánh dấu đã đọc', permission: 'documents:read', effect: 'write', idempotency: 'natural', sideEffects: ['settings'],
   input: z.object({ ids: z.array(z.string().regex(/^\d{1,18}$/)).min(1).max(100) }), output: z.object({ marked: z.number().int() }),
@@ -217,7 +267,10 @@ export const notifyReadAction = defineAction({
 });
 
 const Pref = z.object({ channel: z.enum(['email', 'zalo', 'webhook']), rule: z.string(), enabled: z.boolean() });
-/** `core.notify.prefs` — tuỳ chọn nhận qua kênh ngoài của người gọi + các kênh đơn vị đang có bộ gửi. */
+/**
+ * `core.notify.prefs` — tuỳ chọn nhận qua kênh ngoài của người gọi + các kênh đơn vị đang có bộ gửi.
+ * @bizcity-role UIX
+ */
 export const notifyPrefsAction = defineAction({
   id: 'core.notify.prefs', title: 'Tuỳ chọn nhận thông báo', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({}), output: z.object({ channels: z.array(z.string()), prefs: z.array(Pref) }), expose: { http: { method: 'GET', path: '/api/v1/notifications/prefs' }, mcp: true },
@@ -229,7 +282,10 @@ export const notifyPrefsAction = defineAction({
   },
 });
 
-/** `core.notify.prefs-set` — bật / tắt nhận một kênh ngoài (mọi quy tắc, hoặc một quy tắc). */
+/**
+ * `core.notify.prefs-set` — bật / tắt nhận một kênh ngoài (mọi quy tắc, hoặc một quy tắc).
+ * @bizcity-role UIX
+ */
 export const notifyPrefsSetAction = defineAction({
   id: 'core.notify.prefs-set', title: 'Đổi tuỳ chọn nhận thông báo', permission: 'documents:read', effect: 'write', idempotency: 'natural', sideEffects: ['settings'],
   input: z.object({ channel: z.enum(['email', 'zalo', 'webhook']), rule: z.string().regex(/^(\*|[a-z0-9-]+(\.[a-z0-9-]+)+)$/).default('*'), enabled: z.boolean() }),

@@ -1,4 +1,5 @@
 // @bizcity-layer P master-data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — defineAxis: sổ khai TRỤC dữ liệu chủ (chủ 2026-12-01: "code tiếp defineAxis").
 //   App / gói danh mục khai mỗi trục một lần: mã trục (xuyên suốt mọi bản cài), tên gợi ý, module, entityType (khoá của entity_links khi kích hoạt chuyển chủ),
 //   tiền tố sự kiện (cổng OUTBOX_NOT_DRAINED), và hàm đọc bản ghi của trục ở bản cài này (id, mã, loại, tên) — để màn Chủ dữ liệu bước 3 chạy proposeMapping.
@@ -7,10 +8,21 @@
 import { AXIS_KEY_RE, type ChangeRow } from '@bizcity/contracts';
 import type { Db } from '../db/client.js';
 
-/** Một bản ghi của trục, đủ để đề xuất ánh xạ (proposeMapping khớp theo (kind, code); `name` để người duyệt nhìn). */
+/**
+ * Một bản ghi của trục, đủ để đề xuất ánh xạ (proposeMapping khớp theo (kind, code); `name` để người duyệt nhìn).
+ * @bizcity-role CTR INT
+ */
 export interface AxisRecord { id: string; code: string; kind: string | null; name: string }
+/**
+ * One page of axis records with the opaque cursor for the next page (`null` when done).
+ * @bizcity-role CTR INT
+ */
 export interface AxisPage { items: AxisRecord[]; nextCursor: string | null }
 
+/**
+ * Definition of a shared data axis (e.g. item, partner): code, label, owning module, entity type, event prefix and optional record reader/counter used for cross-install mapping.
+ * @bizcity-role CTR INT
+ */
 export interface AxisDef {
   /** mã trục: chữ thường, số, _ (vd item, partner, org_unit) — xuyên suốt mọi bản cài và mọi lời gọi */
   axis: string;
@@ -30,7 +42,10 @@ export interface AxisDef {
   serve?: AxisServe;
 }
 
-/** Phía chủ của trục: digest để đối chiếu, feed theo con trỏ. `version` = epoch ms của updated_at ở chủ. */
+/**
+ * Phía chủ của trục: digest để đối chiếu, feed theo con trỏ. `version` = epoch ms của updated_at ở chủ.
+ * @bizcity-role CTR INT
+ */
 export interface AxisServe {
   // [2026-12-04 10:23 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — §5c: digest của MỘT vùng (`bucket` 1–3 hex) + mã băm từng vùng (tuỳ chọn; thiếu ⇒ đường /digest/buckets trả 404)
   digest(tx: Db, tenantId: string, opts?: { bucket?: string }): Promise<{ id: string; version: number; deleted: boolean }[]>;
@@ -45,7 +60,10 @@ const ENTITY_TYPE_RE = AXIS_KEY_RE;
 const MODULE_RE = /^[a-z][a-z0-9_.-]{0,62}$/;
 const axes = new Map<string, AxisDef>();
 
-/** Khai một trục. Khai lại CÙNG đối tượng ⇒ vô hại; khai trục trùng mã bằng đối tượng khác ⇒ lỗi lúc nạp (hai module cùng nhận một trục). */
+/**
+ * Khai một trục. Khai lại CÙNG đối tượng ⇒ vô hại; khai trục trùng mã bằng đối tượng khác ⇒ lỗi lúc nạp (hai module cùng nhận một trục).
+ * @bizcity-role INT
+ */
 export function defineAxis<T extends AxisDef>(def: T): T {
   const bad: string[] = [];
   if (!AXIS_KEY_RE.test(def.axis)) bad.push(`mã trục "${def.axis}" phải dạng chữ thường, số, _ (≤ 40 ký tự)`);
@@ -59,14 +77,28 @@ export function defineAxis<T extends AxisDef>(def: T): T {
   axes.set(def.axis, def);
   return def;
 }
+/**
+ * Return the registered `AxisDef` for an axis code, or `undefined`.
+ * @bizcity-role INT
+ */
 export const getAxis = (axis: string): AxisDef | undefined => axes.get(axis);
+/**
+ * Return all registered axes sorted by axis code.
+ * @bizcity-role INT
+ */
 export const listAxes = (): AxisDef[] => [...axes.values()].sort((a, b) => a.axis.localeCompare(b.axis));
 
-/** Giới hạn một trang bản ghi: khớp trần cặp ánh xạ của activate. */
+/**
+ * Giới hạn một trang bản ghi: khớp trần cặp ánh xạ của activate.
+ * @bizcity-role INT
+ */
 export const AXIS_RECORDS_MAX = 10_000;
 const RECORD_FIELD = { id: /^.{1,64}$/s, code: /^.{1,64}$/s };
 
-/** Đọc một trang bản ghi qua hàm của trục; kiểm khuôn từng dòng (hàm của app trả sai ⇒ lỗi rõ, không trả bừa cho màn). */
+/**
+ * Đọc một trang bản ghi qua hàm của trục; kiểm khuôn từng dòng (hàm của app trả sai ⇒ lỗi rõ, không trả bừa cho màn).
+ * @bizcity-role INT GRD
+ */
 export async function axisRecords(tx: Db, tenantId: string, axis: string, page: { cursor: string | null; limit: number }): Promise<AxisPage | null> {
   const def = axes.get(axis);
   if (!def?.records) return null;

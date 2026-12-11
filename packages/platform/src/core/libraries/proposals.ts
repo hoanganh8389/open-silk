@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-08 07:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-49b (B3b, PHASE-030 · 26 §5 / §7.1): phiếu đề xuất cập nhật thư viện của đơn vị — gửi, liệt kê, đổi trạng thái theo vòng cho phép; không xoá, không sửa nội dung
 /**
  * Vòng trạng thái: gui → nhan → da-vao | tu-choi;  gui → tu-choi;  gui | nhan → rut (CHỈ người gửi).
@@ -8,14 +9,34 @@ import { sql } from 'kysely';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../errors.js';
 
+/**
+ * Kinds of library change proposal: add item, change value, add legal basis, report error, discontinue.
+ * @bizcity-role CTR DOC
+ */
 export const PROPOSAL_KINDS = ['them-muc', 'sua-gia-tri', 'can-cu', 'bao-sai', 'ngung-dung'] as const;
+/**
+ * Statuses of a library change proposal: sent, received, merged, rejected, withdrawn.
+ * @bizcity-role CTR DOC
+ */
 export const PROPOSAL_STATUSES = ['gui', 'nhan', 'da-vao', 'tu-choi', 'rut'] as const;
+/**
+ * One of `PROPOSAL_KINDS`.
+ * @bizcity-role CTR DOC
+ */
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
+/**
+ * One of `PROPOSAL_STATUSES`.
+ * @bizcity-role CTR DOC
+ */
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
 /** Chuyển trạng thái hợp lệ (ngoài 'rut' — chỉ người gửi, xử lý riêng). */
 const NEXT: Record<ProposalStatus, ProposalStatus[]> = { gui: ['nhan', 'tu-choi', 'rut'], nhan: ['da-vao', 'tu-choi', 'rut'], 'da-vao': [], 'tu-choi': [], rut: [] };
 
+/**
+ * A tenant's change proposal for a reference library item: kind, content, basis key, status, resolved version and audit fields.
+ * @bizcity-role CTR DOC
+ */
 export interface Proposal {
   id: string; libraryId: string; itemCode: string | null; kind: ProposalKind; content: string; basisKey: string | null;
   status: ProposalStatus; resolvedVersion: string | null; statusNote: string | null;
@@ -33,6 +54,10 @@ const toProposal = (r: Row): Proposal => ({
 });
 const COLS = sql`id::text AS id, library_id, item_code, kind, content, basis_key, status, resolved_version, status_note, created_by, created_at, updated_by, updated_at`;
 
+/**
+ * Insert a new library change proposal for a tenant into `library_change_requests` and return it.
+ * @bizcity-role DOC DAT
+ */
 export async function createProposal(db: Db, tenantId: string | number, p: { libraryId: string; itemCode?: string; kind: ProposalKind; content: string; basisKey?: string }, actor: string): Promise<Proposal> {
   const r = await sql<Row>`INSERT INTO library_change_requests (tenant_id, library_id, item_code, kind, content, basis_key, created_by)
     VALUES (${String(tenantId)}::bigint, ${p.libraryId}, ${p.itemCode ?? null}, ${p.kind}, ${p.content.trim()}, ${p.basisKey ?? null}, ${actor})
@@ -40,6 +65,10 @@ export async function createProposal(db: Db, tenantId: string | number, p: { lib
   return toProposal(r.rows[0]!);
 }
 
+/**
+ * List a tenant's library change proposals, optionally filtered by library and status, newest first (max 500).
+ * @bizcity-role DOC DAT
+ */
 export async function listProposals(db: Db, tenantId: string | number, q: { libraryId?: string; status?: ProposalStatus }): Promise<Proposal[]> {
   const r = await sql<Row>`SELECT ${COLS} FROM library_change_requests
     WHERE tenant_id = ${String(tenantId)}::bigint ${q.libraryId ? sql`AND library_id = ${q.libraryId}` : sql``} ${q.status ? sql`AND status = ${q.status}` : sql``}
@@ -50,6 +79,7 @@ export async function listProposals(db: Db, tenantId: string | number, q: { libr
 /**
  * Đổi trạng thái. `canResolve` = người có quyền xử lý (settings:write): nhan / da-vao / tu-choi. `rut` chỉ người gửi.
  * Sai vòng → CONFLICT; không có phiếu → NOT_FOUND.
+ * @bizcity-role DOC DAT
  */
 export async function updateProposal(
   db: Db, tenantId: string | number, id: string, next: { status: ProposalStatus; resolvedVersion?: string; note?: string },

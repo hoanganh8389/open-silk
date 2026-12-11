@@ -1,4 +1,5 @@
 // @bizcity-layer P platform/help
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:32 PM Johnny Chu - Chu Hoàng Anh] S046-14 — lượt C app mỏng: thẻ hướng dẫn rút từ open-ketoan (apps/api/src/modules/help/help.routes.ts — mã gốc
 //   đóng góp của Nguyễn Văn Thủy, 2026-11-12 / 2026-11-15), cùng mã action, cùng đường; bảng help_cards / help_places do lõi tạo (0024).
 //   Khác bản app: quyền đọc / ghi do app chọn qua helpActions({ read, write }) / mountHelpRoutes(app, o) (lõi không viết cứng quyền danh mục — R-VAI);
@@ -31,7 +32,10 @@ import { Errors } from './errors.js';
 import { db, type Db } from '../db/client.js';
 import { sameTx, type ActionTx, defineAction, mountActions, type AnyActionDef } from './actions.js';
 
-/** Quyền đọc / ghi thẻ hướng dẫn: app chọn. */
+/**
+ * Quyền đọc / ghi thẻ hướng dẫn: app chọn.
+ * @bizcity-role CTR GRD
+ */
 export interface HelpOptions { read?: Permission; write?: Permission }
 
 const tags = ['Hướng dẫn sử dụng'];
@@ -107,6 +111,10 @@ async function planPackage(trx: Db, tenantId: string, pkg: Pkg): Promise<PlanRow
   });
 }
 
+/**
+ * Tenant-scoped service for help cards and their screen placements: list / read / create / update / remove cards, bind places, and export, preview or import packages.
+ * @bizcity-role DAT UIX
+ */
 export const helpService = {
   /** Gói JSON mọi thẻ + nơi gắn (mang sang máy chủ khác). */
   async exportPackage(auth: AuthContext) {
@@ -204,7 +212,10 @@ export const helpService = {
   },
 };
 
-/** Gắn 5 route đọc + 6 action ghi `core.help.*`. */
+/**
+ * Gắn 5 route đọc + 6 action ghi `core.help.*`.
+ * @bizcity-role UIX RNT
+ */
 // [2026-12-08 11:45 PM Johnny Chu - Chu Hoàng Anh] S046-14 — nhận bộ action tạo sẵn (như mountLibraryRoutes): sổ action là của TIẾN TRÌNH, gọi helpActions(o) mỗi lần gắn ⇒ dựng app lần hai
 //   (test, đường UAR cạnh đường cũ) ném "Trùng mã action". App tạo một lần: const H = helpActions(o); mountHelpRoutes(app, o, H).
 export async function mountHelpRoutes(app: FastifyInstance, o: HelpOptions = {}, actions: readonly AnyActionDef[] = helpActions(o)): Promise<void> {
@@ -221,7 +232,10 @@ export async function mountHelpRoutes(app: FastifyInstance, o: HelpOptions = {},
 }
 
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
-/** 6 action ghi `core.help.*` với quyền ghi `o.write` (mặc định settings:write). */
+/**
+ * 6 action ghi `core.help.*` với quyền ghi `o.write` (mặc định settings:write).
+ * @bizcity-role UIX DAT
+ */
 export function helpActions(o: HelpOptions = {}): AnyActionDef[] {
   const permission = o.write ?? 'settings:write';
   return [

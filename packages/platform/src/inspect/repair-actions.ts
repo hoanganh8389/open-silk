@@ -1,5 +1,6 @@
 // @bizcity-layer P observability
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-07 Johnny Chu - Chu Hoàng Anh] ADR-0015 (UAR-AT-23) — SelfFix của Runner: action lõi core.repair.list / plan / apply (REST + MCP, CLI `bizcity repair` gọi đúng các action này).
 /**
  *   core.repair.list    GET  /api/v1/system/repair/recipes   recipe đang khai: mã, phiên bản, mức rủi ro, phép kiểm khớp, thứ bị đổi, quyền cần
@@ -35,6 +36,10 @@ const Recipe = z.object({
   matchChecks: z.array(z.string()), layer: z.string(), mutates: z.array(z.string()), permission: z.string(),
 });
 
+/**
+ * Action `core.repair.list` (GET /api/v1/system/repair/recipes): list the registered safe-repair recipes with owner, risk and the checks they match.
+ * @bizcity-role TRS
+ */
 export const repairListAction = defineAction({
   id: 'core.repair.list', title: 'Sửa an toàn: cách sửa đang có', permission: PERMISSION, effect: 'read', idempotency: 'natural',
   input: z.object({}), output: z.object({ recipes: z.array(Recipe) }),
@@ -44,6 +49,10 @@ export const repairListAction = defineAction({
   },
 });
 
+/**
+ * Action `core.repair.plan` (POST /api/v1/system/repair/plan): dry-run a repair for a failing check and return a plan, what it would change and the re-check, recorded as evidence.
+ * @bizcity-role TRS
+ */
 export const repairPlanAction = defineAction({
   id: 'core.repair.plan', title: 'Sửa an toàn: lập kế hoạch (chạy thử)', permission: PERMISSION, effect: 'write', idempotency: 'natural', sideEffects: ['analysis'],
   input: z.object({ check: CHECK, recipeId: RECIPE_ID.optional() }),
@@ -79,6 +88,10 @@ async function planFor(ctx: { tenant: { id: string }; can: (permission: never) =
   return { state: 'PLAN_CREATED' as const, plan: p.plan as RepairPlan & { risk: 'F1' | 'F2' | 'F3' }, mutates: [...recipe.mutates], applicable: recipe.risk === 'F1' && ctx.can(recipe.permission as never), ...base };
 }
 
+/**
+ * Action `core.repair.apply` (POST /api/v1/system/repair/apply): apply a repair plan of the caller's tenant under an advisory lock and re-check; returns VERIFIED, FAILED, STALE or BLOCKED.
+ * @bizcity-role TRS
+ */
 export const repairApplyAction = defineAction({
   id: 'core.repair.apply', title: 'Sửa an toàn: áp kế hoạch', permission: PERMISSION, effect: 'write', idempotency: 'natural', sideEffects: ['analysis'],
   input: z.object({ plan: Plan }),
@@ -97,5 +110,8 @@ export const repairApplyAction = defineAction({
   },
 });
 
-/** Action SelfFix của Runner — @bizcity/server gắn mặc định (tắt bằng `repairActions: false`). */
+/**
+ * Action SelfFix của Runner — @bizcity/server gắn mặc định (tắt bằng `repairActions: false`).
+ * @bizcity-role TRS
+ */
 export const REPAIR_ACTIONS: readonly AnyActionDef[] = [repairListAction, repairPlanAction, repairApplyAction];

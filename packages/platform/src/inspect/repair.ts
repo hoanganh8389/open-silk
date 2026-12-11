@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-03 10:33 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (Trust Engine §9 — SelfFix / Repair Registry). Lane I làm theo lệnh chủ 2026-12-03.
 // [2026-12-07 Johnny Chu - Chu Hoàng Anh] ADR-0015 (UAR-AT-23) — hết EXPERIMENTAL: kế hoạch KÝ bằng HMAC (khoá suy từ JWT_SECRET, không còn sha256 trần — qua HTTP người gọi không tự tính lại được),
 //   khoá chống áp chồng giữa các bản app do bên gọi đưa vào (`tryLock`, action dùng pg_try_advisory_xact_lock). Action + CLI: repair-actions.ts.
@@ -19,8 +20,20 @@ import type { Database } from '../db/types.js';
 import { runDiagnostics, type CheckStatus, type DiagLayer, type DiagResult } from '../system/diagnostics.js';
 import { env } from '../config/env.js';
 
+/**
+ * Repair risk level: `F0` diagnose only, `F1` automatic on derived data, `F2`/`F3` need separate approval, `F4` never auto-repaired.
+ * @bizcity-role CTR TRS
+ */
 export type RepairRisk = 'F0' | 'F1' | 'F2' | 'F3' | 'F4';
+/**
+ * Target passed to a recipe's `apply`: tenant id and sample of affected identifiers.
+ * @bizcity-role CTR TRS
+ */
 export interface RepairTarget { tenantId: string; sample: string[] }
+/**
+ * Repair recipe definition: stable id, version, owner, risk (F1-F3), title, matched check codes, layer, declared mutations, required permission and `apply` function.
+ * @bizcity-role CTR TRS
+ */
 export interface RepairRecipe {
   /** Mã ổn định `<owner>.<vùng>.<việc>`. */
   id: string;
@@ -43,7 +56,10 @@ export interface RepairRecipe {
 const ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/;
 const recipes = new Map<string, RepairRecipe>();
 
-/** Khai recipe. Trùng mã, F4, F1 đổi dữ liệu không phải sinh ra ⇒ ném lỗi lúc khai. */
+/**
+ * Khai recipe. Trùng mã, F4, F1 đổi dữ liệu không phải sinh ra ⇒ ném lỗi lúc khai.
+ * @bizcity-role TRS GRD
+ */
 export function defineRepairRecipe(r: RepairRecipe): RepairRecipe {
   if (!ID.test(r.id)) throw new Error(`defineRepairRecipe: mã "${r.id}" phải dạng <owner>.<vùng>.<việc>`);
   if ((r.risk as RepairRisk) === 'F4' || (r.risk as RepairRisk) === 'F0') throw new Error(`defineRepairRecipe(${r.id}): ${r.risk} không phải recipe tự động — F4 chuyển chủ nghiệp vụ, F0 chỉ chẩn đoán`);
@@ -55,10 +71,21 @@ export function defineRepairRecipe(r: RepairRecipe): RepairRecipe {
   recipes.set(r.id, r);
   return r;
 }
+/**
+ * Return all registered repair recipes.
+ * @bizcity-role TRS
+ */
 export function listRepairRecipes(): RepairRecipe[] { return [...recipes.values()]; }
-/** Cho test. */
+/**
+ * Cho test.
+ * @bizcity-role TST
+ */
 export function resetRepairRecipes(): void { recipes.clear(); }
 
+/**
+ * Signed, time-limited repair plan for one finding: recipe id and version, risk, check code, layer, tenant, affected sample, timestamps and HMAC `hash` over all fields.
+ * @bizcity-role CTR TRS
+ */
 export interface RepairPlan {
   planId: string;
   recipeId: string;
@@ -73,6 +100,10 @@ export interface RepairPlan {
   /** Chữ ký HMAC-SHA256 (khoá của máy chủ) trên mọi trường trên — đổi bất kỳ trường nào ⇒ kế hoạch không còn hợp lệ (ADR-0015 D1). */
   hash: string;
 }
+/**
+ * Result of `planRepair`: a created `RepairPlan`, or `NO_RECIPE`, `NOTHING_TO_FIX` or `BLOCKED` with a reason.
+ * @bizcity-role CTR TRS
+ */
 export type PlanOutcome = { state: 'PLAN_CREATED'; plan: RepairPlan } | { state: 'NO_RECIPE' | 'NOTHING_TO_FIX' | 'BLOCKED'; reason: string };
 
 const PLAN_TTL_MS = 15 * 60_000;
@@ -80,7 +111,10 @@ const PLAN_TTL_MS = 15 * 60_000;
 const planKey = () => createHmac('sha256', env.JWT_SECRET).update('bizcity.repair.plan').digest();
 const planHash = (p: Omit<RepairPlan, 'hash'>) => createHmac('sha256', planKey()).update(JSON.stringify([p.planId, p.recipeId, p.recipeVersion, p.risk, p.checkCode, p.layer, p.tenantId, p.before, p.createdAt, p.expiresAt])).digest('hex');
 
-/** Lập kế hoạch từ MỘT kết quả kiểm. Không đổi gì. Kiểm chưa chạy được ⇒ BLOCKED (không sửa trên dữ liệu chưa biết). */
+/**
+ * Lập kế hoạch từ MỘT kết quả kiểm. Không đổi gì. Kiểm chưa chạy được ⇒ BLOCKED (không sửa trên dữ liệu chưa biết).
+ * @bizcity-role TRS
+ */
 export function planRepair(input: { finding: DiagResult; tenantId: string; recipeId?: string; now?: Date }): PlanOutcome {
   const f = input.finding;
   if (f.ran === false) return { state: 'BLOCKED', reason: `phép kiểm ${f.code} chưa chạy được (${f.status ?? 'UNKNOWN'}) — không lập kế hoạch sửa trên kết quả chưa biết` };
@@ -93,6 +127,10 @@ export function planRepair(input: { finding: DiagResult; tenantId: string; recip
   return { state: 'PLAN_CREATED', plan: { ...base, hash: planHash(base) } };
 }
 
+/**
+ * Result of `applyRepair`: state (`VERIFIED`, `FAILED`, `STALE`, `BLOCKED`), plan and recipe ids, reason, the before state and the independent re-check after applying.
+ * @bizcity-role CTR TRS
+ */
 export interface RepairResult {
   state: 'VERIFIED' | 'FAILED' | 'STALE' | 'BLOCKED';
   planId: string;
@@ -109,6 +147,7 @@ const running = new Set<string>();
 /**
  * Áp một kế hoạch: kiểm băm, hạn, recipe, mức rủi ro, quyền; chạy lại phép kiểm (lỗi còn y như lúc lập kế hoạch — chống TOCTOU); áp MỘT lần;
  * rồi KIỂM LẠI ĐỘC LẬP. Không thử lại. Hai lần áp cùng phép kiểm + đơn vị cùng lúc ⇒ lần sau BLOCKED.
+ * @bizcity-role TRS GRD
  */
 export async function applyRepair(plan: RepairPlan, opts: { can: (permission: string) => boolean; now?: Date; db?: Kysely<Database>; tryLock?: (key: string) => Promise<boolean> }): Promise<RepairResult> {
   const out = (state: RepairResult['state'], reason?: string, extra: Partial<RepairResult> = {}): RepairResult =>

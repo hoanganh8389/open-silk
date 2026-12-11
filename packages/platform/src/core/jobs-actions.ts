@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 10:30 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-1 — màn Việc nền: liệt kê việc / lịch đã khai + tình trạng giao theo đơn vị; "Chạy ngay" một lịch.
 //   core.jobs.list  GET  /api/v1/jobs              (documents:read) mỗi việc / lịch: loại, nhịp, số việc chờ / đang thử lại / dead, lần xong cuối, lỗi cuối (≤ 200)
 //   core.jobs.run   POST /api/v1/jobs/:id/run      (settings:write, bằng chứng, không cho trợ lý / MCP) chạy một LỊCH ngay cho đơn vị này (sự kiện <id>.run-requested)
@@ -16,6 +17,10 @@ const Item = z.object({
   pending: z.number(), retry: z.number(), dead: z.number(), lastDoneAt: z.string().nullable(), lastError: z.string().nullable(),
 });
 
+/**
+ * Action `core.jobs.list` (`GET /api/v1/jobs`) listing registered jobs and schedules with their pending, retry, dead counts, last completion and last error.
+ * @bizcity-role RNT TRS
+ */
 export const jobsListAction = defineAction({
   id: 'core.jobs.list', title: 'Việc nền: các việc / lịch và tình trạng', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({}),
@@ -43,6 +48,10 @@ export const jobsListAction = defineAction({
   },
 });
 
+/**
+ * Action `core.jobs.run` (`POST /api/v1/jobs/:id/run`) requesting an immediate run of a schedule; throws if the id is unknown or not a schedule.
+ * @bizcity-role RNT
+ */
 export const jobsRunAction = defineAction({
   id: 'core.jobs.run', title: 'Việc nền: chạy ngay một lịch', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
   input: z.object({ id: z.string().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, 'mã lịch dạng <module>.<tên>') }),
@@ -58,4 +67,8 @@ export const jobsRunAction = defineAction({
   },
 });
 
+/**
+ * List of background-job actions to register: `core.jobs.list` and `core.jobs.run`.
+ * @bizcity-role RNT
+ */
 export const JOBS_ACTIONS: readonly AnyActionDef[] = [jobsListAction, jobsRunAction] as AnyActionDef[];

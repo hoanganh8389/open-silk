@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 08:04 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 2 — action khoá API về lõi (open-ketoan PHASE-046 đợt 2): cùng mã action, cùng đường, cùng luật với bản của app
 /**
  * KHOÁ API CỦA ĐƠN VỊ (`api_keys`, khoá không gắn app). App gắn `API_KEY_ACTIONS` như các action lõi khác; lõi không tự mở đường.
@@ -35,6 +36,10 @@ const KeyRow = z.object({
   lastUsedAt: z.date().nullable(), revokedAt: z.date().nullable(), createdAt: z.date(),
 });
 
+/**
+ * Action `core.api-key.list` (GET /api/v1/api-keys): list the tenant's API keys (prefix, scopes, last use, revocation) newest first, never the secret.
+ * @bizcity-role GRD
+ */
 export const apiKeyListAction = defineAction({
   id: 'core.api-key.list', title: 'Danh sách khoá API', ...Meta, effect: 'read', idempotency: 'natural',
   input: z.object({}), output: z.array(KeyRow),
@@ -53,6 +58,10 @@ const CreateInput = z.object({
     .refine((s) => s.every((x) => listApiScopes().includes(x)), { message: 'Phạm vi khoá không có trong sổ phạm vi (registerApiScopes)' }),
 });
 
+/**
+ * Action `core.api-key.create` (POST /api/v1/api-keys): create a tenant API key with scopes the caller already holds and return the raw key exactly once.
+ * @bizcity-role GRD
+ */
 export const apiKeyCreateAction = defineAction({
   id: 'core.api-key.create', title: 'Tạo khoá API (khoá chỉ trả về một lần)', ...Meta, effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
   input: CreateInput, output: z.object({ id: z.string(), key: z.string(), keyPrefix: z.string() }),
@@ -69,6 +78,10 @@ export const apiKeyCreateAction = defineAction({
   },
 });
 
+/**
+ * Action `core.api-key.delete` (DELETE /api/v1/api-keys/:id): revoke an active tenant API key by setting `revoked_at`; throws not-found if none is active.
+ * @bizcity-role GRD
+ */
 export const apiKeyDeleteAction = defineAction({
   id: 'core.api-key.delete', title: 'Thu hồi khoá API', ...Meta, effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
   input: z.object({ id: idSchema }), output: z.object({ revoked: z.literal(true) }),
@@ -84,5 +97,8 @@ export const apiKeyDeleteAction = defineAction({
   },
 });
 
-/** Ba action khoá API — app gắn cùng action lõi khác (mountActions). */
+/**
+ * Ba action khoá API — app gắn cùng action lõi khác (mountActions).
+ * @bizcity-role GRD RNT
+ */
 export const API_KEY_ACTIONS: readonly AnyActionDef[] = [apiKeyListAction, apiKeyCreateAction, apiKeyDeleteAction];

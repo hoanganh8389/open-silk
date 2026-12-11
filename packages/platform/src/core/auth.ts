@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-02 03:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — quyền conformance:read (xem Kiểm chuẩn) và conformance:run (chạy một lượt, lưu ảnh chụp) cho Conformance Engine (ADR-0012, D020-7).
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-29 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 — bộ kiểm chuẩn xanh, gia cố R-API-6, R-BOUND-2, R-SEC-11, R-REL-1.
@@ -36,7 +37,10 @@ import { checkSession } from './security/session-state.js';
 import { extraAuthz, type ExtraAuthz } from './security/role-assignments.js';
 import { matchPattern } from './authz/engine.js';
 
-/** Danh sách quyền. Thêm quyền mới: khai ở đây và gán cho vai trò bên dưới. */
+/**
+ * Danh sách quyền. Thêm quyền mới: khai ở đây và gán cho vai trò bên dưới.
+ * @bizcity-role GRD CTR
+ */
 // [2026-11-24 06:20 PM Johnny Chu - Chu Hoàng Anh] P2b-3 — quyền NỀN chỉ còn phần chung mọi app; catalog:*, ledger:read, payments:*, periods:lock là quyền module của open-ketoan (ketoanAuthzPreset).
 export const PERMISSIONS = [
   'documents:read',
@@ -62,12 +66,27 @@ export const PERMISSIONS = [
   'devtools:read',
 ] as const;
 // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.3 (permissions.module): quyền do module khai trong manifest permissions[] — registry, vai trò mặc định theo roles, quyền risk high không cho AI / khoá API
+/**
+ * Union of the built-in permission keys listed in `PERMISSIONS`.
+ * @bizcity-role CTR GRD
+ */
 export type CorePermission = (typeof PERMISSIONS)[number];
-/** Quyền module khai trong manifest `permissions[]` (`<key>:<việc>`, BIZCITY-MODULE §3) — đăng ký lúc khởi động. */
+/**
+ * Quyền module khai trong manifest `permissions[]` (`<key>:<việc>`, BIZCITY-MODULE §3) — đăng ký lúc khởi động.
+ * @bizcity-role CTR GRD
+ */
 export type ModulePermission = `${string}:${string}`;
+/**
+ * Any permission key: a built-in `CorePermission` or a module permission of the form `<module>:<operation>`.
+ * @bizcity-role CTR GRD
+ */
 export type Permission = CorePermission | ModulePermission;
 
 // [2026-11-24 06:20 PM Johnny Chu - Chu Hoàng Anh] P2b-3 — quyền module mang được đủ siêu dữ liệu sổ quyền (catalog.ts đã đọc các trường này như tuỳ chọn).
+/**
+ * Declaration of one module permission from a manifest: `key`, label, default roles, risk level, resource / operation, sensitivity, scope kinds and aliases.
+ * @bizcity-role CTR GRD
+ */
 export interface ModulePermissionDef {
   key: string; label: string; roles?: string[]; risk?: 'low' | 'high';
   resource?: string; operation?: string; sensitive?: 'field' | 'pii'; scopeKinds?: ('branch' | 'warehouse' | 'org_unit')[]; aliases?: string[];
@@ -75,7 +94,10 @@ export interface ModulePermissionDef {
 const modulePermissions = new Map<string, ModulePermissionDef & { module: string }>();
 const MODULE_PERM_RE = /^([a-z][a-z0-9-]*):[a-z][a-z0-9-]*$/;
 
-/** Đăng ký quyền của một module (app.ts từ manifest; test). Tiền tố phải là khoá module, không trùng quyền Core / module khác. */
+/**
+ * Đăng ký quyền của một module (app.ts từ manifest; test). Tiền tố phải là khoá module, không trùng quyền Core / module khác.
+ * @bizcity-role GRD
+ */
 export function registerModulePermissions(module: string, defs: readonly ModulePermissionDef[]): void {
   for (const d of defs) {
     const m = MODULE_PERM_RE.exec(d.key);
@@ -87,6 +109,10 @@ export function registerModulePermissions(module: string, defs: readonly ModuleP
   }
 }
 
+/**
+ * Return every registered module permission definition, each tagged with its owning `module`.
+ * @bizcity-role GRD
+ */
 export const listModulePermissions = (): (ModulePermissionDef & { module: string })[] => [...modulePermissions.values()];
 
 // [2026-11-09 04:30 PM kiennt] PHASE-028 — giai đoạn 3.1 (80 D-AUTH-19): SỔ ĐĂNG KÝ LOẠI CHỨNG TỪ → QUYỀN (phân hệ đăng ký như hook) + quyền KÉO THEO
@@ -97,9 +123,15 @@ export const listModulePermissions = (): (ModulePermissionDef & { module: string
  * muốn chặn một loại phiếu thì Cấm quyền chi tiết (Cấm tính SAU khi kéo theo), muốn mở hẹp thì chỉ Cho quyền chi tiết.
  */
 // [2026-11-09 05:40 PM kiennt] PHASE-028 — giai đoạn 3.2b: đủ bộ thao tác theo loại chứng từ — xem / lập / huỷ / xuất; mỗi thao tác do quyền Core đang gác nó kéo theo
-/** Thao tác trên một loại chứng từ. "In" không có quyền riêng: phiếu in ở trình duyệt từ dữ liệu xem (thuộc `read`). */
+/**
+ * Thao tác trên một loại chứng từ. "In" không có quyền riêng: phiếu in ở trình duyệt từ dữ liệu xem (thuộc `read`).
+ * @bizcity-role CTR GRD
+ */
 export type DocumentOp = 'read' | 'create' | 'cancel' | 'export';
-/** Quyền Core đang gác từng thao tác hôm nay — kéo theo quyền chi tiết để không ai mất quyền khi phân hệ đăng ký. */
+/**
+ * Quyền Core đang gác từng thao tác hôm nay — kéo theo quyền chi tiết để không ai mất quyền khi phân hệ đăng ký.
+ * @bizcity-role GRD
+ */
 export const DOCUMENT_OP_BASE: Readonly<Record<DocumentOp, CorePermission>> = { read: 'documents:read', create: 'documents:write', cancel: 'documents:write', export: 'reports:read' };
 const documentTypes = new Map<string, Partial<Record<DocumentOp, string>>>();
 const implied = new Map<string, Set<string>>();
@@ -108,6 +140,7 @@ const implied = new Map<string, Set<string>>();
  * Phân hệ đăng ký quyền theo thao tác cho loại chứng từ của mình (gọi ở index.ts của phân hệ, quyền khai ở permissions[] của manifest):
  * `registerDocumentType('sale', { read: 'ban-hang:hoa-don-xem', create: 'ban-hang:hoa-don-lap', cancel: …, export: … })`.
  * Mỗi quyền được quyền Core của thao tác đó kéo theo (DOCUMENT_OP_BASE).
+ * @bizcity-role GRD
  */
 export function registerDocumentType(docType: string, perms: Partial<Record<DocumentOp, string>>): void {
   const cur = documentTypes.get(docType) ?? {};
@@ -121,49 +154,86 @@ export function registerDocumentType(docType: string, perms: Partial<Record<Docu
   documentTypes.set(docType, cur);
 }
 
-/** Đăng ký riêng quyền lập / sửa (giữ cho chỗ gọi cũ). */
+/**
+ * Đăng ký riêng quyền lập / sửa (giữ cho chỗ gọi cũ).
+ * @bizcity-role GRD ADP
+ */
 export function registerDocumentPermission(docType: string, permission: string): void {
   registerDocumentType(docType, { create: permission });
 }
 
-/** Quyền cần cho `op` trên loại chứng từ: quyền chi tiết nếu phân hệ đã đăng ký VÀ quyền có trong sổ (phân hệ bật), không thì quyền Core. */
+/**
+ * Quyền cần cho `op` trên loại chứng từ: quyền chi tiết nếu phân hệ đã đăng ký VÀ quyền có trong sổ (phân hệ bật), không thì quyền Core.
+ * @bizcity-role GRD
+ */
 export function documentPermissionOf(docType: unknown, op: DocumentOp = 'create'): Permission {
   const p = typeof docType === 'string' ? documentTypes.get(docType)?.[op] : undefined;
   return p && isKnownPermission(p) ? p : DOCUMENT_OP_BASE[op];
 }
 
-/** Các loại chứng từ có quyền `op` riêng đang có hiệu lực (phân hệ bật): [loại, quyền]. */
+/**
+ * Các loại chứng từ có quyền `op` riêng đang có hiệu lực (phân hệ bật): [loại, quyền].
+ * @bizcity-role GRD
+ */
 export function documentTypesWith(op: DocumentOp): [string, Permission][] {
   return [...documentTypes].map(([t, ps]) => [t, ps[op]] as const).filter((x): x is [string, string] => !!x[1] && isKnownPermission(x[1])) as [string, Permission][];
 }
 
-/** Người này làm được `op` trên loại chứng từ không (theo quyền toàn đơn vị đã tính, gồm kéo theo và đã trừ Cấm). */
+/**
+ * Người này làm được `op` trên loại chứng từ không (theo quyền toàn đơn vị đã tính, gồm kéo theo và đã trừ Cấm).
+ * @bizcity-role GRD
+ */
 export const canDocument = (auth: Pick<AuthContext, 'permissions'>, docType: unknown, op: DocumentOp): boolean => auth.permissions.has(documentPermissionOf(docType, op));
 
-/** Quyền được `permission` kéo theo (chỉ quyền đang có trong sổ). */
+/**
+ * Quyền được `permission` kéo theo (chỉ quyền đang có trong sổ).
+ * @bizcity-role GRD
+ */
 export const impliedBy = (permission: string): string[] => [...(implied.get(permission) ?? [])].filter((p) => isKnownPermission(p));
 
 // [2026-11-09 05:00 PM kiennt] PHASE-028 — giai đoạn 3.1: Cấm quyền gốc thì Cấm luôn quyền nó kéo theo — luật Cấm documents:* đang có vẫn chặn được hoá đơn bán sau khi cửa nạp đòi ban-hang:hoa-don-lap
-/** Các quyền gốc kéo theo `permission` (vd documents:write → ban-hang:hoa-don-lap). */
+/**
+ * Các quyền gốc kéo theo `permission` (vd documents:write → ban-hang:hoa-don-lap).
+ * @bizcity-role GRD
+ */
 export const impliersOf = (permission: string): string[] => [...implied].filter(([, s]) => s.has(permission)).map(([b]) => b);
 
-/** Thêm quyền kéo theo vào một tập quyền (trước khi trừ Cấm). */
+/**
+ * Thêm quyền kéo theo vào một tập quyền (trước khi trừ Cấm).
+ * @bizcity-role GRD
+ */
 export function withImplied<T extends Set<Permission>>(set: T): T {
   for (const base of [...set]) for (const p of impliedBy(base)) set.add(p as Permission);
   return set;
 }
 // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: quyền app secrets:read:<module> (BIZCITY-SECRETS-v1 §3) — có trong sổ quyền khi module khai secrets[] (defineModule đăng ký) (đóng góp)
-/** Quyền đọc bí mật của một module cho khoá API / khoá app: `secrets:read:<module>`. */
+/**
+ * Quyền đọc bí mật của một module cho khoá API / khoá app: `secrets:read:<module>`.
+ * @bizcity-role GRD
+ */
 export const SECRETS_READ_RE = /^secrets:read:([a-z][a-z0-9-]*)$/;
 const secretsReadModules = new Set<string>();
-/** Module khai `secrets[]` → quyền `secrets:read:<module>` có trong sổ quyền (cấp được cho khoá app; không vai trò nào nhận sẵn). */
+/**
+ * Module khai `secrets[]` → quyền `secrets:read:<module>` có trong sổ quyền (cấp được cho khoá app; không vai trò nào nhận sẵn).
+ * @bizcity-role GRD
+ */
 export function registerSecretsReadPermission(module: string): void {
   secretsReadModules.add(module);
 }
-/** `p` là quyền đọc bí mật của một module đã đăng ký. */
+/**
+ * `p` là quyền đọc bí mật của một module đã đăng ký.
+ * @bizcity-role GRD
+ */
 export const isSecretsReadPermission = (p: string): boolean => secretsReadModules.has(SECRETS_READ_RE.exec(p)?.[1] ?? '');
+/**
+ * Type guard: true when `p` is a built-in permission, a registered module permission or a registered `secrets:read:<module>` permission.
+ * @bizcity-role GRD
+ */
 export const isKnownPermission = (p: string): p is Permission => (PERMISSIONS as readonly string[]).includes(p) || modulePermissions.has(p) || isSecretsReadPermission(p);
-/** Quyền module rủi ro cao: không cấp cho trợ lý AI, khoá API (BIZCITY-MODULE §3). */
+/**
+ * Quyền module rủi ro cao: không cấp cho trợ lý AI, khoá API (BIZCITY-MODULE §3).
+ * @bizcity-role GRD
+ */
 export const isHighRiskPermission = (p: string): boolean => modulePermissions.get(p)?.risk === 'high';
 
 // [2026-11-05 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W1 (ADR-0027 D-AUTH-03 bản chủ duyệt): tập vai trò quản trị cao thay so sánh cứng role === 'owner'; quyền hiệu lực của nhiều vai trò
@@ -172,7 +242,10 @@ export const isHighRiskPermission = (p: string): boolean => modulePermissions.ge
  * module khai mình trong `roles` — không khai là mặc định cấm. Thêm vai trò quản trị (vd `admin`) = thêm vào tập này.
  */
 
-/** Quyền của vai trò: quyền Core theo bảng + quyền module có vai trò trong `roles` (vai trò quản trị cao: mọi quyền module). */
+/**
+ * Quyền của vai trò: quyền Core theo bảng + quyền module có vai trò trong `roles` (vai trò quản trị cao: mọi quyền module).
+ * @bizcity-role GRD
+ */
 export function rolePermissions(role: Role): Set<Permission> {
   const def = roleDef(role);
   const out = new Set<Permission>(def?.admin ? PERMISSIONS : ((def?.permissions ?? []) as Permission[]));
@@ -181,7 +254,10 @@ export function rolePermissions(role: Role): Set<Permission> {
   return withImplied(out);
 }
 
-/** Quyền hiệu lực của nhiều vai trò (vai trò chính + vai trò bổ sung): hợp các tập quyền — trong phạm vi đơn vị (D-AUTH-04). */
+/**
+ * Quyền hiệu lực của nhiều vai trò (vai trò chính + vai trò bổ sung): hợp các tập quyền — trong phạm vi đơn vị (D-AUTH-04).
+ * @bizcity-role GRD
+ */
 export function effectivePermissions(roles: readonly Role[]): Set<Permission> {
   const out = new Set<Permission>();
   for (const r of roles) for (const p of rolePermissions(r)) out.add(p);
@@ -193,6 +269,7 @@ export function effectivePermissions(roles: readonly Role[]): Set<Permission> {
  * Quyền hiệu lực của người dùng: hợp quyền các vai trò hệ thống (chính + bổ sung) và vai trò nền của vai trò đơn vị, thêm luật Cho đích
  * danh (chỉ quyền có trong sổ quyền của code), rồi trừ mọi quyền khớp luật Cấm — Cấm thắng cả quyền của vai trò chính (D-AUTH-04).
  * Người có một vai trò thuộc ADMIN_ROLES không bị Cấm (chống khoá chủ đơn vị khỏi quản trị).
+ * @bizcity-role GRD
  */
 export function effectivePermissionsWithTenantRoles(roles: readonly Role[], extra: Pick<ExtraAuthz, 'baseRoles' | 'allow' | 'deny'>): Set<Permission> {
   const out = effectivePermissions([...roles, ...extra.baseRoles]);
@@ -211,7 +288,10 @@ registerApiScopes('platform', {
 });
 
 // [2026-11-09 01:52 PM kiennt] PHASE-028 — S028-13: lộ ánh xạ phạm vi khoá → quyền để lúc tạo khoá kiểm người tạo có đủ các quyền đó
-/** Quyền mà một tập phạm vi khoá API mang theo (cùng bảng với lúc xác thực khoá). */
+/**
+ * Quyền mà một tập phạm vi khoá API mang theo (cùng bảng với lúc xác thực khoá).
+ * @bizcity-role GRD
+ */
 export function scopePermissions(scopes: readonly string[]): Set<Permission> {
   // [2026-11-09 04:30 PM kiennt] PHASE-028 — giai đoạn 3.1: gồm cả quyền chứng từ kéo theo — người bị Cấm một loại phiếu không tạo được khoá documents:write để lách
   return withImplied(new Set<Permission>(scopes.flatMap(scopeToPermissions)));
@@ -228,12 +308,17 @@ function scopeToPermissions(scope: string): readonly Permission[] {
 /**
  * Phiếu nhập tay (phiếu thu, chi, kế toán, kết chuyển…) chỉ người lập được sửa / huỷ, trừ khi có quyền
  * documents:edit-all (chủ đơn vị, kế toán trưởng, khoá API). Chứng từ nhận từ hệ thống khác không áp luật này.
+ * @bizcity-role GRD
  */
 export function assertCanModify(auth: { kind: string; actor: string; permissions: ReadonlySet<string> }, row: { source_system: string; created_by: string | null }, action: 'sửa' | 'huỷ'): void {
   if (row.source_system !== 'manual' || auth.kind !== 'user' || auth.permissions.has('documents:edit-all')) return;
   if (row.created_by !== auth.actor) throw Errors.forbidden(`Bạn chỉ ${action} được phiếu do chính mình lập. Phiếu của người khác cần kế toán trưởng ${action}.`);
 }
 
+/**
+ * Authenticated caller of a request: tenant, actor id and kind (user or API key), roles, effective permission set, plus optional app, branch scope and installation data.
+ * @bizcity-role CTR GRD
+ */
 export interface AuthContext {
   tenantId: string;
   /** Định danh người gọi để ghi nhật ký: "user:<id>" hoặc "apikey:<id>". */
@@ -267,11 +352,20 @@ export interface AuthContext {
 }
 
 // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (R-USER-22): cổng "phải đổi mật khẩu" — đường / action còn mở khi users.must_change_password
-/** Route còn gọi được khi phải đổi mật khẩu (authPlugin). */
+/**
+ * Route còn gọi được khi phải đổi mật khẩu (authPlugin).
+ * @bizcity-role GRD
+ */
 export const MUST_CHANGE_PASSWORD_ROUTES: ReadonlySet<string> = new Set(['GET /api/v1/auth/me', 'POST /api/v1/auth/change-password', 'POST /api/v1/auth/logout']);
-/** Action còn gọi được khi phải đổi mật khẩu (runAction — mọi đường vào: REST, MCP, gọi trong tiến trình). */
+/**
+ * Action còn gọi được khi phải đổi mật khẩu (runAction — mọi đường vào: REST, MCP, gọi trong tiến trình).
+ * @bizcity-role GRD
+ */
 export const MUST_CHANGE_PASSWORD_ACTIONS: ReadonlySet<string> = new Set(['core.auth.me', 'core.auth.change-password', 'core.auth.logout']);
-/** Lỗi FORBIDDEN + AUTH_PASSWORD_CHANGE_REQUIRED (BIZCITY-ERRORS §4d). */
+/**
+ * Lỗi FORBIDDEN + AUTH_PASSWORD_CHANGE_REQUIRED (BIZCITY-ERRORS §4d).
+ * @bizcity-role GRD
+ */
 export const passwordChangeRequired = (): AppError =>
   new AppError(ERROR_CODES.FORBIDDEN, 'Bạn đang dùng mật khẩu tạm — đổi mật khẩu trước khi làm việc khác', 403, { reason: 'AUTH_PASSWORD_CHANGE_REQUIRED' });
 
@@ -288,7 +382,10 @@ declare module 'fastify' {
 // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] L-200 — ghi lần dùng cuối của khoá API chạy nền. CSDL đóng giữa chừng (tắt máy chủ, test đóng pool ngay sau
 //   request cuối) ⇒ UPDATE lỗi "driver has already been destroyed"; trước đây `void …execute()` không bắt lỗi nên thành unhandled rejection.
 //   Mất một lần ghi last_used_at không sai gì: nuốt lỗi.
-/** Ghi `api_keys.last_used_at` chạy nền; không bao giờ reject. */
+/**
+ * Ghi `api_keys.last_used_at` chạy nền; không bao giờ reject.
+ * @bizcity-role DAT GRD
+ */
 export function touchApiKeyLastUsed(id: string): Promise<void> {
   return db.updateTable('api_keys').set({ last_used_at: new Date() }).where('id', '=', id).execute().then(() => undefined, () => undefined);
 }
@@ -362,6 +459,7 @@ async function resolveAuth(req: FastifyRequest): Promise<AuthContext | null> {
 /**
  * Route GHI khoá app được gọi (ADR-0011 mức 2: app chỉ ghi sổ qua cửa nạp). Đóng: route ghi mới mặc định bị từ chối, thêm
  * vào đây phải qua Nhóm Lõi (R-KER-2) và có luật chủ chứng từ ở Kernel. GET: theo quyền của từng route như khoá thường.
+ * @bizcity-role GRD
  */
 export const APP_WRITE_ROUTES: ReadonlySet<string> = new Set([
   'POST /api/v1/documents',          // cửa nạp cũ — postDocumentIn kiểm docKey `<app>:`
@@ -371,7 +469,10 @@ export const APP_WRITE_ROUTES: ReadonlySet<string> = new Set([
   'POST /api/v1/apps/ticket/exchange',
 ]);
 
-/** Khoá app gọi route ghi ngoài APP_WRITE_ROUTES → FORBIDDEN (không lộ route có hay không: route lạ cũng FORBIDDEN). */
+/**
+ * Khoá app gọi route ghi ngoài APP_WRITE_ROUTES → FORBIDDEN (không lộ route có hay không: route lạ cũng FORBIDDEN).
+ * @bizcity-role GRD
+ */
 export function assertAppRoute(method: string, routeUrl: string | undefined): void {
   if (method === 'GET' || method === 'HEAD') return;
   if (routeUrl && APP_WRITE_ROUTES.has(`${method} ${routeUrl}`)) return;
@@ -379,9 +480,15 @@ export function assertAppRoute(method: string, routeUrl: string | undefined): vo
 }
 
 // [2026-11-23 09:10 AM Johnny Chu - Chu Hoàng Anh] OKT-SET-1 — ADR-0037: khoá cài đặt open-pos (okti_) — (khoá, X-OKT-Blog đã nối) → đúng một tenant; không có blog → chỉ route của bản cài
-/** Tiền tố khoá cài đặt open-pos (ADR-0037). Khoá API thường bắt đầu `kt_`. */
+/**
+ * Tiền tố khoá cài đặt open-pos (ADR-0037). Khoá API thường bắt đầu `kt_`.
+ * @bizcity-role GRD
+ */
 export const INSTALLATION_KEY_PREFIX = 'okti_';
-/** Route khoá cài đặt gọi được khi KHÔNG mang X-OKT-Blog (chạy trong tenant chủ). Đóng: route khác → FORBIDDEN. */
+/**
+ * Route khoá cài đặt gọi được khi KHÔNG mang X-OKT-Blog (chạy trong tenant chủ). Đóng: route khác → FORBIDDEN.
+ * @bizcity-role GRD
+ */
 export const INSTALLATION_ROUTES: ReadonlySet<string> = new Set([
   'GET /api/v1/pos-installation/blogs',
   'POST /api/v1/pos-installation/blogs',
@@ -390,27 +497,44 @@ export const INSTALLATION_ROUTES: ReadonlySet<string> = new Set([
 
 // [2026-11-28 11:54 PM Johnny Chu - Chu Hoàng Anh] S004-W2-2 — S004-W2-2 (R-CORE-8): khoá có tiền tố riêng do APP giải (vd open-ketoan: khoá cài đặt open-pos `okti_` → bảng pos_installations của kế toán).
 //   Lõi không đọc bảng của app; chưa đăng ký ⇒ khoá đó đi đường khoá API thường (không khớp ⇒ 401), không mở thêm quyền nào.
+/**
+ * Resolver an app registers for API keys with its own `prefix` (e.g. `okti_`): maps the request and key to an `AuthContext`, or null to reject.
+ * @bizcity-role CTR GRD INT
+ */
 export interface ApiKeyResolver {
   /** Tiền tố khoá, vd `okti_` (chữ thường + gạch dưới cuối). */
   prefix: string;
   resolve(req: FastifyRequest, apiKey: string): Promise<AuthContext | null>;
 }
 const apiKeyResolvers: ApiKeyResolver[] = [];
+/**
+ * Register an `ApiKeyResolver` for a key prefix; throws if the prefix is malformed or overlaps an already registered prefix.
+ * @bizcity-role GRD INT
+ */
 export function registerApiKeyResolver(r: ApiKeyResolver): void {
   if (!/^[a-z][a-z0-9]{1,15}_$/.test(r.prefix)) throw new Error(`registerApiKeyResolver: tiền tố "${r.prefix}" sai khuôn (vd okti_)`);
   if (apiKeyResolvers.some((x) => x.prefix.startsWith(r.prefix) || r.prefix.startsWith(x.prefix))) throw new Error(`registerApiKeyResolver: tiền tố "${r.prefix}" trùng / chồng tiền tố đã đăng ký`);
   apiKeyResolvers.push(r);
 }
-/** Chỉ cho test. */
+/**
+ * Chỉ cho test.
+ * @bizcity-role TST GRD
+ */
 export function resetApiKeyResolvers(): void { apiKeyResolvers.length = 0; }
 
-/** Khoá cài đặt không mang blog chỉ gọi INSTALLATION_ROUTES (không lộ route có hay không). */
+/**
+ * Khoá cài đặt không mang blog chỉ gọi INSTALLATION_ROUTES (không lộ route có hay không).
+ * @bizcity-role GRD
+ */
 export function assertInstallationRoute(method: string, routeUrl: string | undefined): void {
   if (routeUrl && INSTALLATION_ROUTES.has(`${method} ${routeUrl}`)) return;
   throw new AppError(ERROR_CODES.FORBIDDEN, 'Khoá cài đặt không mang X-OKT-Blog chỉ gọi được route của bản cài (ADR-0037 §4)', 403, { reason: 'BLOG_REQUIRED' });
 }
 
-/** preHandler cho route của bản cài: chỉ khoá cài đặt, không mang X-OKT-Blog. */
+/**
+ * preHandler cho route của bản cài: chỉ khoá cài đặt, không mang X-OKT-Blog.
+ * @bizcity-role GRD
+ */
 export function requireInstallation() {
   return async (req: FastifyRequest, _reply: FastifyReply) => {
     const auth = req.auth;
@@ -419,14 +543,20 @@ export function requireInstallation() {
   };
 }
 
-/** CORS preflight: OPTIONS có `Access-Control-Request-Method`, không khớp route cụ thể nào (chỉ route bắt-tất-cả `*` của plugin CORS, hoặc không route). */
+/**
+ * CORS preflight: OPTIONS có `Access-Control-Request-Method`, không khớp route cụ thể nào (chỉ route bắt-tất-cả `*` của plugin CORS, hoặc không route).
+ * @bizcity-role GRD
+ */
 export function isCorsPreflight(req: Pick<FastifyRequest, 'method' | 'headers'> & { routeOptions: { url?: string | undefined } }): boolean {
   if (req.method !== 'OPTIONS' || !req.headers['access-control-request-method']) return false;
   const url = req.routeOptions.url;
   return url === undefined || url === '*' || url === '/*';
 }
 
-/** Plugin: mọi route (trừ route khai config.public và CORS preflight) bắt buộc xác thực. */
+/**
+ * Plugin: mọi route (trừ route khai config.public và CORS preflight) bắt buộc xác thực.
+ * @bizcity-role GRD RNT
+ */
 export const authPlugin = fp(async (app: FastifyInstance) => {
   app.decorateRequest('auth', undefined);
   app.addHook('onRequest', async (req) => {
@@ -482,7 +612,10 @@ async function observeShadow(req: FastifyRequest, auth: AuthContext, needed: rea
   }
 }
 
-/** preHandler kiểm tra quyền. */
+/**
+ * preHandler kiểm tra quyền.
+ * @bizcity-role GRD
+ */
 export function requirePermission(...needed: Permission[]) {
   return async (req: FastifyRequest, _reply: FastifyReply) => {
     const auth = req.auth;
@@ -497,6 +630,7 @@ export function requirePermission(...needed: Permission[]) {
 /**
  * preHandler cho route "tự phục vụ" (đổi mật khẩu của mình, đăng xuất máy khác, báo online…): không cần quyền nghiệp vụ nào
  * nhưng chỉ NGƯỜI DÙNG đăng nhập được gọi — khoá API bị từ chối. Khai tường minh để route nào cũng nói rõ mình cần gì (R-API-6).
+ * @bizcity-role GRD
  */
 export function requireUser() {
   return async (req: FastifyRequest, _reply: FastifyReply) => {
@@ -509,6 +643,7 @@ export function requireUser() {
 /**
  * preHandler cho route chỉ cần ĐÃ XÁC THỰC (người dùng hoặc khoá API), không gắn quyền nghiệp vụ — vd báo online, xem số đang online
  * (khoá API gọi được nhưng không được đếm). Khai tường minh thay vì bỏ trống preHandler (R-API-6).
+ * @bizcity-role GRD
  */
 export function requireAuthenticated() {
   return async (req: FastifyRequest, _reply: FastifyReply) => {
@@ -516,7 +651,10 @@ export function requireAuthenticated() {
   };
 }
 
-/** Lấy ngữ cảnh xác thực (đã chắc chắn có vì qua authPlugin). */
+/**
+ * Lấy ngữ cảnh xác thực (đã chắc chắn có vì qua authPlugin).
+ * @bizcity-role GRD
+ */
 export function authOf(req: FastifyRequest): AuthContext {
   if (!req.auth) throw Errors.unauthorized();
   return req.auth;

@@ -1,4 +1,5 @@
 // @bizcity-layer P events
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 08:58 PM Johnny Chu - Chu Hoàng Anh] S002-4c — điểm nhận + sổ nhận giữa các bản cài (ADR-0003 §2.4, bizcity_sync@1 0.1 §4–§6, migration 0013).
 /**
  * NHẬN TỪ BẢN CÀI KHÁC — một đường cho sự kiện và chứng từ (ADR-0003 D-2).
@@ -23,6 +24,10 @@ import { selfInstance } from './instance.js';
 import { currentRequest, withRequestContext } from './request-context.js';
 import { PING_EVENT_TYPE, SYNC_CONTRACT, bodyHash, deliveryEnvelopeSchema, inboxDecision, verifySignature, type DeliveryReceipt, type PingReceipt, type SyncTarget } from './sync-wire.js';
 
+/**
+ * Peer instance allowed to send events here: instance id, accepted event types, a pairing-key resolver (active and revoked key ids) and the handling options.
+ * @bizcity-role CTR INT EVT
+ */
 export interface PeerSourceDef {
   /** Bản cài gửi (khớp `Bizcity-Source-Instance` và `event.source.instance`). */
   instance: string;
@@ -39,11 +44,17 @@ export interface PeerSourceDef {
 const INSTANCE_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
 const TYPE_RE = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+){2,}$/;
 const TRACEPARENT_RE = /^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/;
-/** Trần thân một gói (byte). Gói lớn hơn: gửi tham chiếu chứng từ, không nhét cả chứng từ. */
+/**
+ * Trần thân một gói (byte). Gói lớn hơn: gửi tham chiếu chứng từ, không nhét cả chứng từ.
+ * @bizcity-role GRD INT
+ */
 export const SYNC_MAX_BYTES = 256 * 1024;
 const sources = new Map<string, PeerSourceDef>();
 
-/** Khai một bản cài được phép gửi tới đây. Khai trùng ⇒ lỗi. */
+/**
+ * Khai một bản cài được phép gửi tới đây. Khai trùng ⇒ lỗi.
+ * @bizcity-role INT RNT
+ */
 export function registerPeerSource(def: PeerSourceDef): void {
   if (!INSTANCE_RE.test(def.instance)) throw new Error(`Nguồn "${def.instance}": instance phải dạng [a-z0-9-]`);
   for (const t of def.on) if (!TYPE_RE.test(t)) throw new Error(`Nguồn ${def.instance}: loại sự kiện "${t}" sai khuôn`);
@@ -53,19 +64,38 @@ export function registerPeerSource(def: PeerSourceDef): void {
   sources.set(def.instance, def);
 }
 // [2026-12-01 07:27 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2b — đọc khai báo nguồn (đối chiếu khoá đã dán, core/pair-check.ts); không lộ ra ngoài lõi qua HTTP
+/**
+ * Return the registered peer source for `instance`, or `undefined` if that instance may not deliver here.
+ * @bizcity-role INT
+ */
 export const peerSourceOf = (instance: string): PeerSourceDef | undefined => sources.get(instance);
 // [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — màn Kết nối liệt kê mọi bản cài được phép gửi tới đây (core.sync.peers.list)
+/**
+ * Return all registered peer sources allowed to deliver events to this instance.
+ * @bizcity-role INT
+ */
 export const listPeerSources = (): PeerSourceDef[] => [...sources.values()];
 
 const fail = (code: ErrorCode, reason: string, message: string, extra: Record<string, unknown> = {}) =>
   new AppError(code, message, ERROR_CATALOG[code].http, { reason, ...extra });
 
+/**
+ * Incoming sync delivery as seen by `receiveDelivery`: HTTP headers, raw body, optional current time and request id.
+ * @bizcity-role CTR INT
+ */
 export interface InboundRequest { headers: Record<string, string | string[] | undefined>; rawBody: string; now?: number; requestId?: string }
+/**
+ * Reply to an incoming sync delivery: status 200/202 with a delivery or ping receipt, or 409 with a conflict error.
+ * @bizcity-role CTR INT
+ */
 export interface InboundResponse { status: 200 | 202 | 409; body: DeliveryReceipt | PingReceipt | { ok: false; error: { code: 'CONFLICT'; message: string; details: { reason: 'SYNC_CONTENT_MISMATCH' } } } }
 
 const h = (headers: InboundRequest['headers'], k: string) => { const v = headers[k]; return Array.isArray(v) ? v[0] : v; };
 
-/** Nhận một gói. Lỗi kiểm ⇒ ném AppError (code + details.reason theo BIZCITY-SYNC §6); nhận / trùng / xung đột ⇒ trả lời. */
+/**
+ * Nhận một gói. Lỗi kiểm ⇒ ném AppError (code + details.reason theo BIZCITY-SYNC §6); nhận / trùng / xung đột ⇒ trả lời.
+ * @bizcity-role INT EVT GRD
+ */
 export async function receiveDelivery(req: InboundRequest): Promise<InboundResponse> {
   // ① trần kích thước
   if (Buffer.byteLength(req.rawBody, 'utf8') > SYNC_MAX_BYTES) throw fail(ERROR_CODES.VALIDATION, 'SYNC_TOO_LARGE', `Gói vượt ${SYNC_MAX_BYTES} byte`);
@@ -129,7 +159,10 @@ export async function receiveDelivery(req: InboundRequest): Promise<InboundRespo
   return { status: out.decision.http, body: out.receipt };
 }
 
-/** Gắn điểm nhận. `paths` mặc định: `/api/v1/sync/inbound` + bí danh `/api/v1/documents/inbound` (PHASE-002 G-2) — một mã, một sổ nhận. */
+/**
+ * Gắn điểm nhận. `paths` mặc định: `/api/v1/sync/inbound` + bí danh `/api/v1/documents/inbound` (PHASE-002 G-2) — một mã, một sổ nhận.
+ * @bizcity-role INT RNT
+ */
 export async function mountSyncInbound(app: FastifyInstance, opts: { paths?: string[] } = {}): Promise<void> {
   const paths = opts.paths ?? ['/api/v1/sync/inbound', '/api/v1/documents/inbound'];
   await app.register(async (sub) => {

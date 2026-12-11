@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-03 12:20 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 — tệp Excel (.xlsx) một trang tính, không thư viện ngoài (S005-F8-3 dùng lại được).
 /**
  * xlsxWorkbook({ sheet, columns, rows, footer? }) ⇒ Buffer .xlsx (Office Open XML, zip nén deflate — Excel / LibreOffice / Google Sheets đều mở).
@@ -7,11 +8,22 @@
  */
 import { deflateRawSync } from 'node:zlib';
 
+/**
+ * Column of an exported sheet: header label, `text` or `number` kind and optional width.
+ * @bizcity-role CTR INT
+ */
 export interface XlsxColumn { label: string; kind: 'text' | 'number'; width?: number }
+/**
+ * Single-sheet workbook input for `xlsxWorkbook`: sheet name, columns, rows and optional footer row.
+ * @bizcity-role CTR INT
+ */
 export interface XlsxSheet { sheet: string; columns: readonly XlsxColumn[]; rows: readonly (readonly unknown[])[]; footer?: readonly unknown[] }
 
 const DEC = /^-?(\d+)(?:\.(\d+))?$/;
-/** Chuỗi thập phân Excel giữ đúng được (≤ 15 chữ số có nghĩa) — dài hơn ⇒ ghi chữ. */
+/**
+ * Chuỗi thập phân Excel giữ đúng được (≤ 15 chữ số có nghĩa) — dài hơn ⇒ ghi chữ.
+ * @bizcity-role FND
+ */
 export function excelExactNumber(s: string): boolean {
   const m = DEC.exec(s);
   if (!m) return false;
@@ -20,6 +32,10 @@ export function excelExactNumber(s: string): boolean {
 }
 
 const xml = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/**
+ * Convert a zero-based column index to its Excel column letters (0 to `A`, 26 to `AA`).
+ * @bizcity-role FND
+ */
 export function colName(i: number): string {
   let s = '';
   for (let n = i + 1; n > 0; n = (n - 1 - ((n - 1) % 26)) / 26) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
@@ -74,9 +90,16 @@ function sheetXml(x: XlsxSheet): string {
 
 // ── zip ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const CRC = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
+/**
+ * Compute the CRC-32 checksum of a buffer as an unsigned 32-bit number (used for zip entries).
+ * @bizcity-role FND
+ */
 export function crc32(b: Buffer): number { let c = -1; for (const x of b) c = CRC[(c ^ x) & 0xff]! ^ (c >>> 8); return (c ^ -1) >>> 0; }
 
-/** Zip tối thiểu (deflate, không mã hoá, không zip64) — đủ cho tệp Office vài MB. */
+/**
+ * Zip tối thiểu (deflate, không mã hoá, không zip64) — đủ cho tệp Office vài MB.
+ * @bizcity-role FND
+ */
 export function zip(files: readonly { name: string; data: Buffer }[]): Buffer {
   const parts: Buffer[] = [];
   const central: Buffer[] = [];
@@ -104,7 +127,10 @@ export function zip(files: readonly { name: string; data: Buffer }[]): Buffer {
   return Buffer.concat([...parts, cd, end]);
 }
 
-/** Một trang tính ⇒ tệp .xlsx. Tên trang ≤ 31 ký tự, bỏ ký tự Excel cấm. */
+/**
+ * Một trang tính ⇒ tệp .xlsx. Tên trang ≤ 31 ký tự, bỏ ký tự Excel cấm.
+ * @bizcity-role INT
+ */
 export function xlsxWorkbook(x: XlsxSheet): Buffer {
   const name = xml((x.sheet.replace(/[\\/?*[\]:]/g, ' ').trim() || 'Sheet1').slice(0, 31));
   const t = (s: string) => Buffer.from(s, 'utf8');

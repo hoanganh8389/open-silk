@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 03:08 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — B6 lát 2 (PHASE-003 · 50, chủ duyệt 2026-12-04): luồng mã một lần của bizcity_users@1 1.2.0 §10.1, §12 —
 //   quên / đặt lại mật khẩu, nhận lời mời (xem + nhận), tự đăng ký (theo cài đặt, mặc định tắt) + xác nhận, và core.users.invite (§16.1).
 /**
@@ -43,6 +44,10 @@ import {
 
 /* ── cài đặt đơn vị bizcity.auth.* (§13, R-USER-27: chỉ siết — khoảng giá trị của valueType chặn giá trị nới khi lưu) ── */
 
+/**
+ * Frozen map of tenant auth setting keys (`bizcity.auth.*`: self-signup mode/role/domains, invite TTL, password minimum length, lockout threshold); importing registers them as core settings.
+ * @bizcity-role CTR GRD
+ */
 export const AUTH_SETTING = Object.freeze({
   selfSignup: 'bizcity.auth.self_signup',
   selfSignupRole: 'bizcity.auth.self_signup_role',
@@ -60,21 +65,34 @@ registerCoreSetting({ ...base, key: AUTH_SETTING.inviteTtlHours, default: '72', 
 registerCoreSetting({ ...base, key: AUTH_SETTING.passwordMinLength, default: '10', valueType: 'integer[10..128]', label: 'Độ dài mật khẩu tối thiểu (10–128)' });
 // [2026-12-05 05:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — bizcity.auth.lockout_threshold: 5 lần sai mặc định, đơn vị chỉ được hạ xuống 3…5
 registerCoreSetting({ ...base, key: AUTH_SETTING.lockoutThreshold, default: '5', valueType: 'integer[3..5]', label: 'Số lần sai mật khẩu liên tiếp thì tạm khoá (3–5)' });
-/** Ngưỡng tạm khoá của đơn vị: nằm trong 3…5, không bao giờ cao hơn mặc định của chuẩn. */
+/**
+ * Ngưỡng tạm khoá của đơn vị: nằm trong 3…5, không bao giờ cao hơn mặc định của chuẩn.
+ * @bizcity-role GRD POL
+ */
 export const lockoutThresholdOf = async (tx: Db, tenantId: string): Promise<number> => {
   const n = Number(await authSetting(tx, tenantId, AUTH_SETTING.lockoutThreshold, P.AUTH_POLICY.lockoutThreshold));
   return Number.isInteger(n) ? Math.min(P.AUTH_POLICY.lockoutThreshold, Math.max(3, n)) : P.AUTH_POLICY.lockoutThreshold;
 };
 
-/** Đọc một khoá bizcity.auth.* của đơn vị; lỗi đọc ⇒ mặc định của chuẩn (cài đặt chỉ siết, mặc định luôn an toàn). */
+/**
+ * Đọc một khoá bizcity.auth.* của đơn vị; lỗi đọc ⇒ mặc định của chuẩn (cài đặt chỉ siết, mặc định luôn an toàn).
+ * @bizcity-role GRD DAT
+ */
 export async function authSetting<T>(tx: Db, tenantId: string, key: string, fallback: T): Promise<T> {
   try { const v = (await getSetting(tx, tenantId, key)).value; return (v ?? fallback) as T; } catch { return fallback; } // nuot-loi: đọc cài đặt hỏng ⇒ mặc định của chuẩn
 }
+/**
+ * Return the tenant's minimum password length from settings, clamped between the standard minimum and maximum; falls back to the standard minimum.
+ * @bizcity-role GRD POL
+ */
 export const minLengthOf = async (tx: Db, tenantId: string): Promise<number> => {
   const n = Number(await authSetting(tx, tenantId, AUTH_SETTING.passwordMinLength, P.AUTH_POLICY.passwordMinLength));
   return Number.isInteger(n) ? Math.min(P.AUTH_POLICY.passwordMaxLength, Math.max(P.AUTH_POLICY.passwordMinLength, n)) : P.AUTH_POLICY.passwordMinLength;
 };
-/** Hạn lời mời của đơn vị (giây): min(72 giờ, cài đặt) — không bao giờ dài hơn chuẩn. */
+/**
+ * Hạn lời mời của đơn vị (giây): min(72 giờ, cài đặt) — không bao giờ dài hơn chuẩn.
+ * @bizcity-role GRD POL
+ */
 export const inviteTtlSec = async (tx: Db, tenantId: string): Promise<number> => {
   const h = Number(await authSetting(tx, tenantId, AUTH_SETTING.inviteTtlHours, 72));
   return Math.min(P.AUTH_POLICY.tokenTtlSeconds.invite, (Number.isInteger(h) && h >= 1 ? h : 72) * 3600);
@@ -82,10 +100,16 @@ export const inviteTtlSec = async (tx: Db, tenantId: string): Promise<number> =>
 
 /* ── liên kết trong thư (R-USER-23: mã sau `#`, không vào log máy chủ web) ── */
 
-/** Gốc trang web của đơn vị cho liên kết trong thư (vd https://cuahang.vn). null ⇒ dùng mục đầu của CORS_ORIGINS. */
+/**
+ * Gốc trang web của đơn vị cho liên kết trong thư (vd https://cuahang.vn). null ⇒ dùng mục đầu của CORS_ORIGINS.
+ * @bizcity-role CTR GRD
+ */
 export type AuthLinkBase = (tenantId: string) => string | null | Promise<string | null>;
 let linkBase: AuthLinkBase | null = null;
-/** App đăng ký gốc liên kết theo đơn vị (tên miền gắn đơn vị, SITE_MODE…). */
+/**
+ * App đăng ký gốc liên kết theo đơn vị (tên miền gắn đơn vị, SITE_MODE…).
+ * @bizcity-role GRD RNT
+ */
 export function registerAuthLinkBase(fn: AuthLinkBase | null): void { linkBase = fn; }
 const LINK_PATH: Record<MailKind, string> = { invite: 'moi', password_reset: 'dat-lai', signup_verify: 'xac-nhan' };
 async function mailLink(tenantId: string, kind: MailKind, raw: string): Promise<string> {
@@ -116,8 +140,15 @@ defineMessages('auth', {
   },
 });
 
+/**
+ * Recipient of a transactional auth mail: tenant id/name, user id, email and display name.
+ * @bizcity-role CTR GRD
+ */
 export interface MailTarget { tenantId: string; tenantName: string; userId: string; email: string; name: string }
-/** Dựng thư theo ngôn ngữ đơn vị. Không ghi gì ra log. */
+/**
+ * Dựng thư theo ngôn ngữ đơn vị. Không ghi gì ra log.
+ * @bizcity-role GRD INT
+ */
 export async function buildMail(tx: Db, kind: MailKind, to: MailTarget, tokenId: string, raw: string, ttlSec: number, extra: Record<string, string> = {}): Promise<TransactionalMail> {
   const locale = resolveLocale({ tenant: await authSetting(tx, to.tenantId, LOCALE_KEY, 'vi') });
   const link = await mailLink(to.tenantId, kind, raw);
@@ -127,18 +158,28 @@ export async function buildMail(tx: Db, kind: MailKind, to: MailTarget, tokenId:
     subject: t(locale, `auth:mail.${kind}.subject`, p), text: t(locale, `auth:mail.${kind}.text`, p), link, idempotencyKey: `${kind}:${tokenId}`,
   };
 }
-/** Gửi sau commit, không chờ (cửa công khai: thời gian như nhau dù gửi hay không). Lỗi gửi chỉ ghi cảnh báo (không mã, không liên kết). */
+/**
+ * Gửi sau commit, không chờ (cửa công khai: thời gian như nhau dù gửi hay không). Lỗi gửi chỉ ghi cảnh báo (không mã, không liên kết).
+ * @bizcity-role GRD INT
+ */
 export function sendLater(ctx: ActionContext, mailer: Mailer, mail: TransactionalMail): void {
   ctx.afterCommit(() => {
     void mailer.send(db, mail).catch((e: unknown) => process.emitWarning(`Gửi thư ${mail.kind} cho ${maskEmail(mail.to)} lỗi: ${(e as Error).message}`));
   });
 }
+/**
+ * Return a validation `AppError` saying the tenant has no email sender configured (use a temporary password or configure an email channel).
+ * @bizcity-role GRD
+ */
 export const emailChannelMissing = (): AppError => Errors.validation('Đơn vị chưa cấu hình bộ gửi email — dùng "mật khẩu tạm" hoặc cấu hình kênh email trước', { reason: 'EMAIL_CHANNEL_MISSING' });
 
 /* ── mã một lần (§12) ── */
 
 interface TokenRow { id: string; tenant_id: string; user_id: string; kind: string; expires_at: Date | string; used_at: Date | string | null; revoked_at: Date | string | null }
-/** Phát mã mới cho (user, kind): huỷ mã còn sống rồi chèn; lời gọi song song đã chèn trước ⇒ null (một mã còn sống — chỉ mục 0022). */
+/**
+ * Phát mã mới cho (user, kind): huỷ mã còn sống rồi chèn; lời gọi song song đã chèn trước ⇒ null (một mã còn sống — chỉ mục 0022).
+ * @bizcity-role GRD DAT
+ */
 export async function issueToken(tx: Db, tenantId: string, userId: string, kind: P.OneTimeKind, createdBy: string, ttlSec: number): Promise<{ id: string; raw: string; expiresSec: number } | null> {
   const now = P.unixSec();
   const raw = P.newRawToken();
@@ -188,14 +229,26 @@ async function evidencePublic(tx: Db, ctx: ActionContext, action: string, input:
   });
 }
 const emailOk = (e: string): boolean => /^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 254;
+/**
+ * Return the display label of a registered role key, or the key itself if the role is unknown.
+ * @bizcity-role FND
+ */
 export const roleLabel = (key: string): string => roleDef(key)?.label ?? key;
 
 const Accepted = z.object({ accepted: z.literal(true) }).strict();
 const Ok = z.object({ ok: z.literal(true) }).strict();
+/**
+ * Zod schema of the invite details returned by `core.auth.invite.inspect`: tenant name, email, inviter and role.
+ * @bizcity-role CTR GRD
+ */
 export const InviteInspectSchema = z.object({ tenantName: z.string().min(1).max(200), email: z.string(), invitedBy: z.string().min(1).max(160), role: z.string().min(1).max(120) }).strict();
 
 /* ── core.auth.password.forgot ── */
 
+/**
+ * Public action `core.auth.password.forgot`: email a one-time 30-minute reset link if the address belongs to an active user; always returns the same answer and is rate-limited.
+ * @bizcity-role GRD
+ */
 export const authPasswordForgotAction = defineAction({
   id: 'core.auth.password.forgot', title: 'Quên mật khẩu', tags: ['auth'],
   description: 'Gửi thư có liên kết đặt lại mật khẩu (30 phút, dùng một lần) nếu email có trong đơn vị và đang hoạt động. Luôn trả cùng một câu (không lộ tài khoản). 3 lần / email / giờ.',
@@ -236,6 +289,10 @@ export const authPasswordForgotAction = defineAction({
 
 /* ── core.auth.password.reset ── */
 
+/**
+ * Public action `core.auth.password.reset`: set a new password with a one-time reset token, revoke all sessions and bump the session version; does not log in.
+ * @bizcity-role GRD
+ */
 export const authPasswordResetAction = defineAction({
   id: 'core.auth.password.reset', title: 'Đặt lại mật khẩu', tags: ['auth'],
   description: 'Đặt mật khẩu mới bằng mã trong thư (dùng một lần). Thu hồi mọi phiên + session_version++. Không tự đăng nhập — đăng nhập lại bằng mật khẩu mới.',
@@ -269,6 +326,10 @@ export const authPasswordResetAction = defineAction({
 
 /* ── core.auth.invite.inspect ── */
 
+/**
+ * Public action `core.auth.invite.inspect` (GET /api/v1/auth/invite): read an invite token's tenant, email, inviter and role without consuming it; throws if invalid.
+ * @bizcity-role GRD
+ */
 export const authInviteInspectAction = defineAction({
   id: 'core.auth.invite.inspect', title: 'Xem lời mời', tags: ['auth'],
   description: 'Đọc lời mời để vẽ trang nhận lời mời (đơn vị, email, người mời, vai). Không tiêu mã.',
@@ -292,6 +353,10 @@ export const authInviteInspectAction = defineAction({
 
 /* ── core.auth.invite.accept ── */
 
+/**
+ * Public action `core.auth.invite.accept`: consume an invite token, set the password (and optional name), activate the user and return a login result; rate-limited.
+ * @bizcity-role GRD
+ */
 export const authInviteAcceptAction = defineAction({
   id: 'core.auth.invite.accept', title: 'Nhận lời mời', tags: ['auth'],
   description: 'Đặt mật khẩu (+ sửa họ tên) bằng mã mời ⇒ tài khoản hoạt động ⇒ đăng nhập luôn (LoginResult). Phát core.user.activated.',
@@ -332,6 +397,10 @@ const safeSignupRole = (key: string): boolean => {
   return !!d && isKnownRole(key) && !d.admin && ![...rolePermissions(key)].some((p) => isHighRiskPermission(p) || p === 'users:write' || p === 'settings:write');
 };
 
+/**
+ * Public action `core.auth.register`: self-sign-up into an existing tenant when `bizcity.auth.self_signup` is not `off` (404 otherwise); `request` waits for approval, `open` sends a verify mail.
+ * @bizcity-role GRD
+ */
 export const authRegisterAction = defineAction({
   id: 'core.auth.register', title: 'Tự đăng ký', tags: ['auth'],
   description: 'Tự đăng ký vào đơn vị CÓ SẴN khi cài đặt bizcity.auth.self_signup ≠ off (mặc định off ⇒ 404). request ⇒ chờ quản trị duyệt; open ⇒ vai mặc định + thư xác nhận. Cùng câu dù email đã có. Không bao giờ tạo đơn vị.',
@@ -394,6 +463,10 @@ export const authRegisterAction = defineAction({
 
 /* ── core.auth.signup.verify ── */
 
+/**
+ * Public action `core.auth.signup.verify`: confirm a self-signed-up user's email with a one-time 24-hour token so they can log in; rate-limited.
+ * @bizcity-role GRD
+ */
 export const authSignupVerifyAction = defineAction({
   id: 'core.auth.signup.verify', title: 'Xác nhận đăng ký', tags: ['auth'],
   description: 'Xác nhận email của người tự đăng ký (chế độ open) bằng mã trong thư (24 giờ, dùng một lần) ⇒ đăng nhập được bằng mật khẩu đã chọn. Phát core.user.activated.',
@@ -420,7 +493,10 @@ export const authSignupVerifyAction = defineAction({
 
 /* ── core.users.invite (§16.1) ── */
 
-/** Email đã có trong đơn vị ⇒ lỗi CONFLICT + USER_EMAIL_TAKEN kèm trạng thái suy ra của dòng cũ (R-USER-34); không ⇒ null. */
+/**
+ * Email đã có trong đơn vị ⇒ lỗi CONFLICT + USER_EMAIL_TAKEN kèm trạng thái suy ra của dòng cũ (R-USER-34); không ⇒ null.
+ * @bizcity-role GRD
+ */
 export async function emailTaken(tx: Db, tenantId: string, email: string): Promise<AppError | null> {
   const old = await tx.selectFrom('users').select(['is_active', 'password_set_at', 'must_change_password', 'locked_until', 'signup_pending'])
     .where('tenant_id', '=', tenantId).where(sql<string>`lower(btrim(email))`, '=', email).executeTakeFirst();
@@ -430,6 +506,10 @@ export async function emailTaken(tx: Db, tenantId: string, email: string): Promi
 }
 
 const InviteUser = z.object({ id: z.string(), email: z.string(), fullName: z.string(), role: z.string(), status: z.literal('invited') }).strict();
+/**
+ * Action `core.users.invite` (POST /api/v1/users/invite): create a password-less user and send a one-time invite mail; refuses roles carrying permissions the caller lacks.
+ * @bizcity-role GRD
+ */
 export const usersInviteAction = defineAction({
   id: 'core.users.invite', title: 'Mời người dùng', tags: ['users'],
   description: 'Tạo người dùng chưa có mật khẩu + gửi thư mời (72 giờ, dùng một lần; cài đặt bizcity.auth.invite_ttl_hours chỉ rút ngắn). Không cấp vai có quyền mình không có. Email đã có ⇒ USER_EMAIL_TAKEN.',
@@ -473,9 +553,15 @@ export const usersInviteAction = defineAction({
   },
 });
 
-/** Luồng mã một lần của `core.auth.*` (gộp vào AUTH_ACTIONS). */
+/**
+ * Luồng mã một lần của `core.auth.*` (gộp vào AUTH_ACTIONS).
+ * @bizcity-role GRD
+ */
 export const AUTH_TOKEN_ACTIONS: readonly AnyActionDef[] = [
   authPasswordForgotAction, authPasswordResetAction, authInviteInspectAction, authInviteAcceptAction, authRegisterAction, authSignupVerifyAction,
 ] as AnyActionDef[];
-/** `core.users.*` có ở lát 2 (gộp vào USER_ACTIONS). */
+/**
+ * `core.users.*` có ở lát 2 (gộp vào USER_ACTIONS).
+ * @bizcity-role GRD
+ */
 export const USER_ACTIONS: readonly AnyActionDef[] = [usersInviteAction] as AnyActionDef[];

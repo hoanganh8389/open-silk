@@ -1,4 +1,5 @@
 // @bizcity-layer P entity
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — nhập tệp lớn ở nền (mockup n7, chủ duyệt 2026-12-03; Q-N-1…Q-N-5, docs/ui/NHAP-TU-TEP.md).
 /**
  * NHẬP NỀN — tệp tới 200 000 dòng · 50 MB · 200 cột (Q-N-5). ≤ 5 000 dòng vẫn đi đường chạy ngay `<entity>.import` (không đổi).
@@ -44,25 +45,50 @@ import { rememberImportMapping } from '../core/user-meta.js';
 import { getEntity, type EntityImporter, type ImportError } from './entity.js';
 
 const MODULE = 'bizcity.platform';
-/** Trần nhập nền (Q-N-5): dòng dữ liệu, byte, cột. */
+/**
+ * Trần nhập nền (Q-N-5): dòng dữ liệu, byte, cột.
+ * @bizcity-role GRD
+ */
 export const IMPORT_MAX_ROWS = SHEET_BG_MAX_ROWS - 1;
+/**
+ * Maximum file size in bytes for a background import (same as the background sheet reader limit).
+ * @bizcity-role GRD
+ */
 export const IMPORT_MAX_BYTES = SHEET_BG_MAX_BYTES;
+/**
+ * Maximum number of columns in a background import file (same as the sheet reader limit).
+ * @bizcity-role GRD
+ */
 export const IMPORT_MAX_COLS = SHEET_MAX_COLS;
-/** Số lỗi đầu được giữ để xem / tải (error_count vẫn là tổng). */
+/**
+ * Số lỗi đầu được giữ để xem / tải (error_count vẫn là tổng).
+ * @bizcity-role DAT
+ */
 export const IMPORT_ERRORS_KEPT = 1000;
-/** Giữ kết quả + danh sách lỗi bao nhiêu ngày sau khi xong (Q-N-5). */
+/**
+ * Giữ kết quả + danh sách lỗi bao nhiêu ngày sau khi xong (Q-N-5).
+ * @bizcity-role DAT
+ */
 export const IMPORT_KEEP_DAYS = 7;
 const STATUSES = ['queued', 'checking', 'checked', 'writing', 'done', 'failed', 'cancelled'] as const;
 type Status = (typeof STATUSES)[number];
 const LIMITS = { maxRows: SHEET_BG_MAX_ROWS, maxBytes: SHEET_BG_MAX_BYTES };
 
 const ErrRow = z.object({ row: z.number(), field: z.string(), message: z.string() });
+/**
+ * Zod schema of a background import job: id, entity, file name and format, status, write flags, column mapping, progress and error counts, message and timestamps.
+ * @bizcity-role CTR DAT
+ */
 export const ImportJobSchema = z.object({
   id: z.string(), entity: z.string(), fileName: z.string(), format: z.enum(['csv', 'xlsx']), status: z.enum(STATUSES),
   autoWrite: z.boolean(), writeRequested: z.boolean(), mapping: z.record(z.string(), z.string()),
   total: z.number(), checked: z.number(), written: z.number(), errorCount: z.number(), errorsTruncated: z.boolean(), message: z.string(),
   createdAt: z.string(), updatedAt: z.string(), finishedAt: z.string().nullable(), expiresAt: z.string().nullable(),
 });
+/**
+ * Background import job as returned by the API, inferred from `ImportJobSchema`.
+ * @bizcity-role CTR DAT
+ */
 export type ImportJob = z.infer<typeof ImportJobSchema>;
 
 interface JobRow {
@@ -80,7 +106,10 @@ const toJob = (r: JobRow): ImportJob => ({
 });
 const KEEP = sql`now() + make_interval(days => ${IMPORT_KEEP_DAYS})`;
 
-/** Lỗi đọc tệp ⇒ VALIDATION có lý do; quá trần ⇒ câu chỉ cách sửa (tách tệp); quá cỡ chạy ngay mà còn dưới trần nền ⇒ background = true. */
+/**
+ * Lỗi đọc tệp ⇒ VALIDATION có lý do; quá trần ⇒ câu chỉ cách sửa (tách tệp); quá cỡ chạy ngay mà còn dưới trần nền ⇒ background = true.
+ * @bizcity-role GRD
+ */
 export function sheetError(e: SheetReadError, startAction: string, o: { tooLargeForSync?: boolean } = {}) {
   if (o.tooLargeForSync && e.reason === 'too_large') {
     return Errors.validation(`${e.message} chạy ngay — nhập ở nền (${startAction}), tối đa ${IMPORT_MAX_BYTES / 1024 / 1024} MB`, { field: 'file', reason: 'too_large', background: true, action: startAction });
@@ -110,6 +139,10 @@ const CANCELLED = new Error('import cancelled');
 
 // ── việc nền ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const JobInput = z.object({ jobId: z.string().regex(/^\d{1,19}$/), phase: z.enum(['check', 'write']) });
+/**
+ * Background job `<module>.import-file` that runs the check or write phase of an import job, retried up to 3 times.
+ * @bizcity-role RNT DAT
+ */
 export const importJob = defineJob<z.infer<typeof JobInput>>({
   id: `${MODULE}.import-file`, module: MODULE, label: 'Nhập tệp ở nền', input: JobInput, retry: { maxAttempts: 3 },
   async handle(ctx, { jobId, phase }) { await runImport(ctx, jobId, phase); },
@@ -196,7 +229,10 @@ async function bell(ctx: SubscriberContext, job: JobRow, kind: 'errors' | 'ready
   await ctx.notify.send({ to: { userId: uid }, title: title.slice(0, 200), ...(body ? { body } : {}), link: `/imports/${job.id}`, dedupeKey: `import:${job.id}:${kind}` });
 }
 
-/** Dọn hằng ngày: việc quá expires_at ⇒ xoá tệp (nếu còn) + xoá dòng. */
+/**
+ * Dọn hằng ngày: việc quá expires_at ⇒ xoá tệp (nếu còn) + xoá dòng.
+ * @bizcity-role DAT RNT
+ */
 export const importCleanup = defineSchedule({
   id: `${MODULE}.import-cleanup`, module: MODULE, every: 'daily', label: 'Dọn việc nhập quá hạn giữ (7 ngày)',
   async handle(ctx) {
@@ -207,10 +243,17 @@ export const importCleanup = defineSchedule({
   },
 });
 
-/** Việc + lịch của nhập nền: app gọi registerJobs(IMPORT_JOBS) lúc khởi động. */
+/**
+ * Việc + lịch của nhập nền: app gọi registerJobs(IMPORT_JOBS) lúc khởi động.
+ * @bizcity-role RNT
+ */
 export const IMPORT_JOBS = [importJob, importCleanup] as const;
 
 // ── bắt đầu (gọi từ <entity>.import-start) ────────────────────────────────────────────────────────────────────────────────
+/**
+ * Create a background import job from an uploaded CSV/XLSX file for an entity and enqueue its check phase. Throws if background import jobs are not registered or the file is invalid or too large.
+ * @bizcity-role DAT RNT
+ */
 export async function startImportJob(
   ctx: ActionContext, ent: { key: string; label: string; importer: EntityImporter },
   i: { file: { format: SheetFormat; content: string }; fileName?: string | undefined; mapping?: Record<string, string> | undefined; autoWrite: boolean },
@@ -255,12 +298,20 @@ const csvCell = (v: unknown): string => {
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
+/**
+ * Action `core.imports.get` (`GET /api/v1/imports/:id`) returning one of the caller's import jobs with its first 100 errors.
+ * @bizcity-role DAT
+ */
 export const importsGetAction = defineAction({
   id: 'core.imports.get', title: 'Việc nhập ở nền', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: Id, output: ImportJobSchema.extend({ errors: z.array(ErrRow) }),
   expose: { http: { method: 'GET', path: '/api/v1/imports/:id' }, mcp: false, ai: 'deny' },
   async handler(ctx, { id }) { const r = await mine(ctx, id); return { ...toJob(r), errors: (r.errors ?? []).slice(0, 100) }; },
 });
+/**
+ * Action `core.imports.list` (`GET /api/v1/imports`) listing the caller's 50 most recent unexpired import jobs, optionally filtered by entity.
+ * @bizcity-role DAT
+ */
 export const importsListAction = defineAction({
   id: 'core.imports.list', title: 'Việc nhập ở nền của tôi', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ entity: z.string().max(80).optional() }), output: z.object({ items: z.array(ImportJobSchema) }),
@@ -271,6 +322,10 @@ export const importsListAction = defineAction({
     return { items: rows.map(toJob) };
   },
 });
+/**
+ * Action `core.imports.errors` (`GET /api/v1/imports/:id/errors`) returning the kept errors of the caller's import job as a downloadable CSV, with count and truncation flag.
+ * @bizcity-role DAT
+ */
 export const importsErrorsAction = defineAction({
   id: 'core.imports.errors', title: 'Danh sách lỗi của việc nhập (.csv)', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: Id, output: z.object({ filename: z.string(), contentType: z.string(), content: z.string(), encoding: z.literal('utf8'), count: z.number(), truncated: z.boolean() }),
@@ -284,6 +339,10 @@ export const importsErrorsAction = defineAction({
     return { filename: `loi-nhap-${r.id}.csv`, contentType: 'text/csv; charset=utf-8', content: '﻿' + lines.join('\r\n') + '\r\n', encoding: 'utf8' as const, count: r.error_count, truncated };
   },
 });
+/**
+ * Action `core.imports.cancel` (`POST /api/v1/imports/:id/cancel`) cancelling the caller's import job unless it is already writing or finished.
+ * @bizcity-role DAT
+ */
 export const importsCancelAction = defineAction({
   id: 'core.imports.cancel', title: 'Huỷ việc nhập ở nền', permission: 'documents:read', effect: 'write', idempotency: 'natural', sideEffects: ['documents'],
   input: Id, output: ImportJobSchema, expose: { http: { method: 'POST', path: '/api/v1/imports/:id/cancel' }, mcp: false, ai: 'deny' },
@@ -298,6 +357,10 @@ export const importsCancelAction = defineAction({
     return toJob(r);
   },
 });
+/**
+ * Action `core.imports.write` (`POST /api/v1/imports/:id/write`) requesting the write phase of a checked import job; requires the entity's write permission.
+ * @bizcity-role DAT GRD
+ */
 export const importsWriteAction = defineAction({
   id: 'core.imports.write', title: 'Ghi việc nhập đã chạy thử', permission: 'documents:read', effect: 'write', idempotency: 'natural', sideEffects: ['documents'],
   input: Id, output: ImportJobSchema, expose: { http: { method: 'POST', path: '/api/v1/imports/:id/write' }, mcp: false, ai: 'deny' },
@@ -320,5 +383,8 @@ export const importsWriteAction = defineAction({
   },
 });
 
-/** Action theo việc nhập: app gắn mountActions(app, IMPORT_ACTIONS). */
+/**
+ * Action theo việc nhập: app gắn mountActions(app, IMPORT_ACTIONS).
+ * @bizcity-role RNT DAT
+ */
 export const IMPORT_ACTIONS: readonly AnyActionDef[] = [importsListAction, importsGetAction, importsErrorsAction, importsCancelAction, importsWriteAction] as AnyActionDef[];

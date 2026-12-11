@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-02 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — settings.get theo registry (PHASES 3.6): ctx.settings.get đọc khoá đã khai, đúng chủ sở hữu, trong giao dịch của action
 /**
  * CẤU HÌNH THEO REGISTRY (bizcity_settings@1, docs/contracts/bizcity-settings.registry.json; PHASES 3.6, năng lực settings.registry).
@@ -23,6 +24,10 @@ import { Errors } from './errors.js';
 import { appRoot } from './app-root.js';
 import { masterdataFor } from './masterdata-port.js';
 
+/**
+ * Registry entry of a setting key: label, owner, allowed scopes, storage, default, class (A ledger-affecting, B operational, C display), write permission, value type, basis and usages.
+ * @bizcity-role CTR POL
+ */
 export interface SettingEntry {
   key: string;
   // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 (3) — nhãn cho màn Cài đặt (tuỳ chọn; thiếu ⇒ màn hiện khoá). Đề xuất thêm vào bizcity_settings@1 1.3 (chỉ thêm)
@@ -43,9 +48,20 @@ export interface SettingEntry {
   usedBy?: SettingUse[];
 }
 
-/** Căn cứ pháp lý / quy tắc (bizcity_settings@1 1.2.0 §1). */
+/**
+ * Căn cứ pháp lý / quy tắc (bizcity_settings@1 1.2.0 §1).
+ * @bizcity-role CTR POL
+ */
 export interface SettingBasis { doc: string; article?: string; clause?: string; point?: string; url?: string; effectiveFrom?: string }
+/**
+ * Kind of place that reads a setting: `gate`, `action`, `form` or `report`.
+ * @bizcity-role CTR POL
+ */
 export type SettingUseKind = 'gate' | 'action' | 'form' | 'report';
+/**
+ * Declared place that reads a setting key: kind and reference.
+ * @bizcity-role CTR POL
+ */
 export interface SettingUse { kind: SettingUseKind; ref: string }
 
 const BASIS_TEXT_MAX = 500;
@@ -54,6 +70,7 @@ const BASIS_FIELDS = ['doc', 'article', 'clause', 'point', 'url', 'effectiveFrom
 /**
  * Kiểm khuôn căn cứ. Trả câu lỗi (tiếng Việt) hoặc null khi hợp lệ: đối tượng có `doc` (chuỗi 1..500), các trường còn lại tuỳ chọn
  * (chuỗi ≤ 500; `url` bắt đầu `https://`; `effectiveFrom` YYYY-MM-DD); trường lạ bị từ chối.
+ * @bizcity-role GRD
  */
 export function checkSettingBasis(b: unknown): string | null {
   if (b === null || typeof b !== 'object' || Array.isArray(b)) return 'phải là đối tượng { doc, article?, clause?, point?, url?, effectiveFrom? }';
@@ -76,7 +93,10 @@ const root = appRoot();
 
 let registry: Map<string, SettingEntry> | null = null;
 
-/** Registry khoá cấu hình (đọc một lần). Image api chép kèm tệp registry; thiếu tệp → mọi lần đọc báo lỗi rõ. */
+/**
+ * Registry khoá cấu hình (đọc một lần). Image api chép kèm tệp registry; thiếu tệp → mọi lần đọc báo lỗi rõ.
+ * @bizcity-role POL
+ */
 export function settingsRegistry(): Map<string, SettingEntry> {
   if (registry) return registry;
   let entries: SettingEntry[] = [];
@@ -93,6 +113,10 @@ const TENANT_STORAGE = /^tenants\.settings\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$
 
 // [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — khoá cấu hình do LÕI sở hữu (không nằm trong registry JSON của app): lưu ở setting_values, ghi qua đúng một đường setSetting.
 //   App đã khai cùng khoá trong registry của mình ⇒ giữ bản của app nếu cùng owner 'core'; khác owner ⇒ lỗi lúc nạp.
+/**
+ * Register a core-owned setting key (`bizcity.<group>.<name>`, stored in `setting_values` with a `valueType`); throws on bad shape or a clash with another owner.
+ * @bizcity-role POL RNT
+ */
 export function registerCoreSetting(entry: SettingEntry): void {
   if (entry.owner !== 'core') throw new Error(`Khoá lõi ${entry.key}: owner phải là "core"`);
   if (!/^bizcity\.[a-z0-9_]+(\.[a-z0-9_]+)+$/.test(entry.key)) throw new Error(`Khoá lõi ${entry.key}: phải dạng bizcity.<nhóm>.<tên>`);
@@ -107,6 +131,7 @@ export function registerCoreSetting(entry: SettingEntry): void {
 /**
  * Gộp khoá của một module vào registry. Mỗi khoá: `owner` = mã module, `key` dưới `bizcity.<module_gạch_dưới>.`, lưu ở
  * `tenants.settings.*`, phạm vi `tenant`, có trong `declared` (manifest `settings`). Trùng khoá của Core / module khác → lỗi.
+ * @bizcity-role POL RNT
  */
 export function registerModuleSettings(module: string, entries: SettingEntry[], declared: readonly string[]): void {
   const reg = settingsRegistry();
@@ -140,6 +165,7 @@ function parseDefault(v: string | null | undefined): unknown {
  * Đọc một khoá cấu hình của đơn vị cho module `module`. Lỗi:
  *   VALIDATION_ERROR  khoá không có trong registry / không lưu theo đơn vị;
  *   FORBIDDEN         khoá của module khác hoặc của Core.
+ * @bizcity-role POL DAT
  */
 export async function readSetting<T = unknown>(trx: Db, tenantId: string, module: string, key: string): Promise<T> {
   const entry = settingsRegistry().get(key);
@@ -153,11 +179,22 @@ export async function readSetting<T = unknown>(trx: Db, tenantId: string, module
 
 // ── Một đường đọc / ghi (bizcity_settings@1 1.1.0-draft §2) ─────────────────────────────────────────────────────────────
 
-/** Khoá mới chỉ lưu ở kho giá trị (không có nhánh JSON cũ). */
+/**
+ * Khoá mới chỉ lưu ở kho giá trị (không có nhánh JSON cũ).
+ * @bizcity-role DAT
+ */
 export const VALUES_STORAGE = 'setting_values';
 // [2026-11-28 09:52 PM Johnny Chu - Chu Hoàng Anh] S004-W2-4 (PHASE-004 Q-P4-4, R-CORE-8) — thang cài đặt MỞ: lõi có bốn bậc nền (user → branch → tenant, "tenant" luôn cuối) và để app khai thêm bậc của mình
 // (kế toán: accounting_unit, giữa tenant và branch) bằng registerSettingScopes. Trước đây bậc kế toán viết cứng trong thang của lõi.
+/**
+ * Setting scope level: base `tenant`, `branch`, `user`, or any app-registered level name.
+ * @bizcity-role CTR POL
+ */
 export type SettingScopeType = 'tenant' | 'branch' | 'user' | (string & {});
+/**
+ * App-defined setting scope level: key, position between a wider and narrower level, existence check for scope ids, and optional legacy alias field.
+ * @bizcity-role CTR POL
+ */
 export interface SettingScopeDef {
   /** Tên bậc, chữ thường / gạch dưới (khớp ràng buộc 0006). */
   key: string;
@@ -171,6 +208,10 @@ export interface SettingScopeDef {
 const BASE_ORDER = ['user', 'branch', 'tenant'];
 const extraScopes = new Map<string, SettingScopeDef>();
 const SCOPE_KEY_RE = /^[a-z][a-z0-9_]{1,30}$/;
+/**
+ * Register app-defined setting scope levels between existing levels; throws on a bad key, the reserved `tenant` key, or unknown neighbour levels.
+ * @bizcity-role POL RNT
+ */
 export function registerSettingScopes(defs: SettingScopeDef[]): void {
   for (const d of defs) {
     if (!SCOPE_KEY_RE.test(d.key) || d.key === 'tenant') throw new Error(`Bậc cài đặt "${d.key}" sai khuôn / trùng bậc nền`);
@@ -179,21 +220,39 @@ export function registerSettingScopes(defs: SettingScopeDef[]): void {
     extraScopes.set(d.key, d);
   }
 }
-/** Chỉ cho kiểm thử. */
+/**
+ * Chỉ cho kiểm thử.
+ * @bizcity-role TST
+ */
 export function resetSettingScopes(): void { extraScopes.clear(); }
 // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — tên các bậc đang có (nền + app khai), để cửa HTTP kiểm `scope` trước khi đọc
-/** Các bậc cài đặt đang có, hẹp → rộng (nền user / branch / tenant + bậc app khai bằng registerSettingScopes). */
+/**
+ * Các bậc cài đặt đang có, hẹp → rộng (nền user / branch / tenant + bậc app khai bằng registerSettingScopes).
+ * @bizcity-role POL
+ */
 export function settingScopeKeys(): string[] { return scopeOrder(); }
 
 // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5c (open-silk #580) — nhóm của khoá ở màn tổng quan do app khai (open-ketoan: duyet / ketoan / nhaplieu / he-thong); không khai ⇒ miền của khoá
-/** Hàm chọn nhóm: trả mã nhóm cho khoá, hoặc undefined để hàm khai trước / miền của khoá quyết. */
+/**
+ * Hàm chọn nhóm: trả mã nhóm cho khoá, hoặc undefined để hàm khai trước / miền của khoá quyết.
+ * @bizcity-role CTR POL
+ */
 export type SettingsGroupFn = (key: string, entry: SettingEntry) => string | undefined;
 const groupFns: SettingsGroupFn[] = [];
-/** App khai cách gom khoá thành nhóm cho core.settings.overview / values. Hàm khai sau hỏi trước; mọi hàm trả undefined ⇒ miền của khoá. */
+/**
+ * App khai cách gom khoá thành nhóm cho core.settings.overview / values. Hàm khai sau hỏi trước; mọi hàm trả undefined ⇒ miền của khoá.
+ * @bizcity-role POL UIX
+ */
 export function registerSettingsGroups(fn: SettingsGroupFn): void { groupFns.unshift(fn); }
-/** Chỉ cho test. */
+/**
+ * Chỉ cho test.
+ * @bizcity-role TST
+ */
 export function resetSettingsGroups(): void { groupFns.length = 0; }
-/** Nhóm của khoá: theo hàm app khai, không thì miền (`bizcity.<miền>.…`). */
+/**
+ * Nhóm của khoá: theo hàm app khai, không thì miền (`bizcity.<miền>.…`).
+ * @bizcity-role POL UIX
+ */
 export function settingGroupOf(key: string, entry: SettingEntry): string {
   for (const fn of groupFns) { const g = fn(key, entry); if (typeof g === 'string' && g) return g; }
   return key.split('.')[1] ?? key;
@@ -206,12 +265,31 @@ function scopeOrder(): string[] {
   return order;
 }
 
+/**
+ * Lookup scope for reading a setting: branch, user, app-defined scopes, and effective date; `accountingUnitId` is a deprecated alias.
+ * @bizcity-role CTR POL
+ */
 export interface SettingScope { /** @deprecated tương thích open-ketoan (bậc app khai `alias: 'accountingUnitId'`); dùng `scopes`. Bỏ ở 0.8. */ accountingUnitId?: string; branchId?: string; userId?: string; /** Bậc do app khai: { accounting_unit: '12' }. */ scopes?: Record<string, string>; date?: string }
+/**
+ * Where a setting value came from: a specific scoped version, the `legacy` JSON store, or the `default`.
+ * @bizcity-role CTR POL
+ */
 export type SettingSource = { scope: SettingScopeType; scopeId: string; validFrom: string; version: number } | 'legacy' | 'default';
+/**
+ * Effective value of a setting key with its source (scoped version, legacy or default), config version and the basis of the applied version.
+ * @bizcity-role CTR POL
+ */
 export interface SettingRead { key: string; value: unknown; source: SettingSource; configVersion: number; /** Căn cứ của phiên bản đang áp (1.2); null khi nguồn là giá trị cũ / mặc định hoặc phiên bản chưa khai căn cứ. */ basis?: SettingBasis | null }
+/**
+ * One stored version of a setting: scope, value, effective date, version number, reason, basis, author and timestamp.
+ * @bizcity-role CTR POL
+ */
 export interface SettingVersion { scope: SettingScopeType; scopeId: string; value: unknown; validFrom: string; version: number; reason: string | null; basis: SettingBasis | null; by: string; at: string }
 
-/** Hôm nay theo giờ Việt Nam (YYYY-MM-DD) — ngày hiệu lực của cấu hình tính theo lịch Việt Nam như ngày chứng từ. */
+/**
+ * Hôm nay theo giờ Việt Nam (YYYY-MM-DD) — ngày hiệu lực của cấu hình tính theo lịch Việt Nam như ngày chứng từ.
+ * @bizcity-role FND
+ */
 export function settingsToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
@@ -251,6 +329,10 @@ function savedViewsProblem(v: unknown): string | null {
   }
   return null;
 }
+/**
+ * Validate a value against a setting `valueType` (boolean, string, string[], integer ranges, enums, saved-views...); returns an error message or `null` when valid.
+ * @bizcity-role GRD
+ */
 export function checkSettingValue(valueType: string, v: unknown): string | null {
   if (valueType === 'boolean') return typeof v === 'boolean' ? null : 'phải là true / false';
   if (valueType === 'string') return typeof v === 'string' && v.length <= 2000 ? null : 'phải là chuỗi (≤ 2000 ký tự)';
@@ -294,6 +376,7 @@ async function legacyValue(trx: Db, tenantId: string, parts: string[]): Promise<
 /**
  * Giá trị hiệu lực của `key` cho đơn vị ở phạm vi / ngày cho trước. Hẹp → rộng; ở mỗi phạm vi lấy phiên bản `valid_from ≤ ngày`
  * mới nhất. Khoá còn nhánh JSON cũ: ở phạm vi đơn vị, ngày hôm nay trở đi, nhánh JSON là giá trị hiện hành (đường ghi cũ còn chạy).
+ * @bizcity-role POL DAT
  */
 export async function getSetting(trx: Db, tenantId: string, key: string, scope: SettingScope = {}): Promise<SettingRead> {
   const entry = knownEntry(key);
@@ -328,6 +411,10 @@ export async function getSetting(trx: Db, tenantId: string, key: string, scope: 
   return { key, value: parseDefault(entry.default), source: 'default', configVersion: cv };
 }
 
+/**
+ * Input for writing a setting version: value, optional scope and scope id, effective date, reason and legal basis.
+ * @bizcity-role CTR POL
+ */
 export interface SetSettingInput {
   value: unknown;
   scope?: SettingScopeType;
@@ -342,6 +429,7 @@ export interface SetSettingInput {
  * Ghi một phiên bản mới của `key` (đường ghi duy nhất của khoá có `valueType`). Quyền settings:write do action kiểm; ở đây kiểm
  * quyền riêng của khoá (`can`), phạm vi, khuôn giá trị, lý do, ngày. Rồi: thêm dòng, ghi song song nhánh JSON cũ (phạm vi đơn vị,
  * hiệu lực ≤ hôm nay), tăng `config_version`, ghi nhật ký trước / sau.
+ * @bizcity-role POL DAT
  */
 export async function setSetting(
   trx: Db,
@@ -411,6 +499,10 @@ export async function setSetting(
 
 // [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 (B-15, R-CORE-8) — kỳ khoá và bể chờ nạp là dữ liệu của APP (kế toán: fiscal_periods / period_locks / intake_inbox); lõi hỏi qua nguồn app đăng ký.
 //   Chưa đăng ký ⇒ không có kỳ khoá, bể chờ 0 (app không có sổ thì không có kỳ). open-ketoan đăng ký trong installKetoanLegacy().
+/**
+ * App-provided hooks for setting impact previews: locked period containing a date, and count of pending intake items.
+ * @bizcity-role CTR POL
+ */
 export interface SettingImpactSource {
   /** Kỳ đã khoá chứa `date` (khoá chung; thêm khoá riêng chi nhánh khi `branchId`), hoặc null. */
   lockedPeriodAt?(trx: Db, tenantId: string, date: string, branchId: string | null): Promise<{ year: number; month: number } | null>;
@@ -418,15 +510,29 @@ export interface SettingImpactSource {
   pendingIntake?(trx: Db, tenantId: string): Promise<number>;
 }
 let impactSource: SettingImpactSource = {};
+/**
+ * Merge app-provided `SettingImpactSource` hooks (locked periods, pending intake) used by setting impact previews.
+ * @bizcity-role POL RNT
+ */
 export function registerSettingImpactSource(src: SettingImpactSource): void { impactSource = { ...impactSource, ...src }; }
-/** Chỉ cho test. */
+/**
+ * Chỉ cho test.
+ * @bizcity-role TST
+ */
 export function resetSettingImpactSource(): void { impactSource = {}; }
 
-/** Kỳ đã khoá chứa `date`, hoặc null — theo nguồn app đăng ký (registerSettingImpactSource). */
+/**
+ * Kỳ đã khoá chứa `date`, hoặc null — theo nguồn app đăng ký (registerSettingImpactSource).
+ * @bizcity-role POL
+ */
 export async function lockedPeriodAt(trx: Db, tenantId: string, date: string, branchId: string | null): Promise<{ year: number; month: number } | null> {
   return impactSource.lockedPeriodAt ? impactSource.lockedPeriodAt(trx, tenantId, date, branchId) : null;
 }
 
+/**
+ * Preview of a setting change: class, scope, effective date, whether retroactive, locked period that would block it, later versions, pending intake items and missing basis.
+ * @bizcity-role CTR POL
+ */
 export interface SettingImpact {
   key: string; class: 'A' | 'B' | 'C' | null; scope: SettingScopeType; scopeId: string; validFrom: string; today: string;
   /** Ngày hiệu lực lùi về trước hôm nay: chứng từ đã lập từ ngày đó không đổi, chỉ phép tính sau này đọc phiên bản mới. */
@@ -441,7 +547,10 @@ export interface SettingImpact {
   missingBasis: boolean;
 }
 
-/** Xem trước tác động của một lần đổi (không ghi gì, không chặn): người đổi thấy hậu quả trước khi bấm lưu (D030-12 bước 2). */
+/**
+ * Xem trước tác động của một lần đổi (không ghi gì, không chặn): người đổi thấy hậu quả trước khi bấm lưu (D030-12 bước 2).
+ * @bizcity-role POL
+ */
 export async function settingImpact(
   trx: Db, tenantId: string, key: string, input: { scope?: SettingScopeType; scopeId?: string; validFrom?: string },
 ): Promise<SettingImpact> {
@@ -485,7 +594,10 @@ async function assertScopeExists(trx: Db, tenantId: string, scope: SettingScopeT
   if (!r.rows[0]?.n) throw Errors.notFound(`${scope} ${id} của đơn vị`);
 }
 
-/** Mọi phiên bản của `key` trong đơn vị (mới trước). */
+/**
+ * Mọi phiên bản của `key` trong đơn vị (mới trước).
+ * @bizcity-role POL DAT
+ */
 export async function settingHistory(trx: Db, tenantId: string, key: string): Promise<SettingVersion[]> {
   knownEntry(key);
   const r = await sql<{ scope_type: SettingScopeType; scope_id: string; value: unknown; valid_from: string; version: number; reason: string | null; basis: SettingBasis | null; created_by: string; created_at: Date }>`
@@ -498,6 +610,7 @@ export async function settingHistory(trx: Db, tenantId: string, key: string): Pr
 /**
  * Ghi mục `section` (vd "purchase" của phân hệ Mua hàng) trong tenants.settings của đơn vị: thay cả mục, giữ các mục khác.
  * Chỉ cho mục cấu hình riêng của một module (không phải khoá registry của Core); quyền ghi do route / action gọi kiểm.
+ * @bizcity-role DAT
  */
 export async function writeTenantSection(trx: Db, tenantId: string, section: string, value: unknown): Promise<void> {
   if (!/^[a-z][a-z0-9_]*$/.test(section)) throw Errors.validation(`Mục cấu hình "${section}" sai khuôn`);

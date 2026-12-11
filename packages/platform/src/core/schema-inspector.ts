@@ -1,4 +1,5 @@
 // @bizcity-layer P diagnostics
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:32 PM Johnny Chu - Chu Hoàng Anh] S046-14 — lượt C app mỏng: soi lược đồ rút từ open-ketoan (apps/api/src/modules/system/schema.service.ts).
 //   Lõi giữ phần đọc pg_catalog; phần mô tả bảng (nhóm, tên, thuật ngữ nghiệp vụ, giải thích cột / trigger) app đăng ký bằng
 //   registerSchemaCatalog — open-ketoan đăng ký schema-catalog.ts của mình. Nhiều lần đăng ký thì gộp (khoá sau thắng). Lõi không giữ chữ nghiệp vụ (R-VAI).
@@ -9,8 +10,20 @@
 import { sql } from 'kysely';
 import { db, type Db } from '../db/client.js';
 
+/**
+ * Table group shown in the schema inspector: key, label and summary.
+ * @bizcity-role CTR TRS
+ */
 export interface SchemaGroup { key: string; label: string; summary: string }
+/**
+ * Registered description of a table: group, label, optional term, purpose and owning module.
+ * @bizcity-role CTR TRS
+ */
 export interface SchemaTableInfo { group: string; label: string; term?: string; purpose: string; module?: string }
+/**
+ * App-registered descriptions for the schema inspector: table groups, table info, trigger notes and generic column notes.
+ * @bizcity-role CTR TRS
+ */
 export interface SchemaCatalog {
   groups?: readonly SchemaGroup[];
   tables?: Readonly<Record<string, SchemaTableInfo>>;
@@ -25,7 +38,10 @@ const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {};
 const TRIGGER_NOTES: Record<string, string> = {};
 const COLUMN_NOTES: Record<string, string> = {};
 
-/** App đăng ký mô tả bảng / cột / trigger cho màn soi lược đồ. Nhóm trùng khoá thì thay; bảng, ghi chú trùng tên thì khoá sau thắng. */
+/**
+ * App đăng ký mô tả bảng / cột / trigger cho màn soi lược đồ. Nhóm trùng khoá thì thay; bảng, ghi chú trùng tên thì khoá sau thắng.
+ * @bizcity-role TRS RNT
+ */
 export function registerSchemaCatalog(c: SchemaCatalog): void {
   for (const g of c.groups ?? []) {
     const i = SCHEMA_GROUPS.findIndex((x) => x.key === g.key);
@@ -36,12 +52,19 @@ export function registerSchemaCatalog(c: SchemaCatalog): void {
   Object.assign(COLUMN_NOTES, c.columnNotes ?? {});
 }
 
-/** Chỉ cho test: xoá mọi mô tả đã đăng ký. */
+/**
+ * Chỉ cho test: xoá mọi mô tả đã đăng ký.
+ * @bizcity-role TST
+ */
 export function _resetSchemaCatalog(): void {
   SCHEMA_GROUPS.length = 0;
   for (const o of [SCHEMA_TABLES, TRIGGER_NOTES, COLUMN_NOTES]) for (const k of Object.keys(o)) delete o[k];
 }
 
+/**
+ * Column as reported by the schema inspector: name, type, nullability, default, identity flag and comment.
+ * @bizcity-role CTR TRS
+ */
 export interface SchemaColumn {
   name: string;
   type: string;
@@ -54,6 +77,10 @@ export interface SchemaColumn {
   references: { table: string; column: string } | null;
 }
 
+/**
+ * Table as reported by the schema inspector: name, group, label, term, purpose, owning module, plus its columns and related metadata.
+ * @bizcity-role CTR TRS
+ */
 export interface SchemaTable {
   name: string;
   group: string;
@@ -72,7 +99,10 @@ export interface SchemaTable {
   triggers: { name: string; func: string; def: string; note: string | null }[];
 }
 
-/** Cấu trúc thật của schema public + mô tả đã đăng ký. `conn` mặc định là kết nối chung của lõi. */
+/**
+ * Cấu trúc thật của schema public + mô tả đã đăng ký. `conn` mặc định là kết nối chung của lõi.
+ * @bizcity-role TRS DAT
+ */
 export async function readSchema(conn: Db = db) {
   const [tables, columns, constraints, indexes, triggers] = await Promise.all([
     sql<{ name: string; comment: string | null; rows: string }>`

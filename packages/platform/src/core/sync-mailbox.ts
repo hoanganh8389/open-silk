@@ -1,4 +1,5 @@
 // @bizcity-layer P events
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 10:05 PM Johnny Chu - Chu Hoàng Anh] S002-4e phần 2 — hộp thư kết nối: đọc / mở một gói / thử lại / mở lại từ cách ly (mockup k4, k5 chủ duyệt
 //   2026-11-30; ADR-0003 §2.4 bước 5). Chỉ đọc + đổi TRẠNG THÁI; không action nào sửa được nội dung gói (R-STD-SYNC-5).
 /**
@@ -37,7 +38,10 @@ registerModulePermissions('sync', [
 const FOLDERS = ['inbox', 'sent', 'outbox', 'buffered', 'quarantined', 'failed'] as const;
 const SENSITIVE = /(phone|dien[-_]?thoai|sdt|email|mail|address|dia[-_]?chi|cccd|cmnd|passport|tax|mst|salary|luong|bank|tai[-_]?khoan|account|password|token|secret|birth|ngay[-_]?sinh|name|ten)/i;
 
-/** Che trường nhạy cảm theo tên khoá (giá trị ⇒ "•••"), mọi cấp. Số tiền / mã / số lượng giữ nguyên để đối chiếu. */
+/**
+ * Che trường nhạy cảm theo tên khoá (giá trị ⇒ "•••"), mọi cấp. Số tiền / mã / số lượng giữ nguyên để đối chiếu.
+ * @bizcity-role GRD TRS
+ */
 export function maskPayload(v: unknown, depth = 0): unknown {
   if (depth > 12) return '…';
   if (Array.isArray(v)) return v.map((x) => maskPayload(x, depth + 1));
@@ -54,6 +58,10 @@ const row = z.object({
 type Row = z.infer<typeof row>;
 const iso = (d: unknown) => new Date(d as string).toISOString();
 
+/**
+ * Action `core.sync.mailbox.list` (GET /api/v1/sync/mailbox): list inbound or outbound sync packages of a folder (inbox, buffered, quarantined, failed, sent, outbox) with counts.
+ * @bizcity-role EVT TRS
+ */
 export const syncMailboxListAction = defineAction({
   id: 'core.sync.mailbox.list', title: 'Hộp thư kết nối: danh sách gói', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({ folder: z.enum(FOLDERS).default('inbox'), peer: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }),
@@ -96,6 +104,10 @@ export const syncMailboxListAction = defineAction({
 
 const REF = z.string().regex(/^(\d{1,18}|[a-z0-9][a-z0-9-]{1,62}\/[0-9a-f-]{36})$/);
 
+/**
+ * Action `core.sync.mailbox.open` (GET /api/v1/sync/mailbox/:dir/:ref): return the details of one inbound or outbound sync package.
+ * @bizcity-role EVT TRS
+ */
 export const syncMailboxOpenAction = defineAction({
   id: 'core.sync.mailbox.open', title: 'Hộp thư kết nối: mở một gói', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({ dir: z.enum(['in', 'out']), ref: REF }),
@@ -139,6 +151,10 @@ export const syncMailboxOpenAction = defineAction({
   },
 });
 
+/**
+ * Action `core.sync.mailbox.retry`: reset a failed inbound package or dead outbound delivery so it is retried; conflict if it is not in a retryable state.
+ * @bizcity-role EVT TRS
+ */
 export const syncMailboxRetryAction = defineAction({
   id: 'core.sync.mailbox.retry', title: 'Hộp thư kết nối: thử lại gói lỗi', permission: 'sync:manage', effect: 'write', idempotency: 'required', sideEffects: ['external'],
   input: z.object({ dir: z.enum(['in', 'out']), ref: REF, reason: z.string().trim().min(5).max(500) }),
@@ -162,6 +178,10 @@ export const syncMailboxRetryAction = defineAction({
   },
 });
 
+/**
+ * Action `core.sync.mailbox.reopen`: move a quarantined inbound package back to `received` for reprocessing; refuses content-mismatch quarantines. Requires `sync:quarantine`.
+ * @bizcity-role EVT TRS
+ */
 export const syncMailboxReopenAction = defineAction({
   id: 'core.sync.mailbox.reopen', title: 'Hộp thư kết nối: mở lại gói từ cách ly', permission: 'sync:quarantine', effect: 'write', idempotency: 'required', sideEffects: ['external'],
   input: z.object({ ref: z.string().regex(/^\d{1,18}$/), reason: z.string().trim().min(5).max(500) }),
@@ -212,6 +232,10 @@ async function pausedMap(tx: Parameters<typeof getSetting>[0], tenantId: string)
   return out;
 }
 const hostOf = (u: string): string | null => { try { return new URL(u).host; } catch { return null; } };
+/**
+ * Action `core.sync.peers.list` (GET /api/v1/sync/peers): list connected installs with send/receive roles, circuit state, pause state and delivery statistics.
+ * @bizcity-role EVT TRS
+ */
 export const syncPeersListAction = defineAction({
   id: 'core.sync.peers.list', title: 'Kết nối: các bản cài đã nối', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({}),
@@ -274,6 +298,10 @@ async function setPaused(ctx: { data: { tx: unknown }; tenant: { id: string }; a
   }
   return { peer, paused: (await pausedMap(tx, ctx.tenant.id)).get(peer) ?? null, changed: has !== on };
 }
+/**
+ * Action `core.sync.peers.pause` (POST /api/v1/sync/peers/:peer/pause): pause outbound delivery to a peer install, with a required reason.
+ * @bizcity-role EVT
+ */
 export const syncPeersPauseAction = defineAction({
   id: 'core.sync.peers.pause', title: 'Kết nối: tạm dừng gửi tới một bản cài', permission: 'sync:manage', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
   input: z.object({ peer: PeerArg, reason: z.string().trim().min(3, 'lý do tạm dừng ít nhất 3 ký tự').max(500) }),
@@ -282,6 +310,10 @@ export const syncPeersPauseAction = defineAction({
   evidence: { objectType: 'sync-peer', objectId: (i) => i.peer },
   async handler(ctx, { peer, reason }) { return setPaused(ctx as never, peer, true, reason); },
 });
+/**
+ * Action `core.sync.peers.resume` (POST /api/v1/sync/peers/:peer/resume): resume outbound delivery to a paused peer install.
+ * @bizcity-role EVT
+ */
 export const syncPeersResumeAction = defineAction({
   id: 'core.sync.peers.resume', title: 'Kết nối: chạy lại gửi tới một bản cài', permission: 'sync:manage', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
   input: z.object({ peer: PeerArg, reason: z.string().trim().max(500).optional() }),
@@ -298,6 +330,10 @@ const PingOut = z.object({
   httpStatus: z.number().nullable(), reason: z.string().nullable(), message: z.string(), latencyMs: z.number(), receivedAt: z.string().nullable(),
 });
 const SYNC_ACTOR_KINDS = ['user', 'apikey', 'ai', 'system'] as const;
+/**
+ * Action `core.sync.peers.test` (POST /api/v1/sync/peers/:peer/test): send a test package via `pingPeer` and return where it failed; not-found if no outbound peer is declared.
+ * @bizcity-role EVT TRS
+ */
 export const syncPeersTestAction = defineAction({
   id: 'core.sync.peers.test', title: 'Kết nối: thử kết nối tới một bản cài', permission: 'sync:manage', effect: 'write', idempotency: 'natural', sideEffects: ['external'],
   input: z.object({ peer: PeerArg }),
@@ -316,4 +352,8 @@ export const syncPeersTestAction = defineAction({
   },
 });
 
+/**
+ * Sync mailbox and peer actions for apps to mount: mailbox list/open/retry/reopen and peers list/pause/resume/test.
+ * @bizcity-role EVT TRS
+ */
 export const SYNC_MAILBOX_ACTIONS: AnyActionDef[] = [syncMailboxListAction, syncMailboxOpenAction, syncMailboxRetryAction, syncMailboxReopenAction, syncPeersListAction, syncPeersPauseAction, syncPeersResumeAction, syncPeersTestAction] as AnyActionDef[];

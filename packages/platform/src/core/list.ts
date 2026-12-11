@@ -1,4 +1,5 @@
 // @bizcity-layer P list
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-28 09:05 PM Johnny Chu - Chu Hoàng Anh] S003-4 — defineListAction (bizcity_list@1): khai một danh sách (nguồn + cột + quyền) ⇒ lõi sinh action danh sách (q · f.<cột>.<phép> · sort ·
 // con trỏ keyset · count · sums · phạm vi vai · che cột theo quyền) và action xuất (csv · json · ndjson; quyền xuất riêng; ghi bằng chứng; ≤ 10 000 dòng, lớn hơn chờ việc nền S003-11).
 // Cột chỉ là ĐỊNH DANH SQL do mã app khai (không bao giờ lấy từ người dùng); mọi giá trị đi qua tham số.
@@ -12,14 +13,30 @@ import { Errors } from './errors.js';
 import { disabledGatedModules } from './module-registry.js';
 import { xlsxWorkbook } from './xlsx.js';
 // [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — dạng xuất của danh sách
+/**
+ * Supported list export formats: `csv`, `json`, `ndjson` and `xlsx`.
+ * @bizcity-role CTR DAT
+ */
 export const LIST_EXPORT_FORMATS = ['csv', 'json', 'ndjson', 'xlsx'] as const;
+/**
+ * One of the export formats in `LIST_EXPORT_FORMATS`.
+ * @bizcity-role CTR DAT
+ */
 export type ListExportFormat = (typeof LIST_EXPORT_FORMATS)[number];
 import { defineAction, type ActionContext, type AnyActionDef } from './actions.js';
 import { formatListQuery, parseListQuery, type ListFilter, type ListOp, type ListQuery } from './list-query.js';
 // [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — xuất nền (R-STD-LIST-8): <module>.<thực thể>.export-start xếp việc ở core/list-export.ts (chỉ dùng trong handler ⇒ vòng import an toàn)
 import { startListExport } from './list-export.js';
 
+/**
+ * Column type of a declarative list (text, number, money, qty, date, enum, status, bool, or catalog references such as item, partner, branch, user).
+ * @bizcity-role CTR UIX
+ */
 export type ColType = 'text' | 'number' | 'money' | 'qty' | 'date' | 'datetime' | 'enum' | 'status' | 'bool' | 'item' | 'partner' | 'contact' | 'branch' | 'user';
+/**
+ * Column of a `ListDef`: field name, type, label, SQL expression, allowed filter ops, sort / search / sum flags and optional view permission for masking.
+ * @bizcity-role CTR DAT
+ */
 export interface ListColumn {
   field: string; type: ColType; label: string;
   /** Biểu thức SQL của cột (định danh hoặc biểu thức cố định do mã khai). */
@@ -31,6 +48,10 @@ export interface ListColumn {
   /** Quyền xem cột (R-STD-LIST-11): thiếu quyền ⇒ che giá trị, không bỏ cột. */
   permission?: Permission;
 }
+/**
+ * Declarative list definition: `<module>.<entity>.list` id, view / export permissions, source table, columns, default sort and filters, scope columns, export formats and hooks.
+ * @bizcity-role CTR DAT
+ */
 export interface ListDef {
   /** `<module>.<thực thể>.list` */
   id: string;
@@ -58,28 +79,74 @@ export interface ListDef {
   /** Chỉ thêm khoá mới vào dòng (không sửa cột đã khai); xuất (export) chỉ ghi cột đã khai nên không mang các khoá này. */
   decorate?: (tx: Db, tenantId: string, rows: ListRow[], viewer: Viewer | undefined) => Promise<void>;
 }
+/**
+ * Row scope for a list query: scope name to allowed values; null or missing means unrestricted, an empty array means no rows.
+ * @bizcity-role CTR GRD
+ */
 export type ListScope = Record<string, readonly string[] | null | undefined>;
+/**
+ * Permission probe for the list caller (`can(permission)`), used to mask columns the viewer may not see.
+ * @bizcity-role CTR GRD
+ */
 export interface Viewer { can(p: Permission): boolean }
+/**
+ * One list result row, keyed by column field.
+ * @bizcity-role CTR DAT
+ */
 export type ListRow = Record<string, unknown>;
+/**
+ * One page of list results: rows plus meta with next cursor, optional total and column sums, the normalized query and masked columns.
+ * @bizcity-role CTR DAT
+ */
 export interface ListPageResult { data: ListRow[]; meta: { nextCursor: string | null; total?: number; sums?: Record<string, number>; query: ListQuery; masked?: string[] } }
 
+/**
+ * Row cap (10 000) for an immediate list export; larger exports must use the background export.
+ * @bizcity-role DAT GRD
+ */
 export const EXPORT_MAX_ROWS = 10_000;
 // [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — trần xuất nền (đo trên máy dev, 8 cột: 200 000 dòng csv / json / ndjson; xlsx dựng cả trang tính trong bộ nhớ ⇒ trần riêng)
-/** Trần dòng của xuất nền (csv · json · ndjson). */
+/**
+ * Trần dòng của xuất nền (csv · json · ndjson).
+ * @bizcity-role DAT GRD
+ */
 export const EXPORT_BG_MAX_ROWS = 200_000;
-/** Trần dòng của xuất nền dạng xlsx (trang tính dựng trọn trong bộ nhớ trước khi nén). */
+/**
+ * Trần dòng của xuất nền dạng xlsx (trang tính dựng trọn trong bộ nhớ trước khi nén).
+ * @bizcity-role DAT GRD
+ */
 export const EXPORT_BG_MAX_ROWS_XLSX = 100_000;
+/**
+ * Return the background export row cap for a format: `EXPORT_BG_MAX_ROWS_XLSX` for xlsx, otherwise `EXPORT_BG_MAX_ROWS`.
+ * @bizcity-role DAT GRD
+ */
 export const exportBgMaxRows = (format: ListExportFormat): number => (format === 'xlsx' ? EXPORT_BG_MAX_ROWS_XLSX : EXPORT_BG_MAX_ROWS);
-/** Tuỳ chọn của bước dựng tệp xuất: trần dòng, cỡ trang đọc, lỗi khi vượt trần. */
+/**
+ * Tuỳ chọn của bước dựng tệp xuất: trần dòng, cỡ trang đọc, lỗi khi vượt trần.
+ * @bizcity-role CTR DAT
+ */
 export interface ExportOpts { maxRows?: number; pageSize?: number; tooLarge?: (max: number) => Error }
-/** Tệp xuất dạng byte (xuất nền lưu thẳng vào kho tệp, không qua base64). */
+/**
+ * Tệp xuất dạng byte (xuất nền lưu thẳng vào kho tệp, không qua base64).
+ * @bizcity-role CTR DAT
+ */
 export interface ExportFile { format: ListExportFormat; filename: string; contentType: string; data: Buffer; rowCount: number; masked?: string[]; filterHash: string }
 // Danh sách có xuất (theo id) — việc xuất nền tìm lại ListDef theo id lúc chạy.
 const exportable = new Map<string, ListDef>();
-/** ListDef có xuất theo id (đã khai qua defineListAction). */
+/**
+ * ListDef có xuất theo id (đã khai qua defineListAction).
+ * @bizcity-role DAT
+ */
 export const exportableList = (id: string): ListDef | undefined => exportable.get(id);
-/** Bộ lọc đã chuẩn hoá (bỏ con trỏ, cỡ trang, tổng) — đầu vào của filterHash. */
+/**
+ * Bộ lọc đã chuẩn hoá (bỏ con trỏ, cỡ trang, tổng) — đầu vào của filterHash.
+ * @bizcity-role DAT
+ */
 export const cleanExportQuery = (query: ListQuery): ListQuery => parseListQuery(formatListQuery({ ...query, cursor: undefined, limit: undefined, sums: undefined }));
+/**
+ * Return a 16-hex-char SHA-256 hash of the normalized export filter (cursor, limit and sums removed), used to identify an export's query.
+ * @bizcity-role DAT TRS
+ */
 export const exportFilterHash = (query: ListQuery): string => createHash('sha256').update(JSON.stringify(cleanExportQuery(query))).digest('hex').slice(0, 16);
 const ORD: ListOp[] = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'between'];
 const TEXTOPS: ListOp[] = ['eq', 'ne', 'in', 'nin', 'prefix', 'like'];
@@ -98,6 +165,10 @@ function numOut(v: unknown, c: Pick<ListColumn, 'field' | 'label'>): number | nu
   }
 }
 
+/**
+ * Validate a `ListDef` and throw on a bad id, non-identifier source / id / tenant SQL, invalid or duplicate column fields, bad default sort or scope columns.
+ * @bizcity-role GRD CTR
+ */
 export function validateListDef(def: ListDef): void {
   if (!/^[a-z][a-z0-9-]*\.[a-z][a-z0-9_-]*\.list$/.test(def.id)) throw new Error(`Mã danh sách dạng <module>.<thực thể>.list: ${def.id}`);
   if (!IDENT.test(def.from) || !IDENT.test(def.idSql ?? 'id') || !IDENT.test(def.tenantSql ?? 'tenant_id')) throw new Error(`${def.id}: from / idSql / tenantSql phải là định danh SQL`);
@@ -111,7 +182,10 @@ export function validateListDef(def: ListDef): void {
   for (const col of Object.values(def.scope ?? {})) if (!IDENT.test(col)) throw new Error(`${def.id}: scope trỏ tới "${col}" không phải định danh`);
 }
 
-/** ListDef dạng JSON chuẩn (`GET /api/v1/lists/<id>`) — web-shell dựng bảng + thanh lọc từ đây; agent biết lọc được gì. */
+/**
+ * ListDef dạng JSON chuẩn (`GET /api/v1/lists/<id>`) — web-shell dựng bảng + thanh lọc từ đây; agent biết lọc được gì.
+ * @bizcity-role CTR UIX
+ */
 export function listDefJson(def: ListDef) {
   return {
     contract: 'bizcity_list@1', id: def.id, label: def.label, permission: def.permission, ...(def.exportPermission ? { exportPermission: def.exportPermission } : {}),
@@ -167,7 +241,10 @@ function dec(cur: string, sig: string): unknown[] {
   throw Errors.validation('Con trỏ (cursor) không hợp lệ — tải lại từ trang đầu', { field: 'cursor' });
 }
 
-/** Che giá trị cột thiếu quyền xem (R-STD-LIST-11): chữ giữ 2 đầu + 3 cuối (`09…567`), số bỏ trống. */
+/**
+ * Che giá trị cột thiếu quyền xem (R-STD-LIST-11): chữ giữ 2 đầu + 3 cuối (`09…567`), số bỏ trống.
+ * @bizcity-role GRD
+ */
 export function maskValue(v: unknown): unknown {
   if (v === null || v === undefined) return v;
   if (typeof v === 'number' || typeof v === 'boolean') return null;
@@ -179,6 +256,7 @@ export function maskValue(v: unknown): unknown {
 /**
  * Một ô CSV (RFC 4180) đã chặn chèn công thức. Chỉ áp cho chuỗi: số / boolean giữ nguyên (số -5 vẫn là số âm).
  * Chuỗi có dấu phẩy / nháy kép / xuống dòng được bọc nháy kép như trước.
+ * @bizcity-role FND GRD
  */
 export function csvCell(v: unknown): string {
   if (v === null || v === undefined) return '';
@@ -187,6 +265,10 @@ export function csvCell(v: unknown): string {
   return /[",\r\n]/.test(s) ? '"' + s.split('"').join('""') + '"' : s;
 }
 
+/**
+ * Tenant-scoped engine that runs a `ListDef` query (`run`: filter, sort, cursor page, sums, masking) and builds exports (`export`, `exportFile`).
+ * @bizcity-role DAT GRD
+ */
 export const listEngine = {
   async run(tx: Db, tenantId: string, def: ListDef, query: ListQuery, scope: ListScope = {}, viewer?: Viewer, opts: { maxLimit?: number } = {}): Promise<ListPageResult> {
     const limit = Math.min(query.limit ?? 50, opts.maxLimit ?? 200);
@@ -339,13 +421,22 @@ const scopeOf = (def: ListDef, ctx: ActionContext): ListScope => {
 };
 const viewerOf = (ctx: ActionContext): Viewer => ({ can: (p) => ctx.can(p) });
 // [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 — tìm đa thực thể (core/search.ts) chạy danh sách với đúng phạm vi + người xem như action danh sách
+/**
+ * Alias of the internal `scopeOf`: derive a `ListScope` from an action context, mapping the caller's branch scope to the list's `orgUnits` scope.
+ * @bizcity-role GRD
+ */
 export const listScopeOf = scopeOf;
+/**
+ * Alias of the internal `viewerOf`: build a `Viewer` whose `can` delegates to the action context's permission check.
+ * @bizcity-role GRD
+ */
 export const listViewerOf = viewerOf;
 
 /**
  * Khai danh sách ⇒ action: `<id>` (danh sách, đọc), `<module>.<thực thể>.export` (xuất ngay ≤ 10 000 dòng, ghi bằng chứng, quyền xuất riêng) và
  * `<module>.<thực thể>.export-start` (xuất nền, core/list-export.ts). App đưa cả ba vào `mountActions`.
  * Danh sách đọc được qua MCP (chỉ đọc); xuất không mở cho AI (ai: 'deny').
+ * @bizcity-role DAT RNT
  */
 export function defineListAction(def: ListDef): { list: AnyActionDef; export?: AnyActionDef; exportStart?: AnyActionDef; def: ListDef } {
   validateListDef(def);

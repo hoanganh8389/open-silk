@@ -1,4 +1,5 @@
 // @bizcity-layer P+A data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-08 11:33 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — sửa trùng số migration 0080 (W2a và gói K3 cùng merge): RENAMED thêm 0081_nguoi_tao_su_viec_bat_buoc, 0082_khoa_ky_o_csdl (R-DB-3)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 12:37 AM Johnny Chu - Chu Hoàng Anh] PHASE-001 — migration đúng chuẩn, vai trò CSDL thường cho API, bộ test xanh.
@@ -32,13 +33,22 @@ import { MIGRATIONS_DIR } from './paths.js';
 
 const FILE_RE = /^\d{4}_.+\.sql$/;
 
-/** Một thư mục migration có tên (vd `platform`, `cake`). */
+/**
+ * Một thư mục migration có tên (vd `platform`, `cake`).
+ * @bizcity-role CTR DAT
+ */
 export interface MigrationSource { name: string; dir: string }
 
-/** Phần client tối thiểu trình chạy cần — hook nhận cùng kiểu. */
+/**
+ * Phần client tối thiểu trình chạy cần — hook nhận cùng kiểu.
+ * @bizcity-role CTR DAT
+ */
 export interface MigrationClient { query<R extends pg.QueryResultRow = pg.QueryResultRow>(text: string, values?: unknown[]): Promise<pg.QueryResult<R>> }
 
-/** Cổng cho phần riêng của từng app (R-PLAT-2). Mặc định không có gì. */
+/**
+ * Cổng cho phần riêng của từng app (R-PLAT-2). Mặc định không có gì.
+ * @bizcity-role CTR DAT RNT
+ */
 export interface MigrationHooks {
   /** Trước khi áp: ghi nhận file đã có bằng đường khác (gộp gốc, đổi tên…), thêm vào `done`. */
   beforeApply?(c: MigrationClient, done: Set<string>, log: (m: string) => void): Promise<void>;
@@ -61,11 +71,18 @@ export interface MigrationHooks {
 }
 
 // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (TE-AT-23) — dấu vân tệp migration: nội dung chuẩn hoá xuống dòng (L-46: CRLF / LF không phải "sửa")
-/** sha256 (hex) của nội dung migration, CRLF ⇒ LF trước khi băm. */
+/**
+ * sha256 (hex) của nội dung migration, CRLF ⇒ LF trước khi băm.
+ * @bizcity-role DAT FND
+ */
 export function migrationChecksum(sqlText: string): string {
   return createHash('sha256').update(sqlText.replace(/\r\n/g, '\n')).digest('hex');
 }
 
+/**
+ * Result of `checkMigrationChecksums`: number of applied migrations checked, files whose content no longer matches the recorded checksum, and files with no checksum yet.
+ * @bizcity-role CTR DAT TRS
+ */
 export interface ChecksumReport {
   /** Số tệp đã áp có trong kế hoạch và đã đối chiếu (có dấu vân). */
   checked: number;
@@ -75,7 +92,10 @@ export interface ChecksumReport {
   unrecorded: string[];
 }
 
-/** So dấu vân đã ghi với tệp hiện có. CHỈ ĐỌC — dùng cho phép kiểm MIGRATION_CHECKSUM và trước khi áp. Chưa có bảng / cột ⇒ báo rỗng. */
+/**
+ * So dấu vân đã ghi với tệp hiện có. CHỈ ĐỌC — dùng cho phép kiểm MIGRATION_CHECKSUM và trước khi áp. Chưa có bảng / cột ⇒ báo rỗng.
+ * @bizcity-role DAT TRS
+ */
 export async function checkMigrationChecksums(q: MigrationClient, given: MigrationSet = {}): Promise<ChecksumReport> {
   const out: ChecksumReport = { checked: 0, mismatched: [], unrecorded: [] };
   const col = await q.query<{ ok: boolean }>("SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'schema_migrations' AND column_name = 'checksum') AS ok");
@@ -93,13 +113,22 @@ export async function checkMigrationChecksums(q: MigrationClient, given: Migrati
 // [2026-11-29 03:58 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — cấu hình migration MẶC ĐỊNH của app: lời gọi không tham số (`runMigrations()`, `pendingMigrations()`,
 //   `requiredSchemaVersion()`) của app cũ dùng cấu hình app đăng ký lúc nạp (vd installKetoanLegacy). Không đăng ký ⇒ hành vi cũ (một nguồn db/migrations, không hook).
 let defaults: { sources?: MigrationSource[]; hooks?: MigrationHooks } = {};
-/** App đăng ký nguồn + hook dùng khi lời gọi không truyền `sources` / `dir` / `hooks`. Gọi lại ⇒ thay. */
+/**
+ * App đăng ký nguồn + hook dùng khi lời gọi không truyền `sources` / `dir` / `hooks`. Gọi lại ⇒ thay.
+ * @bizcity-role DAT RNT
+ */
 export function registerMigrationDefaults(d: { sources?: MigrationSource[]; hooks?: MigrationHooks }): void { defaults = { ...d }; }
 // [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] L-169 — chẩn đoán L1 (MIGRATIONS_PENDING, MIGRATION_CHECKSUM) gọi pendingMigrations / checkMigrationChecksums KHÔNG truyền nguồn ⇒ dùng nguồn mặc định; app UAR (createServer, personal-assets, minimal-app) truyền nguồn trực tiếp cho runMigrations mà không đăng ký ⇒ hai phép kiểm đọc thư mục không tồn tại (ENOENT) và "không chạy được".
 //   Hàm này chỉ đăng ký NGUỒN (giữ nguyên hook đã đăng ký, khác registerMigrationDefaults thay cả hai). Gọi lại ⇒ thay nguồn.
-/** App đăng ký nguồn migration mà nó chạy, để chẩn đoán và lời gọi không tham số dùng ĐÚNG nguồn đó. Không đổi hook đã đăng ký. */
+/**
+ * App đăng ký nguồn migration mà nó chạy, để chẩn đoán và lời gọi không tham số dùng ĐÚNG nguồn đó. Không đổi hook đã đăng ký.
+ * @bizcity-role DAT RNT
+ */
 export function registerMigrationSources(sources: readonly MigrationSource[]): void { defaults = { ...defaults, sources: sources.map((s) => ({ ...s })) }; }
-/** Cho test. */
+/**
+ * Cho test.
+ * @bizcity-role TST DAT
+ */
 export function resetMigrationDefaults(): void { defaults = {}; }
 const withDefaults = <T extends MigrationSet & { hooks?: MigrationHooks }>(o: T): T => ({
   ...o,
@@ -107,6 +136,10 @@ const withDefaults = <T extends MigrationSet & { hooks?: MigrationHooks }>(o: T)
   ...(o.hooks ? {} : defaults.hooks ? { hooks: defaults.hooks } : {}),
 });
 
+/**
+ * Which migrations to use: a single `dir` (default db/migrations) or several named `sources` merged by file name.
+ * @bizcity-role CTR DAT
+ */
 export interface MigrationSet {
   /** Một thư mục (cách cũ); trống = db/migrations. Bỏ qua khi có `sources`. */
   dir?: string;
@@ -114,17 +147,28 @@ export interface MigrationSet {
   sources?: MigrationSource[];
 }
 
+/**
+ * Options for `runMigrations`: a `MigrationSet` plus optional target connection string (default `DATABASE_URL`) and app hooks.
+ * @bizcity-role CTR DAT
+ */
 export interface RunMigrationsOptions extends MigrationSet {
   /** Database cần nâng; trống = DATABASE_URL. */
   connectionString?: string;
   hooks?: MigrationHooks;
 }
 
+/**
+ * One migration in the plan: file name, owning source name and absolute path.
+ * @bizcity-role CTR DAT
+ */
 export type PlannedMigration = { file: string; source: string; full: string };
 
 const sourcesOf = (o: MigrationSet): MigrationSource[] => (o.sources?.length ? o.sources : [{ name: 'app', dir: o.dir ?? MIGRATIONS_DIR }]);
 
-/** Danh sách tệp của mọi nguồn, theo tên. Trùng tên giữa hai nguồn ⇒ lỗi (D-PLAT-5: mỗi app một dải số). */
+/**
+ * Danh sách tệp của mọi nguồn, theo tên. Trùng tên giữa hai nguồn ⇒ lỗi (D-PLAT-5: mỗi app một dải số).
+ * @bizcity-role DAT
+ */
 export function planMigrations(o: MigrationSet = {}): PlannedMigration[] {
   const seen = new Map<string, string>();
   const out: PlannedMigration[] = [];
@@ -145,6 +189,10 @@ export function planMigrations(o: MigrationSet = {}): PlannedMigration[] {
   return out.sort((a, b) => a.file.localeCompare(b.file));
 }
 
+/**
+ * Apply pending migrations on a dedicated connection under an advisory lock, recording name, source and checksum; throws `MIGRATION_CHECKSUM_MISMATCH` if an applied file was edited. Returns applied file names.
+ * @bizcity-role DAT RNT
+ */
 export async function runMigrations(log: (msg: string) => void = console.log, given: RunMigrationsOptions = {}): Promise<string[]> {
   const opts = withDefaults(given);
   // Kết nối RIÊNG bằng vai trò của DATABASE_URL (chủ sở hữu bảng), không mượn pool của API: kết nối trong pool có thể đã chuyển
@@ -234,13 +282,19 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
   }
 }
 
-/** Phiên bản lược đồ bản ứng dụng này cần: tên tệp migration cuối cùng của mọi nguồn (cổng lược đồ, R-SITE-9). */
+/**
+ * Phiên bản lược đồ bản ứng dụng này cần: tên tệp migration cuối cùng của mọi nguồn (cổng lược đồ, R-SITE-9).
+ * @bizcity-role DAT GRD
+ */
 export function requiredSchemaVersion(set: string | MigrationSet = {}): string {
   const plan = planMigrations(typeof set === 'string' ? { dir: set } : withDefaults(set));
   return plan[plan.length - 1]?.file ?? '';
 }
 
-/** Phiên bản lược đồ của một database: tên migration lớn nhất đã áp (không tính migration module `key/…`). Chưa có bảng schema_migrations → null. */
+/**
+ * Phiên bản lược đồ của một database: tên migration lớn nhất đã áp (không tính migration module `key/…`). Chưa có bảng schema_migrations → null.
+ * @bizcity-role DAT TRS
+ */
 export async function appliedSchemaVersion(c: { query: (q: string) => Promise<{ rows: Array<{ v: string | null }> }> }): Promise<string | null> {
   if (!(await c.query("SELECT to_regclass('public.schema_migrations')::text AS v")).rows[0]?.v) return null;
   const r = await c.query("SELECT max(name) AS v FROM schema_migrations WHERE name ~ '^[0-9]{4}_'");
@@ -251,6 +305,7 @@ export async function appliedSchemaVersion(c: { query: (q: string) => Promise<{ 
  * Các file migration CHƯA áp (API dùng khi khởi động: thiếu thì không chạy, báo chạy job db-migrate).
  * [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a (E-1…E-4) — `q` tuỳ chọn như `runMigrations`: không truyền ⇒ mở kết nối riêng tới DATABASE_URL
  *   (hoặc `opts.connectionString`) rồi đóng — chỗ gọi cũ `pendingMigrations()` của open-ketoan chạy nguyên trên lõi.
+ * @bizcity-role DAT RNT
  */
 export async function pendingMigrations(q?: MigrationClient, given: MigrationSet & { hooks?: MigrationHooks; connectionString?: string } = {}): Promise<string[]> {
   const opts = withDefaults(given);

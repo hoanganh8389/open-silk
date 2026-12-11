@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — action chuyển chủ dữ liệu (lõi dataAuthority.freeze / cancel / activate đã merge #141):
 //   core.authority.get       (đọc, documents:read)  chủ hiện tại + lịch sử chuyển của một trục — cho màn chuyển chủ và Bàn soi
 //   core.authority.freeze    (ghi, settings:write)  đóng băng trục để chuyển sang bản cài khác
@@ -46,6 +47,10 @@ const offerOf = async (tx: Db, tenantId: string, axis: string) =>
 // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — eventPrefix tuỳ chọn ⇒ pendingOutbox (c2, c5 báo trước OUTBOX_NOT_DRAINED); không gửi ⇒ null (lõi không biết tiền tố sự kiện của trục)
 const EventPrefix = z.string().max(80).regex(/^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*\.$/, 'tiền tố sự kiện dạng <module>.<thực-thể>. (vd catalog.item.)');
 const selfOrNull = () => { try { return selfInstance(); } catch { return null; } };
+/**
+ * Action `core.authority.get` (GET /api/v1/authority/:axis): read an axis's owner, axis definition, current offer and delivery state, history and pending outbox count.
+ * @bizcity-role INT DAT
+ */
 export const authorityGetAction = defineAction({
   id: 'core.authority.get', title: 'Chủ dữ liệu của một trục', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ axis: Axis, eventPrefix: EventPrefix.optional() }),
@@ -65,6 +70,10 @@ export const authorityGetAction = defineAction({
 
 // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — màn Chủ dữ liệu c1: mọi trục của đơn vị (không kèm lịch sử — mở một trục thì gọi get)
 // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — kèm lời mời hiện hành (bên nhận thấy "được chuyển cho bạn" ngay ở danh sách)
+/**
+ * Action `core.authority.list` (GET /api/v1/authority): list the owner and current offer of every axis of the tenant plus all declared axes.
+ * @bizcity-role INT DAT
+ */
 export const authorityListAction = defineAction({
   id: 'core.authority.list', title: 'Chủ dữ liệu của mọi trục', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({}),
@@ -84,6 +93,10 @@ export const authorityListAction = defineAction({
 
 // [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — bước 3 (duyệt ánh xạ, c4): bản ghi của trục ở bản cài này, theo trang ≤ 10 000. Bên NHẬN tải về tệp cho bên giao;
 //   bên GIAO đọc của chính mình + nạp tệp bên kia ⇒ proposeMapping. Kèm axis + instance + thời điểm để màn từ chối tệp sai trục / sai bản cài / cũ hơn lời mời; kèm entityType cho activate.
+/**
+ * Action `core.authority.records`: read a page of an axis's local records (id, code, kind, name) to propose a mapping; conflict if the axis has no record reader.
+ * @bizcity-role INT DAT
+ */
 export const authorityRecordsAction = defineAction({
   id: 'core.authority.records', title: 'Bản ghi của một trục (để đề xuất ánh xạ)', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ axis: Axis, cursor: z.string().max(500).optional(), limit: z.coerce.number().int().min(1).max(AXIS_RECORDS_MAX).optional() }),
@@ -99,6 +112,10 @@ export const authorityRecordsAction = defineAction({
 });
 
 // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — đóng băng = MỜI bản cài kia nhận chủ (sự kiện offered) + mã ghép 4 số hiện cho người bấm
+/**
+ * Action `core.authority.freeze`: offer ownership of an axis to another install, freezing it and returning the offer plus a 4-digit pairing code.
+ * @bizcity-role INT EVT
+ */
 export const authorityFreezeAction = defineAction({
   id: 'core.authority.freeze', title: 'Mời bản cài khác nhận chủ trục', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata', 'external'],
   input: z.object({ axis: Axis, to: Instance, reason: z.string().max(500).optional() }),
@@ -110,6 +127,10 @@ export const authorityFreezeAction = defineAction({
   },
 });
 
+/**
+ * Action `core.authority.cancel` (POST /api/v1/authority/:axis/cancel): withdraw a pending ownership handover offer for an axis.
+ * @bizcity-role INT EVT
+ */
 export const authorityCancelAction = defineAction({
   id: 'core.authority.cancel', title: 'Huỷ chuyển chủ', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata', 'external'],
   input: z.object({ axis: Axis, reason: z.string().max(500).optional() }), output: Authority,
@@ -121,6 +142,10 @@ export const authorityCancelAction = defineAction({
 
 const Pair = z.object({ localId: z.string().min(1).max(64), remoteId: z.string().min(1).max(64).optional(), remoteCode: z.string().min(1).max(64).optional() })
   .refine((p) => p.remoteId || p.remoteCode, 'mỗi cặp cần remoteId hoặc remoteCode');
+/**
+ * Action `core.authority.activate`: hand an axis over to the accepted new owner, recording local-to-remote id mapping pairs; validates target, epoch, event prefix and entity type.
+ * @bizcity-role INT EVT
+ */
 export const authorityActivateAction = defineAction({
   id: 'core.authority.activate', title: 'Kích hoạt chủ mới', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata'],
   input: z.object({
@@ -156,6 +181,10 @@ export const authorityActivateAction = defineAction({
 // [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — phía chủ mới: nhận chủ trục từ bản cài đang giao; trả epoch mới để bên giao kích hoạt đúng epoch này
 // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — ĐỔI HÀNH VI (0.7.4 ⇒ tiếp): nhận chủ = gõ mã ghép của lời mời đang chờ ⇒ gửi lời đồng ý;
 //   trục ở đây chỉ đổi (epoch vượt bên giao) khi bên giao xác nhận mã đúng. Không còn nhận chủ bằng from / fromEpoch gõ tay ("bên kia đồng ý thì mới gắn").
+/**
+ * Action `core.authority.accept`: consent to take ownership of an axis by entering the 4-digit pairing code of a pending offer; returns the updated offer.
+ * @bizcity-role INT EVT
+ */
 export const authorityAcceptAction = defineAction({
   id: 'core.authority.accept', title: 'Đồng ý nhận chủ trục (gõ mã ghép)', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata', 'external'],
   input: z.object({ axis: Axis, pairingToken: PairingToken }), output: Offer,
@@ -166,6 +195,10 @@ export const authorityAcceptAction = defineAction({
 });
 
 // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — chủ 2026-12-01 "thêm action riêng": từ chối nhận chủ (không cần mã); bên giao thấy lý do, tự bấm Huỷ chuyển
+/**
+ * Action `core.authority.decline`: refuse an incoming ownership offer for an axis with a reason the giving install can see.
+ * @bizcity-role INT EVT
+ */
 export const authorityDeclineAction = defineAction({
   id: 'core.authority.decline', title: 'Từ chối nhận chủ trục', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['external'],
   input: z.object({ axis: Axis, reason: z.string().trim().min(1, 'ghi lý do để bên kia biết').max(500) }), output: Offer,
@@ -176,6 +209,10 @@ export const authorityDeclineAction = defineAction({
 });
 
 // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — cấp mã ghép mới (mã hết hạn 10 phút hoặc đã khoá sau năm lần sai)
+/**
+ * Action `core.authority.reissue` (POST /api/v1/authority/:axis/reissue): issue a new pairing code for a pending ownership offer.
+ * @bizcity-role INT GRD
+ */
 export const authorityReissueAction = defineAction({
   id: 'core.authority.reissue', title: 'Cấp mã ghép mới', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['external'],
   input: z.object({ axis: Axis }), output: z.object({ offer: Offer, pairingToken: PairingToken }),
@@ -187,6 +224,10 @@ export const authorityReissueAction = defineAction({
 });
 
 // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — màn c3 hiện lại mã sau khi tải lại trang: CHỈ người có quyền chuyển chủ, không mở cho trợ lý; hết hạn / đã khoá ⇒ null
+/**
+ * Action `core.authority.pairing` (GET /api/v1/authority/:axis/pairing): show the current offer and its pairing code again, or `null` if expired or locked.
+ * @bizcity-role INT GRD
+ */
 export const authorityPairingAction = defineAction({
   id: 'core.authority.pairing', title: 'Mã ghép của lời mời chuyển chủ', permission: 'settings:write', effect: 'read', idempotency: 'natural',
   input: z.object({ axis: Axis }), output: z.object({ offer: Offer, pairingToken: PairingToken.nullable() }),
@@ -199,6 +240,10 @@ export const authorityPairingAction = defineAction({
 
 // [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 — bản chiếu thứ ba (không tham gia chuyển chủ) theo chủ mới; người quản trị đọc chủ + epoch ở bản cài chủ mới
 //   (core.authority.get bên đó, hoặc meta.owner của feed) rồi xác nhận ở đây. Quyết định của người ⇒ không mở cho MCP / trợ lý.
+/**
+ * Action `core.authority.follow`: make this third-party replica follow an axis's new owner install and epoch after a handover it did not take part in.
+ * @bizcity-role INT EVT
+ */
 export const authorityFollowAction = defineAction({
   id: 'core.authority.follow', title: 'Theo chủ mới của trục', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata'],
   input: z.object({ axis: Axis, to: Instance, ownerEpoch: z.number().int().positive(), reason: z.string().max(500).optional() }), output: Authority,
@@ -209,6 +254,10 @@ export const authorityFollowAction = defineAction({
 });
 
 // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — nhóm action chuyển chủ để app gắn một lần: mountActions(app, AUTHORITY_ACTIONS) (lõi không tự mở đường)
+/**
+ * Data-authority (axis ownership handover) actions for apps to mount: get, list, records, freeze, cancel, activate, accept, decline, reissue, pairing and follow.
+ * @bizcity-role INT EVT
+ */
 export const AUTHORITY_ACTIONS: readonly AnyActionDef[] = [
   authorityGetAction, authorityListAction, authorityFreezeAction, authorityCancelAction, authorityActivateAction, authorityAcceptAction,
   authorityDeclineAction, authorityReissueAction, authorityPairingAction, authorityFollowAction, authorityRecordsAction,

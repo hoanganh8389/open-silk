@@ -1,4 +1,5 @@
 // @bizcity-layer P events
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e — xử lý nghiệp vụ từ sổ nhận (ADR-0003 §2.4 bước 4–5, §2.5; bizcity_sync@1 0.1 §7; migration 0015).
 /**
  * XỬ LÝ SỔ NHẬN — cùng mẫu với subscriber nội bộ: khoá dòng sổ nhận → (kiểm chủ dữ liệu) → handler với `ctx.tx` → trạng thái + biên nhận nghiệp vụ,
@@ -29,12 +30,20 @@ import { RECEIPT_EVENT_TYPE, SYNC_CONTRACT, type BusinessReceipt, type SyncEvent
 
 export { RECEIPT_EVENT_TYPE };
 
+/**
+ * Result of handling an inbox event: processed / pending approval / posted, rejected with reason, buffered for retry, or quarantined.
+ * @bizcity-role CTR EVT
+ */
 export type InboxOutcome =
   | { outcome: 'processed' | 'pending_approval' | 'posted'; produced?: string[] }
   | { outcome: 'rejected'; reason: string; produced?: string[] }
   | { outcome: 'buffered'; reason: string; retryInMs?: number }
   | { outcome: 'quarantined'; reason: string };
 
+/**
+ * Context given to a sync inbox handler: processing transaction, tenant, verified source installation and `emit()` to publish follow-up events in the same transaction.
+ * @bizcity-role CTR EVT
+ */
 export interface InboxHandlerContext {
   /** Giao dịch của lần xử lý: mọi ghi của handler đi qua đây để cùng commit với trạng thái sổ nhận. */
   tx: Db;
@@ -45,6 +54,10 @@ export interface InboxHandlerContext {
   emit(type: string, data: Record<string, unknown>, opts: { subject: string; version?: number; dedupeKey?: string }): Promise<string | null>;
 }
 
+/**
+ * Handler for one incoming sync event type: owning module, optional master-data axis (owner and epoch checked first), max attempts and `handle()`.
+ * @bizcity-role CTR EVT
+ */
 export interface InboxHandlerDef {
   type: string;
   /** Module sở hữu (nguồn khi phát tiếp, nhãn log). */
@@ -61,6 +74,10 @@ const handlers = new Map<string, InboxHandlerDef>();
 const DEFAULT_MAX = 8;
 const BUFFER_RETRY_MS = 60_000;
 
+/**
+ * Register the inbox handler for an event type; throws if the type name is malformed or a different handler is already registered for it.
+ * @bizcity-role EVT RNT
+ */
 export function registerInboxHandler(def: InboxHandlerDef): void {
   if (!TYPE_RE.test(def.type)) throw new Error(`Handler sổ nhận: loại "${def.type}" sai khuôn`);
   const cur = handlers.get(def.type);
@@ -68,6 +85,10 @@ export function registerInboxHandler(def: InboxHandlerDef): void {
   handlers.set(def.type, def);
 }
 
+/**
+ * Counts from one inbox processing pass: processed, buffered, quarantined, failed and scheduled for retry.
+ * @bizcity-role CTR EVT
+ */
 export interface InboxResult { processed: number; buffered: number; quarantined: number; failed: number; retry: number }
 
 type Row = { id: string; tenant_id: string; source_instance: string; event: SyncEvent; state: 'received' | 'buffered'; attempts: number; business_receipt: BusinessReceipt | null };
@@ -156,7 +177,10 @@ async function processOne(id: string, tenantId: string, out: InboxResult): Promi
   }
 }
 
-/** Một lượt xử lý sổ nhận: gói đến hạn, việc đầu của mỗi (đơn vị, nguồn, subject). */
+/**
+ * Một lượt xử lý sổ nhận: gói đến hạn, việc đầu của mỗi (đơn vị, nguồn, subject).
+ * @bizcity-role EVT
+ */
 export async function processInboxOnce(opts: { limit?: number; tenantId?: string } = {}): Promise<InboxResult> {
   const out: InboxResult = { processed: 0, buffered: 0, quarantined: 0, failed: 0, retry: 0 };
   const due = await sql<{ id: string; tenant_id: string }>`

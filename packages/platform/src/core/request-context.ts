@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-30 07:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — transactional outbox, subscriber, đồng hồ, correlation_id.
 // [2026-10-30 09:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 — cô lập đơn vị bằng RLS.
 // [2026-11-01 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời từ apps/api/src/core/request-context.ts sang packages/platform (@bizcity/platform, D010-7 chặng 2); import tương đối viết lại theo chỗ mới
@@ -25,13 +26,20 @@ const PROVISIONING_PREFIX = '/_sites/';
 // [2026-11-22 01:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6b (Q039-1): site khoá = chỉ đọc — xem / in / xuất (GET), đăng nhập / đăng xuất / đổi mật khẩu, xem trước; ghi khác → 423
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const SUSPENDED_WRITE_OK = new Set(['/api/v1/auth/login', '/api/v1/auth/wp-sso', '/api/v1/auth/logout-others', '/api/v1/auth/change-password']);
-/** Yêu cầu ghi có được chạy trên site đang khoá không (chỉ đọc, Q039-1). */
+/**
+ * Yêu cầu ghi có được chạy trên site đang khoá không (chỉ đọc, Q039-1).
+ * @bizcity-role GRD
+ */
 export function suspendedAllows(method: string, url: string): boolean {
   if (READ_METHODS.has(method.toUpperCase())) return true;
   const p = url.split('?')[0] ?? '';
   return SUSPENDED_WRITE_OK.has(p) || p.endsWith('/preview');
 }
 
+/**
+ * Async-local context of the running request: request id, correlation id, and optionally site id, authenticated tenant id and working branch.
+ * @bizcity-role CTR RNT
+ */
 export interface RequestContext {
   requestId: string;
   correlationId: string;
@@ -49,15 +57,26 @@ export interface RequestContext {
 const store = new AsyncLocalStorage<RequestContext>();
 const ID = /^[A-Za-z0-9._:-]{8,128}$/;
 
+/**
+ * Return the `RequestContext` of the current async execution, or `undefined` outside a request.
+ * @bizcity-role RNT
+ */
 export function currentRequest(): RequestContext | undefined {
   return store.getStore();
 }
 
-/** Chạy fn trong một ngữ cảnh (dispatcher dùng để subscriber kế thừa mã tương quan của sự kiện). */
+/**
+ * Chạy fn trong một ngữ cảnh (dispatcher dùng để subscriber kế thừa mã tương quan của sự kiện).
+ * @bizcity-role RNT
+ */
 export function withRequestContext<T>(ctx: RequestContext, fn: () => T): T {
   return store.run(ctx, fn);
 }
 
+/**
+ * Add an `onRequest` hook that opens a `RequestContext` (correlation id from `X-Correlation-Id`, branch from `x-chi-nhanh`) and, in multi-site mode, resolves the site by host or replies 404/503.
+ * @bizcity-role RNT GRD
+ */
 export function registerRequestContext(app: FastifyInstance): void {
   // Hook dạng callback: done() chạy bên trong store.run nên mọi hook / handler sau đó thấy ngữ cảnh.
   app.addHook('onRequest', (req, reply, done) => {

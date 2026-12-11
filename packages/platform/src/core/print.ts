@@ -1,4 +1,5 @@
 // @bizcity-layer P ui-kit/print
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:32 PM Johnny Chu - Chu Hoàng Anh] S046-14 — lượt C app mỏng: hồ sơ in + cấu hình mẫu in rút từ open-ketoan
 //   (apps/api/src/modules/print-templates/print-profile.routes.ts — mã gốc đóng góp của Nguyễn Văn Thủy 2026-11-11; print-template.routes.ts),
 //   cùng mã action, cùng đường, cùng quyền; bảng print_profiles / print_template_settings do lõi tạo (0024).
@@ -28,13 +29,32 @@ import { writeAudit } from './audit.js';
 import { defineAction, mountActions, type AnyActionDef } from './actions.js';
 
 // ---------------------------------------------------------------- hợp đồng mẫu in (chung, không chữ nghiệp vụ)
+/**
+ * Levels at which a print template setting can apply: `tenant`, `branch` or `user`.
+ * @bizcity-role CTR UIX
+ */
 export const PRINT_SCOPES = ['tenant', 'branch', 'user'] as const;
+/**
+ * Print setting scope, one of `PRINT_SCOPES`.
+ * @bizcity-role CTR UIX
+ */
 export type PrintScope = (typeof PRINT_SCOPES)[number];
+/**
+ * Supported print paper formats: `A4`, `A4L`, `A5L`, `A5`, `roll80` and `label`.
+ * @bizcity-role CTR UIX
+ */
 export const PRINT_PAPERS = ['A4', 'A4L', 'A5L', 'A5', 'roll80', 'label'] as const;
 
-/** Mã mẫu cố định: mã màn + ":" + mã mẫu, vd BH10:a5. */
+/**
+ * Mã mẫu cố định: mã màn + ":" + mã mẫu, vd BH10:a5.
+ * @bizcity-role CTR GRD
+ */
 export const printTemplateCode = z.string().trim().regex(/^[A-Za-z0-9]+:[a-z0-9-]+$/, 'Mã mẫu dạng MÃMÀN:mã-mẫu');
 
+/**
+ * Zod schema for print overrides: optional title, copies (1-5), paper, signature blocks, form note and footer, with length limits.
+ * @bizcity-role CTR GRD UIX
+ */
 export const printOverridesSchema = z.object({
   title: z.string().trim().max(120).optional(),
   copies: z.number().int().min(1).max(5).optional(),
@@ -44,8 +64,16 @@ export const printOverridesSchema = z.object({
   footer: z.string().trim().max(500).optional(),
   showLogo: z.boolean().optional(),
 }).strict();
+/**
+ * Per-template print overrides (title, copies, paper, signature blocks, form note, footer), inferred from `printOverridesSchema`.
+ * @bizcity-role CTR UIX
+ */
 export type PrintOverrides = z.infer<typeof printOverridesSchema>;
 
+/**
+ * Zod schema for a print template setting: template code, scope and scope ref, enabled and default flags, and overrides.
+ * @bizcity-role CTR GRD UIX
+ */
 export const printSettingInputSchema = z.object({
   templateCode: printTemplateCode,
   scope: z.enum(PRINT_SCOPES),
@@ -54,14 +82,33 @@ export const printSettingInputSchema = z.object({
   isDefault: z.boolean().default(false),
   overrides: printOverridesSchema.prefault({}),
 });
+/**
+ * Print template setting input (template code, scope and scope ref, enabled/default flags, overrides), inferred from `printSettingInputSchema`.
+ * @bizcity-role CTR UIX
+ */
 export type PrintSettingInput = z.infer<typeof printSettingInputSchema>;
+/**
+ * Stored print template setting: the validated input plus id, last updater and update time.
+ * @bizcity-role CTR UIX
+ */
 export interface PrintSetting extends PrintSettingInput { id: string; updatedBy: string; updatedAt: string }
 
-/** Màn của một mã mẫu ("BH10:a5" → "BH10"). */
+/**
+ * Màn của một mã mẫu ("BH10:a5" → "BH10").
+ * @bizcity-role FND UIX
+ */
 export const printScreenOf = (templateCode: string) => templateCode.split(':')[0] ?? '';
 
 // ---------------------------------------------------------------- tuỳ chọn của app
+/**
+ * Branch reference used to resolve print settings: branch code and parent branch code (or `null`).
+ * @bizcity-role CTR UIX
+ */
 export interface PrintBranch { code: string; parent: string | null }
+/**
+ * App options for print routes: print profile layer schema, merge and compaction functions, and a branch lookup by code.
+ * @bizcity-role CTR UIX
+ */
 export interface PrintOptions {
   profile?: {
     /** Khuôn một lớp hồ sơ (phần khác mặc định). Mặc định: đối tượng JSON tự do. */
@@ -83,7 +130,10 @@ const noBranch = async () => null;
 type Ctx = Parameters<AnyActionDef['handler']>[0];
 const actorName = (ctx: Ctx) => ctx.legacyAuth.actorName || ctx.legacyAuth.actor;
 
-/** Hai action ghi hồ sơ in: `core.print-profile.save`, `core.print-profile.delete`. */
+/**
+ * Hai action ghi hồ sơ in: `core.print-profile.save`, `core.print-profile.delete`.
+ * @bizcity-role UIX
+ */
 export function printProfileActions(o: PrintOptions = {}): AnyActionDef[] {
   const schema = o.profile?.schema ?? z.record(z.string(), z.unknown());
   const compact = o.profile?.compact ?? ((p: object) => p);
@@ -148,7 +198,10 @@ const dto = (r: Row): PrintSetting => ({
 const COLS = ['id', 'template_code', 'scope', 'scope_ref', 'is_enabled', 'is_default', 'overrides', 'updated_by', 'updated_at'] as const;
 const scopeKey = z.object({ templateCode: printTemplateCode, scope: z.enum(PRINT_SCOPES), scopeRef: z.string().trim().max(64).default('') });
 
-/** Gắn hồ sơ in + cấu hình mẫu in (route đọc, 2 action ghi hồ sơ, 2 route ghi mẫu in tự phục vụ). */
+/**
+ * Gắn hồ sơ in + cấu hình mẫu in (route đọc, 2 action ghi hồ sơ, 2 route ghi mẫu in tự phục vụ).
+ * @bizcity-role UIX
+ */
 // [2026-12-08 11:45 PM Johnny Chu - Chu Hoàng Anh] S046-14 — nhận bộ action tạo sẵn (cùng lý do mountHelpRoutes): const P = printProfileActions(o); mountPrintRoutes(app, o, P).
 export async function mountPrintRoutes(app: FastifyInstance, o: PrintOptions = {}, actions: readonly AnyActionDef[] = printProfileActions(o)): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();

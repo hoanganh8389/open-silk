@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — thao tác hàng loạt chạy ở máy chủ (PHASE-005 · 80 §2 "Bulk actions"): chỉ gọi action ĐÃ KHAI ở `bulk` của màn
 // với danh sách ID; mỗi dòng đi qua runAction đầy đủ (quyền, kiểm input, phạm vi chi nhánh, idempotency, bằng chứng, sự kiện) trong giao dịch RIÊNG; kết quả theo từng dòng.
 /**
@@ -33,9 +34,15 @@ import { AppError, Errors } from '../core/errors.js';
 import { disabledGatedModules } from '../core/module-registry.js';
 import { getScreen, screenBulkAction, screenMeta } from './screen.js';
 
-/** Số ID tối đa của một lượt. */
+/**
+ * Số ID tối đa của một lượt.
+ * @bizcity-role RNT GRD
+ */
 export const BULK_MAX_IDS = 500;
-/** Số lượt chạy cùng lúc mỗi tiến trình (mỗi lượt giữ 1 kết nối + mượn 1–2 kết nối cho dòng; pool mặc định 10). */
+/**
+ * Số lượt chạy cùng lúc mỗi tiến trình (mỗi lượt giữ 1 kết nối + mượn 1–2 kết nối cho dòng; pool mặc định 10).
+ * @bizcity-role RNT
+ */
 export const BULK_CONCURRENCY = 2;
 let running = 0;
 
@@ -51,9 +58,16 @@ const Row = z.object({
   id: z.string(), ok: z.boolean(), code: z.string().optional(), message: z.string().optional(), remedy: z.unknown().optional(), data: z.unknown().optional(),
 });
 const Output = z.object({ action: z.string(), total: z.number().int(), done: z.number().int(), failed: z.number().int(), results: z.array(Row) });
+/**
+ * Per-id result of a `core.bulk.run` call: id, ok flag, and optional error code, message, remedy or returned data.
+ * @bizcity-role CTR RNT
+ */
 export type BulkRow = z.infer<typeof Row>;
 
-/** Khoá Idempotency-Key của một dòng: ổn định theo (khoá lời gọi, id); dài quá 128 ký tự ⇒ băm. */
+/**
+ * Khoá Idempotency-Key của một dòng: ổn định theo (khoá lời gọi, id); dài quá 128 ký tự ⇒ băm.
+ * @bizcity-role RNT GRD
+ */
 export function bulkRowKey(callKey: string, id: string): string {
   const plain = `${callKey}:${id}`;
   return plain.length <= 128 ? plain : `bulk:${createHash('sha256').update(`${callKey}\n${id}`).digest('hex')}`;
@@ -70,7 +84,10 @@ function rowError(e: unknown): { code: string; message: string; remedy?: unknown
   return { code: ERROR_CODES.INTERNAL, message: 'Lỗi hệ thống ở dòng này' }; // không lộ chi tiết lỗi lạ (R-ERR-4)
 }
 
-/** `core.bulk.run` — POST /api/v1/bulk: chạy một action đã khai ở `bulk` của màn cho từng ID, kết quả theo dòng. */
+/**
+ * `core.bulk.run` — POST /api/v1/bulk: chạy một action đã khai ở `bulk` của màn cho từng ID, kết quả theo dòng.
+ * @bizcity-role RNT
+ */
 export const bulkRunAction = defineAction({
   id: 'core.bulk.run', title: 'Thao tác hàng loạt', permission: 'documents:read', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   description: 'Chạy một action ĐÃ KHAI ở `bulk` của màn cho từng ID; mỗi dòng đủ quyền + kiểm trong giao dịch riêng; kết quả theo dòng (lỗi kèm remedy). Quyền thật là quyền của action đích.',
@@ -121,5 +138,8 @@ export const bulkRunAction = defineAction({
   },
 });
 
-/** Action thao tác hàng loạt: app gắn mountActions(app, BULK_ACTIONS). */
+/**
+ * Action thao tác hàng loạt: app gắn mountActions(app, BULK_ACTIONS).
+ * @bizcity-role RNT DOM
+ */
 export const BULK_ACTIONS: readonly AnyActionDef[] = [bulkRunAction] as AnyActionDef[];

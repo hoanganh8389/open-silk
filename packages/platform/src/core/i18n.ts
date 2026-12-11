@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-1 — nền đa ngôn ngữ ở lõi (đánh giá độ trưởng thành 2026-12-02: i18n mức 0; chủ duyệt làm).
 /**
  * ĐA NGÔN NGỮ — nền cho app / web-shell; tiếng Việt là ngôn ngữ NGUỒN (bắt buộc), ngôn ngữ khác là bản dịch tuỳ chọn.
@@ -19,8 +20,20 @@ import type { Db } from '../db/client.js';
 import { getSetting, registerCoreSetting } from './settings.js';
 import { registerUserMetaKeys } from './user-meta.js';
 
+/**
+ * Supported UI locales: `vi` (source language) and `en`.
+ * @bizcity-role UIX CTR
+ */
 export const LOCALES = ['vi', 'en'] as const;
+/**
+ * Supported UI locale code, one of `LOCALES`.
+ * @bizcity-role CTR UIX
+ */
 export type Locale = (typeof LOCALES)[number];
+/**
+ * Settings and user-meta key (`bizcity.ui.locale`) holding the preferred UI locale, defaulting to `vi`.
+ * @bizcity-role UIX
+ */
 export const LOCALE_KEY = 'bizcity.ui.locale';
 const isLocale = (x: unknown): x is Locale => typeof x === 'string' && (LOCALES as readonly string[]).includes(x);
 
@@ -34,6 +47,10 @@ const PARAM_RE = /\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g;
 const catalogs = new Map<string, Partial<Record<Locale, Catalog>>>();
 const params = (s: string): string[] => [...new Set([...s.matchAll(PARAM_RE)].map((m) => m[1]!))].sort();
 
+/**
+ * Register a namespace's UI message catalog per locale; requires a Vietnamese catalog and throws if the namespace, locales or messages are invalid.
+ * @bizcity-role UIX GRD
+ */
 export function defineMessages(ns: string, cat: { vi: Catalog } & Partial<Record<Locale, Catalog>>): void {
   const bad: string[] = [];
   if (!NS_RE.test(ns)) bad.push(`vùng tên "${ns}" sai khuôn`);
@@ -56,6 +73,10 @@ export function defineMessages(ns: string, cat: { vi: Catalog } & Partial<Record
   catalogs.set(ns, cur);
 }
 
+/**
+ * Translate a `<namespace>:<key>` message id for a locale, falling back to Vietnamese then to the id itself, and substitute `{param}` placeholders.
+ * @bizcity-role UIX
+ */
 export function t(locale: Locale, id: string, p: Record<string, string | number> = {}): string {
   const i = id.indexOf(':');
   const ns = i > 0 ? id.slice(0, i) : ''; const key = i > 0 ? id.slice(i + 1) : id;
@@ -64,7 +85,10 @@ export function t(locale: Locale, id: string, p: Record<string, string | number>
   return raw.replace(PARAM_RE, (m, name: string) => (p[name] === undefined ? m : String(p[name])));
 }
 
-/** Chọn ngôn ngữ (hàm thuần). `acceptLanguage` dạng chuẩn HTTP ("en-US,en;q=0.9,vi;q=0.8"). */
+/**
+ * Chọn ngôn ngữ (hàm thuần). `acceptLanguage` dạng chuẩn HTTP ("en-US,en;q=0.9,vi;q=0.8").
+ * @bizcity-role UIX FND
+ */
 export function resolveLocale(a: { requested?: unknown; user?: unknown; tenant?: unknown; acceptLanguage?: string }): Locale {
   for (const x of [a.requested, a.user, a.tenant]) if (isLocale(x)) return x;
   const prefs = (a.acceptLanguage ?? '').split(',').map((s) => { const [tag, q] = s.trim().split(';q='); return { l: (tag ?? '').toLowerCase().split('-')[0]!, q: q ? Number(q) : 1 }; })
@@ -74,7 +98,10 @@ export function resolveLocale(a: { requested?: unknown; user?: unknown; tenant?:
 }
 
 const DEC_RE = /^(-?)(\d+)(?:\.(\d+))?$/;
-/** Số thập phân (chuỗi hoặc số nguyên) ⇒ chữ theo ngôn ngữ. Không qua Number. Sai khuôn ⇒ trả nguyên chuỗi. */
+/**
+ * Số thập phân (chuỗi hoặc số nguyên) ⇒ chữ theo ngôn ngữ. Không qua Number. Sai khuôn ⇒ trả nguyên chuỗi.
+ * @bizcity-role FND UIX
+ */
 export function formatDecimal(locale: Locale, v: string | number | bigint): string {
   if (typeof v === 'number' && !Number.isSafeInteger(v)) throw new Error('formatDecimal: số có phần lẻ phải là chuỗi (R-MONEY)');
   const s = String(v).trim();
@@ -84,7 +111,10 @@ export function formatDecimal(locale: Locale, v: string | number | bigint): stri
   const int = m[2]!.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, group);
   return `${m[1]}${int}${m[3] !== undefined ? dec + m[3] : ''}`;
 }
-/** Ngày YYYY-MM-DD ⇒ vi DD/MM/YYYY; en giữ ISO. Sai khuôn ⇒ trả nguyên. */
+/**
+ * Ngày YYYY-MM-DD ⇒ vi DD/MM/YYYY; en giữ ISO. Sai khuôn ⇒ trả nguyên.
+ * @bizcity-role FND UIX
+ */
 export function formatDate(locale: Locale, d: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
   if (!m) return d;
@@ -99,6 +129,10 @@ defineMessages('core', {
     'state.error': 'Error: {message}', 'state.forbidden': 'You do not have permission to view this', 'list.more': '{count} more rows' },
 });
 
+/**
+ * Action `core.i18n.catalog` (`GET /api/v1/i18n`) returning UI message catalogs for the resolved locale (requested, user, tenant or default) and namespaces.
+ * @bizcity-role UIX
+ */
 export const i18nCatalogAction = defineAction({
   id: 'core.i18n.catalog', title: 'Bộ chuỗi giao diện theo ngôn ngữ', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ locale: z.enum(LOCALES).optional(), ns: z.union([z.string(), z.array(z.string())]).optional() }),
@@ -120,4 +154,8 @@ export const i18nCatalogAction = defineAction({
     return { locale: chosen, source, messages };
   },
 });
+/**
+ * List of i18n actions to register with the runtime (currently `core.i18n.catalog`).
+ * @bizcity-role UIX RNT
+ */
 export const I18N_ACTIONS: readonly AnyActionDef[] = [i18nCatalogAction] as AnyActionDef[];

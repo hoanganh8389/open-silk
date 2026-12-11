@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-06 01:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 1 (ADR-0027 Phụ lục A bước 2): lớp đọc cho bộ tính — vai trò hệ thống + vai trò của đơn vị + lần gán của một người, kèm authz_version
 /**
  * Nạp dữ liệu cho bộ tính thuần (engine.ts) từ CSDL, theo `bizcity_authorization@1`:
@@ -16,11 +17,27 @@ import { legacyAssignment, systemRole, systemRoles, SYSTEM_ROLE_PREFIX } from '.
 import type { AuthzAssignment, AuthzPurpose, AuthzRole, AuthzRule, AuthzScope } from './types.js';
 import { masterdataFor } from '../masterdata-port.js';
 
+/**
+ * Id prefix (`'tenant:'`) for authz roles defined per tenant.
+ * @bizcity-role CTR GRD
+ */
 export const TENANT_ROLE_PREFIX = 'tenant:';
 
+/**
+ * Row of a tenant-defined role: id, code, label, kind (`job` / `privilege` / `restriction`), optional base system role and active flag.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface TenantRoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; base_role: Role | null; is_active: boolean }
+/**
+ * Row of a tenant role rule: role id, permission pattern and `allow` / `deny` effect.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface TenantRuleRow { id: string; tenant_role_id: string; permission: string; effect: 'allow' | 'deny' }
 // [2026-11-17 04:40 PM khanhtd] NT-HT-003 — GĐ5: lần gán tại nút sơ đồ tổ chức (org_unit) — path của nút + các chi nhánh thuộc cây con
+/**
+ * Row of `user_role_assignments`: system or tenant role, scope (tenant / branch / warehouse / org unit), purpose, validity window and, for org units, path and branch ids.
+ * @bizcity-role CTR DAT GRD
+ */
 export interface RoleAssignmentRow {
   id: string; role: Role | null; tenant_role_id: string | null; scope_type: 'tenant' | 'branch' | 'warehouse' | 'org_unit'; scope_id: string | null;
   purpose: AuthzPurpose; valid_from: string; valid_to: string | null; revoked_at: Date | string | null;
@@ -33,6 +50,7 @@ export interface RoleAssignmentRow {
 /**
  * Vai trò của đơn vị → AuthzRole: Cho của vai trò nền (tính từ code, kế thừa một cấp) + luật riêng chưa gỡ. Vai trò nền thuộc
  * ADMIN_ROLES không kế thừa gì (D-AUTH-14: không lách D-AUTH-03 bằng nền owner) — CSDL đã chặn, đây là lớp thứ hai.
+ * @bizcity-role GRD
  */
 export function tenantRoleToAuthz(row: TenantRoleRow, rules: readonly TenantRuleRow[]): AuthzRole {
   const id = `${TENANT_ROLE_PREFIX}${row.id}`;
@@ -49,7 +67,10 @@ export function tenantRoleToAuthz(row: TenantRoleRow, rules: readonly TenantRule
 /** Ngày (giờ Việt Nam) → mốc bắt đầu ngày đó; valid_to gồm cả ngày cuối nên hết hiệu lực từ 00:00 ngày kế tiếp. */
 const vnDayStart = (d: string, plusDays = 0): string => new Date(new Date(`${d}T00:00:00+07:00`).getTime() + plusDays * 86_400_000).toISOString();
 
-/** Một dòng user_role_assignments → AuthzAssignment (phạm vi tenant = all; một mục đích mỗi dòng). */
+/**
+ * Một dòng user_role_assignments → AuthzAssignment (phạm vi tenant = all; một mục đích mỗi dòng).
+ * @bizcity-role GRD
+ */
 export function roleAssignmentToAuthz(userId: string, row: RoleAssignmentRow): AuthzAssignment {
   // [2026-11-17 04:40 PM khanhtd] NT-HT-003 — GĐ5: nút sơ đồ tổ chức = phạm vi org_unit (cây con) + từng chi nhánh thuộc cây con
   const scopes: AuthzScope[] = row.scope_type === 'tenant' ? [{ kind: 'all' }]
@@ -66,9 +87,16 @@ export function roleAssignmentToAuthz(userId: string, row: RoleAssignmentRow): A
   };
 }
 
+/**
+ * Input for the authorization engine for one user: tenant `authzVersion`, roles by id and the user's active assignments.
+ * @bizcity-role CTR GRD
+ */
 export interface AuthzSnapshot { authzVersion: number; roles: Map<string, AuthzRole>; assignments: AuthzAssignment[] }
 
-/** Dữ liệu bộ tính cần để quyết định cho một người dùng của đơn vị. Người không thuộc đơn vị → không lần gán nào. */
+/**
+ * Dữ liệu bộ tính cần để quyết định cho một người dùng của đơn vị. Người không thuộc đơn vị → không lần gán nào.
+ * @bizcity-role GRD DAT
+ */
 export async function loadAuthzSnapshot(conn: Db, tenantId: string, userId: string): Promise<AuthzSnapshot> {
   const [ver, user, rows] = await Promise.all([
     sql<{ v: string }>`SELECT authz_version::text AS v FROM tenants WHERE id = ${tenantId}`.execute(conn),

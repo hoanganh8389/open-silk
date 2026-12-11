@@ -1,4 +1,5 @@
 // @bizcity-layer P actions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 // [2026-10-30 12:10 PM Johnny Chu - Chu Hoàng Anh] ADR-0007 — chuẩn hoá mã lỗi, quan sát, bộ giám sát, cài nhanh, kiến trúc, đóng góp.
@@ -14,7 +15,10 @@ import { AppError, classifyDbError, withRemedy } from './errors.js';
 import { currentTraceId } from './tracing.js';
 import { ghiKiem } from './nhat-ky-kiem.js';
 
-/** Phản hồi thành công. */
+/**
+ * Phản hồi thành công.
+ * @bizcity-role CTR
+ */
 export function ok<T>(data: T, meta?: ApiSuccess<T>['meta']): ApiSuccess<T> {
   return meta ? { ok: true, data, meta } : { ok: true, data };
 }
@@ -22,6 +26,7 @@ export function ok<T>(data: T, meta?: ApiSuccess<T>['meta']): ApiSuccess<T> {
 /**
  * Tham số true/false trên URL. KHÔNG dùng z.coerce.boolean() vì nó biến chuỗi "false" thành true.
  * Nhận: true/false/1/0 (không phân biệt hoa thường); bỏ trống = undefined.
+ * @bizcity-role CTR GRD
  */
 export const queryBool = z
   .union([z.boolean(), z.string()])
@@ -29,22 +34,44 @@ export const queryBool = z
   .transform((v) => (v === undefined || v === '' ? undefined : typeof v === 'boolean' ? v : ['true', '1', 'on', 'yes'].includes(v.toLowerCase())));
 
 /** Tham số phân trang chuẩn cho mọi danh sách. */
-/** Mã id trong đường dẫn (/…/:id): bigint tự tăng (1, 2, 3…), truyền dạng chuỗi số. */
+/**
+ * Mã id trong đường dẫn (/…/:id): bigint tự tăng (1, 2, 3…), truyền dạng chuỗi số.
+ * @bizcity-role CTR GRD
+ */
 export const idSchema = z.string().regex(/^[1-9][0-9]{0,18}$/, 'Mã không hợp lệ');
+/**
+ * Zod schema for a `{ id }` route parameter validated by `idSchema` (positive bigint as a digit string).
+ * @bizcity-role CTR GRD
+ */
 export const idParamSchema = z.object({ id: idSchema });
 
+/**
+ * Zod schema for list pagination: `page` ≥ 1 (default 1) and `pageSize` 1…1 000 000 (default 50), coerced from query strings.
+ * @bizcity-role CTR GRD
+ */
 export const pageQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   /** Màn danh sách của phần mềm lấy toàn bộ (1.000.000); tích hợp ngoài có thể chia trang nhỏ. */
   pageSize: z.coerce.number().int().min(1).max(1_000_000).default(50),
 });
+/**
+ * Parsed pagination query (`page`, `pageSize`) inferred from `pageQuerySchema`.
+ * @bizcity-role CTR
+ */
 export type PageQuery = z.infer<typeof pageQuerySchema>;
 
+/**
+ * Build response pagination metadata `{ page, pageSize, total }` from a `PageQuery` and a total count.
+ * @bizcity-role CTR
+ */
 export function pageMeta(q: PageQuery, total: number): PageMeta {
   return { page: q.page, pageSize: q.pageSize, total };
 }
 
-/** Khuôn mô tả phản hồi cho tài liệu OpenAPI. */
+/**
+ * Khuôn mô tả phản hồi cho tài liệu OpenAPI.
+ * @bizcity-role CTR
+ */
 export function okSchema<T extends z.ZodTypeAny>(data: T) {
   return z.object({ ok: z.literal(true), data, meta: z.record(z.string(), z.unknown()).optional() });
 }
@@ -53,6 +80,7 @@ export function okSchema<T extends z.ZodTypeAny>(data: T) {
  * Gắn bộ xử lý lỗi chung: mọi lỗi đều về khuôn { ok: false, error: { code, message, requestId, details? } } (bizcity_errors@1).
  * HTTP status theo ERROR_CATALOG; mọi phản hồi lỗi có requestId (R-ERR-5); lỗi CSDL ánh xạ cố định (R-ERR-8, BIZCITY-ERRORS §5);
  * 5xx chỉ trả "Lỗi hệ thống", chi tiết vào log (R-ERR-4). Mỗi lỗi ghi log có errCode để Loki / cảnh báo lọc theo mã (R-ERR-9).
+ * @bizcity-role RNT TRS
  */
 export function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((err: FastifyError | AppError | ZodError, req, reply) => {
@@ -162,7 +190,10 @@ function issueText(i: IssueLike): string {
 }
 
 // [2026-11-02 08:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-021 — W2: xuất zodIssueTexts — cửa nạp tự kiểm khuôn (để giữ chứng từ sai khuôn ở bể chờ) mà error.details vẫn cùng khuôn mảng câu như lỗi kiểm của route
-/** Lỗi zod → danh sách câu tiếng Việt, cùng khuôn error.details với lỗi kiểm của route. */
+/**
+ * Lỗi zod → danh sách câu tiếng Việt, cùng khuôn error.details với lỗi kiểm của route.
+ * @bizcity-role GRD
+ */
 export const zodIssueTexts = (err: ZodError): string[] => err.issues.map(issueText);
 
 /** Trường lỗi cho giao diện: đường dẫn dạng a.b.0.c + câu tiếng Việt (cùng câu với details). */

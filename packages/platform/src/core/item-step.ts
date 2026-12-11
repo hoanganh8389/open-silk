@@ -1,5 +1,6 @@
 // @bizcity-layer P platform
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 10:50 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4a — kiểm MỘT bước vòng đời vật phẩm (PHASE-005 · 32 §5 bước 1–5, chủ chốt Q-UIF-9…13). THUẦN: không CSDL, không cổng, không ghi gì.
 //   Chưa phải `recordItemStep` (lát 4b: nối `document_links`, chụp phiên bản, phát sự kiện, cổng ITEM_STATE tuỳ chọn). Lõi cung cấp cơ chế; độ chặt (requireState…) do lớp nghiệp vụ quyết.
 //   Trả danh sách vấn đề có `code` + `reason` ổn định thay vì ném: app / UI hiện hướng sửa; `assertItemStep` ném lỗi đầu tiên theo Errors.* của lõi.
@@ -10,6 +11,10 @@ import {
 import { Errors } from './errors.js';
 import { getItemType, listItemProfiles } from './item-types.js';
 
+/**
+ * Result of validating an item step: ok flag, issues with stable codes, and when valid the transition, target state, document link role, parsed input and state-gate flags.
+ * @bizcity-role CTR DOC
+ */
 export interface ItemStepCheck {
   ok: boolean;
   issues: ItemStepIssue[];
@@ -27,6 +32,10 @@ export interface ItemStepCheck {
 const OPTIONAL_KEYS = ['location', 'acceptance_ref', 'lot', 'serial', 'holder', 'asset_id', 'production_order'] as const;
 const at = (o: unknown, path: readonly PropertyKey[]): unknown => path.reduce<unknown>((x, k) => (x && typeof x === 'object' ? (x as Record<PropertyKey, unknown>)[k] : undefined), o);
 
+/**
+ * Validate a raw item step (shape, item type, transition and keys) and return an `ItemStepCheck` listing issues instead of throwing.
+ * @bizcity-role GRD DOC
+ */
 export function validateItemStep(raw: unknown): ItemStepCheck {
   const issues: ItemStepIssue[] = [];
   const add = (code: ItemStepIssue['code'], reason: string, message: string, field?: string) => issues.push({ code, reason, message, ...(field ? { field } : {}) });
@@ -88,7 +97,10 @@ export function validateItemStep(raw: unknown): ItemStepCheck {
   return { ok: !issues.length, issues, transition: tr, to: tr.to, ...(tr.link ? { link: tr.link } : {}), input: s, requireState, fromInitial: tr.from === profile.initial };
 }
 
-/** Ném lỗi đầu tiên theo Errors.* của lõi (kèm `details.reason`, `details.issues`); hợp lệ thì trả kết quả kiểm. */
+/**
+ * Ném lỗi đầu tiên theo Errors.* của lõi (kèm `details.reason`, `details.issues`); hợp lệ thì trả kết quả kiểm.
+ * @bizcity-role GRD DOC
+ */
 export function assertItemStep(raw: unknown): ItemStepCheck & { ok: true } {
   const c = validateItemStep(raw);
   if (c.ok) return c as ItemStepCheck & { ok: true };

@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-21 09:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B1 (ADR-0036, R-SITE-3, R-SITE-5): bộ định tuyến CSDL theo site ở chế độ một site — mã site trong ngữ cảnh yêu cầu, pool theo site, forEachSite cho việc nền; hành vi không đổi
 /**
  * BỘ ĐỊNH TUYẾN CSDL THEO SITE (ADR-0036; PHASE-039 B1).
@@ -21,27 +22,47 @@ import type pg from 'pg';
 import { env } from '../config/env.js';
 import { currentRequest, withRequestContext } from '../core/request-context.js';
 
-/** Site ngầm định của bản cài một công ty (SITE_MODE=single): database của DATABASE_URL. */
+/**
+ * Site ngầm định của bản cài một công ty (SITE_MODE=single): database của DATABASE_URL.
+ * @bizcity-role RNT DAT
+ */
 export const DEFAULT_SITE_ID = 'default';
 
+/**
+ * Deployment site mode: `single` (one company database) or `multi` (one database per site).
+ * @bizcity-role CTR RNT
+ */
 export type SiteMode = 'single' | 'multi';
 // [2026-12-10 09:10 PM Johnny Chu - Chu Hoàng Anh] L-182 — đọc SITE_MODE lúc dùng, không lúc import (env nạp lười); test vẫn đặt được bằng setSiteModeForTest
 let modeSet: SiteMode | undefined;
 const mode = (): SiteMode => modeSet ?? env.SITE_MODE;
 
-/** Chế độ site đang chạy (SITE_MODE). */
+/**
+ * Chế độ site đang chạy (SITE_MODE).
+ * @bizcity-role RNT
+ */
 export function siteMode(): SiteMode {
   return mode();
 }
 
-/** Đổi chế độ lúc chạy. Chỉ cho test: bản cài đọc SITE_MODE một lần lúc khởi động. */
+/**
+ * Đổi chế độ lúc chạy. Chỉ cho test: bản cài đọc SITE_MODE một lần lúc khởi động.
+ * @bizcity-role TST
+ */
 export function setSiteModeForTest(next: SiteMode): void {
   modeSet = next;
 }
 
+/**
+ * Site routing error code: `SITE_NOT_FOUND` or `SITE_CONTEXT_MISSING`.
+ * @bizcity-role CTR GRD
+ */
 export type SiteErrorCode = 'SITE_NOT_FOUND' | 'SITE_CONTEXT_MISSING';
 
-/** Lỗi định tuyến site. Không mang tên database, chuỗi kết nối hay danh sách site khác. */
+/**
+ * Lỗi định tuyến site. Không mang tên database, chuỗi kết nối hay danh sách site khác.
+ * @bizcity-role GRD RNT
+ */
 export class SiteRoutingError extends Error {
   constructor(readonly code: SiteErrorCode, message: string) {
     super(message);
@@ -66,7 +87,10 @@ function connectionLost(err: unknown): void {
 }
 const guarded = new WeakSet<object>();
 
-/** Gắn trình nghe `error` (một lần) cho kết nối vừa mượn từ pool của site — xem connectionLost (L-202). Trả lại chính kết nối. */
+/**
+ * Gắn trình nghe `error` (một lần) cho kết nối vừa mượn từ pool của site — xem connectionLost (L-202). Trả lại chính kết nối.
+ * @bizcity-role DAT TRS
+ */
 export function guardPoolClient<C extends pg.PoolClient>(client: C): C {
   return guardClient(client);
 }
@@ -77,6 +101,7 @@ export function guardPoolClient<C extends pg.PoolClient>(client: C): C {
  * CSDL ngắt kết nối lúc chúng rảnh — vd khôi phục site gọi `pg_terminate_backend` mọi kết nối vào CSDL site. Không ai nghe ⇒
  * `uncaughtException`, tiến trình thoát (L-202 mới phủ pool site và kết nối mượn từ đó). Bọc lúc tạo: `guardClient(new pg.Client(…))`.
  * Đối tượng không có `.on` (giả trong test) ⇒ bỏ qua. Trả lại chính đối tượng.
+ * @bizcity-role DAT TRS
  */
 export function guardClient<C extends object>(client: C): C {
   const c = client as C & { on?: (ev: 'error', fn: (e: unknown) => void) => unknown };
@@ -87,11 +112,17 @@ export function guardClient<C extends object>(client: C): C {
   return client;
 }
 
-/** Đăng ký pool của một site. Một mã site chỉ có một pool; đăng ký lại cùng pool thì bỏ qua. */
+/**
+ * Đăng ký pool của một site. Một mã site chỉ có một pool; đăng ký lại cùng pool thì bỏ qua.
+ * @bizcity-role DAT RNT
+ */
 // [2026-12-10 09:13 PM Johnny Chu - Chu Hoàng Anh] L-182 — dấu của pool lười: registerSitePool không chạm vào nó (chạm ⇒ tạo pool ⇒ đọc env)
 export const LAZY_POOL: unique symbol = Symbol('bizcity.lazyPool');
 
-/** Gắn trình nghe `error` (một lần) cho pool — xem connectionLost (L-202). Đối tượng pool giả (test) không có .on ⇒ bỏ qua. */
+/**
+ * Gắn trình nghe `error` (một lần) cho pool — xem connectionLost (L-202). Đối tượng pool giả (test) không có .on ⇒ bỏ qua.
+ * @bizcity-role DAT TRS
+ */
 export function watchPoolErrors(pool: pg.Pool): void {
   if (!guarded.has(pool) && typeof pool.on === 'function') {
     guarded.add(pool);
@@ -99,6 +130,10 @@ export function watchPoolErrors(pool: pg.Pool): void {
   }
 }
 
+/**
+ * Register the connection pool for a site and watch it for connection errors; throws if a different pool is already registered for that site.
+ * @bizcity-role DAT RNT
+ */
 export function registerSitePool(siteId: string, pool: pg.Pool): void {
   const cur = pools.get(siteId);
   if (cur && cur !== pool) throw new Error(`Site "${siteId}" đã có pool: không đăng ký pool thứ hai cho cùng một site`);
@@ -107,7 +142,10 @@ export function registerSitePool(siteId: string, pool: pg.Pool): void {
   pools.set(siteId, pool);
 }
 
-/** Mã các site đang có trong bộ định tuyến, theo thứ tự đăng ký. */
+/**
+ * Mã các site đang có trong bộ định tuyến, theo thứ tự đăng ký.
+ * @bizcity-role RNT
+ */
 export function listSiteIds(): string[] {
   return [...pools.keys()];
 }
@@ -115,6 +153,7 @@ export function listSiteIds(): string[] {
 /**
  * Site của yêu cầu đang chạy. Chế độ single: chưa gắn site thì là site ngầm định. Chế độ multi: chưa gắn site thì ném
  * SITE_CONTEXT_MISSING — không truy vấn nào chạy, không rơi về site ngầm định (R-SITE-3).
+ * @bizcity-role RNT GRD
  */
 export function currentSiteId(): string {
   const id = currentRequest()?.siteId;
@@ -123,14 +162,20 @@ export function currentSiteId(): string {
   return DEFAULT_SITE_ID;
 }
 
-/** Pool của một site (mặc định: site đang chạy). Không có thì ném SITE_NOT_FOUND, không bao giờ trả pool của site khác. */
+/**
+ * Pool của một site (mặc định: site đang chạy). Không có thì ném SITE_NOT_FOUND, không bao giờ trả pool của site khác.
+ * @bizcity-role DAT RNT
+ */
 export function poolOf(siteId: string = currentSiteId()): pg.Pool {
   const pool = pools.get(siteId);
   if (!pool) throw new SiteRoutingError('SITE_NOT_FOUND', `Không có site "${siteId}" trong bộ định tuyến CSDL`);
   return pool;
 }
 
-/** Chạy fn trong ngữ cảnh của một site. Giữ mã yêu cầu, mã tương quan, đơn vị của ngữ cảnh đang có; ngoài yêu cầu thì tạo mã riêng. */
+/**
+ * Chạy fn trong ngữ cảnh của một site. Giữ mã yêu cầu, mã tương quan, đơn vị của ngữ cảnh đang có; ngoài yêu cầu thì tạo mã riêng.
+ * @bizcity-role RNT GRD
+ */
 export function withSite<T>(siteId: string, fn: () => T): T {
   const cur = currentRequest();
   const base = cur ?? { requestId: `site:${siteId}`, correlationId: `site:${siteId}` };
@@ -140,6 +185,7 @@ export function withSite<T>(siteId: string, fn: () => T): T {
 /**
  * Việc nền chạy lần lượt trên từng site, mỗi lượt trong ngữ cảnh của site đó (D039-8).
  * Có onError: lỗi của một site được báo và bỏ qua, các site sau vẫn chạy. Không có onError: lỗi đầu tiên dừng vòng lặp.
+ * @bizcity-role RNT
  */
 // [2026-11-22 11:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B2c (D039-8): việc nền bỏ pool tạm của Site Provisioner (prov:…) và, ở chế độ multi, site ngầm định
 export async function forEachSite(
@@ -156,7 +202,10 @@ export async function forEachSite(
   }
 }
 
-/** Đóng mọi pool đã đăng ký (tắt ứng dụng). Gỡ khỏi bộ định tuyến trước khi đóng để không đóng một pool hai lần. */
+/**
+ * Đóng mọi pool đã đăng ký (tắt ứng dụng). Gỡ khỏi bộ định tuyến trước khi đóng để không đóng một pool hai lần.
+ * @bizcity-role DAT RNT
+ */
 export async function endAllSitePools(): Promise<void> {
   const all = [...pools.values()];
   pools.clear();
@@ -168,6 +217,7 @@ export async function endAllSitePools(): Promise<void> {
  * Claim `sid` của một vé có được nhận ở yêu cầu đang chạy không (R-SITE-4).
  * - Có `sid`: phải đúng site của yêu cầu; ngoài ngữ cảnh site ở chế độ multi thì không nhận.
  * - Không có `sid` (vé cấp trước PHASE-039 B2b): chỉ nhận ở chế độ single — vé của bản cài một công ty vẫn dùng được tới hết hạn.
+ * @bizcity-role GRD
  */
 export function ticketSiteAccepted(sid: unknown): boolean {
   if (sid === undefined) return mode() === 'single';
@@ -183,13 +233,17 @@ export function ticketSiteAccepted(sid: unknown): boolean {
 /**
  * Khoá bộ đệm trong bộ nhớ có mã site (R-SITE-6): `tenant_id`, `user_id` là số tự tăng của từng database nên trùng nhau giữa
  * các site. Chế độ multi ngoài ngữ cảnh site → SITE_CONTEXT_MISSING (không đọc nhầm bộ đệm của site khác).
+ * @bizcity-role GRD FND
  */
 export function siteScopedKey(key: string): string {
   return `${currentSiteId()}\u0001${key}`;
 }
 
 // [2026-11-22 10:36 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B4b: gỡ pool tạm của Site Provisioner
-/** Gỡ một site khỏi bộ định tuyến và đóng pool của nó (pool tạm lúc khởi tạo site). Không có thì bỏ qua. */
+/**
+ * Gỡ một site khỏi bộ định tuyến và đóng pool của nó (pool tạm lúc khởi tạo site). Không có thì bỏ qua.
+ * @bizcity-role DAT RNT
+ */
 export async function unregisterSitePool(siteId: string): Promise<void> {
   const pool = pools.get(siteId);
   if (!pool) return;
@@ -201,6 +255,7 @@ export async function unregisterSitePool(siteId: string): Promise<void> {
 /**
  * Site mà việc nền (dispatcher sự kiện, đồng hồ) chạy qua: mọi site đã đăng ký, trừ pool tạm của Site Provisioner (`prov:…` —
  * database đang tạo dở) và, ở chế độ multi, site ngầm định (DATABASE_URL chỉ dùng cho kiểm sống / số đo, không phải site của khách).
+ * @bizcity-role RNT
  */
 export function backgroundSiteIds(): string[] {
   return listSiteIds().filter((id) => !id.startsWith('prov:') && !(mode() === 'multi' && id === DEFAULT_SITE_ID));

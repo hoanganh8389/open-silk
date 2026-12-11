@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 07:09 PM Johnny Chu - Chu Hoàng Anh] S046-12 — lượt A app mỏng: người đang mở phần mềm theo (site, đơn vị), rút nguyên từ open-ketoan (modules/system/presence.ts, R-SITE-6)
 /**
  * NGƯỜI DÙNG ĐANG ONLINE — mỗi tab đang mở (và đang hiện) báo về ~1 phút / lần:
@@ -20,7 +21,10 @@ import { ok } from './http.js';
 import { todayVN } from './date-rules.js';
 import { siteScopedKey } from '../db/site.js';
 
-/** 2,5 phút: tab báo mỗi 60 giây, lỡ một nhịp vẫn còn online. */
+/**
+ * 2,5 phút: tab báo mỗi 60 giây, lỡ một nhịp vẫn còn online.
+ * @bizcity-role UIX
+ */
 export const PRESENCE_ONLINE_MS = 150_000;
 interface Tab { path: string; screen: string; seen: number }
 interface Device { agent: string; since: number; tabs: Map<string, Tab> }
@@ -30,7 +34,10 @@ const tenants = new Map<string, Map<string, UserPresence>>();
 /** Đã vào trong ngày (giờ Việt Nam): tài khoản + thiết bị. */
 const today = new Map<string, { day: string; users: Set<string>; devices: Set<string> }>();
 
-/** "Chrome · Windows", "Safari · iPhone"… — chỉ để phân biệt các máy dùng chung tài khoản. */
+/**
+ * "Chrome · Windows", "Safari · iPhone"… — chỉ để phân biệt các máy dùng chung tài khoản.
+ * @bizcity-role UIX FND
+ */
 export function agentLabel(ua: string): string {
   const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
   const br = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /coc_coc|CocCoc/i.test(ua) ? 'Cốc Cốc' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
@@ -47,8 +54,16 @@ function sweep(users: Map<string, UserPresence>, now: number) {
   }
 }
 
+/**
+ * Presence ping from one browser tab: device id, tab id, current path and screen, and whether the tab is leaving.
+ * @bizcity-role CTR UIX
+ */
 export interface PresenceTab { deviceId: string; tabId: string; path: string; screen: string; leave?: boolean }
 
+/**
+ * Record a presence ping for a user's tab in the in-memory, site-scoped presence map (removing it on `leave`) and update today's counters.
+ * @bizcity-role UIX
+ */
 export function touchPresence(tenantId: string, actor: string, name: string, role: string | null, agent: string, tab: PresenceTab, now = Date.now()): void {
   const key = siteScopedKey(tenantId);
   let users = tenants.get(key);
@@ -77,6 +92,10 @@ export function touchPresence(tenantId: string, actor: string, name: string, rol
   t.devices.add(`${actor}|${deviceId}`);
 }
 
+/**
+ * Return the tenant's in-memory presence summary (online devices, accounts, tabs, today's counts) and, when `withList`, the per-user device list.
+ * @bizcity-role UIX TRS
+ */
 export function readPresence(tenantId: string, withList: boolean, now = Date.now()) {
   const key = siteScopedKey(tenantId);
   const users = tenants.get(key) ?? new Map<string, UserPresence>();
@@ -101,9 +120,16 @@ export function readPresence(tenantId: string, withList: boolean, now = Date.now
   };
 }
 
-/** Chỉ để test: xoá mọi trạng thái online. */
+/**
+ * Chỉ để test: xoá mọi trạng thái online.
+ * @bizcity-role TST
+ */
 export function _resetPresence(): void { tenants.clear(); today.clear(); }
 
+/**
+ * Mount the authenticated presence routes, including `POST /api/v1/presence/ping` that open tabs call about once a minute to report they are online.
+ * @bizcity-role UIX
+ */
 export async function mountPresenceRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   // @bizcity-route: nhịp "đang online" mỗi phút — không phải thao tác nghiệp vụ

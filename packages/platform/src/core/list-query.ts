@@ -1,11 +1,28 @@
 // @bizcity-layer P list
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-28 08:45 PM Johnny Chu - Chu Hoàng Anh] S003-20 — tham số URL bizcity_list@1 ⇄ ListQuery JSON (bản hiện thực của lõi; bản tham chiếu: bizcity-platform tools/lib/list-query.mjs,
 // cùng vector schema/list/vectors/list.vectors.json). Thứ tự khoá chuẩn ⇒ cùng truy vấn ⇒ cùng JSON (bộ lọc đã lưu, băm bằng chứng xuất).
 import { Errors } from './errors.js';
 
+/**
+ * Filter operator of a list query: equality, set membership, prefix / like, comparisons, `between` or `null`.
+ * @bizcity-role CTR DAT
+ */
 export type ListOp = 'eq' | 'ne' | 'in' | 'nin' | 'prefix' | 'like' | 'gt' | 'gte' | 'lt' | 'lte' | 'between' | 'null';
+/**
+ * One list filter: field, operator and a scalar or list value.
+ * @bizcity-role CTR DAT
+ */
 export interface ListFilter { field: string; op: ListOp; value: string | boolean | (string | boolean)[] }
+/**
+ * One sort key of a list query: field and `asc` / `desc` direction.
+ * @bizcity-role CTR DAT
+ */
 export interface ListSort { field: string; dir: 'asc' | 'desc' }
+/**
+ * Parsed `bizcity_list@1` query: free text, filters, sort, cursor, limit, count mode and whether to return sums.
+ * @bizcity-role CTR DAT
+ */
 export interface ListQuery { q?: string; filters?: ListFilter[]; sort?: ListSort[]; cursor?: string; limit?: number; count?: 'none' | 'exact'; sums?: boolean }
 
 const BS = String.fromCharCode(92); // dấu gạch ngược — viết bằng mã để khỏi lỗi thoát chuỗi
@@ -24,7 +41,10 @@ function splitList(v: string): string[] {
   return out;
 }
 
-/** Tham số URL (đã tách khoá → chuỗi) ⇒ ListQuery. Cú pháp sai ⇒ VALIDATION_ERROR nêu đúng tham số. Chưa kiểm cột — việc của danh sách cụ thể. */
+/**
+ * Tham số URL (đã tách khoá → chuỗi) ⇒ ListQuery. Cú pháp sai ⇒ VALIDATION_ERROR nêu đúng tham số. Chưa kiểm cột — việc của danh sách cụ thể.
+ * @bizcity-role GRD FND
+ */
 export function parseListQuery(input: URLSearchParams | Record<string, string | string[] | undefined> | string): ListQuery {
   const entries: [string, string][] = typeof input === 'string' ? [...new URLSearchParams(input)]
     : input instanceof URLSearchParams ? [...input]
@@ -58,7 +78,10 @@ export function parseListQuery(input: URLSearchParams | Record<string, string | 
   return canon;
 }
 
-/** ListQuery ⇒ chuỗi tham số URL ổn định (thứ tự khoá cố định). */
+/**
+ * ListQuery ⇒ chuỗi tham số URL ổn định (thứ tự khoá cố định).
+ * @bizcity-role FND
+ */
 export function formatListQuery(q: ListQuery): string {
   const p: string[] = [];
   const enc = (s: string) => encodeURIComponent(s).replace(/%2C/g, ',');

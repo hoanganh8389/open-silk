@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 03:25 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3 — B8 lát 3a (PHASE-003 · 50, chủ duyệt 2026-12-04): bộ action chuẩn core.roles.* của lõi —
 //   danh sách / xem / sổ quyền / tạo / sửa / ngừng vai riêng của đơn vị, gán / thu hồi vai theo phạm vi, lịch sử hợp nhất. bizcity_users@1 1.2.0 §16.2–§16.4.
 // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5d-2c (open-silk #577) — core.roles.matrix (ma trận quyền × vai, cùng bộ tính với core.roles.get) và core.roles.restore (dùng lại vai riêng đã ngừng) cho open-ketoan S046-5d-2c.
@@ -56,7 +57,10 @@ function caller(ctx: ActionContext): AuthContext & { userId: string } {
   return { ...a, userId: a.actor.slice('user:'.length) };
 }
 
-/** Quyền rủi ro cao: Core theo sổ quyền của bộ tính (CORE_PERMISSION_META), module theo manifest (risk: high). */
+/**
+ * Quyền rủi ro cao: Core theo sổ quyền của bộ tính (CORE_PERMISSION_META), module theo manifest (risk: high).
+ * @bizcity-role GRD
+ */
 export const isHighPermission = (p: string): boolean => (CORE_PERMISSION_META as Record<string, { risk?: string }>)[p]?.risk === 'high' || isHighRiskPermission(p);
 /** Mọi khoá quyền đang biết: Core + module đã đăng ký. */
 const knownPermissions = (): string[] => [...(PERMISSIONS as readonly string[]), ...listModulePermissions().map((p) => p.key)];
@@ -69,7 +73,10 @@ function assertHolds(auth: AuthContext, permissions: Iterable<string>, what: str
 
 /* ── vai: hệ thống (sổ code) hoặc riêng của đơn vị (tenant_roles) ── */
 
-/** Mã vai riêng tạo mới: `r-<slug>` (roleKey của chuẩn ∩ tenant_roles_code_check ≤ 40 ký tự). */
+/**
+ * Mã vai riêng tạo mới: `r-<slug>` (roleKey của chuẩn ∩ tenant_roles_code_check ≤ 40 ký tự).
+ * @bizcity-role GRD
+ */
 export const TENANT_ROLE_CODE_RE = /^r-[a-z0-9][a-z0-9-]{0,37}$/;
 /** Khoá vai nhận ở đường dẫn: khoá vai hệ thống, `r-<slug>`, hoặc mã vai riêng cũ của app (open-ketoan, trước 1.2.0). */
 const ROLE_KEY_PARAM = z.string().regex(/^[a-z][a-z0-9_-]{1,59}$/).describe('Khoá vai: vai hệ thống (vd manager) hoặc vai riêng của đơn vị (r-<slug>)');
@@ -129,11 +136,21 @@ async function targetUser(tx: Db, tenantId: string, me: { userId: string }, user
 
 /* ── phạm vi (đơn vị / chi nhánh / kho / tổ chức) ── */
 
+/**
+ * Scope a role assignment applies to: whole `tenant`, a `branch`, a `warehouse` or an `org_unit`.
+ * @bizcity-role CTR GRD
+ */
 export type RoleScopeType = 'tenant' | 'branch' | 'warehouse' | 'org_unit';
-/** Bộ kiểm phạm vi của app (bảng chi nhánh / kho nằm ở app): trả true nếu `id` thuộc đơn vị. Không đăng ký ⇒ nhận mọi id số dương. */
+/**
+ * Bộ kiểm phạm vi của app (bảng chi nhánh / kho nằm ở app): trả true nếu `id` thuộc đơn vị. Không đăng ký ⇒ nhận mọi id số dương.
+ * @bizcity-role CTR GRD
+ */
 export type RoleScopeCheck = (tx: Db, tenantId: string, type: Exclude<RoleScopeType, 'tenant'>, id: string) => Promise<boolean>;
 let scopeCheck: RoleScopeCheck | null = null;
-/** App đăng ký bộ kiểm "chi nhánh / kho / tổ chức này có thuộc đơn vị không" cho core.roles.assign. */
+/**
+ * App đăng ký bộ kiểm "chi nhánh / kho / tổ chức này có thuộc đơn vị không" cho core.roles.assign.
+ * @bizcity-role GRD
+ */
 export function registerRoleScopeCheck(fn: RoleScopeCheck | null): void { scopeCheck = fn; }
 
 /* ── xác thực lại (R-USER-29) ── */
@@ -164,6 +181,10 @@ const RoleSummary = z.object({
   app: z.string().optional(), admin: z.boolean(), baseRole: z.string().nullable(), isActive: z.boolean(), version: z.number().int().nullable(),
   holders: z.number().int().min(0), assignments: z.number().int().min(0),
 }).strict();
+/**
+ * Summary of a system or tenant role: key, label, type and kind, app, admin flag, base role, active flag, version, holder and assignment counts.
+ * @bizcity-role CTR GRD
+ */
 export type RoleSummary = z.infer<typeof RoleSummary>;
 const MatrixRow = z.object({
   key: z.string(), label: z.string(), module: z.string(), risk: z.enum(['low', 'high']),
@@ -177,6 +198,10 @@ const AssignmentOut = z.object({
   grantedBy: z.string(), grantedAt: z.string(), revokedBy: z.string().nullable(), revokedAt: z.string().nullable(), revokeReason: z.string().nullable(),
   active: z.boolean(), created: z.boolean().optional(), alreadyRevoked: z.boolean().optional(),
 }).strict();
+/**
+ * Role assignment as returned by role actions: user, role and type, scope, purpose, validity, grant / revoke details and `active` flag.
+ * @bizcity-role CTR GRD
+ */
 export type RoleAssignment = z.infer<typeof AssignmentOut>;
 
 const iso = (d: Date | string): string => new Date(d).toISOString();
@@ -277,6 +302,10 @@ async function roleDetail(tx: Db, tenantId: string, r: Resolved): Promise<z.infe
 
 /* ── core.roles.list / get / permissions ── */
 
+/**
+ * Action `core.roles.list`: list system roles and the tenant's own roles (including archived) with holder and active assignment counts.
+ * @bizcity-role GRD
+ */
 export const rolesListAction = defineAction({
   id: 'core.roles.list', title: 'Danh sách vai', tags: ['roles'],
   description: 'Vai hệ thống (sổ code, kèm app) và vai riêng của đơn vị (kể cả đã ngừng dùng), kèm số người giữ và số lần gán còn hiệu lực (bizcity_users@1 §16.2).',
@@ -294,6 +323,10 @@ export const rolesListAction = defineAction({
   },
 });
 
+/**
+ * Action `core.roles.get`: return one role with its active rules and permission matrix (source and risk per permission); NOT_FOUND if unknown.
+ * @bizcity-role GRD
+ */
 export const rolesGetAction = defineAction({
   id: 'core.roles.get', title: 'Xem vai', tags: ['roles'],
   description: 'Một vai kèm ma trận quyền (từ vai gốc / Cho / Cấm, rủi ro) và luật đang áp dụng.',
@@ -310,6 +343,10 @@ export const rolesGetAction = defineAction({
   },
 });
 
+/**
+ * Action `core.roles.permissions`: list the running permission registry (core and module permissions) with label, module, risk and implying permissions.
+ * @bizcity-role GRD
+ */
 export const rolesPermissionsAction = defineAction({
   id: 'core.roles.permissions', title: 'Sổ quyền', tags: ['roles'],
   description: 'Sổ quyền đang chạy: quyền nền + quyền module đã đăng ký (khoá, nhãn, module, rủi ro, quyền gốc kéo theo).',
@@ -324,6 +361,10 @@ export const rolesPermissionsAction = defineAction({
 
 // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5d-2c (open-silk #577) — ma trận quyền × vai cho Role Editor (thay GET /api/v1/roles/matrix của app)
 const MatrixCell = z.object({ granted: z.boolean(), from: z.enum(['role', 'base', 'allow']).nullable(), deniedBy: z.string().nullable() }).strict();
+/**
+ * Action `core.roles.matrix`: every registered permission against every role, with whether it is granted, its source and any denying rule.
+ * @bizcity-role GRD
+ */
 export const rolesMatrixAction = defineAction({
   id: 'core.roles.matrix', title: 'Ma trận quyền × vai', tags: ['roles'],
   description: 'Mọi quyền trong sổ × mọi vai (vai hệ thống + vai riêng của đơn vị): ô = có quyền không, nguồn (role = vai hệ thống, base = vai gốc, allow = luật Cho), luật Cấm chặn nó. '
@@ -361,6 +402,10 @@ export const rolesMatrixAction = defineAction({
 
 const Reason = z.string().trim().min(3).max(500);
 
+/**
+ * Action `core.roles.create`: create a tenant role `r-<slug>` of kind job / privilege / restriction with optional non-admin base role and allow / deny rules.
+ * @bizcity-role GRD DAT
+ */
 export const rolesCreateAction = defineAction({
   id: 'core.roles.create', title: 'Tạo vai', tags: ['roles'],
   description: 'Tạo vai riêng của đơn vị `r-<slug>`: loại job · privilege · restriction, vai gốc (không phải vai quản trị), luật Cho / Cấm ban đầu. Không cấp được quyền mình không có.',
@@ -405,6 +450,10 @@ async function editableRole(tx: Db, tenantId: string, key: string, what: string)
   return r.row;
 }
 
+/**
+ * Action `core.roles.update`: rename a tenant role and add or remove allow / deny rules, bumping its version; stale `version` yields CONFLICT.
+ * @bizcity-role GRD DAT
+ */
 export const rolesUpdateAction = defineAction({
   id: 'core.roles.update', title: 'Sửa vai', tags: ['roles'],
   description: 'Đổi tên vai riêng; thêm / gỡ luật Cho / Cấm (gỡ ghi người + lý do). Mỗi lần lưu version + 1 ⇒ phân quyền của đơn vị tính lại ở yêu cầu kế tiếp.',
@@ -451,6 +500,10 @@ export const rolesUpdateAction = defineAction({
   },
 });
 
+/**
+ * Action `core.roles.archive`: deactivate a tenant role (assignments kept but grant nothing), never delete; idempotent when already archived.
+ * @bizcity-role GRD DAT
+ */
 export const rolesArchiveAction = defineAction({
   id: 'core.roles.archive', title: 'Ngừng dùng vai', tags: ['roles'],
   description: 'Ngừng dùng vai riêng (is_active = false): lần gán còn giữ để tra cứu nhưng không cấp quyền nào; không xoá. Gọi lại khi đã ngừng: không đổi gì.',
@@ -477,6 +530,10 @@ export const rolesArchiveAction = defineAction({
 });
 
 // [2026-12-10 06:50 PM Johnny Chu - Chu Hoàng Anh] S046-5d-2c (open-silk #577) — dùng lại vai riêng đã ngừng (app bỏ công tắc isActive riêng). Lý do bắt buộc; bằng chứng như archive; người dùng lại phải giữ mọi quyền vai cấp (chống leo thang).
+/**
+ * Action `core.roles.restore`: reactivate an archived tenant role; the caller must hold every permission it grants and give a reason.
+ * @bizcity-role GRD DAT
+ */
 export const rolesRestoreAction = defineAction({
   id: 'core.roles.restore', title: 'Dùng lại vai', tags: ['roles'],
   description: 'Dùng lại vai riêng đã ngừng (is_active = true): lần gán còn giữ lại cấp quyền ngay. Người thao tác phải tự có mọi quyền vai cấp. Gọi lại khi vai đang dùng: không đổi gì.',
@@ -509,6 +566,10 @@ export const rolesRestoreAction = defineAction({
 const PURPOSE = z.enum(['operate', 'approve', 'report', 'export']);
 const DATE = z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/);
 
+/**
+ * Action `core.roles.assign`: assign a system or tenant role to a user for a scope, purpose, validity window and reason; high-risk roles require password step-up.
+ * @bizcity-role GRD DAT
+ */
 export const rolesAssignAction = defineAction({
   id: 'core.roles.assign', title: 'Gán vai', tags: ['roles'],
   description: 'Gán vai hệ thống hoặc vai riêng cho một người × phạm vi (đơn vị / chi nhánh / kho / tổ chức) × mục đích × hiệu lực × lý do. Vai có quyền rủi ro cao ⇒ xác thực lại (R-USER-29). Gán lại đúng dòng đang mở: trả dòng cũ, không thêm.',
@@ -581,6 +642,10 @@ async function otherAdminsExist(tx: Db, tenantId: string, exceptAssignment: stri
   return Number(r.rows[0]?.n ?? 0) > 0;
 }
 
+/**
+ * Action `core.roles.revoke`: revoke one role assignment with a reason without editing the old row; refuses to remove the tenant's last administrator.
+ * @bizcity-role GRD DAT
+ */
 export const rolesRevokeAction = defineAction({
   id: 'core.roles.revoke', title: 'Thu hồi vai', tags: ['roles'],
   description: 'Thu hồi một lần gán (revoked_* + lý do ≥ 3 ký tự; không sửa dòng cũ). Không thu hồi được người quản trị cuối cùng của đơn vị. Gọi lại khi đã thu hồi: không đổi gì.',
@@ -627,6 +692,7 @@ const ROLE_KEY_STD = /^([a-z][a-z0-9_]{1,39}|r-[a-z0-9][a-z0-9-]{0,59})$/;
 /**
  * `RoleHistoryItem` của schema/users/auth.schema.json (additionalProperties false + điều kiện theo `kind`). `roleKey` thả lỏng cho mã vai riêng cũ của app
  * (`ke-toan-kho`) ở đầu ra action; vector chuẩn chạy bản chặt (`roleHistoryItemSchema(true)`).
+ * @bizcity-role CTR GRD
  */
 export function roleHistoryItemSchema(strictRoleKey = false) {
   const roleKey = strictRoleKey ? z.string().regex(ROLE_KEY_STD) : z.string().min(1).max(60);
@@ -646,6 +712,10 @@ export function roleHistoryItemSchema(strictRoleKey = false) {
     if (v.kind === 'rule_added' || v.kind === 'rule_removed') need(v.role !== undefined && v.permission !== undefined && v.effect !== undefined, `${v.kind} cần role + permission + effect`);
   });
 }
+/**
+ * One entry of the unified role history (assignments, revocations, rule changes, role edits), as defined by `roleHistoryItemSchema`.
+ * @bizcity-role CTR GRD TRS
+ */
 export type RoleHistoryItem = z.infer<ReturnType<typeof roleHistoryItemSchema>>;
 
 interface HistoryRow {
@@ -669,6 +739,10 @@ const actorOf = (a: string): { kind: 'user' | 'system'; id: string } => {
 };
 const goodReason = (s: string | null): string | undefined => (s && s.trim().length >= 3 ? s.trim().slice(0, 500) : undefined);
 
+/**
+ * Action `core.roles.history`: paginated unified role history (assignments, revocations, rule and role changes) filtered by user, role, scope, kind and time.
+ * @bizcity-role GRD TRS
+ */
 export const rolesHistoryAction = defineAction({
   id: 'core.roles.history', title: 'Lịch sử vai', tags: ['roles'],
   description: 'Lịch sử hợp nhất (RoleHistoryItem): gán / thu hồi (user_role_assignments), thêm / gỡ luật (tenant_role_rules), tạo / sửa / ngừng vai và đổi vai chính (audit_logs); mỗi dòng kèm biên nhận khi có. Lọc theo người, vai, phạm vi, loại, thời gian; con trỏ keyset mới nhất trước.',
@@ -763,7 +837,10 @@ export const rolesHistoryAction = defineAction({
 });
 type RawSql = ReturnType<typeof sql>;
 
-/** Bộ action vai theo đơn vị (lát 3a của §16.2). */
+/**
+ * Bộ action vai theo đơn vị (lát 3a của §16.2).
+ * @bizcity-role GRD
+ */
 export const ROLE_ACTIONS: readonly AnyActionDef[] = [
   rolesListAction, rolesPermissionsAction, rolesHistoryAction, rolesMatrixAction, rolesGetAction, rolesCreateAction, rolesUpdateAction, rolesArchiveAction, rolesRestoreAction, rolesAssignAction, rolesRevokeAction,
 ] as AnyActionDef[];

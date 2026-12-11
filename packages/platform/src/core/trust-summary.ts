@@ -1,5 +1,6 @@
 // @bizcity-layer P core
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 08:05 PM Johnny Chu - Chu Hoàng Anh] DT-UI-2 (docs/ui/DUAL-TRUST.md D-DT-5; DTUI-03/04/07/13) — action CHỈ ĐỌC `core.trust.summary`: chạy các phép kiểm kỹ thuật có sẵn của lõi (chẩn đoán L1 / L3 + sức khoẻ module),
 //   LƯU kết quả thành một lượt có mã (nhật ký vận hành JSONL, không bảng mới) và trả danh sách phép kiểm kèm mã bằng chứng `trust-run:<id>`, thời điểm quan sát, hạn.
 //   Quy tắc không xanh giả nằm ở web-shell (trust-model.ts); ở đây chỉ cung cấp dữ kiện thật:
@@ -17,7 +18,15 @@ import { listDiagnostics, runDiagnostics, type DiagReport, type DiagResult } fro
 
 // [2026-12-06 06:10 AM Johnny Chu - Chu Hoàng Anh] DT-UI-4 (D-DT-5, DTUI-04/06) — PHÉP KIỂM CỦA APP: lớp `business` không nằm ở lõi, nhưng app cần một chỗ để khai phép kiểm của mình (vd đối chiếu một con số tổng hợp với từng bản ghi) và nhận biên nhận như phép kiểm của lõi.
 //   Phép kiểm của app chạy TRONG giao dịch của chính action này (đã giới hạn đơn vị, chỉ đọc), có giới hạn thời gian; lỗi / quá giờ ⇒ unavailable, không bao giờ "đạt". Một lỗi SQL làm hỏng giao dịch ⇒ các phép kiểm chạy SAU nó cũng unavailable (chạy cuối, sau phép kiểm của lõi).
+/**
+ * Result returned by a `TrustProbe.run`: `pass`, `fail` or `unknown`, with optional reason and next action.
+ * @bizcity-role CTR TRS
+ */
 export interface TrustProbeResult { outcome: 'pass' | 'fail' | 'unknown'; reason?: string; nextAction?: string }
+/**
+ * App-provided trust check: stable id, label, layer (technical or business), required flag, data source and a read-only `run(ctx)`.
+ * @bizcity-role CTR TRS
+ */
 export interface TrustProbe {
   /** Mã ổn định của app, ví dụ `personal.totals-reconcile`. Không dùng tiền tố `diag.` / `module.` (của lõi). */
   id: string;
@@ -34,7 +43,10 @@ export interface TrustProbe {
 const PROBE_ID = /^[a-z][a-z0-9._-]{2,80}$/;
 const PROBE_MS = 5000;
 const probes = new Map<string, TrustProbe>();
-/** App đăng ký phép kiểm của mình (lúc lắp app). Cùng mã ⇒ thay (buildApp chạy nhiều lần trong test). Mã sai khuôn hoặc mượn tiền tố của lõi ⇒ ném lỗi ngay. */
+/**
+ * App đăng ký phép kiểm của mình (lúc lắp app). Cùng mã ⇒ thay (buildApp chạy nhiều lần trong test). Mã sai khuôn hoặc mượn tiền tố của lõi ⇒ ném lỗi ngay.
+ * @bizcity-role TRS
+ */
 export function registerTrustProbes(list: readonly TrustProbe[]): void {
   for (const p of list) {
     if (!PROBE_ID.test(p.id) || /^(diag|module)./.test(p.id)) throw new Error(`trust probe: mã "${p.id}" không hợp lệ (chữ thường, số, . _ -, 3-81 ký tự; không dùng diag. / module.)`);
@@ -42,11 +54,21 @@ export function registerTrustProbes(list: readonly TrustProbe[]): void {
     probes.set(p.id, p);
   }
 }
-/** Cho test. */
+/**
+ * Cho test.
+ * @bizcity-role TST TRS
+ */
 export function resetTrustProbes(): void { probes.clear(); }
+/**
+ * Return every registered app `TrustProbe`.
+ * @bizcity-role TRS
+ */
 export function listTrustProbes(): TrustProbe[] { return [...probes.values()]; }
 
-/** Chạy một phép kiểm của app: kết quả → phép kiểm; ném lỗi / quá giờ ⇒ unavailable (chữ chung, không chép lỗi hệ thống). */
+/**
+ * Chạy một phép kiểm của app: kết quả → phép kiểm; ném lỗi / quá giờ ⇒ unavailable (chữ chung, không chép lỗi hệ thống).
+ * @bizcity-role TRS
+ */
 export async function runProbe(p: TrustProbe, ctx: ActionContext, ms = PROBE_MS): Promise<TrustCheckBase> {
   const base = { id: p.id, layer: p.layer, label: p.label, required: p.required !== false, source: p.source };
   let timer: NodeJS.Timeout | undefined;
@@ -59,15 +81,31 @@ export async function runProbe(p: TrustProbe, ctx: ActionContext, ms = PROBE_MS)
   } finally { if (timer) clearTimeout(timer); }
 }
 
-/** Luồng nhật ký lưu các lượt (một dòng = một lượt, theo đơn vị). */
+/**
+ * Luồng nhật ký lưu các lượt (một dòng = một lượt, theo đơn vị).
+ * @bizcity-role TRS
+ */
 export const TRUST_STREAM = 'trust-summary';
-/** Kết quả còn "mới" bao lâu: hết hạn ⇒ web-shell hiện Quá hạn. Công bố trong phản hồi (`freshnessHours`) để người đọc biết. */
+/**
+ * Kết quả còn "mới" bao lâu: hết hạn ⇒ web-shell hiện Quá hạn. Công bố trong phản hồi (`freshnessHours`) để người đọc biết.
+ * @bizcity-role TRS
+ */
 export const TRUST_FRESH_MS = 24 * 60 * 60 * 1000;
-/** Gọi lại trong khoảng này dùng lại lượt vừa lưu, để mở màn nhiều lần không chạy chẩn đoán và ghi nhật ký liên tục. */
+/**
+ * Gọi lại trong khoảng này dùng lại lượt vừa lưu, để mở màn nhiều lần không chạy chẩn đoán và ghi nhật ký liên tục.
+ * @bizcity-role TRS
+ */
 export const TRUST_REUSE_MS = 60 * 1000;
 
+/**
+ * Outcome of one trust check: `pass`, `fail`, `unknown`, `forbidden` or `unavailable`.
+ * @bizcity-role CTR TRS
+ */
 export type TrustOutcome = 'pass' | 'fail' | 'unknown' | 'forbidden' | 'unavailable';
-/** Phép kiểm chưa gắn bằng chứng (lúc chạy). Khớp TrustCheck của @bizcity/web-shell/trust-model. */
+/**
+ * Phép kiểm chưa gắn bằng chứng (lúc chạy). Khớp TrustCheck của @bizcity/web-shell/trust-model.
+ * @bizcity-role CTR TRS
+ */
 export interface TrustCheckBase {
   id: string;
   layer: 'technical' | 'business';
@@ -78,15 +116,26 @@ export interface TrustCheckBase {
   reason?: string;
   nextAction?: string;
 }
+/**
+ * A `TrustCheckBase` with evidence attached: observed and expiry times plus an evidence reference to the stored run.
+ * @bizcity-role CTR TRS
+ */
 export interface TrustCheckOut extends TrustCheckBase { observedAt?: string; expiresAt?: string; evidenceRef?: string }
 
 // DTUI-07 / R-DIAG-6: chữ trả ra cho người chỉ có quyền đọc KHÔNG chứa đường dẫn tuyệt đối của máy chủ hay chuỗi kết nối. Câu lỗi của chẩn đoán (vd ENOENT ... scandir 'D:\projects\…') bị che trước khi ra khỏi lõi.
 // Ba dạng: đường Windows (D:\… hoặc D:/…), đường POSIX từ hai đoạn trở lên (/srv/app/…), URL có scheme (postgres://…).
 const PATH_RE = /[A-Za-z]:[\\/][^\s'"`)]*|(?:\/[\w.@-]+){2,}\/?[\w.@-]*|[a-z][a-z0-9+.-]*:\/\/[^\s'"`)]+/g;
+/**
+ * Replace absolute Windows / POSIX file paths and scheme URLs (such as connection strings) in a string with a redaction marker.
+ * @bizcity-role TRS GRD
+ */
 export const redact = (s: string): string => s.replace(PATH_RE, '<đã che>');
 const clip = (s: string, n = 200) => { const r = redact(s); return r.length > n ? `${r.slice(0, n - 1)}…` : r; };
 
-/** Một kết quả chẩn đoán → một phép kiểm. Chỉ phép kiểm mức `error` là cổng bắt buộc. */
+/**
+ * Một kết quả chẩn đoán → một phép kiểm. Chỉ phép kiểm mức `error` là cổng bắt buộc.
+ * @bizcity-role TRS
+ */
 export function checkFromDiagnostic(r: DiagResult, layer: string, levelOf: (code: string) => 'error' | 'warn' | 'info' | undefined = () => undefined): TrustCheckBase {
   const base = { id: `diag.${r.code}`, layer: 'technical' as const, label: r.title, required: (levelOf(r.code) ?? 'error') === 'error', source: `diagnostics ${layer}` };
   if (r.ran === false) {
@@ -101,7 +150,10 @@ export function checkFromDiagnostic(r: DiagResult, layer: string, levelOf: (code
   return { ...base, outcome: 'unknown', reason: `Cảnh báo: ${r.count} chỗ`, nextAction: clip(r.fix) };
 }
 
-/** Sức khoẻ module → phép kiểm. `health` null = module không khai health ⇒ unknown, không phải "đạt". */
+/**
+ * Sức khoẻ module → phép kiểm. `health` null = module không khai health ⇒ unknown, không phải "đạt".
+ * @bizcity-role TRS
+ */
 export function checksFromModuleHealth(
   mods: readonly { manifest: { key: string; label?: string } }[],
   health: Record<string, { ok: boolean; detail?: string }>,
@@ -115,14 +167,20 @@ export function checksFromModuleHealth(
   });
 }
 
-/** Băm canonical của danh sách phép kiểm (khoá sắp xếp): cùng kết quả ⇒ cùng băm; để người đọc kiểm lượt đã lưu không bị sửa. */
+/**
+ * Băm canonical của danh sách phép kiểm (khoá sắp xếp): cùng kết quả ⇒ cùng băm; để người đọc kiểm lượt đã lưu không bị sửa.
+ * @bizcity-role TRS
+ */
 export function checksHash(checks: readonly TrustCheckBase[]): string {
   const canon = (v: unknown): string => Array.isArray(v) ? `[${v.map(canon).join(',')}]`
     : v && typeof v === 'object' ? `{${Object.keys(v as object).sort().map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`).join(',')}}` : JSON.stringify(v);
   return `sha256:${createHash('sha256').update(canon(checks)).digest('hex')}`;
 }
 
-/** Gắn bằng chứng của lượt đã lưu vào từng phép kiểm. Không có lượt (lưu lỗi) ⇒ không gắn gì: web-shell sẽ không bao giờ hiện xanh. */
+/**
+ * Gắn bằng chứng của lượt đã lưu vào từng phép kiểm. Không có lượt (lưu lỗi) ⇒ không gắn gì: web-shell sẽ không bao giờ hiện xanh.
+ * @bizcity-role TRS
+ */
 export function withEvidence(checks: readonly TrustCheckBase[], run: { id: string; at: string } | null, freshMs = TRUST_FRESH_MS): TrustCheckOut[] {
   if (!run) return checks.map((c) => ({ ...c }));
   const expiresAt = new Date(Date.parse(run.at) + freshMs).toISOString();
@@ -153,6 +211,7 @@ function shape(e: RunLogEntry<Stored>, reused: boolean) {
  * Chạy phép kiểm kỹ thuật của lõi cho đơn vị hiện tại, lưu lượt, trả kết quả. `runId` đọc lại một lượt đã lưu của chính đơn vị này
  * (bằng chứng truy ngược được: mã `trust-run:<id>` trong một phép kiểm ⇒ gọi lại với `runId`).
  * Chỉ đọc dữ liệu nghiệp vụ: không (chẩn đoán chạy trong giao dịch READ ONLY, R-DIAG-2). Việc duy nhất ghi là một dòng nhật ký vận hành.
+ * @bizcity-role TRS
  */
 export const trustSummaryAction = defineAction({
   id: 'core.trust.summary', title: 'Tình trạng tin cậy kỹ thuật', permission: 'conformance:read', effect: 'read', idempotency: 'natural',
@@ -189,5 +248,8 @@ export const trustSummaryAction = defineAction({
   },
 });
 
-/** Action của Trust cho app đăng ký cùng MODULE_ACTIONS. */
+/**
+ * Action của Trust cho app đăng ký cùng MODULE_ACTIONS.
+ * @bizcity-role TRS RNT
+ */
 export const TRUST_ACTIONS = [trustSummaryAction];

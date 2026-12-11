@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-3 — Bàn soi (ADR-0006): bộ thu trong tiến trình — span đã lọc + câu SQL, bộ đệm vòng có trần, gom trùng / nghi N+1 / chậm
 /**
  * BỘ THU của Bàn soi (PHASE-006 · 10 §1–§5). CHỈ QUAN SÁT, CHỈ TRONG BỘ NHỚ: không bảng, không tệp, không gửi đi đâu.
@@ -18,6 +19,10 @@ import { callerOf, fingerprintSql, isControlSql, normalizeSql } from './sql.js';
 // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — khối Cache: băm khoá (không giữ khoá thật)
 import { createHash } from 'node:crypto';
 
+/**
+ * Bounds and thresholds of the request inspector: max traces / spans / SQL / cache entries, retention, slow-query time and duplicate / N+1 detection counts.
+ * @bizcity-role CTR TRS
+ */
 export interface InspectorLimits {
   maxTraces: number;
   maxSpans: number;
@@ -32,10 +37,18 @@ export interface InspectorLimits {
   n1Min: number;
 }
 
+/**
+ * Default inspector limits: 50 traces, 500 spans, 300 SQL and cache entries per trace, 15-minute retention, 100 ms slow threshold, duplicate 3, N+1 5.
+ * @bizcity-role TRS
+ */
 export const DEFAULT_INSPECTOR_LIMITS: Readonly<InspectorLimits> = Object.freeze({
   maxTraces: 50, maxSpans: 500, maxSql: 300, maxCache: 300, maxAgeMs: 15 * 60_000, slowMs: 100, duplicateMin: 3, n1Min: 5,
 });
 
+/**
+ * One SQL query recorded in a trace: span, fingerprint, operation, table, normalized text (empty in sampled mode), caller, duration, failure flag and offset.
+ * @bizcity-role CTR TRS
+ */
 export interface SqlEntry {
   spanId?: string;
   fingerprint: string;
@@ -50,6 +63,10 @@ export interface SqlEntry {
 }
 
 // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — một lần đọc lớp cache chung trong yêu cầu
+/**
+ * One shared-cache read recorded in a trace: span, cache name, result (`hit` / `miss` / `stale` / `error`), load time and a short hash of the scoped key.
+ * @bizcity-role CTR TRS
+ */
 export interface CacheEntry {
   spanId?: string;
   /** Vùng tên (defineCache name). */
@@ -61,6 +78,10 @@ export interface CacheEntry {
   keyHash: string;
 }
 
+/**
+ * Per-cache totals in a trace: hits, misses, stale reads, errors, load time and number of distinct keys.
+ * @bizcity-role CTR TRS
+ */
 export interface CacheGroup {
   cache: string;
   hits: number;
@@ -82,8 +103,16 @@ interface TraceBuf {
   hidden: boolean;
 }
 
+/**
+ * Diagnostic flag on a SQL group: `duplicate`, `n1` (suspected N+1), `slow` or `failed`.
+ * @bizcity-role CTR TRS
+ */
 export type SqlFlag = 'duplicate' | 'n1' | 'slow' | 'failed';
 
+/**
+ * SQL queries of a trace grouped by fingerprint within an action span: count, total and max time, callers and diagnostic flags.
+ * @bizcity-role CTR TRS
+ */
 export interface SqlGroup {
   fingerprint: string;
   op: string;
@@ -98,6 +127,10 @@ export interface SqlGroup {
   flags: SqlFlag[];
 }
 
+/**
+ * Summary of a captured trace: id, tenant, root span, start, duration, span and SQL counts, SQL time, error and rejection counts and related totals.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceSummary {
   traceId: string;
   tenantId?: string;
@@ -120,6 +153,10 @@ export interface TraceSummary {
   dropped: { spans: number; sql: number; cache: number };
 }
 
+/**
+ * Full inspector view of one trace: its summary plus spans, SQL entries and groups, cache reads and groups, and action blocks.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceDetail extends TraceSummary {
   spans: LocalSpan[];
   sql: SqlEntry[];
@@ -134,6 +171,7 @@ export interface TraceDetail extends TraceSummary {
  * Một action trong trace (S006-I2-3): đọc từ thuộc tính span `action <id>` đã có (runAction gắn), không thêm thuộc tính.
  * `authz` suy từ kết quả: UNAUTHORIZED ⇒ chưa đăng nhập; FORBIDDEN ⇒ bị từ chối; chạy tới cuối hoặc lỗi khác ⇒ đã qua cửa quyền.
  * Quyền cụ thể action đòi (vd `documents:write`) chưa có trên span — yêu cầu lane R (LANES §9.4), không tự thêm vào actions.ts.
+ * @bizcity-role CTR TRS
  */
 export interface ActionBlock {
   spanId: string;
@@ -158,6 +196,10 @@ export interface ActionBlock {
   steps: string[];
 }
 
+/**
+ * Filter for inspector reads; with `tenantId` only that tenant's traces are visible, without it all traces are.
+ * @bizcity-role CTR TRS GRD
+ */
 export interface TraceFilter {
   /** Có giá trị ⇒ chỉ trace của đúng đơn vị này (trace không có đơn vị bị ẩn). Bỏ trống ⇒ mọi trace (chỉ mã nội bộ). */
   tenantId?: string;
@@ -165,21 +207,43 @@ export interface TraceFilter {
 
 let limits: InspectorLimits = { ...DEFAULT_INSPECTOR_LIMITS };
 // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — chế độ lấy mẫu cho bản chạy thật (ADR-0006 sửa đổi 1): không câu, không nơi gọi; chỉ thu khi người vận hành "đặt cờ" có hạn giờ
-/** 'dev' = thu mọi trace, có câu + nơi gọi (cấm ở bản thật). 'sampled' = chỉ thu khi có cờ còn hạn, theo tỷ lệ, không câu, không nơi gọi. */
+/**
+ * 'dev' = thu mọi trace, có câu + nơi gọi (cấm ở bản thật). 'sampled' = chỉ thu khi có cờ còn hạn, theo tỷ lệ, không câu, không nơi gọi.
+ * @bizcity-role CTR TRS
+ */
 export type InspectorMode = 'dev' | 'sampled';
-/** Trần của cờ lấy mẫu: tối đa 60 phút, tối đa 20 % yêu cầu. */
+/**
+ * Trần của cờ lấy mẫu: tối đa 60 phút, tối đa 20 % yêu cầu.
+ * @bizcity-role TRS GRD
+ */
 export const SAMPLE_MAX_MINUTES = 60;
+/**
+ * Maximum sampling rate (0.2, i.e. 20 % of requests) accepted by `armSampling`.
+ * @bizcity-role TRS GRD
+ */
 export const SAMPLE_MAX_RATE = 0.2;
+/**
+ * Active sampling flag: sampled fraction of requests, expiry time (epoch ms) and who armed it.
+ * @bizcity-role CTR TRS
+ */
 export interface SamplingFlag { rate: number; until: number; by: string }
 let mode: InspectorMode = 'dev';
 let sampling: SamplingFlag | null = null;
 let unsubscribe: (() => void) | null = null;
 const traces = new Map<string, TraceBuf>();
 
+/**
+ * Return whether the request inspector is currently capturing spans.
+ * @bizcity-role TRS
+ */
 export function inspectorEnabled(): boolean {
   return unsubscribe !== null;
 }
 
+/**
+ * Enable the request inspector with the given limits and mode (`dev` by default), subscribing to local spans if not already subscribed.
+ * @bizcity-role TRS
+ */
 export function enableInspector(opts: Partial<InspectorLimits> & { mode?: InspectorMode } = {}): void {
   const { mode: m, ...lim } = opts;
   limits = { ...DEFAULT_INSPECTOR_LIMITS, ...lim };
@@ -187,6 +251,10 @@ export function enableInspector(opts: Partial<InspectorLimits> & { mode?: Inspec
   if (!unsubscribe) unsubscribe = addLocalSpanSink(onSpan);
 }
 
+/**
+ * Stop capturing spans, drop all buffered traces and reset mode and sampling.
+ * @bizcity-role TRS
+ */
 export function disableInspector(): void {
   unsubscribe?.();
   unsubscribe = null;
@@ -196,6 +264,10 @@ export function disableInspector(): void {
 }
 
 // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — đặt / gỡ cờ lấy mẫu (chỉ ở chế độ sampled). Trả cờ đã đặt; tham số ngoài trần ⇒ ném.
+/**
+ * Arm sampled capture for a rate and number of minutes; throws unless the inspector is enabled in `sampled` mode and the values are within the caps.
+ * @bizcity-role TRS
+ */
 export function armSampling(o: { rate: number; minutes: number; by: string }, now = Date.now()): SamplingFlag {
   if (!unsubscribe || mode !== 'sampled') throw new Error('Bàn soi không ở chế độ lấy mẫu (INSPECTOR=sampled)');
   if (!(o.rate > 0 && o.rate <= SAMPLE_MAX_RATE)) throw new Error(`Tỷ lệ phải trong (0, ${SAMPLE_MAX_RATE}]`);
@@ -203,10 +275,17 @@ export function armSampling(o: { rate: number; minutes: number; by: string }, no
   sampling = { rate: o.rate, until: now + o.minutes * 60_000, by: o.by };
   return { ...sampling };
 }
+/**
+ * Clear the sampling flag so sampled mode captures nothing.
+ * @bizcity-role TRS
+ */
 export function disarmSampling(): void {
   sampling = null;
 }
-/** Cờ còn hạn (hết hạn ⇒ null, tự gỡ). */
+/**
+ * Cờ còn hạn (hết hạn ⇒ null, tự gỡ).
+ * @bizcity-role TRS
+ */
 export function samplingFlag(now = Date.now()): SamplingFlag | null {
   if (sampling && now >= sampling.until) sampling = null;
   return sampling ? { ...sampling } : null;
@@ -219,12 +298,18 @@ function takes(traceId: string): boolean {
   return parseInt(traceId.slice(0, 8), 16) / 0x1_0000_0000 < f.rate;
 }
 
-/** Xoá bộ đệm, vẫn bật. */
+/**
+ * Xoá bộ đệm, vẫn bật.
+ * @bizcity-role TRS
+ */
 export function clearInspector(): void {
   traces.clear();
 }
 
-/** Số đếm cho màn (không dữ liệu): bao nhiêu trace đang giữ, chỗ nghe lỗi bao nhiêu lần. */
+/**
+ * Số đếm cho màn (không dữ liệu): bao nhiêu trace đang giữ, chỗ nghe lỗi bao nhiêu lần.
+ * @bizcity-role TRS
+ */
 export function inspectorStats(): { enabled: boolean; mode: InspectorMode; sampling: Omit<SamplingFlag, 'by'> | null; traces: number; sinkErrors: number; limits: InspectorLimits } {
   const f = samplingFlag();
   return { enabled: inspectorEnabled(), mode, sampling: f ? { rate: f.rate, until: f.until } : null, traces: traces.size, sinkErrors: localSpanSinkErrors(), limits: { ...limits } };
@@ -251,7 +336,10 @@ function onSpan(span: LocalSpan): void {
   else b.spans.push(span);
 }
 
-/** Gọi từ log của Kysely (db/client.ts) sau mỗi câu. Tắt / ngoài span / câu điều khiển ⇒ không làm gì. Không bao giờ ném. */
+/**
+ * Gọi từ log của Kysely (db/client.ts) sau mỗi câu. Tắt / ngoài span / câu điều khiển ⇒ không làm gì. Không bao giờ ném.
+ * @bizcity-role TRS
+ */
 export function inspectDbQuery(sqlText: string, durationMs: number, failed: boolean): void {
   if (!unsubscribe) return;
   try {
@@ -404,7 +492,10 @@ function cacheGroupsOf(b: TraceBuf): CacheGroup[] {
     .sort((x, y) => y.misses + y.stale - (x.misses + x.stale));
 }
 
-/** Gọi từ lớp cache chung (cache/cache.ts) sau mỗi lần đọc. Tắt / ngoài span ⇒ không làm gì. Không bao giờ ném. Khoá chỉ giữ dạng băm. */
+/**
+ * Gọi từ lớp cache chung (cache/cache.ts) sau mỗi lần đọc. Tắt / ngoài span ⇒ không làm gì. Không bao giờ ném. Khoá chỉ giữ dạng băm.
+ * @bizcity-role TRS
+ */
 export function inspectCacheRead(cache: string, result: CacheEntry['result'], loadMs: number, fullKey: string): void {
   if (!unsubscribe) return;
   try {
@@ -419,13 +510,20 @@ export function inspectCacheRead(cache: string, result: CacheEntry['result'], lo
   }
 }
 
-/** Trace gần nhất trước. */
+/**
+ * Trace gần nhất trước.
+ * @bizcity-role TRS
+ */
 export function listInspectorTraces(filter: TraceFilter = {}): TraceSummary[] {
   const out: TraceSummary[] = [];
   for (const b of [...traces.values()].reverse()) if (visible(b, filter)) out.push(summarize(b, groupsOf(b)));
   return out;
 }
 
+/**
+ * Return the full detail of a buffered trace visible under the filter, or `undefined`.
+ * @bizcity-role TRS
+ */
 export function getInspectorTrace(traceId: string, filter: TraceFilter = {}): TraceDetail | undefined {
   const b = traces.get(traceId);
   if (!b || !visible(b, filter)) return undefined;

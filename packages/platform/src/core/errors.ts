@@ -1,4 +1,5 @@
 // @bizcity-layer P actions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 // [2026-10-30 10:29 AM Johnny Chu - Chu Hoàng Anh] PHASE-003 — tự chẩn đoán L1 / L3, diagnostic_runs, khoá kỳ chặn khi sổ lỗi (PHASES 2.10).
@@ -12,6 +13,10 @@
 import { ZodError } from 'zod';
 import { ERROR_CATALOG, ERROR_CODES, ERROR_CONTEXT_KEYS, ERROR_REMEDY, type ErrorCode, type ErrorContext, type ErrorReason } from '@bizcity/contracts';
 
+/**
+ * Error carrying a standard `bizcity_errors@1` code, HTTP status and optional details; the platform maps it to the error response.
+ * @bizcity-role CTR GRD
+ */
 export class AppError extends Error {
   constructor(
     public readonly code: ErrorCode,
@@ -32,7 +37,10 @@ const make = (code: ErrorCode, message?: string, details?: unknown) => new AppEr
 
 // [2026-11-10 10:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-022 — S022-17 (RV-R1-06, BIZCITY-ERRORS-v1 §4b): lỗi Kernel mang phương án khắc phục (details.remedy) và ngữ cảnh chứng từ (details.context)
 const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-/** Gắn `remedy` của mã (hoặc của `reason`, thắng) vào details dạng object; details dạng khác (mảng câu của lỗi kiểm) đi nguyên. */
+/**
+ * Gắn `remedy` của mã (hoặc của `reason`, thắng) vào details dạng object; details dạng khác (mảng câu của lỗi kiểm) đi nguyên.
+ * @bizcity-role GRD
+ */
 export function withRemedy(code: ErrorCode, details?: unknown, reason?: ErrorReason): unknown {
   if (details !== undefined && !isPlain(details)) return details;
   const base = { ...(details ?? {}) } as Record<string, unknown>;
@@ -46,6 +54,7 @@ const wantsContext = (e: AppError) => e.code === 'UNBALANCED_ENTRY' || e.code ==
 /**
  * Bổ sung ngữ cảnh chứng từ vào `details.context` của lỗi Kernel: chỉ khoá còn THIẾU, không đổi code / message / details khác, không ghi đè khoá có sẵn.
  * Lỗi không phải AppError, mã ngoài danh sách, hoặc details không phải object đi qua nguyên vẹn.
+ * @bizcity-role GRD TRS
  */
 export function withErrorContext<E>(err: E, ctx: ErrorContext): E {
   if (!(err instanceof AppError) || !wantsContext(err)) return err;
@@ -61,6 +70,10 @@ export function withErrorContext<E>(err: E, ctx: ErrorContext): E {
   return out as E;
 }
 
+/**
+ * Factory of `AppError`s for each standard code (`validation`, `forbidden`, `notFound`, `conflict`, `periodLocked`, `unbalanced`, …), adding remedies where defined.
+ * @bizcity-role GRD
+ */
 export const Errors = {
   validation: (message: string, details?: unknown) => make(ERROR_CODES.VALIDATION, message, details),
   unauthorized: (message?: string) => make(ERROR_CODES.UNAUTHORIZED, message),
@@ -81,7 +94,10 @@ export const Errors = {
 /** Nhóm category của bizcity_errors@1 là từ chối nghiệp vụ đúng luật (D018-5); còn lại / mã lạ là lỗi kỹ thuật. */
 const BUSINESS_CATEGORIES = new Set(['ledger', 'input', 'state', 'auth']);
 
-/** Từ chối nghiệp vụ (kỳ khoá, không cân, thiếu cấu hình, không quyền…) hay lỗi kỹ thuật — một quy tắc cho số đo ghi sổ và trace. */
+/**
+ * Từ chối nghiệp vụ (kỳ khoá, không cân, thiếu cấu hình, không quyền…) hay lỗi kỹ thuật — một quy tắc cho số đo ghi sổ và trace.
+ * @bizcity-role TRS
+ */
 export function errorKind(code: string | null | undefined): 'rejected' | 'error' {
   const entry = code ? (ERROR_CATALOG as Record<string, { category: string } | undefined>)[code] : undefined;
   return entry && BUSINESS_CATEGORIES.has(entry.category) ? 'rejected' : 'error';
@@ -92,6 +108,7 @@ export function errorKind(code: string | null | undefined): 'rejected' | 'error'
  * Lỗi do trigger bảo vệ sổ cái ném ra (BIZCITY-ERRORS-v1 §5, 1.3.0-draft). Các trigger này ném `check_violation` (23514) và
  * `insufficient_privilege` (42501), KHÔNG ném P0001, nên chỉ nhận ra được bằng câu chữ của trigger — câu chữ là một phần của hợp đồng
  * (đổi câu của trigger thì đổi bảng §5 cùng PR). Trả undefined khi không phải ba trường hợp này: bên gọi rơi về POSTING_FAILED (CHECK / quyền khác).
+ * @bizcity-role GRD FIN
  */
 export function classifyLedgerTriggerError(err: unknown): { code: ErrorCode; reason?: ErrorReason } | undefined {
   const pg = (err as { code?: unknown } | null)?.code;
@@ -105,17 +122,31 @@ export function classifyLedgerTriggerError(err: unknown): { code: ErrorCode; rea
 // [2026-11-28 09:52 PM Johnny Chu - Chu Hoàng Anh] S004-W2-4 (PHASE-004 Q-P4-3, R-CORE-8) — bộ phân loại lỗi CSDL do app đăng ký: app biết trigger / ràng buộc của bảng nghiệp vụ của nó, lõi không biết.
 // Bộ phân loại trả mã chuẩn (hoặc undefined ⇒ thử bộ kế). Chuyển tiếp: `classifyLedgerTriggerError` (nợ — thuộc kế toán, dời ở B-6) còn là bộ MẶC ĐỊNH tới khi app
 // đăng ký bộ của mình kèm `replaceDefaults`; sau đó lõi xoá hẳn (S004-W2-6).
+/**
+ * App-registered function mapping a database error to a standard error code and reason, or `undefined` to defer to the next classifier.
+ * @bizcity-role CTR GRD
+ */
 export type DbErrorClassifier = (err: unknown) => { code: ErrorCode; reason?: ErrorReason } | undefined;
 const defaultClassifiers: DbErrorClassifier[] = [classifyLedgerTriggerError];
 let appClassifiers: DbErrorClassifier[] = [];
 let useDefaults = true;
+/**
+ * Register an app database-error classifier (tried before defaults); `replaceDefaults` disables the built-in ledger trigger classifier.
+ * @bizcity-role GRD RNT
+ */
 export function registerDbErrorClassifier(fn: DbErrorClassifier, opts: { replaceDefaults?: boolean } = {}): void {
   appClassifiers.push(fn);
   if (opts.replaceDefaults) useDefaults = false;
 }
-/** Chỉ cho kiểm thử: về trạng thái ban đầu. */
+/**
+ * Chỉ cho kiểm thử: về trạng thái ban đầu.
+ * @bizcity-role TST
+ */
 export function resetDbErrorClassifiers(): void { appClassifiers = []; useDefaults = true; }
-/** Phân loại một lỗi CSDL qua các bộ đã đăng ký (app trước, mặc định sau). */
+/**
+ * Phân loại một lỗi CSDL qua các bộ đã đăng ký (app trước, mặc định sau).
+ * @bizcity-role GRD
+ */
 export function classifyDbError(err: unknown): { code: ErrorCode; reason?: ErrorReason } | undefined {
   for (const fn of [...appClassifiers, ...(useDefaults ? defaultClassifiers : [])]) { const r = fn(err); if (r) return r; }
   return undefined;
@@ -124,6 +155,7 @@ export function classifyDbError(err: unknown): { code: ErrorCode; reason?: Error
 /**
  * Mã lỗi (bizcity_errors@1) của một lỗi bất kỳ, khớp cách core/http.ts trả cho người gọi: AppError giữ mã; lỗi kiểm dữ liệu →
  * VALIDATION_ERROR; lỗi trigger / ràng buộc của CSDL theo SQLSTATE; còn lại INTERNAL_ERROR. Dùng cho trace (core/tracing.ts).
+ * @bizcity-role GRD TRS
  */
 export function errorCodeOf(err: unknown): ErrorCode {
   if (err instanceof AppError) return err.code;

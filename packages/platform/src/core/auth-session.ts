@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 03:05 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — tách phần dùng chung của core.auth.* (lỗi chuẩn, đơn vị khi đăng nhập, bộ hãm, vé + cookie, thu hồi phiên)
 //   khỏi auth-actions.ts để auth-token-actions.ts (mã một lần, lát 2) dùng lại mà không vòng import. Giữ nguyên thuật toán của lát 1 (dời, không sửa).
 /**
@@ -30,24 +31,46 @@ const AUTH_MESSAGES: Record<string, string> = {
   // [2026-12-05 03:05 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — một câu cho mọi mã một lần hỏng (R-USER-23)
   AUTH_TOKEN_INVALID: 'Liên kết không còn dùng được (sai, hết hạn hoặc đã dùng) — xin một liên kết mới',
 };
+/**
+ * Build an `AppError` for an auth failure reason: 429 `RATE_LIMITED` for lockout / throttling, otherwise 401 `UNAUTHORIZED`, with the reason in details.
+ * @bizcity-role GRD
+ */
 export const authError = (reason: ErrorReason, extra?: Record<string, unknown>): AppError => {
   const rate = reason === 'AUTH_TEMPORARILY_LOCKED' || reason === 'AUTH_THROTTLED';
   return new AppError(rate ? ERROR_CODES.RATE_LIMITED : ERROR_CODES.UNAUTHORIZED, AUTH_MESSAGES[reason] ?? reason, rate ? 429 : 401, { reason, ...extra });
 };
 // [2026-12-05 03:05 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — câu "mật khẩu yếu" nhận ngưỡng độ dài của đơn vị (bizcity.auth.password_min_length, chỉ siết)
+/**
+ * Build a validation `AppError` (`AUTH_PASSWORD_WEAK`) explaining which password rule failed, using the tenant's minimum length.
+ * @bizcity-role GRD
+ */
 export const weakPassword = (rule: P.PasswordRule, minLength: number = P.AUTH_POLICY.passwordMinLength): AppError =>
   Errors.validation(`Mật khẩu mới chưa đạt: ${rule === 'length_min' ? `cần ít nhất ${minLength} ký tự` : rule === 'length_max' ? `tối đa ${P.AUTH_POLICY.passwordMaxLength} ký tự` : rule === 'common' ? 'mật khẩu quá phổ biến' : 'không được trùng email / tên đơn vị'}`,
     { reason: 'AUTH_PASSWORD_WEAK', rule, minLength });
 
 /* ── đơn vị khi đăng nhập (Q-U-2) ── */
 
-/** Bộ giải đơn vị theo tên miền của app (vd tên miền đã gắn một đơn vị): trả id đơn vị, hoặc null = không biết. */
+/**
+ * Bộ giải đơn vị theo tên miền của app (vd tên miền đã gắn một đơn vị): trả id đơn vị, hoặc null = không biết.
+ * @bizcity-role CTR GRD
+ */
 export type AuthTenantResolver = (host: string | undefined) => Promise<string | null>;
 let tenantResolver: AuthTenantResolver | null = null;
-/** App đăng ký bộ giải đơn vị theo tên miền (khi đó ô mã đơn vị ẩn ở màn đăng nhập). */
+/**
+ * App đăng ký bộ giải đơn vị theo tên miền (khi đó ô mã đơn vị ẩn ở màn đăng nhập).
+ * @bizcity-role GRD RNT
+ */
 export function registerAuthTenantResolver(fn: AuthTenantResolver | null): void { tenantResolver = fn; }
 
+/**
+ * Minimal tenant row (`id`, `code`, `name`) returned by `resolveTenant`.
+ * @bizcity-role CTR DAT
+ */
 export interface TenantRow { id: string; code: string; name: string }
+/**
+ * Find the active tenant for login by code, else by the registered host resolver, else the only active tenant; return `null` when ambiguous or not found.
+ * @bizcity-role GRD DAT
+ */
 export async function resolveTenant(tx: Db, code: string | undefined, host: string | undefined): Promise<TenantRow | null> {
   const q = tx.selectFrom('tenants').select(['id', 'code', 'name']).where('is_active', '=', true);
   if (code) return (await q.where('code', '=', code).executeTakeFirst()) ?? null;
@@ -57,7 +80,10 @@ export async function resolveTenant(tx: Db, code: string | undefined, host: stri
   return two.length === 1 ? two[0]! : null;
 }
 
-/** Đặt ngữ cảnh RLS đơn vị cho giao dịch của action VÀ cho các kết nối mượn sau (câu tự commit ở nhánh lỗi). */
+/**
+ * Đặt ngữ cảnh RLS đơn vị cho giao dịch của action VÀ cho các kết nối mượn sau (câu tự commit ở nhánh lỗi).
+ * @bizcity-role GRD DAT
+ */
 export async function enterTenant(tx: Db, tenantId: string): Promise<void> {
   await sql`SELECT set_config('bizcity.tenant_id', ${tenantId}, true)`.execute(tx);
   const rc = currentRequest();
@@ -66,37 +92,66 @@ export async function enterTenant(tx: Db, tenantId: string): Promise<void> {
 
 /* ── bộ hãm dùng chung (auth_throttle, R-USER-26) ── */
 
-/** Đếm một lần vào bộ hãm `kind` (câu tự commit, nguyên tử giữa nhiều bản API); trả số lần trong cửa sổ, đã gồm lần này. */
+/**
+ * Đếm một lần vào bộ hãm `kind` (câu tự commit, nguyên tử giữa nhiều bản API); trả số lần trong cửa sổ, đã gồm lần này.
+ * @bizcity-role GRD DAT
+ */
 export async function throttleHit(kind: P.ThrottleKind, parts: string[], nowSec: number): Promise<number> {
   const w = P.windowStart(nowSec, P.THROTTLES[kind].windowSec);
   const r = await sql<{ n: number }>`SELECT bizcity_auth_throttle_hit(${P.bucketHash(kind, parts)}, ${w}) AS n`.execute(db);
   return Number(r.rows[0]?.n ?? 0);
 }
 // [2026-12-05 03:05 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — đếm + quyết bộ hãm một lần (quên mật khẩu, đăng ký, cửa mang mã): vượt ⇒ 429 AUTH_THROTTLED + Retry-After
-/** Đếm vào bộ hãm `kind` rồi ném AUTH_THROTTLED (kèm retryAfter) khi vượt ngưỡng §14.2. */
+/**
+ * Đếm vào bộ hãm `kind` rồi ném AUTH_THROTTLED (kèm retryAfter) khi vượt ngưỡng §14.2.
+ * @bizcity-role GRD
+ */
 export async function enforceThrottle(kind: P.ThrottleKind, parts: string[], nowSec: number): Promise<void> {
   const d = P.throttleDecision(kind, await throttleHit(kind, parts, nowSec), nowSec);
   if (!d.allowed) throw authError('AUTH_THROTTLED', { retryAfter: d.retryAfterSec });
 }
 
+/**
+ * Normalize an IP address, returning `undefined` when it is missing or unparseable instead of throwing.
+ * @bizcity-role FND
+ */
 export const safeIp = (ip: string | undefined): string | undefined => { try { return ip ? P.normIp(ip) : undefined; } catch { return undefined; } }; // nuot-loi: IP lạ ⇒ không đếm theo IP
+/**
+ * Convert a `Date` or date string to Unix seconds; `null` / `undefined` yields `null`.
+ * @bizcity-role FND
+ */
 export const toSec = (d: Date | string | null | undefined): number | null => (d == null ? null : P.unixSec(new Date(d)));
+/**
+ * Convert Unix seconds to an ISO-8601 UTC string.
+ * @bizcity-role FND
+ */
 export const iso = (sec: number): string => new Date(sec * 1000).toISOString();
 
 /* ── hash giả cho email không có (R-USER-25: cùng đường scrypt) ── */
 let dummyHash: Promise<string> | null = null;
+/**
+ * Return a cached scrypt hash of a random token, used to verify against for unknown emails so login timing does not reveal whether an account exists.
+ * @bizcity-role GRD
+ */
 export const dummy = (): Promise<string> => (dummyHash ??= hashPassword(P.newRawToken()));
 void dummy(); // dựng sẵn lúc nạp: lần đăng nhập đầu với email lạ không chậm hơn email có
 
 /* ── vé + cookie ── */
 
-/** Tên cookie vé làm mới (Path=/api/v1/auth). */
+/**
+ * Tên cookie vé làm mới (Path=/api/v1/auth).
+ * @bizcity-role GRD
+ */
 export const REFRESH_COOKIE = 'bizcity_rt';
 const COOKIE_TAIL = 'Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict';
 // [2026-12-11 01:07 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 — chỉ cần ctx.http: issueExternalSession gọi từ route của app (không phải action)
 function setRefreshCookie(ctx: Pick<ActionContext, 'http'>, raw: string, maxAgeSec: number): void {
   ctx.http?.setHeader('set-cookie', `${REFRESH_COOKIE}=${raw}; Max-Age=${maxAgeSec}; ${COOKIE_TAIL}`);
 }
+/**
+ * Expire the refresh-token cookie on the HTTP response (no-op when the call has no HTTP layer).
+ * @bizcity-role GRD
+ */
 export function clearRefreshCookie(ctx: ActionContext): void {
   ctx.http?.setHeader('set-cookie', `${REFRESH_COOKIE}=; Max-Age=0; ${COOKIE_TAIL}`);
 }
@@ -104,15 +159,35 @@ export function clearRefreshCookie(ctx: ActionContext): void {
 // Khuôn ra khớp schema/users/auth.schema.json (LoginResult, MeResult, UserSummary — additionalProperties false); test chạy vector users-auth.vectors.json.
 const JWT = z.string().regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/).max(8192);
 const TIME = z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$/);
+/**
+ * Strict zod schema of the user summary in auth responses: `id`, `email`, `fullName`, `role`.
+ * @bizcity-role CTR GRD
+ */
 export const UserSummary = z.object({ id: z.string(), email: z.string(), fullName: z.string(), role: z.string() }).strict();
+/**
+ * Strict zod schema of a login result: access token, expiry, optional refresh token and expiry, user summary and `mustChangePassword` flag.
+ * @bizcity-role CTR GRD
+ */
 export const LoginResultSchema = z.object({
   accessToken: JWT, expiresAt: TIME, refreshToken: z.string().regex(P.RAW_TOKEN).optional(), refreshExpiresAt: TIME.optional(),
   user: UserSummary, mustChangePassword: z.boolean(),
 }).strict();
+/**
+ * Login / refresh response type inferred from `LoginResultSchema`.
+ * @bizcity-role CTR GRD
+ */
 export type LoginResult = z.infer<typeof LoginResultSchema>;
+/**
+ * Optional zod enum choosing where the refresh token is delivered: HttpOnly `'cookie'` or JSON `'body'`.
+ * @bizcity-role CTR GRD
+ */
 export const Transport = z.enum(['cookie', 'body']).optional().describe('Vé làm mới ở cookie HttpOnly (trình duyệt cùng gốc, mặc định khi gọi qua HTTP) hay ở thân JSON (app di động)');
 
 // [2026-12-11 01:07 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 — granted_perms: quyền do hệ thống ngoài cấp (0026); có ⇒ lưu ở phiên + ký vào vé (claim perms)
+/**
+ * User row fields needed to issue a session: ids, email, name, role, session version, password-change flag and optional SSO-granted permissions.
+ * @bizcity-role CTR GRD
+ */
 export interface SessionUser {
   id: string; tenant_id: string; email: string; full_name: string; role: string; session_version: number; must_change_password: boolean;
   /** Phiên SSO: quyền cố định cho cả họ phiên (NULL / bỏ trống = theo vai trò). */
@@ -132,7 +207,10 @@ function accessClaims(u: SessionUser, sessionId: string, perms: string[] | null)
   return { sub: u.id, tid: u.tenant_id, role: u.role, name: u.full_name, sv: u.session_version, ssn: sessionId, ...(perms ? { perms } : {}) };
 }
 
-/** Tạo một dòng user_sessions + vé truy cập (ssn) + vé làm mới. `family` có ⇒ dòng xoay (cùng họ, cùng đầu họ). */
+/**
+ * Tạo một dòng user_sessions + vé truy cập (ssn) + vé làm mới. `family` có ⇒ dòng xoay (cùng họ, cùng đầu họ).
+ * @bizcity-role GRD DAT
+ */
 export async function issueSession(tx: Db, ctx: Pick<ActionContext, 'http'>, u: SessionUser, transport: 'cookie' | 'body', family?: { id: string; startedSec: number }): Promise<{ result: LoginResult; sessionId: string }> {
   const perms = u.granted_perms ?? null;
   const now = P.unixSec();
@@ -157,14 +235,20 @@ export async function issueSession(tx: Db, ctx: Pick<ActionContext, 'http'>, u: 
   };
 }
 
-/** Người gọi đã đăng nhập bằng tài khoản người dùng (khoá API ⇒ FORBIDDEN AUTHZ_USER_ONLY — R-USER-18). */
+/**
+ * Người gọi đã đăng nhập bằng tài khoản người dùng (khoá API ⇒ FORBIDDEN AUTHZ_USER_ONLY — R-USER-18).
+ * @bizcity-role GRD
+ */
 export function caller(ctx: ActionContext): AuthContext & { userId: string } {
   const a = ctx.legacyAuth; // không đăng nhập ⇒ UNAUTHORIZED
   if (a.kind !== 'user' || !a.actor.startsWith('user:')) throw new AppError(ERROR_CODES.FORBIDDEN, 'Chỉ dùng cho người dùng đăng nhập, không dùng bằng khoá API', 403, { reason: 'AUTHZ_USER_ONLY' });
   return { ...a, userId: a.actor.slice('user:'.length) };
 }
 
-/** Thu hồi các phiên còn sống (câu theo điều kiện), trả số dòng. */
+/**
+ * Thu hồi các phiên còn sống (câu theo điều kiện), trả số dòng.
+ * @bizcity-role GRD DAT
+ */
 export async function revokeSessions(conn: Db, where: { userId?: string; id?: string; familyId?: string }, reason: P.RevokedReason): Promise<number> {
   let q = conn.updateTable('user_sessions').set({ revoked_at: sql`now()`, revoked_reason: reason }).where('revoked_at', 'is', null);
   if (where.userId) q = q.where('user_id', '=', where.userId);

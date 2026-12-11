@@ -1,9 +1,11 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 10:00 PM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D1 app mỏng: câu chữ của Bàn điều tra là chỗ app khai — mã tình huống trong sổ tay của app,
 //   tên tầng K, nơi khai địa chỉ nguồn, mục runbook. Lõi giữ câu trung tính; open-ketoan truyền đúng câu cũ (Sổ tay TH-xx, HT13, "sổ không đổi") nên hành vi không đổi.
 /**
  * Mọi câu người đọc thấy mà phụ thuộc app. Đặt một lần lúc gắn (devtoolsActions / mountDevtoolsRoutes → setDevtoolsText); mỗi khoá thiếu
  * thì dùng mặc định. Hàm thuần — test so được câu.
+ * @bizcity-role CTR TRS
  */
 export interface PlaybookFacts {
   /** Kết quả của trace (span gốc). */
@@ -22,6 +24,10 @@ export interface PlaybookFacts {
   totalMs: number;
 }
 
+/**
+ * App-overridable message set of the developer investigation desk: source/rate-limit errors, Kernel-layer sentences, playbook hints and module error hints.
+ * @bizcity-role CTR TRS UIX
+ */
 export interface DevtoolsText {
   sourceOff(backend: string, example: string): string;
   sourceDown(backend: string): string;
@@ -46,6 +52,10 @@ export interface DevtoolsText {
   opsBlocked: { notOwner: string; multiTenant: string; off: string };
 }
 
+/**
+ * Default Vietnamese messages for the developer investigation desk (source errors, rate limit, Kernel layer summary, playbook hints).
+ * @bizcity-role TRS UIX
+ */
 export const DEFAULT_DEVTOOLS_TEXT: DevtoolsText = {
   sourceOff: (b, ex) => `Chưa khai địa chỉ ${b} cho Bàn điều tra — đặt biến môi trường DEVTOOLS_${b.toUpperCase()}_URL (vd ${ex})`,
   sourceDown: (b) => `${b} không trả lời`,
@@ -82,6 +92,10 @@ export const DEFAULT_DEVTOOLS_TEXT: DevtoolsText = {
   },
 };
 
+/**
+ * Partial `DevtoolsText` an app supplies; nested groups (`layerK`, `summary`, `ops`, `opsBlocked`) may also be partial.
+ * @bizcity-role CTR TRS
+ */
 export type DevtoolsTextInput = Partial<Omit<DevtoolsText, 'layerK' | 'summary' | 'ops' | 'opsBlocked'>> & {
   layerK?: Partial<DevtoolsText['layerK']>;
   summary?: Partial<DevtoolsText['summary']>;
@@ -89,7 +103,10 @@ export type DevtoolsTextInput = Partial<Omit<DevtoolsText, 'layerK' | 'summary' 
   opsBlocked?: Partial<DevtoolsText['opsBlocked']>;
 };
 
-/** Gộp câu app khai với mặc định (hàm thuần). */
+/**
+ * Gộp câu app khai với mặc định (hàm thuần).
+ * @bizcity-role TRS
+ */
 export function resolveDevtoolsText(t: DevtoolsTextInput = {}): DevtoolsText {
   const d = DEFAULT_DEVTOOLS_TEXT;
   return {
@@ -108,10 +125,18 @@ export function resolveDevtoolsText(t: DevtoolsTextInput = {}): DevtoolsText {
  */
 let current: DevtoolsText = DEFAULT_DEVTOOLS_TEXT;
 
+/**
+ * Set the active developer investigation desk messages by merging the app's overrides with the defaults.
+ * @bizcity-role TRS
+ */
 export function setDevtoolsText(t: DevtoolsTextInput = {}): void {
   current = resolveDevtoolsText(t);
 }
 
+/**
+ * Return the currently active developer investigation desk messages.
+ * @bizcity-role TRS
+ */
 export function devtoolsText(): DevtoolsText {
   return current;
 }

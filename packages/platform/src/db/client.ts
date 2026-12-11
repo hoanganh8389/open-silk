@@ -1,4 +1,5 @@
 // @bizcity-layer P+A data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 // [2026-10-30 12:10 PM Johnny Chu - Chu Hoàng Anh] ADR-0007 — chuẩn hoá mã lỗi, quan sát, bộ giám sát, cài nhanh, kiến trúc, đóng góp.
@@ -41,6 +42,10 @@ function defaultPool(): pg.Pool {
   }
   return realPool;
 }
+/**
+ * Lazily created `pg.Pool` for the default site (`DATABASE_URL`, max 10), exposed through a proxy for legacy direct use; business queries should go through `db`.
+ * @bizcity-role DAT ADP
+ */
 export const pool: pg.Pool = new Proxy({} as pg.Pool, {
   get(_t, k) {
     if (k === LAZY_POOL) return true;
@@ -85,6 +90,10 @@ const tenantPool = {
   end: () => endAllSitePools(),
 };
 
+/**
+ * Shared Kysely instance whose pool picks the current site's database and sets `bizcity.tenant_id` (RLS) per connection from the request context; logs query metrics and spans.
+ * @bizcity-role DAT GRD
+ */
 export const db = new Kysely<Database>({
   dialect: new PostgresDialect({ pool: tenantPool }),
   // Số đo thời gian / lỗi truy vấn cho Prometheus (bizcity_db_query_duration_seconds) — chỉ loại câu, không nội dung SQL.
@@ -96,11 +105,16 @@ export const db = new Kysely<Database>({
   },
 });
 
+/**
+ * Kysely handle accepted by data functions: either the root `Kysely<Database>` or an open `Transaction<Database>`.
+ * @bizcity-role CTR DAT
+ */
 export type Db = Kysely<Database> | Transaction<Database>;
 
 /**
  * Giao dịch CHỈ ĐỌC có trần thời gian ở CSDL (statement_timeout cục bộ của giao dịch): câu quá giờ bị PostgreSQL huỷ, kết nối
  * trả về pool. Bộ thu số đo dùng để một câu đếm chậm không treo lượt đọc /metrics, không giữ kết nối của đường ghi sổ.
+ * @bizcity-role DAT
  */
 export async function readWithTimeout<T>(ms: number, fn: (tx: Transaction<Database>) => Promise<T>): Promise<T> {
   return db.transaction().execute(async (trx) => {
@@ -110,12 +124,19 @@ export async function readWithTimeout<T>(ms: number, fn: (tx: Transaction<Databa
   });
 }
 
-/** Đổi giá trị numeric (chuỗi) sang number. Dùng ở tầng repository. */
+/**
+ * Đổi giá trị numeric (chuỗi) sang number. Dùng ở tầng repository.
+ * @bizcity-role FND DAT
+ */
 export function toNumber(value: string | number | null | undefined): number {
   if (value === null || value === undefined) return 0;
   return typeof value === 'number' ? value : Number(value);
 }
 
+/**
+ * Destroy the shared `db` instance, ending all site connection pools; call on shutdown.
+ * @bizcity-role DAT RNT
+ */
 export async function closeDb(): Promise<void> {
   await db.destroy();
 }

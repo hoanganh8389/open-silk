@@ -1,5 +1,6 @@
 // @bizcity-layer P platform
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 08:05 PM Johnny Chu - Chu Hoàng Anh] UAR-02b (ADR-0012 D8, docs/uar/20 §6) — Framework Registry = FACADE CHỈ ĐỌC trên các registry sẵn có:
 //   một mô tả chung (RegistryDescriptor), snapshot JSON canonical + digest (vào artifact / lockfile, so diff giữa hai bản), kiểm namespace theo module,
 //   action `core.meta.registry`. KHÔNG bảng CSDL, KHÔNG registry thứ hai — nguồn sự thật vẫn là từng registry chuyên biệt (adapter đọc bên dưới).
@@ -26,9 +27,21 @@ import { listRoles } from './roles.js';
 import { settingsRegistry } from './settings.js';
 import { BUILD_VERSION } from './version.js';
 
+/**
+ * Ordered list of registry kinds described by the registry facade (module, action, entity, screen, permission, role, document, hook, port, …).
+ * @bizcity-role CTR TRS
+ */
 export const REGISTRY_KINDS = ['module', 'action', 'entity', 'screen', 'permission', 'role', 'document', 'hook', 'subscriber', 'job', 'settings', 'port', 'axis', 'cache', 'diagnostic', 'item-type', 'item-event'] as const;
+/**
+ * One of the `REGISTRY_KINDS`.
+ * @bizcity-role CTR TRS
+ */
 export type RegistryKind = (typeof REGISTRY_KINDS)[number];
 
+/**
+ * Uniform description of one registry entry: kind, key, owner module, version, visibility, dependencies and required permissions.
+ * @bizcity-role CTR TRS
+ */
 export interface RegistryDescriptor {
   kind: RegistryKind;
   /** Khoá trong registry chuyên biệt (mã action, tên thực thể, khoá cài đặt…). */
@@ -48,7 +61,10 @@ export interface RegistryDescriptor {
 const ownerOf = (key: string): string => key.split('.')[0] ?? key;
 const sortStr = (a: string[]): string[] => [...new Set(a)].sort();
 
-/** Mô tả mọi mục của các registry đang nạp trong tiến trình (thứ tự ổn định: kind theo REGISTRY_KINDS, rồi key). */
+/**
+ * Mô tả mọi mục của các registry đang nạp trong tiến trình (thứ tự ổn định: kind theo REGISTRY_KINDS, rồi key).
+ * @bizcity-role TRS
+ */
 export function describeRegistry(opts: { kinds?: readonly RegistryKind[] } = {}): RegistryDescriptor[] {
   const mods = new Map(registeredModules().map((m) => [m.manifest.key, m]));
   const core = BUILD_VERSION.kernel;
@@ -96,16 +112,26 @@ export function describeRegistry(opts: { kinds?: readonly RegistryKind[] } = {})
   return out.filter((x) => x.key && !skip.has(x.ownerModule)).sort((a, b) => (rank.get(a.kind)! - rank.get(b.kind)!) || a.key.localeCompare(b.key));
 }
 
-/** JSON canonical (khoá đối tượng sắp xếp) — cùng registry ⇒ cùng chuỗi ⇒ cùng digest. */
+/**
+ * JSON canonical (khoá đối tượng sắp xếp) — cùng registry ⇒ cùng chuỗi ⇒ cùng digest.
+ * @bizcity-role FND
+ */
 export function canonicalJson(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
   if (v && typeof v === 'object') return `{${Object.keys(v as object).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson((v as Record<string, unknown>)[k])}`).join(',')}}`;
   return JSON.stringify(v);
 }
 
+/**
+ * Snapshot `bizcity_registry_snapshot@1` of the loaded registries: canonical SHA-256 digest, counts per kind and all descriptors.
+ * @bizcity-role CTR TRS
+ */
 export interface RegistrySnapshot { schema: 'bizcity_registry_snapshot@1'; digest: string; counts: Record<string, number>; items: RegistryDescriptor[] }
 
-/** Ảnh chụp registry: đưa vào artifact / lockfile (`registry` = digest), so hai bản bằng diffRegistry. */
+/**
+ * Ảnh chụp registry: đưa vào artifact / lockfile (`registry` = digest), so hai bản bằng diffRegistry.
+ * @bizcity-role TRS
+ */
 export function registrySnapshot(opts: { kinds?: readonly RegistryKind[] } = {}): RegistrySnapshot {
   const items = describeRegistry(opts);
   const counts: Record<string, number> = {};
@@ -113,7 +139,10 @@ export function registrySnapshot(opts: { kinds?: readonly RegistryKind[] } = {})
   return { schema: 'bizcity_registry_snapshot@1', digest: `sha256:${createHash('sha256').update(canonicalJson(items)).digest('hex')}`, counts, items };
 }
 
-/** Khác nhau giữa hai ảnh chụp: thêm / bớt / đổi (theo kind + key). */
+/**
+ * Khác nhau giữa hai ảnh chụp: thêm / bớt / đổi (theo kind + key).
+ * @bizcity-role TRS
+ */
 export function diffRegistry(a: RegistrySnapshot, b: RegistrySnapshot): { added: string[]; removed: string[]; changed: string[] } {
   const idx = (s: RegistrySnapshot) => new Map(s.items.map((i) => [`${i.kind}:${i.key}`, canonicalJson(i)]));
   const A = idx(a), B = idx(b);
@@ -128,6 +157,7 @@ export function diffRegistry(a: RegistrySnapshot, b: RegistrySnapshot): { added:
  * Kiểm namespace (UAR-AT-08 phần lõi làm được không cần sửa từng registry): action / hook mang tiền tố của một module ĐÃ ĐĂNG KÝ nhưng không
  * nằm trong khai báo của module đó ⇒ có người đăng ký hộ vào namespace của module khác (khi module tắt, cổng sẽ chặn nhầm / không chặn đúng).
  * Trả danh sách phát hiện (rỗng = sạch); Runner quyết định chặn hay cảnh báo.
+ * @bizcity-role TRS GRD
  */
 export function checkRegistry(): string[] {
   const out: string[] = [];
@@ -154,6 +184,7 @@ const Desc = z.object({
 /**
  * `core.meta.registry` — GET /api/v1/meta/registry. Quyền devtools:read (D019-3: chủ đơn vị + vai developer; không khoá API, không AI) — mô tả không có bí mật
  * nhưng lộ hình dạng hệ thống. Lọc theo kind bằng `?kinds=action,entity`.
+ * @bizcity-role TRS
  */
 export const registryMetaAction = defineAction({
   id: 'core.meta.registry', title: 'Sổ năng lực (registry)', permission: 'devtools:read', effect: 'read', idempotency: 'natural',

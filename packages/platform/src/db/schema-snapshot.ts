@@ -1,4 +1,5 @@
 // @bizcity-layer P data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-03 10:38 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 3 (Trust Engine DB Doctor — DB-01 kiểm kê lược đồ, DB-02 lệch lược đồ, TE-AT-08) — lane I theo lệnh chủ.
 /**
  * Ảnh chụp lược đồ THEO TỪNG MỤC (không chỉ một mã băm gộp như S-1 của tools/dien-tap/do-bat-bien.mjs — S-1 giữ định dạng cũ vì biên bản diễn tập so theo nó).
@@ -15,11 +16,22 @@
  */
 import { createHash } from 'node:crypto';
 
+/**
+ * Kind of captured schema object: column, constraint, index, trigger, policy, RLS flag or view.
+ * @bizcity-role CTR DAT
+ */
 export type SchemaItemKind = 'column' | 'constraint' | 'index' | 'trigger' | 'policy' | 'rls' | 'view';
+/**
+ * One captured schema object: kind, table, name and normalized SQL definition.
+ * @bizcity-role CTR DAT TRS
+ */
 export interface SchemaItem { kind: SchemaItemKind; table: string; name: string; def: string }
 interface Q { query<R = Record<string, unknown>>(text: string, values?: unknown[]): Promise<{ rows: R[] }> }
 
-/** Chụp lược đồ `schema` (mặc định public). `tables` ⇒ chỉ các bảng đó (view vẫn theo tên). Kết quả đã sắp, chạy lại cho cùng kết quả. */
+/**
+ * Chụp lược đồ `schema` (mặc định public). `tables` ⇒ chỉ các bảng đó (view vẫn theo tên). Kết quả đã sắp, chạy lại cho cùng kết quả.
+ * @bizcity-role TRS DAT
+ */
 export async function schemaSnapshot(q: Q, opts: { schema?: string; tables?: readonly string[] } = {}): Promise<SchemaItem[]> {
   const ns = opts.schema ?? 'public';
   const only = opts.tables ? [...opts.tables] : null;
@@ -56,11 +68,21 @@ export async function schemaSnapshot(q: Q, opts: { schema?: string; tables?: rea
   return out.sort((a, b) => schemaKey(a).localeCompare(schemaKey(b)));
 }
 
-/** Khoá so của một mục: loại · bảng · tên (định nghĩa là phần được so). */
+/**
+ * Khoá so của một mục: loại · bảng · tên (định nghĩa là phần được so).
+ * @bizcity-role TRS FND
+ */
 export const schemaKey = (i: Pick<SchemaItem, 'kind' | 'table' | 'name'>): string => `${i.kind} ${i.table} ${i.name}`;
 
+/**
+ * Difference between two schema snapshots: items only in A, only in B, and same key with different definitions.
+ * @bizcity-role CTR TRS DAT
+ */
 export interface SchemaDiff { onlyA: SchemaItem[]; onlyB: SchemaItem[]; changed: { key: string; a: string; b: string }[] }
-/** So hai ảnh chụp theo từng mục: chỉ có ở A · chỉ có ở B · cùng tên khác định nghĩa. */
+/**
+ * So hai ảnh chụp theo từng mục: chỉ có ở A · chỉ có ở B · cùng tên khác định nghĩa.
+ * @bizcity-role TRS DAT
+ */
 export function diffSchemas(a: readonly SchemaItem[], b: readonly SchemaItem[]): SchemaDiff {
   const A = new Map(a.map((i) => [schemaKey(i), i])); const B = new Map(b.map((i) => [schemaKey(i), i]));
   const out: SchemaDiff = { onlyA: [], onlyB: [], changed: [] };
@@ -69,9 +91,15 @@ export function diffSchemas(a: readonly SchemaItem[], b: readonly SchemaItem[]):
   return out;
 }
 
-/** Dấu vân (sha256) của ảnh chụp — để ghi vào bằng chứng và so nhanh. */
+/**
+ * Dấu vân (sha256) của ảnh chụp — để ghi vào bằng chứng và so nhanh.
+ * @bizcity-role TRS
+ */
 export function schemaFingerprint(items: readonly SchemaItem[]): string {
   return createHash('sha256').update(items.map((i) => `${schemaKey(i)}|${i.def}`).sort().join('\n')).digest('hex');
 }
-/** Dấu vân của MỘT mục (để danh sách khác biệt có chủ ý khớp theo định nghĩa, không chỉ theo tên — §6.4). */
+/**
+ * Dấu vân của MỘT mục (để danh sách khác biệt có chủ ý khớp theo định nghĩa, không chỉ theo tên — §6.4).
+ * @bizcity-role TRS FND
+ */
 export const itemFingerprint = (i: Pick<SchemaItem, 'def'>): string => createHash('sha256').update(i.def).digest('hex').slice(0, 12);

@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-2 — Bàn soi (ADR-0006): chuẩn hoá câu SQL (bỏ mọi giá trị), dấu vân, nơi gọi
 /**
  * Câu SQL cho Bàn soi (PHASE-006 · 10 §3) — phần thuần, không CSDL, không OpenTelemetry.
@@ -15,11 +16,19 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * Maximum length (2,000 characters) of normalized SQL text kept by the SQL inspector; longer text is truncated with an ellipsis.
+ * @bizcity-role TRS
+ */
 export const SQL_TEXT_MAX = 2_000;
 
 /** Câu điều khiển giao dịch / phiên — không phải truy vấn của nghiệp vụ, Bàn soi bỏ qua (như traceDbQuery). */
 const CONTROL_SQL = /^\s*(begin|commit|rollback|savepoint|release|start\s+transaction|set\s|reset\s|select\s+set_config\s*\()/i;
 
+/**
+ * Check whether SQL text is a transaction/session control statement (BEGIN, COMMIT, SAVEPOINT, SET, `set_config`...) that the inspector ignores.
+ * @bizcity-role TRS
+ */
 export function isControlSql(text: string): boolean {
   return CONTROL_SQL.test(text);
 }
@@ -29,6 +38,10 @@ const TOKENS = /'(?:[^']|'')*'|\$([A-Za-z_]*)\$[\s\S]*?\$\1\$|--[^\n]*|\/\*[\s\S
 const LIST = /\(\s*(?:\?|\$\d+)(?:\s*,\s*(?:\?|\$\d+))+\s*\)/g;
 const ROWS = /\(…\)(?:\s*,\s*\(…\))+/g;
 
+/**
+ * Normalize SQL for grouping: replace literals and parameters with `?`, drop comments, collapse value lists and whitespace, and cap the length at `SQL_TEXT_MAX`.
+ * @bizcity-role TRS
+ */
 export function normalizeSql(text: string): string {
   const s = text
     .replace(TOKENS, (m) => {
@@ -43,6 +56,10 @@ export function normalizeSql(text: string): string {
   return s.length > SQL_TEXT_MAX ? `${s.slice(0, SQL_TEXT_MAX)}…` : s;
 }
 
+/**
+ * Return a 12-hex-character SHA-256 fingerprint of normalized SQL text.
+ * @bizcity-role TRS
+ */
 export function fingerprintSql(normalized: string): string {
   return createHash('sha256').update(normalized).digest('hex').slice(0, 12);
 }
@@ -64,7 +81,10 @@ function shortPath(file: string): string {
   return parts.join('/');
 }
 
-/** Nơi gọi câu SQL đang chạy: "tệp:dòng" tương đối (không đường dẫn tuyệt đối của máy). Không tìm được ⇒ undefined. */
+/**
+ * Nơi gọi câu SQL đang chạy: "tệp:dòng" tương đối (không đường dẫn tuyệt đối của máy). Không tìm được ⇒ undefined.
+ * @bizcity-role TRS
+ */
 export function callerOf(stack?: string): string | undefined {
   let s = stack;
   if (s === undefined) {

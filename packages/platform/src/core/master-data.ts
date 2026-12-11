@@ -1,4 +1,5 @@
 // @bizcity-layer P master-data
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-2 + S004-DM-3 — cơ chế danh mục ở lõi (NC-008 ADR-P6, ADR-P3 §2): ánh xạ ID xuyên instance
 // và chủ dữ liệu theo trục. Lõi không biết hàng / ĐVT / đối tác là gì (R-CHAIN-0, R-PLAT-3): chỉ lưu "ID này ở bên kia là gì" và "ai là chủ trục này".
 /**
@@ -40,6 +41,10 @@ const toLink = (r: LinkRow): EntityLink => ({
   kind: r.link_kind, validFrom: iso(r.valid_from), validTo: isoOrNull(r.valid_to), createdBy: r.created_by, evidenceRef: r.evidence_ref,
 });
 
+/**
+ * Input to `entityLinks.link`: entity type, local id, peer instance, remote id or code and link kind.
+ * @bizcity-role CTR INT
+ */
 export interface LinkInput {
   entityType: string;
   localId: string;
@@ -55,6 +60,10 @@ export interface LinkInput {
 /** Ánh xạ đang hiệu lực tại `at` (mặc định now() của CSDL): valid_from ≤ at và (valid_to rỗng hoặc > at). */
 const activeAt = (at: string | undefined) => (at ? sql`${at}::timestamptz` : sql`now()`);
 
+/**
+ * Append-only accessors for the `entity_links` table mapping local ids to a peer instance's ids: link, resolve either way (optionally at a date), close and history.
+ * @bizcity-role DAT INT
+ */
 export const entityLinks = {
   async link(tx: Db, tenantId: string, input: LinkInput, actor: string): Promise<EntityLink> {
     assertKey(input.entityType, 'entityType');
@@ -146,6 +155,10 @@ type AuthorityRow = { axis: string; owner_instance: string; epoch: number; state
 const AUTH_COLS = ['axis', 'owner_instance', 'epoch', 'state', 'since'] as const;
 const toAuthority = (r: AuthorityRow): DataAuthority => ({ axis: r.axis, ownerInstance: r.owner_instance, epoch: Number(r.epoch), state: r.state, since: iso(r.since) });
 
+/**
+ * Accessors for the `data_authority` table tracking which instance owns each master-data axis: read, claim local ownership, gate writes and run ownership transfer steps.
+ * @bizcity-role DAT GRD INT
+ */
 export const dataAuthority = {
   async get(tx: Db, tenantId: string, axis: string): Promise<DataAuthority | undefined> {
     assertKey(axis, 'axis');

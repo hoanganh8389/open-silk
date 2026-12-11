@@ -1,4 +1,5 @@
 // @bizcity-layer P mcp
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 08:05 PM Johnny Chu - Chu Hoàng Anh] S046-13 — lượt B app mỏng: cửa MCP rút từ open-ketoan (modules/system/mcp.routes.ts + core/json-schema.ts), cùng hành vi
 /**
  * MCP (bizcity_mcp@1 — hồ sơ của bizcity-mcp-tool@1.0.0).
@@ -27,16 +28,25 @@ import { BUILD_VERSION } from './version.js';
 import { metrics } from './metrics.js';
 import { markError, withSpan } from './tracing.js';
 
+/**
+ * Plain JSON object type (`Record<string, unknown>`) used for MCP payloads and JSON Schemas.
+ * @bizcity-role CTR
+ */
 export type Json = Record<string, unknown>;
 /**
  * zod → JSON Schema (draft 2020-12) cho inputSchema / outputSchema của công cụ: phía vào (trường có mặc định không bắt buộc);
  * kiểu không biểu diễn được (z.custom, transform) → {}.
+ * @bizcity-role FND INT
  */
 export function zodToJson(s: z.ZodType): Json {
   const { $schema: _bo, ...j } = z.toJSONSchema(s, { target: 'draft-2020-12', io: 'input', unrepresentable: 'any' }) as Json;
   return j;
 }
 
+/**
+ * Options for the MCP endpoint: server name, title, instructions, read/write mode labels and the LLM alias prefix for tools.
+ * @bizcity-role CTR INT
+ */
 export interface McpOptions {
   name?: string;
   title?: string;
@@ -177,6 +187,10 @@ async function callTool(req: FastifyRequest, auth: AuthContext, params: CallPara
 // ── Endpoint ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const rpcError = (id: unknown, code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
+/**
+ * Mount the authenticated `POST /mcp` JSON-RPC endpoint that lists MCP-exposed actions as tools and runs tool calls through the action runtime.
+ * @bizcity-role INT RNT
+ */
 export async function mountMcpRoutes(app: FastifyInstance, opts: McpOptions = {}): Promise<void> {
   const o = { ...MCP_DEFAULTS, ...opts, mode: { ...MCP_DEFAULTS.mode, ...opts.mode } };
   // @bizcity-route: giao thức MCP (JSON-RPC) — mỗi công cụ gọi bên trong đã chạy qua runAction

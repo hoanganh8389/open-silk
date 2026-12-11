@@ -1,4 +1,5 @@
 // @bizcity-layer P audit
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-10 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-032 — B2c-2 (S032-35): phép kiểm trỏ điều kiện khoá sổ closeRef (RULE-SELF-DIAGNOSTICS §2b, PHASE-032 · 70 §3a)
 // [2026-11-06 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-30b/c: bản niêm phong của bằng chứng (ADR-0030, bizcity_evidence@1 §8) — tác vụ evidence.seal, kiểm ba chiều, băm TS hashVersion 1, chẩn đoán EVIDENCE_SEAL_*
 /**
@@ -29,17 +30,38 @@ import type { Db } from '../db/client.js';
 import { CLOCK_TZ, defineSubscriber } from './events.js';
 import type { DiagCheck } from '../system/diagnostics.js';
 
+/**
+ * Contract identifier `bizcity_evidence_seal@1` written into every daily evidence seal manifest.
+ * @bizcity-role CTR TRS
+ */
 export const SEAL_CONTRACT = 'bizcity_evidence_seal@1';
+/**
+ * Version of the evidence row hash layout used by `sealRowHash` (currently 1).
+ * @bizcity-role CTR TRS
+ */
 export const SEAL_HASH_VERSION = 1;
-/** Một lần chạy chốt tối đa ngần này ngày (bản cài cũ lần đầu bật niêm phong đuổi dần qua các đêm). */
+/**
+ * Một lần chạy chốt tối đa ngần này ngày (bản cài cũ lần đầu bật niêm phong đuổi dần qua các đêm).
+ * @bizcity-role TRS
+ */
 export const SEAL_MAX_DAYS = 400;
-/** Ngày đã đóng quá ngần này ngày mà chưa niêm phong → EVIDENCE_SEAL_MISSING. */
+/**
+ * Ngày đã đóng quá ngần này ngày mà chưa niêm phong → EVIDENCE_SEAL_MISSING.
+ * @bizcity-role TRS
+ */
 export const SEAL_GRACE_DAYS = 2;
 const SEAL_LOCK = 727030;
 
+/**
+ * Finding codes of seal verification: missing seal, file mismatch, database mismatch, or broken chain.
+ * @bizcity-role CTR TRS
+ */
 export type SealCode = 'EVIDENCE_SEAL_MISSING' | 'EVIDENCE_SEAL_FILE' | 'EVIDENCE_SEAL_DB' | 'EVIDENCE_SEAL_CHAIN';
 
-/** Một dòng tệp niêm phong (§8): đúng các đầu vào của audit_log_hash + băm; traceId để đọc, không được niêm phong. */
+/**
+ * Một dòng tệp niêm phong (§8): đúng các đầu vào của audit_log_hash + băm; traceId để đọc, không được niêm phong.
+ * @bizcity-role CTR TRS
+ */
 export interface SealRow {
   hashVersion: number;
   id: string;
@@ -70,6 +92,10 @@ export interface SealRow {
   hash: string;
 }
 
+/**
+ * Manifest of one sealed day: contract, tenant, date, hash version, sequence range, row count, chain hashes, file SHA-256, previous manifest hash and seal time.
+ * @bizcity-role CTR TRS
+ */
 export interface SealManifest {
   contract: typeof SEAL_CONTRACT;
   tenant: string;
@@ -88,12 +114,23 @@ export interface SealManifest {
   signature: null | { alg: string; keyId: string; value: string };
 }
 
+/**
+ * One seal verification finding: code, affected date and detail text.
+ * @bizcity-role CTR TRS
+ */
 export interface SealFinding { code: SealCode; date: string; detail: string }
+/**
+ * Result of `verifySeals` over a date range: days checked, days sealed, rows and findings.
+ * @bizcity-role CTR TRS
+ */
 export interface SealReport { from: string; to: string; days: number; sealed: number; rows: number; findings: SealFinding[] }
 
 const sha256 = (s: string | Buffer) => `sha256:${createHash('sha256').update(s).digest('hex')}`;
 
-/** Bản TypeScript của audit_log_hash (migration 0036) — hashVersion 1: các trường nối bằng U+001F, NULL thành chuỗi rỗng. */
+/**
+ * Bản TypeScript của audit_log_hash (migration 0036) — hashVersion 1: các trường nối bằng U+001F, NULL thành chuỗi rỗng.
+ * @bizcity-role TRS
+ */
 export function sealRowHash(r: Omit<SealRow, 'hash' | 'traceId' | 'hashVersion'>): string {
   return sha256(Buffer.from([
     r.id, r.tenantId, String(r.chainSeq), r.prevHash ?? '', r.createdAtHash,
@@ -107,17 +144,32 @@ export function sealRowHash(r: Omit<SealRow, 'hash' | 'traceId' | 'hashVersion'>
 
 // ---------- ngày, đường dẫn ----------
 
+/**
+ * Add `n` days to a `YYYY-MM-DD` date (UTC arithmetic) and return the new `YYYY-MM-DD` string.
+ * @bizcity-role FND
+ */
 export const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Return the absolute directory holding a tenant's evidence seal files: `$DATA_DIR/bang-chung/<tenantId>` (default `./data`).
+ * @bizcity-role TRS DAT
+ */
 export const sealRoot = (tenantId: string) => path.resolve(process.env.DATA_DIR ?? './data', 'bang-chung', tenantId);
+/**
+ * Return the `.jsonl` and `.manifest.json` file paths for a tenant's sealed day, under `<sealRoot>/<yyyy>/<mm>/<dd>`.
+ * @bizcity-role TRS DAT
+ */
 export function sealPaths(tenantId: string, date: string) {
   const [y, m, d] = date.split('-');
   const dir = path.join(sealRoot(tenantId), y!, m!);
   return { jsonl: path.join(dir, `${d}.jsonl`), manifest: path.join(dir, `${d}.manifest.json`) };
 }
 
-/** Các ngày đã có manifest, tăng dần. */
+/**
+ * Các ngày đã có manifest, tăng dần.
+ * @bizcity-role TRS
+ */
 export function sealedDates(tenantId: string): string[] {
   const root = sealRoot(tenantId);
   const out: string[] = [];
@@ -196,7 +248,10 @@ async function hashAt(trx: Db, tenantId: string, seq: number): Promise<string | 
   return r.rows[0]?.hash ?? null;
 }
 
-/** Dòng bằng chứng chain_seq ∈ (lo, hi] ở khuôn dòng tệp (§8). */
+/**
+ * Dòng bằng chứng chain_seq ∈ (lo, hi] ở khuôn dòng tệp (§8).
+ * @bizcity-role TRS DAT
+ */
 export async function readSealRows(trx: Db, tenantId: string, lo: number, hi: number): Promise<SealRow[]> {
   if (hi <= lo) return [];
   const r = await sql<{
@@ -227,12 +282,17 @@ export async function readSealRows(trx: Db, tenantId: string, lo: number, hi: nu
 
 // ---------- niêm phong ----------
 
+/**
+ * Result of `sealTenant`: dates newly sealed, dates re-checked, dates whose file hash mismatched, and days still pending.
+ * @bizcity-role CTR TRS
+ */
 export interface SealRun { sealed: string[]; checked: string[]; mismatched: string[]; pending: number }
 
 /**
  * Chốt các ngày chưa niêm phong của một đơn vị, tới hôm qua so với `today` (YYYY-MM-DD giờ VN). Chạy lại an toàn: ngày đã có
  * manifest chỉ được kiểm lại băm tệp. Ngày mới bắt đầu sau manifest cuối cùng (không lấp ngày bị xoá giữa chuỗi — đó là
  * EVIDENCE_SEAL_CHAIN, phải có người xem).
+ * @bizcity-role TRS
  */
 export async function sealTenant(trx: Db, tenantId: string, today: string): Promise<SealRun> {
   if (!DATE_RE.test(today)) throw new Error(`evidence.seal: ngày "${today}" sai khuôn YYYY-MM-DD`);
@@ -283,7 +343,10 @@ export async function sealTenant(trx: Db, tenantId: string, today: string): Prom
   return out;
 }
 
-/** Tác vụ evidence.seal (D-SEAL-3): đồng hồ ngày phát lúc 01:00 giờ VN, mỗi đơn vị một lượt; chốt tới hôm qua. */
+/**
+ * Tác vụ evidence.seal (D-SEAL-3): đồng hồ ngày phát lúc 01:00 giờ VN, mỗi đơn vị một lượt; chốt tới hôm qua.
+ * @bizcity-role TRS EVT
+ */
 export const evidenceSealSubscriber = defineSubscriber({
   id: 'evidence.seal',
   module: 'bizcity.platform',
@@ -296,7 +359,10 @@ export const evidenceSealSubscriber = defineSubscriber({
 
 // ---------- kiểm ----------
 
-/** Kiểm một tệp ngày không cần CSDL: băm tệp, băm từng dòng, nối dòng, số thứ tự liền, khớp manifest. Trả lý do hỏng hoặc null. */
+/**
+ * Kiểm một tệp ngày không cần CSDL: băm tệp, băm từng dòng, nối dòng, số thứ tự liền, khớp manifest. Trả lý do hỏng hoặc null.
+ * @bizcity-role TRS
+ */
 export function checkSealFile(m: SealManifest, content: Buffer | null): string | null {
   if (m.contract !== SEAL_CONTRACT) return `manifest sai hợp đồng ${String(m.contract)}`;
   if (content == null) return 'thiếu tệp .jsonl';
@@ -320,7 +386,10 @@ export function checkSealFile(m: SealManifest, content: Buffer | null): string |
   return null;
 }
 
-/** Kiểm ba chiều trong [from, to] (STD-EVD-10). Chỉ đọc; findings chỉ có ngày + lý do, không nội dung dòng. */
+/**
+ * Kiểm ba chiều trong [from, to] (STD-EVD-10). Chỉ đọc; findings chỉ có ngày + lý do, không nội dung dòng.
+ * @bizcity-role TRS
+ */
 export async function verifySeals(trx: Db, tenantId: string, from: string, to: string, today: string): Promise<SealReport> {
   const report: SealReport = { from, to, days: 0, sealed: 0, rows: 0, findings: [] };
   const first = await firstChainedDate(trx, tenantId);
@@ -377,7 +446,10 @@ export async function verifySeals(trx: Db, tenantId: string, from: string, to: s
   return report;
 }
 
-/** Hôm nay theo giờ VN. */
+/**
+ * Hôm nay theo giờ VN.
+ * @bizcity-role FND
+ */
 export const vnToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: CLOCK_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
 // ---------- chẩn đoán ----------
@@ -399,7 +471,10 @@ const runSeal = (code: SealCode): DiagCheck['run'] => async (trx, s) => {
   return { examined: code === 'EVIDENCE_SEAL_MISSING' ? r.days : r.sealed, count: hits.length, sample: hits.slice(0, 20).map((f) => `${f.date}: ${f.detail}`) };
 };
 
-/** Cùng mã với lane tests/conformance/diagnostics/evidence.diag.mjs (SC-DIAG-1). */
+/**
+ * Cùng mã với lane tests/conformance/diagnostics/evidence.diag.mjs (SC-DIAG-1).
+ * @bizcity-role TRS
+ */
 export const SEAL_DIAGNOSTICS: DiagCheck[] = [
   {
     code: 'EVIDENCE_SEAL_MISSING', closeRef: 'PC-016', layer: 'L3', level: 'warn', scoped: true,

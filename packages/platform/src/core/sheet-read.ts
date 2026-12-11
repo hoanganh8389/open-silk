@@ -1,4 +1,5 @@
 // @bizcity-layer P view
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-03 08:51 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — đọc tệp người dùng đưa lên (CSV / XLSX) thành bảng chuỗi, không thư viện ngoài.
 /**
  * readSheet({ format, content }) ⇒ string[][] (dòng 1 = tiêu đề). Chỉ đọc, không đoán định dạng số (R-MONEY-13):
@@ -10,25 +11,58 @@
  */
 import { inflateRawSync } from 'node:zlib';
 
+/**
+ * Default maximum rows (5001, header included) for immediate spreadsheet reads.
+ * @bizcity-role GRD
+ */
 export const SHEET_MAX_ROWS = 5001;
+/**
+ * Maximum number of columns (200) accepted when reading a spreadsheet.
+ * @bizcity-role GRD
+ */
 export const SHEET_MAX_COLS = 200;
+/**
+ * Default maximum file size (8 MB) for immediate spreadsheet reads.
+ * @bizcity-role GRD
+ */
 export const SHEET_MAX_BYTES = 8 * 1024 * 1024;
+/**
+ * Supported spreadsheet input format: `'csv'` or `'xlsx'`.
+ * @bizcity-role CTR INT
+ */
 export type SheetFormat = 'csv' | 'xlsx';
 // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — trần đọc truyền vào được (nhập nền: 200 001 dòng · 50 MB, entity/import-jobs.ts); mặc định giữ trần chạy ngay
-/** Trần đọc: số dòng tối đa (kể cả dòng tiêu đề) và số byte tối đa của tệp. Thiếu ⇒ trần chạy ngay (SHEET_MAX_ROWS / SHEET_MAX_BYTES). */
+/**
+ * Trần đọc: số dòng tối đa (kể cả dòng tiêu đề) và số byte tối đa của tệp. Thiếu ⇒ trần chạy ngay (SHEET_MAX_ROWS / SHEET_MAX_BYTES).
+ * @bizcity-role CTR GRD
+ */
 export interface SheetLimits { maxRows?: number; maxBytes?: number }
-/** Trần nhập nền (Q-N-5, chủ chốt 2026-12-03): 200 000 dòng dữ liệu (+ dòng tiêu đề), 50 MB; cột vẫn SHEET_MAX_COLS. */
+/**
+ * Trần nhập nền (Q-N-5, chủ chốt 2026-12-03): 200 000 dòng dữ liệu (+ dòng tiêu đề), 50 MB; cột vẫn SHEET_MAX_COLS.
+ * @bizcity-role GRD
+ */
 export const SHEET_BG_MAX_ROWS = 200_001;
+/**
+ * Maximum file size (50 MB) for background spreadsheet imports.
+ * @bizcity-role GRD
+ */
 export const SHEET_BG_MAX_BYTES = 50 * 1024 * 1024;
 const rowsOf = (l?: SheetLimits) => l?.maxRows ?? SHEET_MAX_ROWS;
 const bytesOf = (l?: SheetLimits) => l?.maxBytes ?? SHEET_MAX_BYTES;
 const mb = (b: number) => `${b / 1024 / 1024} MB`;
 
+/**
+ * Error thrown when a spreadsheet cannot be read, with a `reason` such as `too_large`, `not_zip`, `no_sheet`, `bad_xml`, `too_many_rows`, `too_many_cols` or `encrypted`.
+ * @bizcity-role GRD
+ */
 export class SheetReadError extends Error {
   constructor(readonly reason: 'too_large' | 'not_zip' | 'no_sheet' | 'bad_xml' | 'too_many_rows' | 'too_many_cols' | 'encrypted', message: string) { super(message); this.name = 'SheetReadError'; }
 }
 
-/** Đọc CSV. Dấu phân cách: chấm phẩy nếu dòng đầu có nhiều `;` hơn `,` (Excel tiếng Việt hay xuất `;`). */
+/**
+ * Đọc CSV. Dấu phân cách: chấm phẩy nếu dòng đầu có nhiều `;` hơn `,` (Excel tiếng Việt hay xuất `;`).
+ * @bizcity-role INT FND
+ */
 export function parseCsv(text: string, limits?: SheetLimits): string[][] {
   const maxRows = rowsOf(limits);
   const s = text.replace(/^﻿/, '');
@@ -94,7 +128,10 @@ const unxml = (s: string) => s.replace(/&(lt|gt|quot|apos|amp|#x[0-9a-fA-F]+|#\d
 /** Chữ trong một ô / một mục chuỗi: nối mọi <t> (kể cả chữ định dạng nhiều đoạn), bỏ chữ phiên âm <rPh>. */
 const textOf = (xml: string) => [...xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>|<t\s*\/>/g)].map((m) => unxml(m[1] ?? '')).join('');
 
-/** "1.5E-3" ⇒ "0.0015" bằng dịch dấu chấm trên chuỗi (không qua Number). */
+/**
+ * "1.5E-3" ⇒ "0.0015" bằng dịch dấu chấm trên chuỗi (không qua Number).
+ * @bizcity-role FND
+ */
 export function expandExponent(s: string): string {
   const m = /^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(s);
   if (!m) return s;
@@ -111,7 +148,10 @@ export function expandExponent(s: string): string {
 
 // [2026-12-03 08:57 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — Excel lưu số dạng gần đúng 17 chữ số (0.000001 ⇒ 9.9999999999999995E-7) nhưng chỉ dùng / hiện 15 chữ số có nghĩa:
 //   đọc ô số ⇒ làm tròn về 15 chữ số có nghĩa (nửa lên, trên chuỗi + BigInt, không qua Number) ⇒ đúng con số người dùng thấy trong Excel.
-/** Chuỗi thập phân (đã bỏ số mũ) ⇒ tối đa 15 chữ số có nghĩa. */
+/**
+ * Chuỗi thập phân (đã bỏ số mũ) ⇒ tối đa 15 chữ số có nghĩa.
+ * @bizcity-role FND
+ */
 export function excel15(s: string): string {
   const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(s);
   if (!m) return s;
@@ -133,7 +173,10 @@ export function excel15(s: string): string {
 
 const colIndex = (ref: string) => { let n = 0; for (const ch of /^[A-Z]+/.exec(ref)?.[0] ?? '') n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
 
-/** Đọc trang tính đầu tiên của một tệp .xlsx (base64 hoặc Buffer). */
+/**
+ * Đọc trang tính đầu tiên của một tệp .xlsx (base64 hoặc Buffer).
+ * @bizcity-role INT
+ */
 export function readXlsx(input: Buffer, limits?: SheetLimits): string[][] {
   const maxRows = rowsOf(limits); const maxBytes = bytesOf(limits);
   if (input.length > maxBytes) throw new SheetReadError('too_large', `Tệp quá ${mb(maxBytes)}`);
@@ -179,7 +222,10 @@ export function readXlsx(input: Buffer, limits?: SheetLimits): string[][] {
   return trimRows(rows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? '')), maxRows);
 }
 
-/** Đọc tệp theo định dạng. `content`: csv = chữ UTF-8, xlsx = base64. */
+/**
+ * Đọc tệp theo định dạng. `content`: csv = chữ UTF-8, xlsx = base64.
+ * @bizcity-role INT
+ */
 export function readSheet(a: { format: SheetFormat; content: string }, limits?: SheetLimits): string[][] {
   if (a.format === 'csv') {
     if (Buffer.byteLength(a.content, 'utf8') > bytesOf(limits)) throw new SheetReadError('too_large', `Tệp quá ${mb(bytesOf(limits))}`);

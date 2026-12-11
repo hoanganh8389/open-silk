@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 10:00 PM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D1 app mỏng: trace của Bàn điều tra rút từ open-ketoan
 //   (apps/api/src/modules/system/devtools.trace.ts, PHASE-019 W2 / W4). Khác bản app: câu về tầng K, mã tình huống của sổ tay, câu gợi ý cuối
 //   của Lỗi theo module lấy từ devtoolsText() (app khai); luật chọn chỗ dừng / chậm nhất / gom chỗ hỏng giữ nguyên.
@@ -19,6 +20,10 @@ import { devtoolsText, type DevtoolsText } from './text.js';
 
 type AttrValue = string | number | boolean;
 
+/**
+ * Span parsed from an OTLP/Tempo trace: ids, name, kind, nanosecond start/end, attributes, OTLP status code and events.
+ * @bizcity-role CTR TRS
+ */
 export interface RawSpan {
   spanId: string;
   parentId: string | null;
@@ -32,8 +37,16 @@ export interface RawSpan {
   events: { name: string; attributes: Record<string, AttrValue> }[];
 }
 
+/**
+ * Outcome of a span or trace: `ok`, `rejected` (refused by rule) or `error` (technical failure).
+ * @bizcity-role CTR TRS
+ */
 export type Outcome = 'ok' | 'rejected' | 'error';
 
+/**
+ * Display form of a span: relative start and duration in ms, outcome, allow-listed attributes and event names.
+ * @bizcity-role CTR TRS
+ */
 export interface SpanView {
   spanId: string;
   parentId: string | null;
@@ -46,6 +59,10 @@ export interface SpanView {
   events: { name: string; exceptionType?: string }[];
 }
 
+/**
+ * Summary of a trace: outcome, route, status, error code, where it stopped, kernel state, slowest span, events, playbook case and human-readable conclusion lines.
+ * @bizcity-role CTR TRS
+ */
 export interface TraceSummary {
   outcome: Outcome;
   route: string | null;
@@ -63,7 +80,10 @@ export interface TraceSummary {
 
 const HEX = /^[0-9a-f]+$/i;
 
-/** Tempo trả id dạng base64 (OTLP JSON của Tempo 2.x); một số bản / công cụ trả hex. */
+/**
+ * Tempo trả id dạng base64 (OTLP JSON của Tempo 2.x); một số bản / công cụ trả hex.
+ * @bizcity-role TRS FND
+ */
 export function idToHex(id: unknown): string {
   if (typeof id !== 'string' || !id) return '';
   if (HEX.test(id) && (id.length === 32 || id.length === 16)) return id.toLowerCase();
@@ -94,6 +114,10 @@ function attrs(list: unknown): Record<string, AttrValue> {
 const KIND: Record<string, string> = { SPAN_KIND_SERVER: 'server', SPAN_KIND_CLIENT: 'client', SPAN_KIND_PRODUCER: 'producer', SPAN_KIND_CONSUMER: 'consumer', SPAN_KIND_INTERNAL: 'internal', '1': 'internal', '2': 'server', '3': 'client', '4': 'producer', '5': 'consumer' };
 const STATUS: Record<string, number> = { STATUS_CODE_UNSET: 0, STATUS_CODE_OK: 1, STATUS_CODE_ERROR: 2 };
 
+/**
+ * Parse Tempo GET /api/traces/{id} JSON (`batches`, `resourceSpans` or `trace.resourceSpans`) into a flat `RawSpan[]`; unknown shapes yield an empty list.
+ * @bizcity-role TRS INT
+ */
 export function parseTempoTrace(json: unknown): RawSpan[] {
   const root = (json ?? {}) as Record<string, unknown>;
   const batches = (root.batches ?? root.resourceSpans ?? (root.trace as Record<string, unknown> | undefined)?.resourceSpans ?? []) as Record<string, unknown>[];
@@ -120,7 +144,10 @@ export function parseTempoTrace(json: unknown): RawSpan[] {
   return spans;
 }
 
-/** D019-5. */
+/**
+ * D019-5.
+ * @bizcity-role TRS GRD
+ */
 export function ownsTrace(spans: readonly RawSpan[], tenantId: string): boolean {
   const tenants = new Set<string>();
   for (const s of spans) if (s.attributes['bizcity.tenant'] !== undefined) tenants.add(String(s.attributes['bizcity.tenant']));
@@ -135,6 +162,10 @@ function outcomeOf(s: RawSpan): Outcome {
 
 const ms = (ns: bigint) => Math.round(Number(ns) / 1e3) / 1e3;
 
+/**
+ * Convert raw spans into time-sorted `SpanView`s relative to the earliest start, keeping only allow-listed attributes; returns start time and total duration.
+ * @bizcity-role TRS
+ */
 export function viewTrace(spans: readonly RawSpan[]): { startedAt: string | null; durationMs: number; spans: SpanView[] } {
   if (!spans.length) return { startedAt: null, durationMs: 0, spans: [] };
   const t0 = spans.reduce((m, s) => (s.startNs < m ? s.startNs : m), spans[0]!.startNs);
@@ -153,7 +184,10 @@ export function viewTrace(spans: readonly RawSpan[]): { startedAt: string | null
   return { startedAt: new Date(Number(t0 / 1_000_000n)).toISOString(), durationMs: ms(t1 - t0), spans: view };
 }
 
-/** `text`: câu app khai (devtoolsActions truyền theo closure); thiếu thì câu đang gắn của tiến trình. */
+/**
+ * `text`: câu app khai (devtoolsActions truyền theo closure); thiếu thì câu đang gắn của tiến trình.
+ * @bizcity-role TRS
+ */
 export function summarize(spans: readonly SpanView[], text: DevtoolsText = devtoolsText()): TraceSummary {
   const ids = new Set(spans.map((s) => s.spanId));
   const children = new Map<string, SpanView[]>();
@@ -236,8 +270,16 @@ export function summarize(spans: readonly SpanView[], text: DevtoolsText = devto
 
 // [2026-11-02 10:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W4: gom trace lỗi theo module → chỗ hỏng (step / Kernel / action / span HTTP)
 
+/**
+ * Kind of failure place in a trace: module `step`, `kernel` operation, `action` or plain HTTP `request`.
+ * @bizcity-role CTR TRS
+ */
 export type PlaceKind = 'step' | 'kernel' | 'action' | 'request';
 
+/**
+ * One failure place inside a module: kind, place label, count, error codes, underlying DB span, last time seen and a sample trace id.
+ * @bizcity-role CTR TRS
+ */
 export interface ModulePlace {
   kind: PlaceKind;
   /** "step vat.tinh-thue", "kernel voucherService.createIn", "action quy.payment-request.pay", "HTTP GET /api/v1/…". */
@@ -250,6 +292,10 @@ export interface ModulePlace {
   traceId: string;
 }
 
+/**
+ * Error count of one module (or `null` for unattributed) with its failure places, as grouped by `groupModuleErrors`.
+ * @bizcity-role CTR TRS
+ */
 export interface ModuleErrors {
   module: string | null;
   count: number;
@@ -266,6 +312,7 @@ interface MatchedTrace {
 /**
  * Chỗ hỏng của một trace từ các span khớp. Kết quả tìm kiếm của Tempo không có quan hệ cha–con nên chọn theo bậc: span step (module tự
  * chia bước — hẹp nhất) → span Kernel → span action → span HTTP. Span CSDL (`db …`) là chi tiết bên dưới, không thành chỗ hỏng riêng.
+ * @bizcity-role TRS
  */
 export function placeOf(t: MatchedTrace): { module: string | null; kind: PlaceKind; place: string; code: string | null; via: string | null } {
   const s = (sp: MatchedTrace['spans'][number], k: string) => (typeof sp.attributes[k] === 'string' ? sp.attributes[k] as string : null);
@@ -281,7 +328,10 @@ export function placeOf(t: MatchedTrace): { module: string | null; kind: PlaceKi
   return { module, kind, place, code, via };
 }
 
-/** Gom theo module → chỗ hỏng; nhiều trước. Trace đầu vào mới trước (Tempo trả mới trước) → `traceId` / `lastAt` là lần gần nhất. */
+/**
+ * Gom theo module → chỗ hỏng; nhiều trước. Trace đầu vào mới trước (Tempo trả mới trước) → `traceId` / `lastAt` là lần gần nhất.
+ * @bizcity-role TRS
+ */
 export function groupModuleErrors(traces: MatchedTrace[]): ModuleErrors[] {
   const mods = new Map<string | null, ModuleErrors>();
   for (const t of traces) {
@@ -310,7 +360,10 @@ export function groupModuleErrors(traces: MatchedTrace[]): ModuleErrors[] {
   return out;
 }
 
-/** Câu kết luận của màn Lỗi theo module (U1, U7). */
+/**
+ * Câu kết luận của màn Lỗi theo module (U1, U7).
+ * @bizcity-role TRS
+ */
 export function moduleErrorLines(groups: ModuleErrors[], o: { outcome: 'error' | 'rejected'; window: string; truncated: boolean }, text: DevtoolsText = devtoolsText()): string[] {
   const what = o.outcome === 'error' ? 'lỗi kỹ thuật' : 'bị từ chối đúng luật';
   const total = groups.reduce((n, g) => n + g.count, 0);

@@ -1,4 +1,5 @@
 // @bizcity-layer P observability
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 10:00 PM Johnny Chu - Chu Hoàng Anh] S046-15 — lượt D1 app mỏng: Bàn điều tra cho nhà phát triển rút từ open-ketoan
 //   (apps/api/src/modules/system/devtools.routes.ts, PHASE-019 W2–W5), cùng 10 mã action, cùng đường, cùng khuôn trả.
 //   Khác bản app: số đo sức khoẻ, bảng Grafana, câu chữ phụ thuộc app (mã sổ tay, tầng K, nơi khai địa chỉ) đi qua DevtoolsOptions; mặc định trung tính.
@@ -38,6 +39,10 @@ import {
 import { groupModuleErrors, moduleErrorLines, ownsTrace, parseTempoTrace, summarize, viewTrace } from './trace.js';
 import { resolveDevtoolsText, setDevtoolsText, type DevtoolsText, type DevtoolsTextInput } from './text.js';
 
+/**
+ * Options for the developer investigation desk: app-specific text, health probes, Grafana dashboards and a per-tenant Grafana URL resolver.
+ * @bizcity-role CTR TRS
+ */
 export interface DevtoolsOptions {
   /** Câu chữ phụ thuộc app (mã sổ tay, tầng K, nơi khai địa chỉ). */
   text?: DevtoolsTextInput;
@@ -117,7 +122,10 @@ const hitSchema = z.object({ traceId: z.string(), rootName: z.string(), startedA
 const partState = z.enum(['up', 'off', 'down']);
 const WINDOW_LABEL = { '1h': '1 giờ qua', '6h': '6 giờ qua', '24h': '24 giờ qua', '7d': '7 ngày qua' } as const;
 
-/** Mười action của Bàn điều tra. Thuần: câu chữ đi theo closure, không đổi trạng thái của tiến trình (gọi bao nhiêu lần cũng được). */
+/**
+ * Mười action của Bàn điều tra. Thuần: câu chữ đi theo closure, không đổi trạng thái của tiến trình (gọi bao nhiêu lần cũng được).
+ * @bizcity-role TRS DEV
+ */
 export function devtoolsActions(o: DevtoolsOptions = {}) {
   const text = resolveDevtoolsText(o.text);
   const probes = o.probes ?? CORE_PROBES;
@@ -471,6 +479,7 @@ export function devtoolsActions(o: DevtoolsOptions = {}) {
 /**
  * Plugin Fastify của Bàn điều tra: gắn 10 action + nhật ký truy cập (ai, action nào, cỡ kết quả, bao lâu — không nội dung trả về).
  * Gắn bằng `app.register(devtoolsPlugin(o))` để móc onResponse chỉ chạy cho route của Bàn điều tra.
+ * @bizcity-role TRS DEV
  */
 export function devtoolsPlugin(o: DevtoolsOptions = {}) {
   return async function devtoolsRoutes(app: FastifyInstance): Promise<void> {
@@ -485,7 +494,10 @@ export function devtoolsPlugin(o: DevtoolsOptions = {}) {
   };
 }
 
-/** Gắn Bàn điều tra vào app (plugin đóng gói riêng). */
+/**
+ * Gắn Bàn điều tra vào app (plugin đóng gói riêng).
+ * @bizcity-role TRS DEV
+ */
 export async function mountDevtoolsRoutes(app: FastifyInstance, o: DevtoolsOptions = {}): Promise<void> {
   await app.register(devtoolsPlugin(o));
 }

@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 // [2026-10-30 12:10 PM Johnny Chu - Chu Hoàng Anh] ADR-0007 — chuẩn hoá mã lỗi, quan sát, bộ giám sát, cài nhanh, kiến trúc, đóng góp.
@@ -14,6 +15,7 @@ import { z } from 'zod';
 /**
  * Giải khoá gốc của bí mật (BIZCITY_SECRETS_KEY): hex (chỉ 0-9a-f, độ dài chẵn) hoặc base64 / base64url. Trả null khi sai khuôn
  * hoặc ngắn hơn 32 byte. Không bao giờ đưa giá trị khoá vào thông báo lỗi.
+ * @bizcity-role FND GRD
  */
 export function decodeSecretsKey(raw: string): Buffer | null {
   const s = raw.trim();
@@ -185,10 +187,17 @@ const envSchema = z.object({
     .refine((v) => v === undefined || /^[a-z0-9][a-z0-9-]{1,62}$/.test(v), 'BIZCITY_INSTANCE phải dạng [a-z0-9][a-z0-9-]{1,62}'),
 });
 
+/**
+ * Type of the validated core environment configuration, inferred from the platform's zod env schema.
+ * @bizcity-role CTR RNT
+ */
 export type Env = z.infer<typeof envSchema>;
 
 // [2026-11-21 03:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B1 (S038-4): cấu hình sai → ném EnvError thay vì process.exit, để điểm vào (main.ts, db/setup.ts) ghi dòng fatal reason ENV_INVALID vào logs/ trước khi thoát
-/** Cấu hình môi trường sai: điểm vào bắt và ghi nhật ký lỗi (PHASE-038); tên biến hỏng ở `fields`, KHÔNG có giá trị biến. */
+/**
+ * Cấu hình môi trường sai: điểm vào bắt và ghi nhật ký lỗi (PHASE-038); tên biến hỏng ở `fields`, KHÔNG có giá trị biến.
+ * @bizcity-role GRD TRS
+ */
 export class EnvError extends Error {
   override name = 'EnvError';
   constructor(message: string, readonly fields?: Record<string, string[] | undefined>) {
@@ -199,20 +208,27 @@ export class EnvError extends Error {
 // [2026-11-22 01:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B7a: docker compose chuyển biến nhiều site dạng ${VAR:-} → chuỗi rỗng; rỗng = chưa đặt (không thì .url() / .min(32) / enum làm hỏng bản cài một công ty)
 const SITE_VARS = ['SITE_MODE', 'CONTROL_DATABASE_URL', 'SITE_TEMPLATE_DB', 'SITE_SECRET_KEY', 'PROVISION_DATABASE_URL', 'SITE_APP_PARENT_ROLE', 'SITE_ADMIN_HOST', 'SITE_BACKUP_DIR'] as const;
 
-/** Bản sao của nguồn biến môi trường, bỏ các biến nhiều site có giá trị rỗng (coi như chưa đặt → giá trị mặc định). */
+/**
+ * Bản sao của nguồn biến môi trường, bỏ các biến nhiều site có giá trị rỗng (coi như chưa đặt → giá trị mặc định).
+ * @bizcity-role FND
+ */
 export function envInput(source: NodeJS.ProcessEnv): Record<string, string | undefined> {
   const out: Record<string, string | undefined> = { ...source };
   for (const k of SITE_VARS) if (out[k] !== undefined && out[k]!.trim() === '') delete out[k];
   return out;
 }
 
-/** Kiểm một nguồn biến môi trường bằng lược đồ của bản cài (ca kiểm dùng; ứng dụng đọc `env`). */
+/**
+ * Kiểm một nguồn biến môi trường bằng lược đồ của bản cài (ca kiểm dùng; ứng dụng đọc `env`).
+ * @bizcity-role GRD
+ */
 export const checkEnv = (source: NodeJS.ProcessEnv) => envSchema.safeParse(envInput(source));
 
 // [2026-12-08 11:47 PM Johnny Chu - Chu Hoàng Anh] S006-I5-4 — Bàn soi mặc định bật trên máy phát triển (hàm thuần, có test)
 /**
  * Chế độ Bàn soi thật sự dùng. Đặt rõ ('off' / 'dev' / 'sampled') ⇒ giữ nguyên. Trống / không đặt ⇒ 'dev' khi NODE_ENV=development
  * (open-silk phục vụ dev viết code: Bàn soi là tính năng mặc định), còn test / production ⇒ '' (tắt; bản thật bật bằng 'sampled').
+ * @bizcity-role TRS
  */
 export function resolveInspectorMode(mode: '' | 'off' | 'dev' | 'sampled', nodeEnv: string): '' | 'off' | 'dev' | 'sampled' {
   if (mode !== '') return mode;
@@ -268,8 +284,10 @@ function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
 }
 
 /**
+ * Empty interface that apps augment via `declare module` to add typed environment variables, whose values are registered with `extendEnv`.
  * [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c — biến môi trường của APP (vd open-ketoan: BOOK_MODE). Kiểu: gộp khai báo
  *   `declare module '@bizcity/platform/config/env' { interface AppEnv { BOOK_MODE: 'internal' | 'tax' } }`; giá trị: `extendEnv({ BOOK_MODE: z.enum([...]).default(...) })` lúc khởi động.
+ * @bizcity-role CTR RNT
  */
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 export interface AppEnv {}
@@ -284,8 +302,15 @@ function current(): Env & AppEnv {
   if (loaded) return loaded;
   return loadEnv(snapshot) as Env & AppEnv; // cấu hình lúc nạp sai ⇒ ném EnvError MỚI mỗi lần đọc (vết ngăn xếp đúng chỗ đọc)
 }
-/** Kiểm cấu hình môi trường của lõi ngay (đọc lần đầu). Sai ⇒ ném EnvError nêu tên biến. */
+/**
+ * Kiểm cấu hình môi trường của lõi ngay (đọc lần đầu). Sai ⇒ ném EnvError nêu tên biến.
+ * @bizcity-role GRD RNT
+ */
 export function assertEnv(): void { current(); }
+/**
+ * Lazily validated proxy over the process environment (core `Env` plus app `AppEnv`); the first property access validates the snapshot and throws `EnvError` if invalid.
+ * @bizcity-role RNT
+ */
 export const env: Env & AppEnv = new Proxy({} as Env & AppEnv, {
   get: (_t, k) => Reflect.get(current(), k),
   set: (_t, k, v) => Reflect.set(current(), k, v),
@@ -294,7 +319,10 @@ export const env: Env & AppEnv = new Proxy({} as Env & AppEnv, {
   getOwnPropertyDescriptor: (_t, k) => { const d = Reflect.getOwnPropertyDescriptor(current(), k); return d ? { ...d, configurable: true } : undefined; },
 });
 
-/** App thêm biến môi trường vào `env` (kiểm bằng zod như lõi; sai ⇒ EnvError nêu tên biến). Không được trùng biến của lõi. */
+/**
+ * App thêm biến môi trường vào `env` (kiểm bằng zod như lõi; sai ⇒ EnvError nêu tên biến). Không được trùng biến của lõi.
+ * @bizcity-role RNT GRD
+ */
 export function extendEnv(shape: z.ZodRawShape): void {
   const clash = Object.keys(shape).filter((k) => k in envSchema.shape);
   if (clash.length) throw new Error(`extendEnv: ${clash.join(', ')} trùng biến của lõi`);
