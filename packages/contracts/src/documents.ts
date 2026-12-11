@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 /**
  * Khuôn chứng từ gửi vào phần mềm kế toán (API: POST /api/v1/documents).
@@ -19,7 +21,10 @@ const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}([T ][0-9:.]+(Z|[+-]\d{2}:?\d{2})?)?$/, 'Ngày phải theo dạng YYYY-MM-DD hoặc ISO 8601');
 
-/** Đối tượng (khách hàng, nhà cung cấp). */
+/**
+ * Đối tượng (khách hàng, nhà cung cấp).
+ * @bizcity-role CTR DOC
+ */
 export const partnerInputSchema = z.object({
   code: z.string().trim().min(1).max(64).describe('Mã đối tượng ổn định ở hệ thống nguồn (ví dụ số điện thoại khách)'),
   name: z.string().trim().max(255).default(''),
@@ -28,9 +33,16 @@ export const partnerInputSchema = z.object({
   email: z.string().trim().max(255).optional(),
   phone: z.string().trim().max(32).optional(),
 });
+/**
+ * A partner (customer or supplier) sent with a document, as parsed by `partnerInputSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type PartnerInput = z.infer<typeof partnerInputSchema>;
 
-/** Thông tin hoá đơn đã phát hành (nếu có): ghi vào sổ hoá đơn, bảng kê bán ra / mua vào. */
+/**
+ * Thông tin hoá đơn đã phát hành (nếu có): ghi vào sổ hoá đơn, bảng kê bán ra / mua vào.
+ * @bizcity-role CTR DOC
+ */
 export const invoiceInputSchema = z.object({
   no: z.string().trim().min(1).max(32),
   serial: z.string().trim().max(32).default(''),
@@ -47,20 +59,35 @@ export const invoiceInputSchema = z.object({
   buyerTaxCode: z.string().trim().max(32).optional(),
   buyerAddress: z.string().trim().max(500).optional(),
 });
+/**
+ * Invoice details sent with a document, as parsed by `invoiceInputSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type InvoiceInput = z.infer<typeof invoiceInputSchema>;
 
 /** Một dòng hàng. */
 /** Mã chính sách ở sổ đăng ký (policy_registry.policy_key). */
 const policyKey = z.string().trim().min(1).max(128);
-/** Tham chiếu một bản chính sách đã phát hành (bizcity_ledger_intake@1 §3.1, ADR-0031 D-POL-5). `hash` = contentHash của bản. */
+/**
+ * Tham chiếu một bản chính sách đã phát hành (bizcity_ledger_intake@1 §3.1, ADR-0031 D-POL-5). `hash` = contentHash của bản.
+ * @bizcity-role CTR DOC
+ */
 export const policyRefSchema = z.object({
   key: policyKey,
   version: z.number().int().min(1),
   hash: z.string().trim().regex(/^[0-9a-f]{64}$/, 'hash không đúng khuôn (64 ký tự hex)'),
   policyId: z.string().trim().max(200).optional(),
 });
+/**
+ * A reference to the policy version a document applied, as parsed by `policyRefSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type PolicyRef = z.infer<typeof policyRefSchema>;
 
+/**
+ * Schema of one goods or service line of a document: source line key, item code or item id, name, unit, quantity, price, discount and tax.
+ * @bizcity-role CTR DOC
+ */
 export const documentLineSchema = z.object({
   lineKey: z.string().trim().min(1).max(64).describe('Khoá dòng ở hệ thống nguồn'),
   sku: z.string().trim().max(64).default(''),
@@ -97,17 +124,32 @@ export const documentLineSchema = z.object({
   /** Giá vốn của dòng nếu nguồn đã có. Để trống thì ghi giá vốn sau. */
   cost: money.optional(),
 });
+/**
+ * A document line, as parsed by `documentLineSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type DocumentLine = z.infer<typeof documentLineSchema>;
 
-/** Một khoản thanh toán đi kèm chứng từ. */
+/**
+ * Một khoản thanh toán đi kèm chứng từ.
+ * @bizcity-role CTR DOC
+ */
 export const documentPaymentSchema = z.object({
   methodCode: z.string().trim().min(1).max(32).describe('Mã hình thức thanh toán đã khai báo'),
   amount: money,
   reference: z.string().trim().max(255).optional(),
   paidAt: isoDate.optional(),
 });
+/**
+ * A payment recorded on a document, as parsed by `documentPaymentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type DocumentPayment = z.infer<typeof documentPaymentSchema>;
 
+/**
+ * Schema of document totals: amount before tax, tax and total.
+ * @bizcity-role CTR DOC
+ */
 export const documentTotalsSchema = z.object({
   beforeTax: money,
   tax: money,
@@ -152,6 +194,10 @@ const baseDocument = {
   policyRefs: z.array(policyRefSchema).max(50).optional(),
 };
 
+/**
+ * Schema of a sale document (`docType: 'sale'`): lines, payments and returned goods offset against the sale.
+ * @bizcity-role CTR DOC
+ */
 export const saleDocumentSchema = z.object({
   ...baseDocument,
   docType: z.literal('sale'),
@@ -166,6 +212,10 @@ export const saleDocumentSchema = z.object({
   totals: documentTotalsSchema,
 });
 
+/**
+ * Schema of a sales return (`docType: 'sale_return'`): the original sale, the returned lines and any money paid back.
+ * @bizcity-role CTR DOC
+ */
 export const saleReturnDocumentSchema = z.object({
   ...baseDocument,
   docType: z.literal('sale_return'),
@@ -180,6 +230,7 @@ export const saleReturnDocumentSchema = z.object({
 /**
  * Nhập mua hàng. `partner` là nhà cung cấp; `invoice` là hoá đơn đầu vào (có thì ghi sổ hoá đơn và
  * bảng kê mua vào). Dòng hàng dùng loại thuế đầu vào (V05, V08, V10…). `payments`: tiền trả ngay.
+ * @bizcity-role CTR DOC
  */
 export const purchaseDocumentSchema = z.object({
   ...baseDocument,
@@ -189,7 +240,10 @@ export const purchaseDocumentSchema = z.object({
   totals: documentTotalsSchema,
 });
 
-/** Trả hàng cho nhà cung cấp. Số tiền là số DƯƠNG (số hàng trả). */
+/**
+ * Trả hàng cho nhà cung cấp. Số tiền là số DƯƠNG (số hàng trả).
+ * @bizcity-role CTR DOC
+ */
 export const purchaseReturnDocumentSchema = z.object({
   ...baseDocument,
   docType: z.literal('purchase_return'),
@@ -201,7 +255,10 @@ export const purchaseReturnDocumentSchema = z.object({
   totals: documentTotalsSchema,
 });
 
-/** Một dòng hàng của phiếu kho (chuyển kho, điều chỉnh kho): chỉ có số lượng và giá trị. */
+/**
+ * Một dòng hàng của phiếu kho (chuyển kho, điều chỉnh kho): chỉ có số lượng và giá trị.
+ * @bizcity-role CTR DOC
+ */
 export const stockLineSchema = z.object({
   lineKey: z.string().trim().min(1).max(64),
   sku: z.string().trim().min(1).max(64),
@@ -224,6 +281,10 @@ export const stockLineSchema = z.object({
   /** Hạn dùng của lô (cùng số lô xác định lô). */
   expDate: isoDate.optional(),
 });
+/**
+ * A stock movement line, as parsed by `stockLineSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type StockLine = z.infer<typeof stockLineSchema>;
 
 const stockTotalsSchema = z.object({ total: money });
@@ -236,6 +297,7 @@ const stockTotalsSchema = z.object({ total: money });
  *     chi nhánh của CHÍNH phiếu; `leg = 'out'` (xuất đi, `toBranchCode` = nơi nhận nếu biết) chỉ ghi bút toán và thẻ kho
  *     xuất của chi nhánh đó; `leg = 'in'` (nhận về, `fromBranchCode` = nơi gửi nếu biết) chỉ ghi phần nhập. Nơi đến /
  *     nơi gửi chỉ để mô tả và đặt đối tượng trên tài khoản hàng đang chuyển; không biết thì để trống.
+ * @bizcity-role CTR DOC
  */
 export const transferDocumentSchema = z.object({
   ...baseDocument,
@@ -251,6 +313,7 @@ export const transferDocumentSchema = z.object({
 /**
  * Điều chỉnh kho: tăng (kiểm kê thừa…), giảm (kiểm kê thiếu, hàng hỏng, xuất dùng…), hoặc `mixed` — mỗi dòng mang
  * số lượng CÓ DẤU (dương = tăng, âm = giảm), như phiếu điều chỉnh tồn ghi chênh lệch +/− từng mặt hàng.
+ * @bizcity-role CTR DOC
  */
 export const stockAdjustmentDocumentSchema = z.object({
   ...baseDocument,
@@ -269,6 +332,7 @@ export const stockAdjustmentDocumentSchema = z.object({
  * (`fromBankCode` / `toBankCode`, danh mục Tài khoản ngân hàng) thì tài khoản tiền là tài khoản kế toán của ngân hàng đó.
  * Phía chuyển ghi sổ ngay; phía nhận ghi khi `status = 'received'`.
  * `reasonCode` là lý do chi (phía chuyển), `toReasonCode` là lý do thu (phía nhận).
+ * @bizcity-role CTR DOC
  */
 export const cashTransferDocumentSchema = z.object({
   ...baseDocument,
@@ -286,7 +350,10 @@ export const cashTransferDocumentSchema = z.object({
   totals: z.object({ total: money.positive() }),
 });
 
-/** Một khoản phân bổ của phiếu thu / trả tiền: trả cho công nợ nào, của chi nhánh nào. */
+/**
+ * Một khoản phân bổ của phiếu thu / trả tiền: trả cho công nợ nào, của chi nhánh nào.
+ * @bizcity-role CTR DOC
+ */
 export const paymentAllocationSchema = z.object({
   lineKey: z.string().trim().min(1).max(64),
   amount: money.positive(),
@@ -296,6 +363,10 @@ export const paymentAllocationSchema = z.object({
   invoiceDocKey: z.string().trim().max(160).optional(),
   description: z.string().trim().max(500).optional(),
 });
+/**
+ * How a payment is allocated to invoices, as parsed by `paymentAllocationSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type PaymentAllocation = z.infer<typeof paymentAllocationSchema>;
 
 const paymentDocument = {
@@ -317,9 +388,13 @@ const paymentDocument = {
  * Thanh toán khách hàng (phiếu thu tiền khách, hoặc phiếu chi trả tiền khách khi `direction = out`). `partner` là khách;
  * `branchCode` là nơi thu / chi tiền. Phiếu thu của đơn bán: mỗi phiếu một chứng từ, ngày = ngày thu, `lines[].invoiceDocKey`
  * = docKey của phiếu bán (phiếu chi trả khách: docKey phiếu hoàn) — công nợ tự đối trừ đúng hoá đơn đó.
+ * @bizcity-role CTR DOC
  */
 export const customerPaymentDocumentSchema = z.object({ ...paymentDocument, docType: z.literal('customer_payment') });
-/** Trả tiền nhà cung cấp. `partner` là nhà cung cấp; `branchCode` là nơi chi tiền. */
+/**
+ * Trả tiền nhà cung cấp. `partner` là nhà cung cấp; `branchCode` là nơi chi tiền.
+ * @bizcity-role CTR DOC
+ */
 export const supplierPaymentDocumentSchema = z.object({ ...paymentDocument, docType: z.literal('supplier_payment') });
 
 // [2026-11-02 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.15 (ADR-0015 Q1, K2): docType manual_journal — dòng theo lý do journal, không số tài khoản, không thuế
@@ -327,6 +402,7 @@ export const supplierPaymentDocumentSchema = z.object({ ...paymentDocument, docT
  * Một dòng phiếu kế toán của module: lý do loại `journal` quyết cặp tài khoản (Nợ / Có do kế toán khai ở lý do), dòng chỉ mang
  * số tiền. Khuôn đóng (`strict`): dòng có trường lạ — số tài khoản (`account`, `debitAccount`…), thuế (`taxCode`…) — bị từ chối.
  * `partnerCode`: đối tượng có sẵn trong danh mục, bắt buộc khi tài khoản của lý do theo dõi đối tượng (131, 331, 141…).
+ * @bizcity-role CTR DOC
  */
 export const manualJournalLineSchema = z.object({
   lineKey: z.string().trim().min(1).max(64),
@@ -335,6 +411,10 @@ export const manualJournalLineSchema = z.object({
   partnerCode: z.string().trim().min(1).max(64).optional(),
   description: z.string().trim().max(500).default(''),
 }).strict();
+/**
+ * A line of a manual journal entry, as parsed by `manualJournalLineSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type ManualJournalLine = z.infer<typeof manualJournalLineSchema>;
 
 /**
@@ -342,6 +422,7 @@ export type ManualJournalLine = z.infer<typeof manualJournalLineSchema>;
  * chưa thực hiện… Đi bể sự kiện như mọi chứng từ: `accounting_events` → luật định khoản `manual_journal` → sổ. Không hoá đơn,
  * không thuế GTGT (thuế đi chứng từ mua / bán) — khuôn đóng, gửi `invoice` hay trường lạ là lỗi khuôn. Lõi `ke-toan` tự chọn
  * tài khoản bằng phiếu kế toán của mình (`/api/v1/vouchers`), không qua loại này.
+ * @bizcity-role CTR DOC
  */
 export const manualJournalDocumentSchema = z.object({
   ...baseDocument,
@@ -351,6 +432,10 @@ export const manualJournalDocumentSchema = z.object({
   totals: z.object({ total: money.positive() }),
 }).strict();
 
+/**
+ * Schema of any document sent to the accounting intake, chosen by `docType` (sale, returns, purchase, transfer, stock adjustment, cash, payments, manual journal).
+ * @bizcity-role CTR DOC
+ */
 export const ingestDocumentSchema = z.discriminatedUnion('docType', [
   saleDocumentSchema,
   saleReturnDocumentSchema,
@@ -363,49 +448,123 @@ export const ingestDocumentSchema = z.discriminatedUnion('docType', [
   supplierPaymentDocumentSchema,
   manualJournalDocumentSchema,
 ]);
+/**
+ * Any document accepted by the accounting intake, as parsed by `ingestDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type IngestDocument = z.infer<typeof ingestDocumentSchema>;
+/**
+ * A sale document, as parsed by `saleDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type SaleDocument = z.infer<typeof saleDocumentSchema>;
+/**
+ * A sales return document, as parsed by `saleReturnDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type SaleReturnDocument = z.infer<typeof saleReturnDocumentSchema>;
+/**
+ * A purchase document, as parsed by `purchaseDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type PurchaseDocument = z.infer<typeof purchaseDocumentSchema>;
+/**
+ * A purchase return document, as parsed by `purchaseReturnDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type PurchaseReturnDocument = z.infer<typeof purchaseReturnDocumentSchema>;
+/**
+ * A stock transfer document, as parsed by `transferDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type TransferDocument = z.infer<typeof transferDocumentSchema>;
+/**
+ * A stock adjustment document, as parsed by `stockAdjustmentDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type StockAdjustmentDocument = z.infer<typeof stockAdjustmentDocumentSchema>;
+/**
+ * A cash transfer document, as parsed by `cashTransferDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type CashTransferDocument = z.infer<typeof cashTransferDocumentSchema>;
+/**
+ * A customer payment document, as parsed by `customerPaymentDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type CustomerPaymentDocument = z.infer<typeof customerPaymentDocumentSchema>;
+/**
+ * A supplier payment document, as parsed by `supplierPaymentDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type SupplierPaymentDocument = z.infer<typeof supplierPaymentDocumentSchema>;
+/**
+ * A manual journal document, as parsed by `manualJournalDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type ManualJournalDocument = z.infer<typeof manualJournalDocumentSchema>;
 
-/** Chứng từ mua bán: có tiền hàng, thuế, hoá đơn, thanh toán. */
+/**
+ * Chứng từ mua bán: có tiền hàng, thuế, hoá đơn, thanh toán.
+ * @bizcity-role CTR DOC
+ */
 export type TradeDocument = SaleDocument | SaleReturnDocument | PurchaseDocument | PurchaseReturnDocument;
-/** Phiếu kho: chỉ có số lượng và giá trị hàng. */
+/**
+ * Phiếu kho: chỉ có số lượng và giá trị hàng.
+ * @bizcity-role CTR DOC
+ */
 export type StockDocument = TransferDocument | StockAdjustmentDocument;
-/** Phiếu tiền: chuyển tiền, thu tiền khách, trả tiền nhà cung cấp. */
+/**
+ * Phiếu tiền: chuyển tiền, thu tiền khách, trả tiền nhà cung cấp.
+ * @bizcity-role CTR DOC
+ */
 export type CashDocument = CashTransferDocument | CustomerPaymentDocument | SupplierPaymentDocument;
 
+/**
+ * True when the document only moves stock (transfer or stock adjustment).
+ * @bizcity-role DOC
+ */
 export function isStockDocumentType(doc: IngestDocument): doc is StockDocument {
   return doc.docType === 'transfer' || doc.docType === 'stock_adjustment';
 }
 
+/**
+ * True when the document only moves money (cash transfer, customer payment or supplier payment).
+ * @bizcity-role DOC
+ */
 export function isCashDocument(doc: IngestDocument): doc is CashDocument {
   return doc.docType === 'cash_transfer' || doc.docType === 'customer_payment' || doc.docType === 'supplier_payment';
 }
 
-/** Mã hàng xuất hiện trên chứng từ (phiếu tiền, phiếu kế toán không có). */
+/**
+ * Mã hàng xuất hiện trên chứng từ (phiếu tiền, phiếu kế toán không có).
+ * @bizcity-role DOC
+ */
 export function skusOf(doc: IngestDocument): string[] {
   if (isCashDocument(doc) || doc.docType === 'manual_journal') return [];
   return [...new Set((doc.lines as { sku: string }[]).map((l) => l.sku).filter(Boolean))];
 }
 
+/**
+ * True when the document is a sale, sales return, purchase or purchase return.
+ * @bizcity-role DOC
+ */
 export function isTradeDocument(doc: IngestDocument): doc is TradeDocument {
   return doc.docType === 'sale' || doc.docType === 'sale_return' || doc.docType === 'purchase' || doc.docType === 'purchase_return';
 }
 
-/** Chiều của chứng từ mua bán đối với sổ hoá đơn: bán ra (output) hay mua vào (input). */
+/**
+ * Chiều của chứng từ mua bán đối với sổ hoá đơn: bán ra (output) hay mua vào (input).
+ * @bizcity-role DOC
+ */
 export function invoiceDirection(doc: TradeDocument): 'output' | 'input' {
   return doc.docType === 'purchase' || doc.docType === 'purchase_return' ? 'input' : 'output';
 }
 
-/** Gửi nhiều chứng từ một lần (tối đa 200). */
+/**
+ * Gửi nhiều chứng từ một lần (tối đa 200).
+ * @bizcity-role CTR DOC
+ */
 export const ingestBatchSchema = z.object({
   documents: z.array(z.unknown()).min(1).max(200),
 });
@@ -420,15 +579,31 @@ export const ingestBatchSchema = z.object({
  * Áp dụng cho chứng từ đẩy vào cổng chờ (POST /api/v1/documents). Chứng từ kéo về từ hệ thống kết nối luôn chờ định
  * khoản. Phiếu thu chi, phiếu kế toán do kế toán tự lập thì ghi ngay ở chính phiếu. Phiếu kế toán module lập (`manual_journal`)
  * mặc định chờ duyệt như mọi loại (đặc tả 3.15 K3): kế toán xem trước khi vào sổ.
+ * @bizcity-role CTR DOC
  */
 export const APPROVABLE_DOC_TYPES = ['sale', 'sale_return', 'purchase', 'purchase_return', 'transfer', 'stock_adjustment', 'cash_transfer', 'customer_payment', 'supplier_payment', 'manual_journal'] as const;
+/**
+ * A document type whose posting mode can be set; one of `APPROVABLE_DOC_TYPES`.
+ * @bizcity-role CTR DOC
+ */
 export type ApprovableDocType = (typeof APPROVABLE_DOC_TYPES)[number];
 // [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] SEC-1 — zod 4: ZodEnum nhận bản đồ giá trị thay cho bộ chuỗi; khuôn dữ liệu không đổi
 const postingModeSchema = z.enum(['auto', 'approve']).default('approve');
+/**
+ * Schema of the posting mode chosen for each approvable document type.
+ * @bizcity-role CTR DOC
+ */
 export const postingModesSchema = z.object(Object.fromEntries(APPROVABLE_DOC_TYPES.map((t) => [t, postingModeSchema])) as Record<ApprovableDocType, typeof postingModeSchema>);
+/**
+ * Posting mode per approvable document type, as parsed by `postingModesSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type PostingModes = z.infer<typeof postingModesSchema>;
 // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): hàm thuần đọc chế độ ghi sổ từ tenants.settings — ở contracts để Platform (route cấu hình) và Kernel cùng dùng
-/** Chế độ ghi sổ của đơn vị từ tenants.settings (thiếu / sai khuôn → mặc định). */
+/**
+ * Chế độ ghi sổ của đơn vị từ tenants.settings (thiếu / sai khuôn → mặc định).
+ * @bizcity-role DOC
+ */
 export function readPostingModes(settings: unknown): PostingModes {
   const raw = (settings as { postingModes?: unknown } | null)?.postingModes;
   const parsed = postingModesSchema.safeParse(raw ?? {});

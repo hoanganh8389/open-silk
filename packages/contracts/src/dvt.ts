@@ -1,31 +1,44 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 /**
  * ĐƠN VỊ TÍNH — các phép tính dùng chung (form mặt hàng, phiếu, báo cáo).
  *   - Lưu: mỗi ĐVT một tỉ lệ về ĐVT nhỏ nhất (product_units.ratio): Lon 1 · Lốc 4 · Thùng 48.
  *   - Khai / hiển thị theo ĐVT TRUNG GIAN như NCC nói: "1 Thùng = 12 Lốc" → tỉ lệ 12 × 4 = 48.
  *   - Giá gợi ý theo tỉ lệ: biết giá một ĐVT thì suy ra ĐVT khác (giá ÷ tỉ lệ biết × tỉ lệ cần).
+ * @bizcity-role CTR FND
  */
 export interface UnitRatio { unit: string; ratio: number }
 
 const same = (a?: string, b?: string) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 
-/** Các ĐVT xếp từ nhỏ đến lớn (bỏ dòng chưa có tên / tỉ lệ). */
+/**
+ * Các ĐVT xếp từ nhỏ đến lớn (bỏ dòng chưa có tên / tỉ lệ).
+ * @bizcity-role FND
+ */
 export const sortUnits = <T extends UnitRatio>(units: T[]): T[] => units.filter((u) => u.unit.trim() && u.ratio > 0).sort((a, b) => a.ratio - b.ratio);
 
-/** ĐVT nhỏ nhất (tỉ lệ 1). */
+/**
+ * ĐVT nhỏ nhất (tỉ lệ 1).
+ * @bizcity-role FND
+ */
 export const baseOf = (units: UnitRatio[]) => units.find((u) => Number(u.ratio) === 1);
 
 /**
  * ĐVT trung gian mặc định để hiển thị một ĐVT: ĐVT lớn nhất nhỏ hơn nó mà chia hết (Thùng 48 → Lốc 4, vì 48 chia hết cho 4).
  * Không có thì là ĐVT nhỏ nhất.
+ * @bizcity-role FND
  */
 export function refOf(units: UnitRatio[], u: UnitRatio): UnitRatio | undefined {
   const smaller = sortUnits(units).filter((x) => !same(x.unit, u.unit) && x.ratio < u.ratio);
   return [...smaller].reverse().find((x) => x.ratio > 1 && Math.abs(u.ratio / x.ratio - Math.round(u.ratio / x.ratio)) < 1e-9) ?? baseOf(units) ?? smaller[0];
 }
 
-/** "1 Thùng = 12 Lốc = 48 Lon" — chuỗi từ ĐVT lớn nhất xuống nhỏ nhất qua từng cấp trung gian. */
+/**
+ * "1 Thùng = 12 Lốc = 48 Lon" — chuỗi từ ĐVT lớn nhất xuống nhỏ nhất qua từng cấp trung gian.
+ * @bizcity-role FND
+ */
 export function chainText(units: UnitRatio[]): string {
   const list = sortUnits(units);
   if (list.length < 2) return list[0] ? `${list[0].unit} (ĐVT nhỏ nhất)` : '';
@@ -35,7 +48,10 @@ export function chainText(units: UnitRatio[]): string {
   return parts.join(' = ');
 }
 
-/** Giá một ĐVT suy ra từ giá đã biết của ĐVT khác (cùng bảng giá). Làm tròn đồng. */
+/**
+ * Giá một ĐVT suy ra từ giá đã biết của ĐVT khác (cùng bảng giá). Làm tròn đồng.
+ * @bizcity-role FND
+ */
 export function suggestPrice(units: UnitRatio[], known: { unit: string; price: number | null | undefined }[], unit: string): number | undefined {
   const target = units.find((u) => same(u.unit, unit));
   if (!target || !(target.ratio > 0)) return undefined;
@@ -44,7 +60,10 @@ export function suggestPrice(units: UnitRatio[], known: { unit: string; price: n
   return src ? Math.round((src.p! / src.u.ratio) * target.ratio) : undefined;
 }
 
-/** Kiểm bộ ĐVT (cùng luật máy chủ): trả câu lỗi theo từng dòng (index) + lỗi chung. */
+/**
+ * Kiểm bộ ĐVT (cùng luật máy chủ): trả câu lỗi theo từng dòng (index) + lỗi chung.
+ * @bizcity-role FND
+ */
 export function unitProblems(units: UnitRatio[]): { rows: Record<number, string>; general: string[] } {
   const rows: Record<number, string> = {};
   const seen = new Map<string, number>();

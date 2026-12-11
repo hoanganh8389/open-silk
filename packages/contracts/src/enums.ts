@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-11-02 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.15: loại chứng từ manual_journal (phiếu kế toán module lập)
 /**
@@ -5,7 +7,10 @@
  * Khai báo dạng `as const` để vừa dùng làm giá trị lúc chạy, vừa sinh kiểu TypeScript.
  */
 
-/** Loại chứng từ gốc nhận từ hệ thống nghiệp vụ hoặc nhập tay. */
+/**
+ * Loại chứng từ gốc nhận từ hệ thống nghiệp vụ hoặc nhập tay.
+ * @bizcity-role CTR
+ */
 export const DOC_TYPES = {
   SALE: 'sale',
   SALE_RETURN: 'sale_return',
@@ -40,8 +45,16 @@ export const DOC_TYPES = {
   /** Phiếu kế toán module lập qua cửa nạp (ADR-0015 Q1): dòng theo lý do journal, không số tài khoản. Khác `manual` (kế toán tự lập). */
   MANUAL_JOURNAL: 'manual_journal',
 } as const;
+/**
+ * Accounting document type; one of `DOC_TYPES` (sale, receipt, payment, purchase…).
+ * @bizcity-role CTR
+ */
 export type DocType = (typeof DOC_TYPES)[keyof typeof DOC_TYPES];
 
+/**
+ * Vietnamese display label of each document type.
+ * @bizcity-role CTR
+ */
 export const DOC_TYPE_LABELS: Record<DocType, string> = {
   sale: 'Hoá đơn bán hàng',
   sale_return: 'Hàng bán trả lại',
@@ -64,7 +77,10 @@ export const DOC_TYPE_LABELS: Record<DocType, string> = {
   manual_journal: 'Chứng từ nghiệp vụ khác (module)',
 };
 
-/** Nhóm loại chứng từ ở màn đóng / mở kỳ (ACC2): mỗi nhóm một dải cột trên lưới khoá. */
+/**
+ * Nhóm loại chứng từ ở màn đóng / mở kỳ (ACC2): mỗi nhóm một dải cột trên lưới khoá.
+ * @bizcity-role CTR
+ */
 export const DOC_TYPE_GROUPS: { label: string; types: DocType[] }[] = [
   { label: 'Bán hàng', types: ['sale', 'sale_return', 'customer_payment'] },
   { label: 'Mua hàng, kho', types: ['purchase', 'purchase_return', 'supplier_payment', 'transfer', 'stock_adjustment', 'cogs'] },
@@ -72,28 +88,46 @@ export const DOC_TYPE_GROUPS: { label: string; types: DocType[] }[] = [
   { label: 'Kế toán', types: ['manual', 'manual_journal', 'depreciation', 'closing', 'opening'] },
 ];
 
-/** Thứ tự loại chứng từ dùng cho bộ lọc ở các sổ. */
+/**
+ * Thứ tự loại chứng từ dùng cho bộ lọc ở các sổ.
+ * @bizcity-role CTR
+ */
 export const DOC_TYPE_LIST = Object.keys(DOC_TYPE_LABELS) as DocType[];
 
-/** Trạng thái xử lý của chứng từ gốc. */
+/**
+ * Trạng thái xử lý của chứng từ gốc.
+ * @bizcity-role CTR
+ */
 export const SOURCE_DOC_STATUS = {
   PENDING: 'pending',
   POSTED: 'posted',
   ERROR: 'error',
   CANCELLED: 'cancelled',
 } as const;
+/**
+ * Status of a source document; one of `SOURCE_DOC_STATUS`.
+ * @bizcity-role CTR
+ */
 export type SourceDocStatus = (typeof SOURCE_DOC_STATUS)[keyof typeof SOURCE_DOC_STATUS];
 
-/** Trạng thái bút toán trên sổ cái. */
+/**
+ * Trạng thái bút toán trên sổ cái.
+ * @bizcity-role CTR
+ */
 export const ENTRY_STATUS = {
   POSTED: 'posted',
   REVERSED: 'reversed',
 } as const;
+/**
+ * Status of a journal entry; one of `ENTRY_STATUS`.
+ * @bizcity-role CTR
+ */
 export type EntryStatus = (typeof ENTRY_STATUS)[keyof typeof ENTRY_STATUS];
 
 /**
  * Phần của chứng từ mà một dòng sổ cái thuộc về.
  * Giúp đối chiếu riêng tiền hàng, thuế, giá vốn, thanh toán với chứng từ gốc.
+ * @bizcity-role CTR
  */
 export const LINE_PARTS = {
   GOODS: 'goods',
@@ -103,14 +137,32 @@ export const LINE_PARTS = {
   PAYMENT: 'payment',
   OTHER: 'other',
 } as const;
+/**
+ * Part of a document line that an entry line comes from; one of `LINE_PARTS`.
+ * @bizcity-role CTR
+ */
 export type LinePart = (typeof LINE_PARTS)[keyof typeof LINE_PARTS];
 
-/** Chiều thuế. */
+/**
+ * Chiều thuế.
+ * @bizcity-role CTR
+ */
 export const TAX_DIRECTION = { OUTPUT: 'output', INPUT: 'input' } as const;
+/**
+ * Direction of a tax line (input or output); one of `TAX_DIRECTION`.
+ * @bizcity-role CTR
+ */
 export type TaxDirection = (typeof TAX_DIRECTION)[keyof typeof TAX_DIRECTION];
 
-/** Bên số dư thông thường của tài khoản. */
+/**
+ * Bên số dư thông thường của tài khoản.
+ * @bizcity-role CTR
+ */
 export const NORMAL_SIDE = { DEBIT: 'debit', CREDIT: 'credit', BOTH: 'both' } as const;
+/**
+ * Normal balance side of an account (debit or credit); one of `NORMAL_SIDE`.
+ * @bizcity-role CTR
+ */
 export type NormalSide = (typeof NORMAL_SIDE)[keyof typeof NORMAL_SIDE];
 
 // [2026-11-29 10:37 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a — ROLES / Role / ROLE_LABELS (vai của open-ketoan: kế toán trưởng, kế toán, …) dời sang @bizcity/accounting-contracts (vai-ke-toan.ts).

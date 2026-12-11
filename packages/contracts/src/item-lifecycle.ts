@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-05 07:26 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2 — Universal Item Framework (bizcity_item_lifecycle@1 1.0.0, open-platform docs/standard/BIZCITY-ITEM-LIFECYCLE-v1.md):
 //   hình trên dây của LOẠI vật phẩm (item type), sổ năng lực, hồ sơ vòng đời vàng, và phép kiểm một loại theo hồ sơ vàng.
 //   Cùng luật với bộ kiểm của open-platform (tools/item-lifecycle-check.mjs, SC-UIF-2 / SC-UIF-4); khác ở chỗ chạy TRONG lõi lúc đăng ký loại.
@@ -8,18 +9,48 @@
 import { z } from 'zod';
 import { DOC_LINK_ROLES } from './doc-refs.js';
 
+/**
+ * Groups of item lifecycle capabilities: buy and receive, stock and movement, sell and use, custody, end of life, finance.
+ * @bizcity-role CTR DOC
+ */
 export const UIF_CAPABILITY_GROUPS = ['mua_nhan', 'ton_di_chuyen', 'ban_su_dung', 'custody', 'ket_thuc', 'tai_chinh'] as const;
+/**
+ * Nature of an item in the lifecycle framework: physical or service.
+ * @bizcity-role CTR DOC
+ */
 export const UIF_NATURES = ['physical', 'service'] as const;
+/**
+ * One of `UIF_NATURES`.
+ * @bizcity-role CTR DOC
+ */
 export type UifNature = (typeof UIF_NATURES)[number];
-/** Định danh bản ghi vòng đời (chuẩn §2b): xuyên suốt, bóc tách được. */
+/**
+ * Định danh bản ghi vòng đời (chuẩn §2b): xuyên suốt, bóc tách được.
+ * @bizcity-role CTR DOC
+ */
 export const UIF_TRACE_KEYS = [
   'tenant', 'item_id', 'type_version', 'purpose', 'doc_ref', 'qty', 'uom', 'location', 'acceptance_ref', 'lot', 'serial', 'holder', 'asset_id', 'production_order',
 ] as const;
+/**
+ * A key used to trace an item through its lifecycle; one of `UIF_TRACE_KEYS`.
+ * @bizcity-role CTR DOC
+ */
 export type UifTraceKey = (typeof UIF_TRACE_KEYS)[number];
+/**
+ * How an item is tracked: by quantity, lot, serial, as an asset, or by service acceptance.
+ * @bizcity-role CTR DOC
+ */
 export const UIF_TRACKINGS = ['quantity', 'lot', 'serial', 'asset', 'service_acceptance'] as const;
-/** Số tầng kế thừa tối đa giữa loại với loại (Q-UIF-2); tính cả bậc kế thừa hồ sơ vàng thì là loại → … → hồ sơ. */
+/**
+ * Số tầng kế thừa tối đa giữa loại với loại (Q-UIF-2); tính cả bậc kế thừa hồ sơ vàng thì là loại → … → hồ sơ.
+ * @bizcity-role CTR DOC
+ */
 export const UIF_MAX_EXTENDS_DEPTH = 3;
 
+/**
+ * A lifecycle capability: id, group, nature, label, and the capabilities it requires or conflicts with.
+ * @bizcity-role CTR DOC
+ */
 export interface UifCapability {
   id: string;
   group: (typeof UIF_CAPABILITY_GROUPS)[number];
@@ -28,7 +59,15 @@ export interface UifCapability {
   requires?: string[];
   conflicts?: string[];
 }
+/**
+ * A step between two lifecycle states, the capability it belongs to, whether it is optional, and the document link role it creates.
+ * @bizcity-role CTR DOC
+ */
 export interface UifTransition { id: string; from: string; to: string; capability: string; optional?: boolean; link?: (typeof DOC_LINK_ROLES)[number] }
+/**
+ * A lifecycle profile of an item type: bilingual label, nature, tracking modes, capabilities, states and transitions.
+ * @bizcity-role CTR DOC
+ */
 export interface UifProfile {
   id: string;
   label: { vi: string; en: string };
@@ -49,18 +88,41 @@ export interface UifProfile {
   negatives: { id: string; case: string }[];
   fixture: string;
 }
+/**
+ * Shape of the golden profiles file: schema id, version, capabilities and profiles.
+ * @bizcity-role CTR DOC
+ */
 export interface GoldenProfiles { schema: 'bizcity_item_lifecycle_golden@1'; version: string; capabilities: UifCapability[]; profiles: UifProfile[] }
 
 const key = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/);
-/** Khoá loại: `retail.display_equipment` — tối đa 4 đoạn chữ thường, gạch dưới. */
+/**
+ * Khoá loại: `retail.display_equipment` — tối đa 4 đoạn chữ thường, gạch dưới.
+ * @bizcity-role CTR DOC
+ */
 export const itemTypeKeySchema = z.string().regex(/^[a-z][a-z0-9_]{1,39}(\.[a-z][a-z0-9_]{1,39}){0,3}$/, 'khoá loại: chữ thường, số, _; tối đa 4 đoạn cách nhau dấu chấm');
 const transitionSchema = z.object({
   id: key, from: key, to: key, capability: key, optional: z.boolean().optional(), link: z.enum(DOC_LINK_ROLES).optional(),
 }).strict();
 // [2026-12-06 01:36 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 — trường tuỳ biến THEO LOẠI (khai trong loại, giá trị ở entity_field_values — không bảng mới). Không tiền, không quan hệ (UIF-R07, SC-ENT-5).
+/**
+ * Kinds of custom field an item type can declare: text, number, date, boolean or enum.
+ * @bizcity-role CTR DOC
+ */
 export const ITEM_FIELD_KINDS = ['text', 'number', 'date', 'bool', 'enum'] as const;
+/**
+ * Maximum number of custom fields per item type.
+ * @bizcity-role CTR DOC
+ */
 export const ITEM_FIELDS_MAX = 20;
+/**
+ * Schema of a custom field name: lowercase letters, digits and `_`, starting with a letter, 2–40 characters.
+ * @bizcity-role CTR DOC
+ */
 export const itemFieldNameSchema = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/, 'tên trường: chữ thường, số, _');
+/**
+ * Schema of one custom field of an item type: kind, label, required flag, text length limit and enum values.
+ * @bizcity-role CTR DOC
+ */
 export const itemFieldSchema = z.object({
   kind: z.enum(ITEM_FIELD_KINDS),
   label: z.string().trim().min(1).max(120),
@@ -75,9 +137,16 @@ export const itemFieldSchema = z.object({
   if (f.kind !== 'text' && f.max !== undefined) ctx.addIssue({ code: 'custom', message: 'max chỉ dành cho text' });
   if (f.values && new Set(f.values).size !== f.values.length) ctx.addIssue({ code: 'custom', message: 'values trùng' });
 });
+/**
+ * A custom field of an item type, as parsed by `itemFieldSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type ItemField = z.infer<typeof itemFieldSchema>;
 const NUM_RE = /^-?[0-9]{1,14}(\.[0-9]{1,4})?$/;
-/** Khuôn giá trị của một trường: number là chuỗi thập phân chính xác (không float); date là YYYY-MM-DD; bool là boolean. */
+/**
+ * Khuôn giá trị của một trường: number là chuỗi thập phân chính xác (không float); date là YYYY-MM-DD; bool là boolean.
+ * @bizcity-role DOC
+ */
 export function itemFieldValueSchema(f: ItemField): z.ZodType<string | boolean> {
   switch (f.kind) {
     case 'text': return z.string().max(f.max ?? 200);
@@ -87,7 +156,10 @@ export function itemFieldValueSchema(f: ItemField): z.ZodType<string | boolean> 
     case 'enum': return z.enum(f.values as [string, ...string[]]);
   }
 }
-/** Khai báo một loại vật phẩm. `.strict()`: không SQL, không bảng, không mã chạy (R-STD-UIF-4, UIF-R07). */
+/**
+ * Khai báo một loại vật phẩm. `.strict()`: không SQL, không bảng, không mã chạy (R-STD-UIF-4, UIF-R07).
+ * @bizcity-role CTR DOC
+ */
 export const itemTypeDefSchema = z.object({
   key: itemTypeKeySchema,
   label: z.string().trim().min(1).max(120).optional(),
@@ -101,11 +173,22 @@ export const itemTypeDefSchema = z.object({
   /** [2026-12-06 01:36 AM Johnny Chu - Chu Hoàng Anh] UIF-OS-5 — trường tuỳ biến riêng của loại (≤ 20); loại con kế thừa và có thể thêm. */
   fields: z.record(itemFieldNameSchema, itemFieldSchema).refine((o) => Object.keys(o).length <= ITEM_FIELDS_MAX, `tối đa ${ITEM_FIELDS_MAX} trường`).optional(),
 }).strict();
+/**
+ * An item type definition, as parsed by `itemTypeDefSchema`.
+ * @bizcity-role CTR DOC
+ */
 export type ItemTypeDef = z.infer<typeof itemTypeDefSchema>;
 
+/**
+ * A problem found when checking lifecycle declarations: level (fail or warn), where it is, and the message.
+ * @bizcity-role CTR DOC
+ */
 export interface UifFinding { level: 'fail' | 'warn'; where: string; msg: string }
 
-/** Định danh mọi bản ghi vòng đời phải mang, suy từ năng lực + theo dõi + bản chất (chuẩn §2b; trùng hàm của item-lifecycle-check). */
+/**
+ * Định danh mọi bản ghi vòng đời phải mang, suy từ năng lực + theo dõi + bản chất (chuẩn §2b; trùng hàm của item-lifecycle-check).
+ * @bizcity-role DOC
+ */
 export function uifTraceKeys(capabilities: readonly string[], tracking: readonly string[] = [], nature: UifNature = 'physical'): UifTraceKey[] {
   const c = new Set(capabilities); const t = new Set(tracking);
   const k: UifTraceKey[] = ['tenant', 'item_id', 'type_version', 'purpose', 'doc_ref', 'qty', 'uom', nature === 'service' ? 'acceptance_ref' : 'location'];
@@ -122,6 +205,7 @@ export function uifTraceKeys(capabilities: readonly string[], tracking: readonly
  * `fail` ⇒ không đăng ký. `warn` ⇒ vẫn đăng ký nhưng ghi nhận (thiếu `keys`).
  * Luật: năng lực phải có trong sổ, đúng bản chất, đủ requires, không xung đột; đủ năng lực bắt buộc và chuyển bắt buộc của hồ sơ;
  * chuyển thêm có `link` (trace được) và không đi ra từ trạng thái cuối; `keys` đủ định danh của hồ sơ + của năng lực bật thêm.
+ * @bizcity-role DOC
  */
 export function validateItemType(def: ItemTypeDef, profile: UifProfile, golden: GoldenProfiles): UifFinding[] {
   const out: UifFinding[] = [];

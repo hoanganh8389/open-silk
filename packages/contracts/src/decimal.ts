@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra: không nhận âm thầm ô trống, hex, số mũ, Infinity, quá số lẻ, quá độ chính xác của số JSON.
 /**
  * SỐ THẬP PHÂN QUA JSON (tiền, số lượng, số đo).
@@ -15,19 +17,36 @@
  * Vector dùng chung TS / PHP / SQL: `packages/contracts/vectors/decimal.vectors.json`.
  */
 
-/** Số chữ số có nghĩa tối đa một number JSON giữ đúng khi đi vòng thập phân → double → thập phân. */
+/**
+ * Số chữ số có nghĩa tối đa một number JSON giữ đúng khi đi vòng thập phân → double → thập phân.
+ * @bizcity-role CTR FND
+ */
 export const DECIMAL_MAX_DIGITS = 15;
-/** Số chữ số lẻ mặc định của tiền: cột numeric(18,2) (money.ts). */
+/**
+ * Số chữ số lẻ mặc định của tiền: cột numeric(18,2) (money.ts).
+ * @bizcity-role CTR FND
+ */
 export const MONEY_SCALE = 2;
 
 const DEC_RE = /^-?\d+(\.\d+)?$/;
 
+/**
+ * Why a decimal string was rejected: empty, bad format, too many decimal places, or too many digits.
+ * @bizcity-role CTR FND
+ */
 export type DecimalReason = 'empty' | 'format' | 'scale' | 'precision';
+/**
+ * Result of checking a decimal string: the value and normalised text, or the reason and message when invalid.
+ * @bizcity-role CTR FND
+ */
 export type DecimalCheck =
   | { ok: true; value: number; text: string }
   | { ok: false; reason: DecimalReason; message: string };
 
-/** Chuỗi thập phân thuần ⇒ dạng chuẩn: bỏ số 0 đầu, số 0 cuối phần lẻ, "-0" ⇒ "0". */
+/**
+ * Chuỗi thập phân thuần ⇒ dạng chuẩn: bỏ số 0 đầu, số 0 cuối phần lẻ, "-0" ⇒ "0".
+ * @bizcity-role FND
+ */
 export function normalizeDecimal(s: string): string {
   const neg = s.startsWith('-');
   const [i0, f0 = ''] = (neg ? s.slice(1) : s).split('.');
@@ -42,6 +61,7 @@ const fail = (reason: DecimalReason, message: string): DecimalCheck => ({ ok: fa
 /**
  * Kiểm một giá trị số thập phân từ đầu vào. `scale` = số chữ số lẻ tối đa (bỏ trống = không giới hạn ngoài độ chính xác).
  * `maxDigits` = trần chữ số có nghĩa (mặc định 15 = số JSON giữ đúng); phép tính bằng số nguyên lớn (bất biến tiền) truyền trần cao hơn.
+ * @bizcity-role FND
  */
 export function checkDecimal(input: unknown, opts: { scale?: number; maxDigits?: number } = {}): DecimalCheck {
   let raw: string;
@@ -76,6 +96,7 @@ export function checkDecimal(input: unknown, opts: { scale?: number; maxDigits?:
 /**
  * Giá trị đọc từ cột numeric (chuỗi của pg, hoặc number) ⇒ number, chỉ khi không mất chính xác.
  * Mất chính xác ⇒ ném lỗi: trả số sai còn tệ hơn báo lỗi. `null` / `undefined` giữ nguyên.
+ * @bizcity-role FND
  */
 export function decimalFromDb(v: unknown): number | null | undefined {
   if (v === null || v === undefined) return v;

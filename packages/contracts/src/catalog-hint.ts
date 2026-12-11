@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-03 02:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — ADR-0020: căn cứ trong phát hiện (R-GATE-11); bỏ cờ "nháp chờ kế toán trưởng" (Core không mã hoá quy trình theo chức danh); ITEM-HINT-002 nhắc mặt hàng tự thêm (R-GATE-9 / 10)
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — HT09: duyệt luật nhắc theo đơn vị (D023-4 / D023-8) — ví dụ minh hoạ từng luật, áp bản duyệt (sửa câu chữ, hạ warn → info)
 // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28: luật nhắc mặt hàng ITEM-* (thiếu ĐVT, thiếu nhóm hạch toán) — còn ✘ thì mặt hàng lưu NHÁP (ADR-0019)
@@ -22,12 +24,21 @@ import { basisOf } from './legal-basis.js';
  * Luật chạy ngay theo nội dung ở đây (ADR-0020: Core không mã hoá quy trình "chờ kế toán trưởng" — ai làm gì là việc của phân quyền).
  * Người có quyền của từng đơn vị chỉnh ở HT09: sửa câu chữ (chỉ dùng biến của luật gốc), hạ mức (chỉ warn → info). Mỗi luật có căn
  * cứ (FINDING_BASIS, R-GATE-11); phát hiện mang tên văn bản căn cứ.
+ * @bizcity-role CTR GRD
  */
 
 export type CatalogHintLevel = 'info' | 'guide' | 'warn' | 'block';
 // [2026-11-19 Nguyễn Văn Thủy] thêm unit (ĐVT), bank (TK ngân hàng), branch (chi nhánh); quy tắc từng danh mục ở src/quy-tac/*.ts (đóng góp)
+/**
+ * Catalog that a catalog hint applies to: account, partner, item, unit, bank, branch or group.
+ * @bizcity-role CTR GRD
+ */
 export type CatalogEntity = 'account' | 'partner' | 'item' | 'unit' | 'bank' | 'branch' | 'group';
 
+/**
+ * Definition of a catalog hint: id, catalog, level, a one-line title and the reason with its fix (both may contain `{variables}`).
+ * @bizcity-role CTR GRD
+ */
 export interface CatalogHintDef {
   id: string;
   entity: CatalogEntity;
@@ -49,7 +60,10 @@ export interface CatalogHintDef {
   field?: string;
 }
 
-/** Một phát hiện cho một bản khai báo cụ thể (đã thay biến). */
+/**
+ * Một phát hiện cho một bản khai báo cụ thể (đã thay biến).
+ * @bizcity-role CTR GRD
+ */
 export interface CatalogFinding {
   code: string;
   level: CatalogHintLevel;
@@ -72,24 +86,40 @@ export interface CatalogFinding {
   basis?: string[];
 }
 
-/** Ghi nhận khi lưu bản khai báo còn cảnh báo mềm (D023-6): bắt buộc lý do. */
+/**
+ * Ghi nhận khi lưu bản khai báo còn cảnh báo mềm (D023-6): bắt buộc lý do.
+ * @bizcity-role CTR GRD
+ */
 export interface CatalogWarnAck {
   reason: string;
   /** Mã các cảnh báo người dùng đã thấy khi bấm Ghi. */
   codes: string[];
 }
+/**
+ * Minimum length of the reason a person must give to accept a catalog warning.
+ * @bizcity-role CTR GRD
+ */
 export const WARN_ACK_MIN_REASON = 5;
 
 
 // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 (B-12, R-CORE-8, Q-P4-8) — nội dung luật nhắc (tài khoản, đối tượng, mặt hàng, ĐVT, ngân hàng, nhóm hàng — luật nghiệp vụ VN) ở @bizcity/accounting-contracts;
 //   lõi giữ CƠ CHẾ. CATALOG_HINTS / CATALOG_HINT_EXAMPLES là CÙNG MỘT đối tượng suốt đời tiến trình: gói nội dung đăng ký thêm vào (registerFindingsData ở findings.ts),
 //   nên mọi chỗ đã giữ tham chiếu (lõi core/quy-tac.ts, app) thấy đủ luật khi gói nội dung đã được nạp.
-/** Mọi quy tắc nhắc đã đăng ký (gói nội dung, vd @bizcity/accounting-contracts: chung + mỗi danh mục một tệp quy-tac/*). */
+/**
+ * Mọi quy tắc nhắc đã đăng ký (gói nội dung, vd @bizcity/accounting-contracts: chung + mỗi danh mục một tệp quy-tac/*).
+ * @bizcity-role CTR GRD
+ */
 export const CATALOG_HINTS: Record<string, CatalogHintDef> = {};
-/** Thêm luật nhắc (gọi qua registerFindingsData). Trùng mã ⇒ bản sau thay bản trước. */
+/**
+ * Thêm luật nhắc (gọi qua registerFindingsData). Trùng mã ⇒ bản sau thay bản trước.
+ * @bizcity-role GRD
+ */
 export function addCatalogHints(map: Record<string, CatalogHintDef>): void { Object.assign(CATALOG_HINTS, map); }
 
-/** Phát hiện từ một luật, thay biến {x} trong title / why / learn. */
+/**
+ * Phát hiện từ một luật, thay biến {x} trong title / why / learn.
+ * @bizcity-role GRD
+ */
 export function catalogFinding(code: string, vars: Record<string, string | number> = {}, extra: Partial<CatalogFinding> = {}): CatalogFinding {
   const def = CATALOG_HINTS[code];
   if (!def) throw new Error(`Luật nhắc ${code} chưa khai trong CATALOG_HINTS`);
@@ -101,17 +131,30 @@ export function catalogFinding(code: string, vars: Record<string, string | numbe
   };
 }
 
-/** Giá trị minh hoạ cho từng luật — màn duyệt hiện luật đúng như người dùng sẽ thấy trong form. Gói nội dung đăng ký ([2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8). */
+/**
+ * Giá trị minh hoạ cho từng luật — màn duyệt hiện luật đúng như người dùng sẽ thấy trong form. Gói nội dung đăng ký ([2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8).
+ * @bizcity-role CTR GRD
+ */
 export const CATALOG_HINT_EXAMPLES: Record<string, Record<string, string>> = {};
+/**
+ * Register example values for catalog hints, keyed by hint id (merged into `CATALOG_HINT_EXAMPLES`).
+ * @bizcity-role GRD
+ */
 export function addCatalogHintExamples(map: Record<string, Record<string, string>>): void { Object.assign(CATALOG_HINT_EXAMPLES, map); }
 
-/** Mã các cảnh báo mềm trong danh sách phát hiện (cần ghi lý do khi lưu). */
+/**
+ * Mã các cảnh báo mềm trong danh sách phát hiện (cần ghi lý do khi lưu).
+ * @bizcity-role GRD
+ */
 export function warnCodes(findings: readonly CatalogFinding[]): string[] {
   return findings.filter((f) => f.level === 'warn').map((f) => f.code);
 }
 
 
-/** Biến {x} một luật dùng (title / why / fix / learn) — câu chữ đơn vị sửa lại chỉ được dùng các biến này. */
+/**
+ * Biến {x} một luật dùng (title / why / fix / learn) — câu chữ đơn vị sửa lại chỉ được dùng các biến này.
+ * @bizcity-role GRD
+ */
 export function hintVars(code: string): string[] {
   const d = CATALOG_HINTS[code];
   if (!d) return [];
@@ -121,6 +164,7 @@ export function hintVars(code: string): string[] {
 /**
  * Dấu của một luật (mức + câu chữ mặc định) — bản duyệt của đơn vị gắn dấu này; luật đổi ở bản phát hành sau → dấu khác → bản duyệt
  * hết hiệu lực, luật về "chưa duyệt" (S023-17). Băm chuỗi đơn giản (chạy cả trên trình duyệt), không dùng cho bảo mật.
+ * @bizcity-role GRD
  */
 export function hintHash(code: string): string {
   const d = CATALOG_HINTS[code];
@@ -131,7 +175,10 @@ export function hintHash(code: string): string {
   return `h1:${(h >>> 0).toString(16)}`;
 }
 
-/** Bản duyệt của đơn vị cho một luật (catalog_rule_reviews). Có bản duyệt = đã duyệt (bỏ nhãn nháp). */
+/**
+ * Bản duyệt của đơn vị cho một luật (catalog_rule_reviews). Có bản duyệt = đã duyệt (bỏ nhãn nháp).
+ * @bizcity-role CTR GRD
+ */
 export interface CatalogRuleReview {
   code: string;
   title?: string | null;
@@ -143,6 +190,7 @@ export interface CatalogRuleReview {
 /**
  * Áp bản duyệt của đơn vị lên một phát hiện: câu chữ sửa lại (thay lại biến), hạ warn → info (D023-8), bỏ nhãn nháp.
  * Mức chặn không bao giờ hạ; mức khác warn không đổi.
+ * @bizcity-role GRD
  */
 export function applyRuleReview(f: CatalogFinding, r: CatalogRuleReview | undefined): CatalogFinding {
   if (!r) return f;

@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 /**
  * Kết nối hệ thống khác (cấu hình ở trạm Định khoản tự động — ACC14).
@@ -22,13 +24,32 @@
  */
 import { z } from 'zod';
 
+/**
+ * Kinds of sales-system connection: `standard` (the standard intake endpoint) or `woocommerce`.
+ * @bizcity-role CTR INT
+ */
 export const CONNECTION_KINDS = ['standard', 'woocommerce'] as const;
+/**
+ * One of `CONNECTION_KINDS`.
+ * @bizcity-role CTR INT
+ */
 export type ConnectionKind = (typeof CONNECTION_KINDS)[number];
+/**
+ * Display label of each connection kind.
+ * @bizcity-role CTR INT
+ */
 export const CONNECTION_KIND_TEXT: Record<ConnectionKind, string> = { standard: 'Đầu chuẩn (hệ thống bán hàng)', woocommerce: 'WooCommerce' };
 
-/** Chuỗi thay cho khoá bí mật khi trả cấu hình ra màn hình; gửi lại nguyên chuỗi này = giữ khoá cũ. */
+/**
+ * Chuỗi thay cho khoá bí mật khi trả cấu hình ra màn hình; gửi lại nguyên chuỗi này = giữ khoá cũ.
+ * @bizcity-role CTR INT
+ */
 export const SECRET_MASK = '••••••••';
 
+/**
+ * Schema of one sales-system connection: its code (also the `sourceSystem` of pulled documents), kind, address and credentials.
+ * @bizcity-role CTR INT
+ */
 export const connectionSchema = z
   .object({
     /** Mã kết nối, cũng là "Nguồn" (sourceSystem) của chứng từ kéo về. */
@@ -53,13 +74,24 @@ export const connectionSchema = z
   .superRefine((c, ctx) => {
     if (c.kind === 'woocommerce' && !c.branchCode) ctx.addIssue({ code: 'custom', path: ['branchCode'], message: 'Kết nối WooCommerce cần chi nhánh nhận đơn' });
   });
+/**
+ * A sales-system connection, as parsed by `connectionSchema`.
+ * @bizcity-role CTR INT
+ */
 export type Connection = z.infer<typeof connectionSchema>;
 
-/** Cấu hình đã lưu: thêm lần kéo gần nhất. */
+/**
+ * Cấu hình đã lưu: thêm lần kéo gần nhất.
+ * @bizcity-role CTR INT
+ */
 export interface ConnectionView extends Connection {
   lastPull: { at: string; from: string; to: string; fetched: number; received: number; unchanged: number; errors: number; cancelled?: number } | null;
 }
 
+/**
+ * Schema for saving the connection list: at most 50, codes unique, and only a `standard` connection may be the primary one.
+ * @bizcity-role CTR INT
+ */
 export const connectionsInputSchema = z.object({ connections: z.array(connectionSchema).max(50) }).superRefine((v, ctx) => {
   const seen = new Set<string>();
   v.connections.forEach((c, i) => {
@@ -71,6 +103,10 @@ export const connectionsInputSchema = z.object({ connections: z.array(connection
 });
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
+/**
+ * Schema for pulling documents from a connection: a date range (from ≤ to) and optional branch codes.
+ * @bizcity-role CTR INT
+ */
 export const pullInputSchema = z.object({
   from: day,
   to: day,
@@ -78,7 +114,10 @@ export const pullInputSchema = z.object({
   branchCodes: z.array(z.string().trim().min(1).max(32)).max(1000).optional(),
 }).refine((v) => v.from <= v.to, { message: 'Từ ngày phải trước Đến ngày', path: ['to'] });
 
-/** Kết quả một lần kéo chứng từ từ một kết nối. */
+/**
+ * Kết quả một lần kéo chứng từ từ một kết nối.
+ * @bizcity-role CTR INT
+ */
 export interface PullResult {
   connection: string;
   fetched: number;

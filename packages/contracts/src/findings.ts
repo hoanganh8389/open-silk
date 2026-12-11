@@ -1,3 +1,5 @@
+// @bizcity-layer P contracts
+// [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-02 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-27 (ADR-0019, R-GATE-5): bizcity_findings@1 — một thư viện phát hiện cho hai cổng kiểm chuẩn
 // [2026-11-07 10:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-45 (ADR-0032 D-LIB-5): 1.2.0 — cổng L (thư viện dùng chung), nguồn bizcity_library (bảy mã LIB-*); mã luật riêng của thư viện gom ở Platform (bizcity_library:<id>)
 /**
@@ -21,9 +23,21 @@ import { CATALOG_HINTS, addCatalogHints, addCatalogHintExamples, type CatalogHin
 import { LIBRARY_FINDINGS, type LibraryFindingCode } from './library-findings.js';
 import { basisOf, addLegalBases, type LegalBasis } from './legal-basis.js';
 
+/**
+ * Gate that reports a finding: `A` (catalogs), `B` (document intake) or `L` (standards and libraries).
+ * @bizcity-role CTR TRS
+ */
 export type FindingGate = 'A' | 'B' | 'L';
+/**
+ * Severity of a finding: `block` holds the data back, `warn` passes with a reason, `info` only informs.
+ * @bizcity-role CTR TRS
+ */
 export type FindingLevel = 'block' | 'warn' | 'info';
 
+/**
+ * One finding in the shared findings library: code, gate, level, step, title, reason, fix and legal basis.
+ * @bizcity-role CTR TRS
+ */
 export interface FindingEntry {
   code: string;
   gate: FindingGate;
@@ -48,7 +62,10 @@ export interface FindingEntry {
 
 // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 (B-12, Q-P4-8) — mã đầu vào (Gate B, bizcity_intake_findings@1) + luật nhắc danh mục + căn cứ là nội dung của gói kế toán; lõi giữ thư viện (cổng L).
 //   FINDINGS_LIBRARY là CÙNG MỘT mảng: dựng lại (giữ thứ tự Gate A → Gate B → cổng L như trước) mỗi lần gói nội dung đăng ký bằng registerFindingsData.
-/** Một mã đầu vào (Gate B) — khuôn tối thiểu lõi cần để dựng FindingEntry. */
+/**
+ * Một mã đầu vào (Gate B) — khuôn tối thiểu lõi cần để dựng FindingEntry.
+ * @bizcity-role CTR TRS
+ */
 export interface IntakeFindingDef { severity: 'block' | 'warn' | 'hint'; layer: string; title: string; why: string; fix: string; ref: string }
 const INTAKE: Record<string, IntakeFindingDef> = {};
 
@@ -72,7 +89,10 @@ function build(): FindingEntry[] {
   ];
 }
 
-/** Mọi mã tĩnh của các cổng, một khuôn. Thứ tự: Gate A, Gate B, cổng L; mỗi cổng theo thứ tự khai / đăng ký. */
+/**
+ * Mọi mã tĩnh của các cổng, một khuôn. Thứ tự: Gate A, Gate B, cổng L; mỗi cổng theo thứ tự khai / đăng ký.
+ * @bizcity-role CTR TRS
+ */
 export const FINDINGS_LIBRARY: readonly FindingEntry[] = build();
 const BY_CODE = new Map<string, FindingEntry>();
 function refresh(): void {
@@ -85,6 +105,7 @@ refresh();
 /**
  * Gói nội dung (vd @bizcity/accounting-contracts) đăng ký dữ liệu phát hiện vào lõi — một lần lúc nạp gói. Thứ tự gọi = thứ tự trong FINDINGS_LIBRARY.
  * hints / hintExamples: luật nhắc danh mục (Gate A) · intake: mã đầu vào (Gate B) · bases / basis: văn bản căn cứ + căn cứ theo mã (R-GATE-11).
+ * @bizcity-role TRS
  */
 export function registerFindingsData(d: {
   hints?: Record<string, CatalogHintDef>; hintExamples?: Record<string, Record<string, string>>;
@@ -98,7 +119,10 @@ export function registerFindingsData(d: {
 }
 
 
-/** Tra một mã (người, dev, AI). Không có → undefined. */
+/**
+ * Tra một mã (người, dev, AI). Không có → undefined.
+ * @bizcity-role TRS
+ */
 export function explainFinding(code: string): FindingEntry | undefined {
   return BY_CODE.get(code.trim().toUpperCase());
 }
