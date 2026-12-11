@@ -1,7 +1,7 @@
 {
   "name": "open-core",
   "private": true,
-  "version": "0.8.0-beta.18",
+  "version": "0.8.0-beta.19",
   "description": "Open Silk — sợi chỉ đỏ của dữ liệu doanh nghiệp, by BizCity. Lõi chạy (repo open-silk: @bizcity/platform, @bizcity/contracts, @bizcity/server…): một nguồn, mọi gói chung một số phiên bản. GPL-2.0-or-later.",
   "license": "GPL-2.0-or-later",
   "type": "module",

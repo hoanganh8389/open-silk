@@ -1,10 +1,10 @@
 {
  "schema": "bizcity_api_surface@1",
  "$comment": "UAR-AT-10 — sinh bằng tools/api-surface.mjs --write; KHÔNG sửa tay. Phá vỡ ⇒ --check thoát 1.",
- "coreVersion": "0.8.0-beta.18",
+ "coreVersion": "0.8.0-beta.19",
  "consumers": {
   "open-ketoan": {
-   "ref": "0ea3a391@0ea3a391",
+   "ref": "origin/dev@6b9b77e5",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -39,6 +39,7 @@
     "@bizcity/platform/core/http",
     "@bizcity/platform/core/item-events",
     "@bizcity/platform/core/item-record",
+    "@bizcity/platform/core/item-serials",
     "@bizcity/platform/core/item-types",
     "@bizcity/platform/core/libraries/context",
     "@bizcity/platform/core/libraries/index",
@@ -96,7 +97,7 @@
    ]
   },
   "open-cake": {
-   "ref": "f3355b3@f3355b3",
+   "ref": "origin/main@1da8599",
    "paths": [
     "@bizcity/platform/config/env",
     "@bizcity/platform/core/about",
@@ -1167,6 +1168,21 @@
    "ItemStepResult": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"eventId":"!5eeb3f060ece16de","linked":"!bf84d3d60e93cc95","stateVerified":"!bf84d3d60e93cc95","to":"!473287f8298dba71","transition":"!473287f8298dba71","version":"!12886f9d00055adf"}},
    "recordItemStep": {"kind":"function","sig":"42c313690199ccf5","params":["!382d0f4fa5b60398","!b23a6a8439c0dde5"]},
    "recordItemSteps": {"kind":"function","sig":"bf5792c5128dac4a","params":["!382d0f4fa5b60398","!c0528065423a56ec"]}
+  },
+  "@bizcity/platform/core/item-serials": {
+   "AssignedSerial": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"changed":"!bf84d3d60e93cc95","previousItemId":"!5eeb3f060ece16de","serial":"!f3835221fcbc61c8"}},
+   "AssignItemOptions": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"reassign":"?bf84d3d60e93cc95"}},
+   "assignSerialItemTx": {"kind":"function","sig":"0f4d76405f1242f4","params":["!5b9e8d7c728d0b2b","!473287f8298dba71","!473287f8298dba71","!473287f8298dba71","!5eeb3f060ece16de","?e386bbd60e0d0cd7","?69c4315f01411955"]},
+   "ITEM_MASTER": {"kind":"const","sig":"4bd1c7a4a8c0834e"},
+   "ItemMasterPort": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"existing":"!abf355d935dd3adb#!95fd5e34e312d864"}},
+   "itemSerials": {"kind":"const","members":{"assign":"!0f4d76405f1242f4#!382d0f4fa5b60398,!473287f8298dba71,!5eeb3f060ece16de,?e386bbd60e0d0cd7","byIds":"!f9a260224dd82d9d#!382d0f4fa5b60398,!95fd5e34e312d864","find":"!cb08baeb48e9f591#!382d0f4fa5b60398,!198f102c35e32d6c","get":"!8c160de54d721144#!382d0f4fa5b60398,!95fd5e34e312d864","history":"!4842ecc247c131bb#!382d0f4fa5b60398,!473287f8298dba71","ofDocument":"!4842ecc247c131bb#!382d0f4fa5b60398,!473287f8298dba71,?473287f8298dba71","ofItem":"!8c160de54d721144#!382d0f4fa5b60398,!473287f8298dba71,?204e1670a13bb5c3","register":"!1b612fb6434c2bdb#!382d0f4fa5b60398,!c0528065423a56ec,?525c0e333a92bf78","states":"!d170401b3c03fb6f#!382d0f4fa5b60398,!95fd5e34e312d864"}},
+   "recordSerialSteps": {"kind":"function","sig":"f9d2ad71bc19bd03","params":["!382d0f4fa5b60398","!469e5dc1d72bdf36"]},
+   "RegisteredSerial": {"kind":"type","sig":"c5b50f3dd91233bc"},
+   "RegisterOptions": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"adoptExisting":"?bf84d3d60e93cc95","allowMissingItem":"?bf84d3d60e93cc95"}},
+   "registerSerialsTx": {"kind":"function","sig":"1b612fb6434c2bdb","params":["!5b9e8d7c728d0b2b","!473287f8298dba71","!473287f8298dba71","!c0528065423a56ec","?525c0e333a92bf78","?69c4315f01411955"]},
+   "serialsByIdTx": {"kind":"function","sig":"f9a260224dd82d9d","params":["!5b9e8d7c728d0b2b","!473287f8298dba71","!95fd5e34e312d864"]},
+   "SerialStepEntry": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"lineKey":"!473287f8298dba71","step":"!b23a6a8439c0dde5"}},
+   "SerialStepResult": {"kind":"type","sig":"79c6d0f52d019539","members":{"lineKey":"!473287f8298dba71","replay":"!bf84d3d60e93cc95","serialStateKnown":"!bf84d3d60e93cc95","seriItemId":"!473287f8298dba71"}}
   },
   "@bizcity/platform/core/item-types": {
    "assertItemCapability": {"kind":"function","sig":"129f49c102875c18","params":["!473287f8298dba71","!473287f8298dba71","?12886f9d00055adf"]},
