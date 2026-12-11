@@ -1,4 +1,6 @@
+// @bizcity-layer S server
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — thêm nhãn lớp @bizcity-layer còn thiếu; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 (open-ketoan PHASE-046 DOT-3C, Q046-21…24) — sao lưu dùng chung trên instance export / restore
 /**

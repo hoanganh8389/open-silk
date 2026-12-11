@@ -1,4 +1,6 @@
+// @bizcity-layer S server
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — thêm nhãn lớp @bizcity-layer còn thiếu; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 — tiến trình con của verifyBackupAt: khôi phục MỘT bản vào CSDL tạm
 //   (DATABASE_URL do tiến trình cha đặt: lõi đọc cấu hình lúc nạp ⇒ một tiến trình cho một CSDL). argv[2] = JSON { file, lock, allowOtherArtifact,
 //   toolsModule }. In một dòng JSON { ok, data | error } rồi thoát 0 / 1.

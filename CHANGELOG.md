@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Docs (library metadata for `@bizcity/testing`; META-2 step 3, bizcity-platform LCL-META) <!-- [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 -->
+
+- Every public symbol of `@bizcity/testing` (94) now has a TSDoc summary and a `@bizcity-role` tag; the 42 missing summaries are written in English (Q-LCL-20). Files of `conformance/` and `server/src/backup*.ts` now carry `// @bizcity-layer`. Comments only, no behaviour change (K0).
+
 ### Fixed (importing `@bizcity/server` read the core configuration too early; lane R, S046-8 step 3c-1 follow-up) <!-- [2026-12-12 12:31 AM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 sửa -->
 
 - The shared backup added in #656 imported `@bizcity/platform/db/scratch-db` at load time, which loads the core configuration (it snapshots `process.env` on import). An app or test that imports `@bizcity/server` and sets `DATABASE_URL` afterwards then ran against the wrong database setting. `verifyBackup` now loads it only when called. Found by `server.test.mjs`, `server-app-hooks.test.mjs` and `server-production.test.mjs` in the beta.21 release run (not run before #656 was merged).
