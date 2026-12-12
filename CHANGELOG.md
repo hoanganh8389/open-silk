@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Security
+- `backupSite` now writes the dump and its manifest readable by the service account only (`0600`; newly created folders `0700`). Before, they followed the process umask, usually `0644`, so any local account could read the whole database. **If another account copies your backups (host cron, rsync under a different user), give it access explicitly.** Existing files keep their old permissions: run `chmod -R go-rwx <backup folder>` once. <!-- [2026-12-12 03:27 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — quyền tệp sao lưu -->
+
+### Tests
+- Independent decimal oracle for money rounding; permission and interrupted-retry tests for site backup.
+
 ### Docs (public surface snapshot updated; Trust T01.public-api) <!-- [2026-12-12 02:34 PM Johnny Chu - Chu Hoàng Anh] T01-BE-MAT -->
 
 - `docs/trust/be-mat-cong-khai.json` now matches the core at beta.21 and the apps on their main branches: 198 removed names dropped (the `accounting-contracts` package and the accounting names that left `@bizcity/platform`), 8 signatures re-recorded (`ctx.ledger` removed, accounting tables gone from `Database` / `Db`, `required` added to module actions; the rest is union print order) and 326 names added (what open-ketoan imports from the released core, and the four `collab` actions). No runtime code changed.
