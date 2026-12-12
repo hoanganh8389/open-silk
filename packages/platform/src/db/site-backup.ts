@@ -18,7 +18,7 @@
  */
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
 import { pgConnArgs, runTool } from './pg-tools.js';
@@ -248,8 +248,11 @@ export async function backupSite(ref: string, opts: BackupSiteOptions = {}): Pro
   const site = await findSite(ref);
   if (!(await tools.available())) throw new SiteBackupError('SITE_BACKUP_UNAVAILABLE', 'Không có pg_dump / pg_restore trên máy chạy lệnh (ảnh api có sẵn bản 16)');
   const dir = path.resolve(opts.dir ?? path.join('backups', 'sites'), site.slug);
-  await mkdir(dir, { recursive: true });
+  // [2026-12-12 03:27 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — tệp sao lưu chứa cả CSDL: chỉ tài khoản chạy dịch vụ đọc được. Thư mục MỚI tạo 0700 (thư mục đã có giữ quyền người vận hành đặt); tệp tạo sẵn 0600 trước khi pg_dump ghi ⇒ không có lúc nào đọc được rộng.
+  await mkdir(dir, { recursive: true, mode: 0o700 });
   const file = path.join(dir, `${site.slug}-${stampUtc()}.dump`);
+  await writeFile(file, '', { mode: 0o600 });
+  await chmod(file, 0o600); // tên trùng tệp cũ (cùng giây) ⇒ mode của writeFile không áp dụng
   let info: { tables: number; ledger: boolean; missing: string[] };
   let manifest: BackupManifest | null = null;
   // [2026-12-07 03:35 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-20 — giao dịch REPEATABLE READ giữ ảnh chụp mở suốt pg_dump; vân đo trong cùng ảnh ⇒ khớp đúng nội dung tệp
@@ -264,11 +267,12 @@ export async function backupSite(ref: string, opts: BackupSiteOptions = {}): Pro
       await snap.query('COMMIT');
       manifest = { schema: 'bizcity_backup_manifest@1', snapshotAt: x.at.toISOString(), dumpSha256: await sha256File(file), ...fp };
     } else await tools.dump(adminUrlFor(site.db_name), file);
+    await chmod(file, 0o600); // công cụ dump có thể thay tệp bằng tệp mới theo umask
     info = await inspectBackup(file);
     if (info.missing.length) throw new Error(`bản sao lưu thiếu dữ liệu bảng bắt buộc: ${missingText(info.missing)}`);
     if (info.tables === 0) throw new Error('bản sao lưu không có bảng nào');
     if (manifest) await writeFile(manifestPath(file), `${JSON.stringify(manifest, null, 2)}
-`);
+`, { mode: 0o600 });
   } catch (err) {
     await rename(file, `${file}.hong`).catch(() => undefined);
     throw new SiteBackupError('SITE_BACKUP_FAILED', `Sao lưu ${site.slug} hỏng: ${shortError(err)}`, { cause: err });

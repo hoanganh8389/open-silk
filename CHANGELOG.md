@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Security
+- `backupSite` now writes the dump and its manifest readable by the service account only (`0600`; newly created folders `0700`). Before, they followed the process umask, usually `0644`, so any local account could read the whole database. **If another account copies your backups (host cron, rsync under a different user), give it access explicitly.** Existing files keep their old permissions: run `chmod -R go-rwx <backup folder>` once. <!-- [2026-12-12 03:27 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — quyền tệp sao lưu -->
+
+### Tests
+- Independent decimal oracle for money rounding; permission and interrupted-retry tests for site backup.
+
 ### Added (document contracts through the module SDK; pilot PHASE-006 finding 7) <!-- [2026-12-12 03:22 PM Johnny Chu - Chu Hoàng Anh] BAS-05 -->
 
 - `@bizcity/module-sdk` now re-exports the document schemas and types of `@bizcity/contracts` (11 schemas including `ingestDocumentSchema` and `transferDocumentSchema`, 14 types), so a module no longer needs `@bizcity/contracts` as a second dependency. Additive only; no behaviour change.
