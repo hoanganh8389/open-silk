@@ -32,4 +32,24 @@ The runner never migrates or installs at start. In production:
 
 Add a module by creating `modules/<key>/`, adding one import line in `modules.mjs`, and running `node ops.mjs install` again.
 
+## Runtime role and idempotency
+
+<!-- [2026-12-12 02:55 PM Johnny Chu - Chu Hoàng Anh] BAS-05 — pilot findings 9 and 10: the two role variables and the key length -->
+
+Run the app as a database role that cannot bypass row-level security. Two variables carry the **same role name**, and both are needed:
+
+| Variable | Read by | What it does |
+|---|---|---|
+| `APP_RUNTIME_ROLE` | `node ops.mjs migrate` | creates the runtime role and grants it what the app needs |
+| `DB_SET_ROLE` | `node main.mjs` | switches each database connection to that role |
+
+```bash
+APP_RUNTIME_ROLE=myapp_runtime node ops.mjs migrate
+DB_SET_ROLE=myapp_runtime node main.mjs
+```
+
+Setting only one of them leaves the app degraded or failing on the database. Without `DB_SET_ROLE` the app runs as the login role; if that role is a superuser, row-level security is bypassed.
+
+When a write action asks for an `Idempotency-Key` header, the key must be **8 to 128 characters**. Use one key per intended operation and send the same key when you retry it.
+
 Test: `node --test templates/tarball-app/test/tarball.test.mjs`. It packs the current core, installs this app outside the repository with `pnpm install --offline`, and runs every step above on an empty Postgres database.
