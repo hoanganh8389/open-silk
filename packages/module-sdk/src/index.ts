@@ -64,6 +64,14 @@ export type { ItemSerial, ItemSerialLine, ItemTrackingMode, RegisterSerialInput,
 // [2026-11-25 08:55 PM Võ Hoàng] FLOW — platform.secrets: kiểu ctx.secrets + khai secrets[] trong manifest (BIZCITY-SECRETS-v1 §3) — module không nhận hàm mã hoá / khoá (đóng góp)
 export type { SecretsApi, SecretScope, SecretScopeType, SecretDecl, SecretInfo } from '@bizcity/platform/core/secrets';
 
+// [2026-12-12 03:19 PM Johnny Chu - Chu Hoàng Anh] BAS-05 — hợp đồng chứng từ qua mặt tiền SDK (pilot PHASE-006 phát hiện 7, obs-0001): module không phải thêm @bizcity/contracts làm phụ thuộc thứ hai
+export {
+  saleDocumentSchema, saleReturnDocumentSchema, purchaseDocumentSchema, purchaseReturnDocumentSchema, transferDocumentSchema, stockAdjustmentDocumentSchema, cashTransferDocumentSchema, customerPaymentDocumentSchema, supplierPaymentDocumentSchema, manualJournalDocumentSchema, ingestDocumentSchema,
+} from '@bizcity/contracts';
+export type {
+  IngestDocument, SaleDocument, SaleReturnDocument, PurchaseDocument, PurchaseReturnDocument, TransferDocument, StockAdjustmentDocument, CashTransferDocument, CustomerPaymentDocument, SupplierPaymentDocument, ManualJournalDocument, TradeDocument, StockDocument, CashDocument,
+} from '@bizcity/contracts';
+
 // ── Tiện ích thuần ────────────────────────────────────────────────────────────────────────────────────────────────────────
 export { z } from 'zod';
 // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W1: sql — câu SQL có tham số cho bảng của chính module (mod_<key>.*) trong ctx.data.module(tx => …); kiểu Database của Core không biết bảng module.

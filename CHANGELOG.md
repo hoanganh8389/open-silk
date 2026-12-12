@@ -8,6 +8,10 @@
 ### Tests
 - Independent decimal oracle for money rounding; permission and interrupted-retry tests for site backup.
 
+### Added (document contracts through the module SDK; pilot PHASE-006 finding 7) <!-- [2026-12-12 03:22 PM Johnny Chu - Chu Hoàng Anh] BAS-05 -->
+
+- `@bizcity/module-sdk` now re-exports the document schemas and types of `@bizcity/contracts` (11 schemas including `ingestDocumentSchema` and `transferDocumentSchema`, 14 types), so a module no longer needs `@bizcity/contracts` as a second dependency. Additive only; no behaviour change.
+
 ### Docs (public surface snapshot updated; Trust T01.public-api) <!-- [2026-12-12 02:34 PM Johnny Chu - Chu Hoàng Anh] T01-BE-MAT -->
 
 - `docs/trust/be-mat-cong-khai.json` now matches the core at beta.21 and the apps on their main branches: 198 removed names dropped (the `accounting-contracts` package and the accounting names that left `@bizcity/platform`), 8 signatures re-recorded (`ctx.ledger` removed, accounting tables gone from `Database` / `Db`, `required` added to module actions; the rest is union print order) and 326 names added (what open-ketoan imports from the released core, and the four `collab` actions). No runtime code changed.
