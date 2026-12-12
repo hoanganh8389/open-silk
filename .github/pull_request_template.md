@@ -21,7 +21,7 @@
 
 <!-- [2026-12-10 10:01 PM Johnny Chu - Chu Hoàng Anh] LCQ-03 — bốn dòng thư viện (bizcity_code_quality@1 §10), đồng bộ bằng bizcity-platform/tools/agents-block.mjs -->
 <!-- Thêm / sửa symbol dùng lại được (hàm, kiểu, action, sự kiện, hook, component) ⇒ điền bốn dòng dưới (bizcity_code_quality@1 §10). PR khác ghi "không áp dụng". -->
-- Tra thư viện: <!-- câu tra (Việt / Anh), phiên bản lõi đang ghim, kết quả; quyết định dùng lại / mở rộng / mới (A · B · C) -->
+- Tra thư viện: <!-- dán dòng in ra của `node ../bizcity-platform/tools/library-agent.mjs search "<ý định>" --release <bản ghim> --receipt` (không thấy cũng dán: NOT_FOUND), rồi ghi quyết định dùng lại / mở rộng / mới (A · B · C) -->
 - Tài sản đổi: <!-- symbol thêm / sửa / đổi tên / dời / gộp / xoá, vai trò (FND … ADP); ánh xạ cũ → mới -->
 - Lý do & tương thích: <!-- vì sao đổi; additive / compatible / breaking / chỉ tài liệu / unknown; ai đang dùng -->
 - Ghi công: <!-- người góp nghiệp vụ / test / review có bằng chứng (PR, issue); không ghi tên agent / model -->
