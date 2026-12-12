@@ -228,3 +228,7 @@ const { loaded, skipped } = await L.load({ log });            // → registerMod
 - `load` chỉ nạp thư mục có trong lock và nằm trong `dir`, với băm khớp **trước** khi import. Hỏng thì bỏ qua module đó kèm lý do, không ném lỗi.
 - Module nhận `DROP_IN_SDK` (`defineEntity, field, defineScreen, defineModule, defineAction, z, Errors`).
 - `NODE_ENV=production` ⇒ `install` và `load` ném `FORBIDDEN`.
+
+## Hợp đồng chứng từ <!-- [2026-12-12 03:22 PM Johnny Chu - Chu Hoàng Anh] BAS-05 -->
+
+Module lấy schema và kiểu chứng từ ngay từ SDK, không cần thêm `@bizcity/contracts`: `ingestDocumentSchema` và từng loại (`saleDocumentSchema`, `transferDocumentSchema`, `customerPaymentDocumentSchema`…) cùng kiểu tương ứng (`IngestDocument`, `TransferDocument`, `TradeDocument`, `StockDocument`, `CashDocument`…). Đây là khuôn để kiểm dữ liệu; ghi sổ vẫn đi qua cổng của app (§1).
