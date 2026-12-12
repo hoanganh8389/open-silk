@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Fixed (tests no longer make the working tree dirty; L-07 again) <!-- [2026-12-12 02:25 PM Johnny Chu - Chu Hoàng Anh] L-07 -->
+
+- Three run logs under `data/nhat-ky/` had been committed by mistake. Every test run appended to them, so the evidence recorder marked the run `dirty` and it could not be used as proof. They are no longer tracked and `/data/` is ignored.
+
 ### Docs (library metadata for `@bizcity/web-shell`; META-2 step 5, bizcity-platform LCL-META) <!-- [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 -->
 
 - Every public symbol of `@bizcity/web-shell` (990) now has a TSDoc summary and a `@bizcity-role` tag, and its 84 source files carry `// @bizcity-layer U web-shell`. The 461 missing summaries are written in English (Q-LCL-20); existing Vietnamese summaries are kept until the translation layer exists (LCL-I18N). Comments only, no behaviour change (K0). With this step every package in the library allowlist (module-sdk, server, contracts, testing, platform, web-shell) has full summary, role and layer coverage.

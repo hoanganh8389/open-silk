@@ -13,3 +13,6 @@ packages/cli/test/.tmp-*/
 
 # [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 (ADR-0016 D3) — Sổ bằng chứng kiểm chứng cục bộ: không commit
 .bizcity/evidence/
+
+# [2026-12-12 02:25 PM Johnny Chu - Chu Hoàng Anh] L-07 — nhật ký lúc chạy ở gốc repo (DATA_DIR mặc định): đã lỡ commit, làm mọi lượt kiểm thành dirty
+/data/
