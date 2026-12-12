@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Docs (public surface snapshot updated; Trust T01.public-api) <!-- [2026-12-12 02:34 PM Johnny Chu - Chu Hoàng Anh] T01-BE-MAT -->
+
+- `docs/trust/be-mat-cong-khai.json` now matches the core at beta.21 and the apps on their main branches: 198 removed names dropped (the `accounting-contracts` package and the accounting names that left `@bizcity/platform`), 8 signatures re-recorded (`ctx.ledger` removed, accounting tables gone from `Database` / `Db`, `required` added to module actions; the rest is union print order) and 326 names added (what open-ketoan imports from the released core, and the four `collab` actions). No runtime code changed.
+
 ### Fixed (tests no longer make the working tree dirty; L-07 again) <!-- [2026-12-12 02:25 PM Johnny Chu - Chu Hoàng Anh] L-07 -->
 
 - Three run logs under `data/nhat-ky/` had been committed by mistake. Every test run appended to them, so the evidence recorder marked the run `dirty` and it could not be used as proof. They are no longer tracked and `/data/` is ignored.
