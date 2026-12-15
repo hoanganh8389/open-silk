@@ -84,11 +84,14 @@ function cake() {
   const tc = 'pnpm run -s typecheck';
   const api = path.join(dir, 'apps/api/node_modules/@bizcity');
   // mốc: đúng bản lõi app đang cài (liên kết pnpm gốc); đo xong trả lại liên kết gốc để lần sau mốc vẫn đúng
-  const orig = Object.fromEntries(['platform', 'contracts'].map((p) => [p, realpathSync(path.join(api, p))]));
+  // [2026-12-15 04:20 PM Johnny Chu - Chu Hoàng Anh] T04 — thay MỌI gói lõi mà app đã cài (platform, contracts, module-sdk, server…), không chỉ hai gói đầu:
+  //   app dùng module-sdk thì module-sdk giữ một bản platform cũ riêng, ghép với platform đang sửa cho ra lỗi kiểu giả (hai bản cùng kiểu, khác tệp).
+  const swap = readdirSync(api).filter((p) => existsSync(path.join(CORE, 'packages', p, 'package.json')));
+  const orig = Object.fromEntries(swap.map((p) => [p, realpathSync(path.join(api, p))]));
   const base = tscErrors(sh(tc, dir, true));
-  for (const p of ['platform', 'contracts']) link(path.join(CORE, 'packages', p), path.join(api, p));
+  for (const p of swap) link(path.join(CORE, 'packages', p), path.join(api, p));
   let now;
-  try { now = tscErrors(sh(tc, dir, true)); } finally { for (const p of ['platform', 'contracts']) link(orig[p], path.join(api, p)); }
+  try { now = tscErrors(sh(tc, dir, true)); } finally { for (const p of swap) link(orig[p], path.join(api, p)); }
   const runtime = process.argv.includes('--chay-that') ? cakeRuntime(dir) : null;
   return { names, base, now, pkgErr: new Set(), runtime };
 }
