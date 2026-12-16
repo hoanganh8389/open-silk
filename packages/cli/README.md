@@ -226,6 +226,14 @@ bizcity tool run silk.new --task T-1 --id sales.price-rounding --title "Price ro
 - **States:** OK · NOT_FOUND · LIBRARY_ONLY · INVALID · INCOMPLETE · BUDGET_TOO_SMALL · INDEX_STALE · DUPLICATES · REVIEW · DRIFT · NOT_BUSINESS · COVERED · MISSING · UNKNOWN · NO_OP · IMPACTED · UNSUPPORTED · UNAVAILABLE · FAILED.
 - <!-- [2026-12-16 11:44 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a --> **Business work (Native Intake):** before code, `silk.find` → `silk.dupes` → `silk.project <id>`. A projection that is `INCOMPLETE` lists what is missing (an open decision, a required invariant that cannot be loaded, a changed source); ask the owner instead of deciding. Before the PR, record `Silk: CREATE|EVOLVE|REUSE <id>` or `Silk: NO-OP — <reason>`, then `silk.gate --base <ref>` (NOT_BUSINESS / COVERED are fine; MISSING / INVALID / UNKNOWN are not a pass), `silk.impact`, `silk.reconcile` (REVIEW is for a person; the CLI cannot `--write`), `silk.index`, `silk.check`. Nothing here publishes to the Open Library. <!-- [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 --> For CREATE, make the Silk with `silk.new` after the code commit. Every `--rule` source must exist at HEAD. Commit the generated file and its scaffold receipt unchanged, then edit in a later commit. A Silk written by hand, or edited before its first commit, counts as manual authoring in `intake.report`.
 
+### Release signatures (UIU-01b) <!-- [2026-12-16 03:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b -->
+
+From 0.9.1 on, every release folder carries `release-manifest.json.sig`, an SSH signature by the publisher (namespace `opensilk-release`). The manifest holds the sha256 and integrity of every file, so the signature covers the whole set.
+
+- `upgrade plan --release <folder>` verifies it with `ssh-keygen -Y verify` against the key shipped in this package (`release-signers`). A missing, bad or unverifiable signature means BLOCKED; there is no override.
+- Releases before 0.9.1 are unsigned and are only noted as such.
+- Verifying needs `ssh-keygen` (OpenSSH; Git for Windows includes it).
+
 ### Apply and roll back — `upgrade apply`, `upgrade rollback`
 
 ```bash

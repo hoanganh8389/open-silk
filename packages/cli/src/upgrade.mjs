@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 // [2026-12-16 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b — bộ phát hành đích kiểm bằng ĐÚNG checkRelease của UAR-AT-33 (một bản, dời vào gói CLI)
 import { checkRelease, MANIFEST, RELEASE_PACKAGES } from './release-check.mjs';
+import { signatureProblem, verifyReleaseSignature } from './release-signature.mjs';
 // [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a — hồ sơ kế thừa của bản phát hành đích: khối chỉ dẫn so với mẫu ĐÃ GHIM (sha256 trong hồ sơ), không cần bản sao Platform
 import { DIMENSIONS, TRUSTED_REPOS } from './inheritance.mjs';
 
@@ -298,7 +299,11 @@ export function readRelease(releaseDir, target) {
   const errors = checkRelease(releaseDir, { expect: RELEASE_PACKAGES });
   const m = manifestOf(releaseDir);
   if (target && m.version && m.version !== target) errors.push(`${MANIFEST} is version ${m.version}, not --to ${target}`);
-  return { ...m, errors };
+  // [2026-12-16 03:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b — chữ ký người phát hành (bắt buộc từ 0.9.1); sai / thiếu khi bắt buộc ⇒ bộ phát hành hỏng (BLOCKED)
+  const signature = verifyReleaseSignature(releaseDir, { version: m.version });
+  const bad = signatureProblem(signature);
+  if (bad) errors.push(bad);
+  return { ...m, signature, errors };
 }
 
 // [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c (ADR-0019 D3, Q009-9) — nguồn gốc bộ phát hành: commit nguồn trong manifest phải đúng commit của thẻ v<version>
@@ -355,8 +360,9 @@ function pinChanges(core, to, release) {
  * Đổi ghim sang `to`. Không có bộ phát hành ⇒ chỉ đề xuất, UNKNOWN. Có bộ phát hành: hỏng / thiếu gói / sai tệp ⇒ BLOCKED;
  * đạt ⇒ AVAILABLE (toàn vẹn đã kiểm; nguồn phát hành — chữ ký / hồ sơ kế thừa — là UIU-01, chưa kiểm ⇒ không bao giờ VERIFIED ở đây).
  */
-const releaseSummary = (r) => ({ version: r.version, commit: r.commit, valid: !r.errors.length, provenance: r.provenance ?? null });
-const provenanceText = (pv) => (pv?.state === 'MATCHED' ? `provenance: tag ${pv.tag} → ${pv.tagCommit.slice(0, 8)} (no signature yet, UIU-01)` : `provenance ${pv?.state ?? 'UNKNOWN'}`);
+const releaseSummary = (r) => ({ version: r.version, commit: r.commit, valid: !r.errors.length, provenance: r.provenance ?? null, signature: r.signature ?? null });
+const signatureText = (s) => (s?.state === 'VERIFIED' ? `signed by ${s.signer}` : `signature ${s?.state ?? 'UNKNOWN'}${s?.required ? '' : ' (not required before 0.9.1)'}`);
+const provenanceText = (pv, sig) => (pv?.state === 'MATCHED' ? `provenance: tag ${pv.tag} → ${pv.tagCommit.slice(0, 8)}; ${signatureText(sig)}` : `provenance ${pv?.state ?? 'UNKNOWN'}; ${signatureText(sig)}`);
 function compatibility(pins, to, release) {
   if (!to) return noTarget(release);
   const core = pins.filter((p) => p.core);
@@ -365,7 +371,7 @@ function compatibility(pins, to, release) {
   if (!release) return { state: 'UNKNOWN', summary: `${changes.length} pin change(s) to ${to}; artifacts not verified`, changes, findings: [...manual, UNVERIFIED(to)] };
   const blocking = [...releaseFindings(release, core, changes), ...manual];
   const summary = blocking.length ? `release v${release.version ?? to} cannot be adopted: ${blocking.length} blocking finding(s)`
-    : `${changes.length} pin change(s) to ${to}; release integrity verified (manifest, SHA256SUMS, sha256 + sha512 of each tarball) @ ${String(release.commit).slice(0, 8)}; ${provenanceText(release.provenance)}`;
+    : `${changes.length} pin change(s) to ${to}; release integrity verified (manifest, SHA256SUMS, sha256 + sha512 of each tarball) @ ${String(release.commit).slice(0, 8)}; ${provenanceText(release.provenance, release.signature)}`;
   return { state: blocking.length ? 'BLOCKED' : 'AVAILABLE', summary, release: releaseSummary(release), changes, findings: blocking };
 }
 

@@ -30,6 +30,7 @@
     "src",
     "templates",
     "inheritance.json",
+    "release-signers",
     "README.md"
   ]
 }

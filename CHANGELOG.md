@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 03:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b -->
+- **CLI (UIU-01b, Q009-18):** release publisher signatures. `release-manifest.json.sig` is an SSH signature (`ssh-keygen -Y`, namespace `opensilk-release`) checked against `packages/cli/release-signers`. From 0.9.1 on, `upgrade plan --release` and `kiem-ban-phat-hanh` block when the signature is missing, bad or unverifiable (`kiem-ban-phat-hanh --chua-ky` checks a folder before the owner signs it). Releases up to 0.9.0 are unsigned and only noted.
+
 <!-- [2026-12-16 03:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 -->
 - **Docs:** UIU-AT-20 met technically. The Starter pilot was rerun with `tool run silk.new`, and the Silk was created and committed without any hand edit; the intake report shows `routine_silk_authoring` 0. Evidence runs are listed in the PHASE-009 CHECKLIST. It is an owner pilot with no independent review, so it is not native contributor evidence (UIU-05b).
 
