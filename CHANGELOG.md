@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 11:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD — chuẩn chung -->
+- **Docs:** every phase must have a scoreboard (owner, 2026-12-18): `docs/phases/SCOREBOARD-PHASE.md` — score = 40% checklist slices + 60% acceptance cases, results taken from real test reports / Evidence Ledger, `NOT RUN` never counts as passed, generated from `CHECKLIST.md` + `scoreboard.json` (mapping only, no second status store). Different scope from the repo-level `docs/scoreboard/`.
+
 <!-- [2026-12-18 11:06 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-5 A -->
 - **Docs:** ADR-0020 (proposed) for Q-STAB-5 option A, chosen by the owner: refresh table statistics after imports of 1 000 rows or more. The app runtime role cannot run `ANALYZE` on Postgres 16 (it is silently skipped), so the proposal is a core `SECURITY DEFINER` function. That privileged mechanism waits for owner approval; the core work is handed to lane R (CLAIMS PERF-PS01-R). PS-01 stays FAIL.
 
