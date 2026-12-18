@@ -28,6 +28,10 @@ const vi = {
   'common.yes': 'Có',
   'common.no': 'Không',
   'common.read_failed': 'Không đọc được',
+  // [2026-12-19 02:07 AM Võ Hoàng] PHASE-008 VFER-015 — chọn ngôn ngữ; tên ngôn ngữ viết bằng chính ngôn ngữ đó, giống nhau ở mọi bản (đóng góp)
+  'locale.label': 'Ngôn ngữ',
+  'locale.vi': 'Tiếng Việt',
+  'locale.en': 'English',
   'common.save_failed': 'Không lưu được',
   'common.esc_hint': 'Esc để đóng',
   // màn danh sách
@@ -1442,6 +1446,9 @@ const en: Record<ShellMessageKey, string> = {
   'common.yes': 'Yes',
   'common.no': 'No',
   'common.read_failed': 'Could not load',
+  'locale.label': 'Language',
+  'locale.vi': 'Tiếng Việt',
+  'locale.en': 'English',
   'common.save_failed': 'Could not save',
   'common.esc_hint': 'Press Esc to close',
   'list.no_list': 'This screen has no list',
