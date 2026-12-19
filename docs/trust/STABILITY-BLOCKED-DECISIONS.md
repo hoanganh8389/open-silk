@@ -114,6 +114,18 @@ Khuyên: **A** (sửa đúng nguyên nhân, giữ SLO và hồ sơ đã duyệt)
 
 **Chủ chọn A (2026-12-18).** <!-- [2026-12-18 11:06 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-5 A --> Kiểm trước khi làm: vai chạy của app (ADR-0013, không làm chủ bảng) gọi `ANALYZE` trên PG 16 chỉ nhận `WARNING: permission denied to analyze … skipping it` — không lỗi, không làm gì. Vì vậy A cần một hàm `SECURITY DEFINER` của lõi. Thiết kế đề xuất: [ADR-0020](../adr/ADR-0020-lam-moi-thong-ke-sau-nhap.md) (chờ chủ duyệt D2 — hàm có quyền cao — và lane R nhận mã lõi). PS-01 vẫn FAIL.
 
+**Sau khi làm A (2026-12-19).** <!-- [2026-12-19 03:37 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R --> Chủ duyệt D2 và giao làm luôn phần lõi. ADR-0020 đã vào mã (migration 0027, `packages/platform/src/db/refresh-stats.ts`); PS-01 nạp 10 000 dòng qua đường nhập của lõi. Lượt DEEP linux-ref `stab-20261219T083054Z` (commit `fb777c88`):
+
+| Seed | Ca dương p95 / p99 (ms) | Systematic (3 biến thể) | Kết quả |
+|---|---|---|---|
+| 20261218 | 57,8 / 78,0 | đạt (p95 tối đa 48,3) | FAIL |
+| 7 | 54,1 / 84,7 | đạt | FAIL |
+| 99 | 47,0 / 77,9 | đạt | PASS |
+| 3 | 42,9 / 58,6 | đạt | PASS |
+| 20270101 | 48,6 / 72,9 | đạt | PASS |
+
+Trước ADR-0020: ca dương 53–72 ms ở mọi seed, một biến thể systematic 51,7 ms. Nay systematic 15 / 15 đạt; ca dương (4 luồng trên 2 CPU) còn sát / vượt 50 ms ở 2 / 5 seed ⇒ **PS-01 vẫn FAIL**. Phần còn lại theo phân rã hôm trước là CPU bão hoà ở bước tạo (1 luồng: tạo p95 8,5 ms; 4 luồng: 46 ms). Việc tiếp của PERF-PS01: đo bước tạo (số câu SQL mỗi lần tạo, sự kiện, nhật ký) để biết phần nào tối ưu được.
+
 ## Máy linux-ref <!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
 
 Một container `postgres:16` (Debian bookworm) chạy trên máy dev, giới hạn cgroup **2 CPU + 4 GiB** (`--cpus=2 --memory=4g`), Node 22, Postgres chạy ngay trong container, mã lấy từ commit đã commit. Verifier RS-01 / PS-01 tự kiểm `STAB_MACHINE=linux-ref`, Linux, `cpu.max = 200000 100000`, `memory.max = 4294967296`; sai một điều ⇒ bỏ qua ⇒ BLOCKED, không PASS. Chạy: `sh tools/stab-linux-ref.sh RS-01,PS-01` (gộp vào bằng chứng bằng `stability-maturity --only`). Đây là cấu hình cố định trên cùng một máy vật lý, không phải máy đo riêng (ghi ở known_gaps); chủ muốn máy khác thì đổi định nghĩa ở đây và trong `_stab-load.mjs`.
