@@ -14,7 +14,7 @@ import { prioritizePlan, readTrustSilks } from './priority.js';
 import type { PlanShadow } from './plan-memory.js';
 import { changedFiles, shadowPlan, shadowSelect, type ShadowChange } from './shadow.js';
 import { areaDigest, diskScan, fileHasher, impactOf, impactRoots, reachOf, readBlobIds, readWorkspace } from './impact.js';
-import { shadowReport, type ShadowReport } from './shadow-report.js';
+import { shadowReport, type SelectRun, type ShadowReport } from './shadow-report.js';
 import { selectPlan } from './select.js';
 import { runPlan, type RunOptions, type RunOutcome } from './run.js';
 import { findReuse, isHit, keyOf, reuseBlockedBy, reuseStats } from './reuse.js';
@@ -211,6 +211,11 @@ function printReuse(r: RunOutcome['reuse']): void {
   for (const f of r.false_hits.slice(0, 10)) console.log(`  FALSE HIT batch ${f.batch} ${f.files.join(', ')}: ${f.from} vs ${f.run_id}`);
 }
 
+function printSelect(s: SelectRun): void {
+  const files = s.missed.length ? ` (${s.missed.join(', ')})` : '';
+  console.log(`${s.run_id} select ran ${s.ran}, deferred ${s.deferred} · ${s.control ? `checked by ${s.control}: missed ${s.missed.length}${files}` : 'NOT checked by a full run'}`);
+}
+
 // [2026-12-19 10:19 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7a — mỗi lượt một dòng, rồi tổng; tỉ lệ không có mẫu số ⇒ UNKNOWN
 function printShadowReport(r: ShadowReport, json: boolean | undefined): number {
   if (json) { console.log(JSON.stringify(r, null, 2)); return 0; }
@@ -219,7 +224,7 @@ function printShadowReport(r: ShadowReport, json: boolean | undefined): number {
     console.log(`${x.run_id} ${x.since_commit.slice(0, 8)}..${x.commit?.slice(0, 8) ?? '?'}${x.dirty ? ' dirty' : ''} ${x.use} · changed ${x.changed} · would run ${x.proposed}/${x.planned} · failing ${x.failed.length} · missed ${x.missed.length}`);
     for (const m of x.missed) console.log(`  missed ${m.file} (retry: ${m.retry ?? 'none'})`);
   }
-  for (const s of r.selects) console.log(`${s.run_id} select ran ${s.ran}, deferred ${s.deferred} · ${s.control ? `checked by ${s.control}: missed ${s.missed.length}${s.missed.length ? ` (${s.missed.join(', ')})` : ''}` : 'NOT checked by a full run'}`);
+  r.selects.forEach(printSelect);
   console.log(`shadow: ${r.counted}/${r.runs.length} run(s) counted${r.unreadable ? `, ${r.unreadable} unreadable` : ''} over ${r.changes} clean change(s) · would run ${pct(r.proposed_share)} of the files · failing ${r.failing} · missed ${r.missed} (${r.missed_passed_on_retry} passed on retry) · missed rate ${pct(r.missed_rate)}`);
   return 0;
 }
