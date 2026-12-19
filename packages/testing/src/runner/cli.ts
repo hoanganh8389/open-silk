@@ -68,8 +68,13 @@ function planOf(app: App, prioritize?: boolean, shadowSince?: string, impact?: b
   const change: ShadowChange = { since: shadowSince, ...changedFiles(repoRoot, shadowSince), ignore: app.config.shadowIgnore };
   // [2026-12-19 06:07 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — --impact: vùng ảnh hưởng suy từ mã (chỉ đề xuất; lượt vẫn chạy đủ)
   // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b — gốc = tệp test + verifier mà Trust Silk nêu
-  const roots = impactRoots(plan.files.map((f) => (prefix ? `${prefix}/${f}` : f)), silks.flatMap((s) => s.refs), repoRoot);
-  if (impact) change.impact = impactOf(reachOf(repoRoot, roots, diskScan(repoRoot)), change.files);
+  if (impact) {
+    // [2026-12-19 07:22 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a — đo thời gian phân tích (gồm đọc cây git) để ghi vào plan.json
+    const t0 = performance.now();
+    const roots = impactRoots(plan.files.map((f) => (prefix ? `${prefix}/${f}` : f)), silks.flatMap((s) => s.refs), repoRoot);
+    change.impact = impactOf(reachOf(repoRoot, roots, diskScan(repoRoot)), change.files);
+    change.analysisMs = performance.now() - t0;
+  }
   return shadowPlan(ordered, shadowSelect(plan.files, silks, prefix, change));
 }
 
@@ -86,6 +91,7 @@ function printShadow({ shadow: s }: TestPlan): void {
   // [2026-12-19 06:09 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — tối đa 3 lý do mỗi tệp (--json có đủ)
   for (const i of s.impacted.slice(0, 10)) console.log(`  run ${i.file} ← ${i.reasons.slice(0, 3).join(', ')}${moreOf(i.reasons.length, 3)}`);
   for (const u of s.unmapped.slice(0, 5)) console.log(`  unmapped ${u}`);
+  if (s.analysis_ms !== undefined) console.log(`  impact analysis ${s.analysis_ms} ms (${s.analyzer}) · ${s.broad} test file(s) always run (broad)`);
   if (s.ignored.length || s.pin_only.length) console.log(`  ${s.ignored.length} changed file(s) ignored by shadowIgnore · ${s.pin_only.length} Silk(s) only re-pinned`);
 }
 

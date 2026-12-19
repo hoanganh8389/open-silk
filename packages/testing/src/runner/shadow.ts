@@ -43,7 +43,7 @@ export function ignoredBy(file: string, ignore: ShadowIgnore[]): boolean {
 
 /** The change a shadow proposal is made for: where it starts, what changed, and what the app declared harmless. */
 // [2026-12-19 06:24 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — impact (từ --impact) đi cùng thay đổi: kết quả đồ thị import của đúng thay đổi này
-export interface ShadowChange { since: string; commit: string; files: string[]; pinOnly?: string[]; ignore?: ShadowIgnore[]; impact?: ImpactResult }
+export interface ShadowChange { since: string; commit: string; files: string[]; pinOnly?: string[]; ignore?: ShadowIgnore[]; impact?: ImpactResult; analysisMs?: number }
 
 /**
  * Propose which planned test files a change touches. A test file is impacted when it changed itself, or when a
@@ -79,7 +79,8 @@ export function shadowSelect(files: string[], silks: TrustSilkSource[], appPrefi
   // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b — AT-4b: tệp đề xuất nào cũng có ít nhất một lý do; thiếu là lỗi của bộ chọn, không lặng lẽ đề xuất
   const bare = list.find((i) => !i.reasons.length);
   if (bare) throw new Error(`ATM-4b: proposed file without a reason: ${bare.file}`);
-  return { ...body, digest: sha256Of(canonicalJson(body)) };
+  const digest = sha256Of(canonicalJson(body));
+  return change.analysisMs === undefined ? { ...body, digest } : { ...body, digest, analysis_ms: Math.round(change.analysisMs) };
 }
 
 interface Hits { inPlan: (ref: string) => string | null; hit: (f: string, why: string) => void; mapped: Set<string> }

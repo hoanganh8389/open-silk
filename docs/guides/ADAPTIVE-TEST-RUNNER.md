@@ -139,6 +139,9 @@ Three rules keep it on the safe side:
 <!-- [2026-12-19 07:14 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b -->
 A Trust Silk that names a verifier script (a code file that is not a test of the plan) makes that script a root of the walk as well: a change the verifier reaches through its imports proposes every test the Silk names, with a reason such as `trust.action-authorization@0.1.0 ⇐ import: src/x.ts ← tools/verify.mjs`. A verifier that only imports installed packages reaches nothing in the repository; a change to those packages shows in the lockfile, which already proposes the full scope. Every proposed file carries at least one reason; a file without one is a selector bug and fails the plan.
 
+<!-- [2026-12-19 07:26 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a -->
+The analysis reads the tree once with `git ls-files` (tracked and untracked files, ignored files left out: a commit cannot change them) and looks every path up in memory; outside a git repository it asks the disk. An import of an ignored file with no source twin therefore makes the test `broad`. The plan records the time as `analysis_ms`: about 0.3 s on `packages/platform` (213 test files) and 1.5 s on Open Kế toán's `apps/api` (594).
+
 A changed file that neither a Silk nor an import reaches stays `unmapped`, and the proposal is not confident. The plan records `analyzer`, `fallback`, `global` and the `broad` count; without `--impact` the plan is unchanged.
 
 Measured on `packages/platform` (213 test files), statically, without running tests: on the five fixes above every failing file was proposed, with a reason; over the last 40 merged pull requests, 4 changed a global file, and the other 36 proposed 47 of 213 files on average, all confident. 32 test files are `broad`; the analysis takes under a second. This is still a proposal: nothing is skipped until missed failures are measured on real runs.

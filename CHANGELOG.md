@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 07:26 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a -->
+- **Runner:** `--impact` reads the repository tree once (`git ls-files`) instead of probing the disk for every path: 0.76–1.1 s ⇒ 0.27–0.33 s on `packages/platform`, 4.0 s ⇒ 1.5 s on Open Kế toán, same results (ATM-5a). Files git ignores are no longer edges. `plan.json` records `analysis_ms` outside the proposal digest. No disk cache yet: measured, it would save about one second on a run of several minutes.
+
 <!-- [2026-12-19 07:14 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b -->
 - **Runner:** with `--impact`, code files a Trust Silk names (verifier scripts) are roots of the import walk too: a change the verifier reaches proposes the Silk's tests, with the reason `trust.x@v ⇐ import: …` (ATM-4b). Every proposed file must carry a reason, or the plan fails. Measured: Open Silk's 30 Trust Silks name no code file, and Open Kế toán's one verifier imports only installed packages, so this adds no test on either repository today.
 

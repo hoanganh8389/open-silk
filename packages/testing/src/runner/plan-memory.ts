@@ -65,4 +65,6 @@ export interface PlanShadow {
   global?: { file: string; why: string }[];
   broad?: number;
   digest: string;
+  /* [2026-12-19 07:22 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a — Impact Analysis Duration (đo, ms); nằm NGOÀI digest để digest vẫn tất định */
+  analysis_ms?: number;
 }
