@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { diskScan, impactOf, impactRoots, reachOf, scanText } from '../dist/runner/impact.js';
+import { diskScan, impactOf, impactRoots, reachOf, readTree, readWorkspace, scanText } from '../dist/runner/impact.js';
 import { shadowSelect } from '../dist/runner/shadow.js';
 
 const BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'bizcity-test.mjs');
@@ -151,6 +151,40 @@ test('ATM-4b (AT-4b) mọi tệp đề xuất có ít nhất một lý do, trong
   }
 });
 
+// [2026-12-19 07:22 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a — cây git trong bộ nhớ thay cho existsSync: cùng kết quả, tệp bị bỏ qua không phải cạnh
+const shape = (reach) => JSON.stringify([...reach].map(([t, r]) => [t, [...r.files.keys()].sort(), [...r.dirs.keys()].sort(), r.broad]));
+
+test('ATM-5a cây git và đĩa cho cùng vùng ảnh hưởng; tệp mới chưa commit vẫn thấy', () => {
+  const dir = fixture(VERIFIER);
+  git(dir, 'init', '-q'); git(dir, 'add', '.'); git(dir, 'commit', '-qm', 'base');
+  write(dir, { 'src/new.ts': 'export const n = 1;\n', 'test/a.test.mjs': T(['../src/a.js', '../src/new.js']) }); // chưa commit
+  const ws = readWorkspace(dir);
+  assert.ok(ws.tree?.files.has('src/new.ts'), 'tệp chưa commit (không bị bỏ qua) nằm trong cây');
+  const viaGit = reachOf(dir, TESTS, diskScan(dir), ws);
+  const viaDisk = reachOf(dir, TESTS, diskScan(dir), { ...ws, tree: null });
+  assert.equal(shape(viaGit), shape(viaDisk));
+  assert.ok(impactOf(viaGit, ['src/new.ts']).impacted.has('test/a.test.mjs'));
+});
+
+test('ATM-5a tệp git bỏ qua không phải cạnh: import tới nó mà không có bản src ⇒ broad (thận trọng); ngoài repo git ⇒ đọc đĩa', () => {
+  const dir = fixture({ '.gitignore': 'gen/\n', 'gen/out.js': 'export const g = 1;\n', 'test/gen.test.mjs': T(['../gen/out.js']) });
+  assert.equal(readTree(dir), null, 'chưa phải repo git');
+  assert.deepEqual(reachOf(dir, ['test/gen.test.mjs'], diskScan(dir)).get('test/gen.test.mjs').broad, []);
+  git(dir, 'init', '-q'); git(dir, 'add', '.'); git(dir, 'commit', '-qm', 'base');
+  assert.equal(readTree(dir).files.has('gen/out.js'), false);
+  assert.match(reachOf(dir, ['test/gen.test.mjs'], diskScan(dir)).get('test/gen.test.mjs').broad[0], /cannot resolve \.\.\/gen\/out\.js/);
+});
+
+test('ATM-5a analysis_ms ghi vào đề xuất nhưng nằm ngoài digest', () => {
+  const dir = fixture();
+  const change = { since: 'main', commit: 'abc', files: ['src/deep.ts'], impact: run(dir, ['src/deep.ts']) };
+  const a = shadowSelect(TESTS, [], '', { ...change, analysisMs: 5.4 });
+  const b = shadowSelect(TESTS, [], '', { ...change, analysisMs: 999 });
+  assert.equal(a.analysis_ms, 5);
+  assert.equal(a.digest, b.digest);
+  assert.equal(shadowSelect(TESTS, [], '', change).analysis_ms, undefined);
+});
+
 test('ATM-4a CLI: plan --shadow-since HEAD~1 --impact --json mang analyzer và lý do import; lượt không bị đổi', () => {
   const dir = fixture();
   writeFileSync(path.join(dir, 'bizcity.test.json'), JSON.stringify({ repo: 'fixture-app', runner: 'node-test', suffix: ['.test.mjs'] }));
@@ -161,6 +195,7 @@ test('ATM-4a CLI: plan --shadow-since HEAD~1 --impact --json mang analyzer và l
   assert.equal(p.status, 0, p.stderr);
   const plan = JSON.parse(p.stdout);
   assert.equal(plan.shadow.analyzer, 'atm-impact@1');
+  assert.ok(Number.isInteger(plan.shadow.analysis_ms) && plan.shadow.analysis_ms >= 0, 'Impact Analysis Duration được đo');
   assert.equal(plan.shadow.fallback, null);
   assert.equal(plan.shadow.confident, true);
   const a = plan.shadow.impacted.find((i) => i.file === 'test/a.test.mjs');
