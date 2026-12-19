@@ -43,7 +43,8 @@ export interface ImpactedFile { file: string; reasons: string[] }
  * @bizcity-role TST CTR
  */
 export interface PlanShadow {
-  basis: 'trust-silk';
+  /* [2026-12-19 06:07 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — 'trust-silk+import': thêm cạnh suy từ mã (runner/impact.ts) */
+  basis: 'trust-silk' | 'trust-silk+import';
   /** Ref the change is measured from, as given, and the commit it resolved to (merge base with HEAD). */
   since: string;
   since_commit: string;
@@ -58,5 +59,12 @@ export interface PlanShadow {
   pin_only: string[];
   /** True only when every changed file is mapped; a proposal with unmapped changes must not be used to skip. */
   confident: boolean;
+  /** Set with --impact: analysis version, changed files that force the full scope, tests that always run because their area is not fully known. */
+  analyzer?: string;
+  fallback?: 'full' | null;
+  global?: { file: string; why: string }[];
+  broad?: number;
   digest: string;
+  /* [2026-12-19 07:22 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a — Impact Analysis Duration (đo, ms); nằm NGOÀI digest để digest vẫn tất định */
+  analysis_ms?: number;
 }

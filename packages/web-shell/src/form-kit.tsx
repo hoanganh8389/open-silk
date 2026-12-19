@@ -9,7 +9,7 @@ import {
   Children, Fragment, isValidElement, useCallback, useEffect, useRef, useState,
   type InputHTMLAttributes, type ReactElement, type ReactNode, type SyntheticEvent,
 } from 'react';
-import { useT } from './i18n.js';
+import { useFormat, useT } from './i18n.js';
 import { money, parseNum, price, type FormatOptions } from './format.js';
 import { styleEl } from './style-el.js';
 
@@ -95,13 +95,15 @@ export function NumInput({ value, onChange, decimals = 4, allowNegative, blankZe
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
   const { t } = useT();
   const [text, setText] = useState<string | null>(null);
-  const shown = numText(value, decimals, blankZero, format);
+  // [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — không truyền `format` ⇒ lấy locale số / múi giờ từ I18nProvider (đóng góp)
+  const f = useFormat(format);
+  const shown = numText(value, decimals, blankZero, f);
   const bump = (d: number) => { setText(null); onChange(numStep(value, d, decimals, allowNegative)); };
   const input = <input {...rest} className={cx('bz-num-input', className)} inputMode="decimal" value={text ?? shown}
     onFocus={(e) => { setText(shown); rest.onFocus?.(e); }}
     onBlur={(e) => { setText(null); rest.onBlur?.(e); }}
     onKeyDown={(e) => { if (step && e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); bump(e.key === 'ArrowUp' ? step : -step); } rest.onKeyDown?.(e); }}
-    onChange={(e) => { const r = numTyped(e.target.value, decimals, allowNegative, format); setText(r.text); onChange(r.value); }} />;
+    onChange={(e) => { const r = numTyped(e.target.value, decimals, allowNegative, f); setText(r.text); onChange(r.value); }} />;
   if (!step || rest.disabled) return input;
   return (
     <span className="bz-num-step">
@@ -235,7 +237,7 @@ export interface ModalProps {
  * @bizcity-role UIX
  */
 export function Modal(p: ModalProps) {
-  const { t } = useT();
+  const { t } = useT(); const fmt = useFormat(p.format); // [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — không truyền `format` ⇒ ngữ cảnh (đóng góp)
   const { title, onClose, footer, viewFirst, viewAgain, voucher } = p;
   const primary = p.primarySelector ?? '.bz-btn-primary';
   const [locked, setLocked] = useState(() => Boolean(viewFirst) && !takeEditIntent());
@@ -291,7 +293,7 @@ export function Modal(p: ModalProps) {
         <div className="bz-modal-head" ref={p.headRef}>
           <span className="bz-modal-title">{title}</span>
           {locked && <span className="bz-badge bz-badge-info bz-modal-viewing">{t('modal.viewing')}</span>}
-          {voucher && voucher.total !== undefined && <span className="bz-modal-total" title={totalLabel}><small>{totalLabel}</small><b>{money(voucher.total ?? 0, p.format)}</b></span>}
+          {voucher && voucher.total !== undefined && <span className="bz-modal-total" title={totalLabel}><small>{totalLabel}</small><b>{money(voucher.total ?? 0, fmt)}</b></span>}
           {p.onHelp && <button type="button" className="bz-modal-help" data-view-ok onClick={help} title={t('modal.help_title')}>? {t('ui.help')}</button>}
           {p.headExtra}
           <button type="button" className="bz-modal-x" data-view-ok onClick={onClose} aria-label={t('ui.close')} title={t('modal.close_title')}>✕</button>

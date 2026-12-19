@@ -10,7 +10,7 @@
  *   resolveLocale({ requested, user, tenant, acceptLanguage })   chọn ngôn ngữ: tham số ⇒ tuỳ chọn người (bizcity.ui.locale) ⇒ cài đặt đơn vị
  *                                        (bizcity.ui.locale) ⇒ Accept-Language ⇒ 'vi'. Chỉ nhận ngôn ngữ trong LOCALES.
  *   formatDecimal(locale, "1234567.5")   số / tiền bằng thao tác CHUỖI (không Number — R-MONEY): vi "1.234.567,5", en "1,234,567.5".
- *   formatDate(locale, "2026-12-02")     vi "02/12/2026", en "2026-12-02" (ISO, tránh nhầm tháng / ngày kiểu Mỹ).
+ *   formatDate(locale, "2026-12-02")     "02/12/2026" ở cả vi và en (Q-I18N-2: sổ sách Việt Nam, tránh nhầm MM/DD kiểu Mỹ).
  *   core.i18n.catalog  GET /api/v1/i18n?locale=&ns=   bộ chuỗi đã chọn ngôn ngữ (đã lùi về tiếng Việt cho khoá chưa dịch) để web-shell nạp.
  * Chưa làm ở bản này: chuyển chuỗi đang viết thẳng trong mã / thông báo lỗi sang khoá — làm dần theo màn.
  */
@@ -52,6 +52,19 @@ const params = (s: string): string[] => [...new Set([...s.matchAll(PARAM_RE)].ma
  * @bizcity-role UIX GRD
  */
 export function defineMessages(ns: string, cat: { vi: Catalog } & Partial<Record<Locale, Catalog>>): void {
+  const bad = messageErrors(ns, cat); // [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — tách phần kiểm để defineModule kiểm trước khi đăng ký (đóng góp)
+  if (bad.length) throw new Error(`defineMessages ${ns}: ${bad.join('; ')}`);
+  const cur = catalogs.get(ns) ?? {};
+  for (const loc of LOCALES) if (cat[loc]) cur[loc] = { ...(cur[loc] ?? {}), ...cat[loc] };
+  catalogs.set(ns, cur);
+}
+
+/**
+ * Problems with a message catalog (empty = valid): namespace shape, missing Vietnamese source, unsupported locale, bad key, empty text,
+ * a translation key absent from Vietnamese, or translation params that differ from the Vietnamese source. Registers nothing.
+ * @bizcity-role GRD UIX
+ */
+export function messageErrors(ns: string, cat: Partial<Record<Locale, Catalog>>): string[] {
   const bad: string[] = [];
   if (!NS_RE.test(ns)) bad.push(`vùng tên "${ns}" sai khuôn`);
   if (!cat.vi || typeof cat.vi !== 'object') bad.push('thiếu bản tiếng Việt (ngôn ngữ nguồn)');
@@ -67,10 +80,7 @@ export function defineMessages(ns: string, cat: { vi: Catalog } & Partial<Record
       }
     }
   }
-  if (bad.length) throw new Error(`defineMessages ${ns}: ${bad.join('; ')}`);
-  const cur = catalogs.get(ns) ?? {};
-  for (const loc of LOCALES) if (cat[loc]) cur[loc] = { ...(cur[loc] ?? {}), ...cat[loc] };
-  catalogs.set(ns, cur);
+  return bad;
 }
 
 /**
@@ -97,6 +107,41 @@ export function resolveLocale(a: { requested?: unknown; user?: unknown; tenant?:
   return 'vi';
 }
 
+// [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — nhãn khai báo dịch được: `labelKey` dạng `<vùng tên>:<khoá>` cạnh `label` (Q-I18N-1) (đóng góp)
+/**
+ * True when `id` has the `<namespace>:<key>` shape used by `t()` and by `labelKey` on entity fields, entities, screens and menus.
+ * @bizcity-role GRD UIX
+ */
+export function isMessageId(id: unknown): id is string {
+  if (typeof id !== 'string') return false;
+  const i = id.indexOf(':');
+  return i > 0 && NS_RE.test(id.slice(0, i)) && KEY_RE.test(id.slice(i + 1));
+}
+/**
+ * Label to show for `locale`: `vi` always gets the declared `label` (Vietnamese is the source, old apps unchanged);
+ * another locale gets that locale's message for `labelKey` when the catalog has it, else the declared `label`.
+ * @bizcity-role UIX
+ */
+export function translateLabel(locale: Locale, labelKey: string | undefined, label: string): string {
+  if (!labelKey || locale === 'vi') return label;
+  const i = labelKey.indexOf(':');
+  return (i > 0 ? catalogs.get(labelKey.slice(0, i))?.[locale]?.[labelKey.slice(i + 1)] : undefined) ?? label;
+}
+/**
+ * Locale of the caller of an action: the user's `bizcity.ui.locale`, then the tenant setting, then `vi` (same order as `core.i18n.catalog`).
+ * A caller that is not a person (API key) or has no tenant skips that step.
+ * @bizcity-role UIX
+ */
+export async function callerLocale(ctx: { userMeta: { get(key: string): Promise<unknown> }; data: { tx: unknown }; tenant?: { id: string } }, requested?: unknown): Promise<{ locale: Locale; source: 'requested' | 'user' | 'tenant' | 'default' }> {
+  let user: unknown;
+  try { user = await ctx.userMeta.get(LOCALE_KEY); } catch { user = undefined; } // nuot-loi: khoá API / phiên không phải người ⇒ không có tuỳ chọn cá nhân
+  let tenant: unknown;
+  if (ctx.tenant?.id) { const tr = await getSetting(ctx.data.tx as Db, ctx.tenant.id, LOCALE_KEY); tenant = tr.source === 'default' ? undefined : tr.value; } // chưa đặt ở đơn vị ⇒ mặc định quyết
+  const locale = resolveLocale({ requested, user, tenant });
+  const source = isLocale(requested) ? 'requested' : isLocale(user) ? 'user' : isLocale(tenant) ? 'tenant' : 'default';
+  return { locale, source };
+}
+
 const DEC_RE = /^(-?)(\d+)(?:\.(\d+))?$/;
 /**
  * Số thập phân (chuỗi hoặc số nguyên) ⇒ chữ theo ngôn ngữ. Không qua Number. Sai khuôn ⇒ trả nguyên chuỗi.
@@ -112,13 +157,14 @@ export function formatDecimal(locale: Locale, v: string | number | bigint): stri
   return `${m[1]}${int}${m[3] !== undefined ? dec + m[3] : ''}`;
 }
 /**
- * Ngày YYYY-MM-DD ⇒ vi DD/MM/YYYY; en giữ ISO. Sai khuôn ⇒ trả nguyên.
+ * Ngày YYYY-MM-DD ⇒ DD/MM/YYYY ở mọi ngôn ngữ (Q-I18N-2). Sai khuôn ⇒ trả nguyên.
  * @bizcity-role FND UIX
  */
-export function formatDate(locale: Locale, d: string): string {
+// [2026-12-19 12:30 AM Võ Hoàng] PHASE-008 VFER-017 — Q-I18N-2: en cũng DD/MM/YYYY như web-shell (trước: en giữ ISO); tham số locale giữ để không phá chữ ký (đóng góp)
+export function formatDate(_locale: Locale, d: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
   if (!m) return d;
-  return locale === 'vi' ? `${m[3]}/${m[2]}/${m[1]}` : d;
+  return `${m[3]}/${m[2]}/${m[1]}`;
 }
 
 // Chuỗi dùng chung của khung giao diện (bốn trạng thái, nút cơ bản) — web-shell nạp qua core.i18n.catalog
@@ -139,12 +185,7 @@ export const i18nCatalogAction = defineAction({
   output: z.object({ locale: z.enum(LOCALES), source: z.enum(['requested', 'user', 'tenant', 'default']), messages: z.record(z.string(), z.record(z.string(), z.string())) }),
   expose: { http: { method: 'GET', path: '/api/v1/i18n' }, mcp: false, ai: 'read' },
   async handler(ctx, { locale, ns }) {
-    let user: unknown;
-    try { user = await ctx.userMeta.get(LOCALE_KEY); } catch { user = undefined; } // nuot-loi: khoá API / phiên không phải người ⇒ không có tuỳ chọn cá nhân
-    const tr = await getSetting(ctx.data.tx as Db, ctx.tenant.id, LOCALE_KEY);
-    const tenant = tr.source === 'default' ? undefined : tr.value; // chưa đặt ở đơn vị ⇒ để Accept-Language / mặc định quyết
-    const chosen = resolveLocale({ requested: locale, user, tenant });
-    const source: 'requested' | 'user' | 'tenant' | 'default' = isLocale(locale) ? 'requested' : isLocale(user) ? 'user' : isLocale(tenant) ? 'tenant' : 'default';
+    const { locale: chosen, source } = await callerLocale(ctx, locale); // [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — cùng một cách chọn ngôn ngữ với core.meta.* (đóng góp)
     const want = ns === undefined ? null : new Set(Array.isArray(ns) ? ns : ns.split(','));
     const messages: Record<string, Catalog> = {};
     for (const [name, c] of catalogs) {

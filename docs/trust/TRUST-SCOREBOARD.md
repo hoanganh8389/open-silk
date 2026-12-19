@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.7-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `f96b5082cd` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-18T12:55:34.647Z.
+Thước đo **0.7-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `d0fa80908c` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-19T11:47:10.777Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
@@ -64,8 +64,8 @@ Không có.
 | `T03.bao-mat` Máy kiểm bảo mật (bí mật, đường nguy hiểm) | core | có | 4 | PASS | `node tools/kiem-bao-mat.mjs --check` | mã thoát 0 |
 | `T04.vectors` Vector hợp đồng đồng bộ + định danh (chép từ bizcity-platform) | core | có | 5 | PASS | `packages/platform/test/sync-vectors.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
 | `T04.identity` Vector định danh | core | có | 2 | PASS | `packages/platform/test/identity-vectors.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
-| `T04.matrix-cake` Tương thích với open-cake: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only cake) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only cake --cake ${OPENSILK_CAKE_DIR} --cake-ref origin/main` | mã thoát 0 · open-cake@5403ec0ea2 |
-| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 0 · open-ketoan@c1b8f205e0 |
+| `T04.matrix-cake` Tương thích với open-cake: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only cake) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only cake --cake ${OPENSILK_CAKE_DIR} --cake-ref origin/main` | mã thoát 0 · open-cake@22c02dbdc2 |
+| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 0 · open-ketoan@c67448202f |
 | `T05.restore` Diễn tập sao lưu → khôi phục, đối soát dữ liệu + lược đồ (TE0-5) | core | có | 6 | PASS | `packages/platform/test/dien-tap-khoi-phuc.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `T05.rehearsal` Diễn tập nâng cấp có đo bất biến (sổ, danh mục, chứng từ) | core | có | 6 | PASS | `packages/platform/test/dien-tap.test.mjs` | 12 ca: 12 qua · 0 trượt · 0 bỏ qua |
 | `T06.reconcile` Đối chiếu trục giữa hai bản cài | core | có | 4 | PASS | `packages/platform/test/sync-reconcile.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
@@ -76,8 +76,8 @@ Không có.
 | `T08.f1-loop` Vòng F1: phát hiện ⇒ kế hoạch ⇒ áp ⇒ kiểm lại độc lập | core | có | 3 | PASS | `packages/platform/test/inspect-repair.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `T08.guards` Chặn trước khi áp (kế hoạch bị sửa, hết hạn, thiếu quyền, lỗi đã đổi) + mức rủi ro F0…F4 | core | có | 3 | PASS | `packages/platform/test/inspect-repair.test.mjs` (2 ca) | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
 | `T09.ledger-check` Sổ lỗi đúng khuôn, mức phòng không vượt bằng chứng, sổ nợ không tăng | core | có | 4 | PASS | `node tools/kiem-loi-da-gap.mjs --check` | mã thoát 0 |
-| `T09.ledger-tool` Bản ghi tri thức + vòng đời từ bằng chứng | core | có | 4 | PASS | `packages/platform/test/kiem-loi-da-gap.test.mjs` | 40 ca: 40 qua · 0 trượt · 0 bỏ qua |
-| `T09.code-quality` Nợ chất lượng mã (độ phức tạp, trùng lặp, vòng phụ thuộc) không tăng so với sổ nợ — bizcity_code_quality@1 | core | không | 2 | FAIL | `node tools/kiem-lean-code.mjs` | mã thoát 1 · bizcity-platform@d4570b763c — kiem-lean-code: 872 phát hiện · sổ nợ 877 · mới 3 · tăng 6 · dời 1 · trả 8 · miễn tạm 0 — KHÔNG ĐẠT |
+| `T09.ledger-tool` Bản ghi tri thức + vòng đời từ bằng chứng | core | có | 4 | PASS | `packages/platform/test/kiem-loi-da-gap.test.mjs` | 41 ca: 41 qua · 0 trượt · 0 bỏ qua |
+| `T09.code-quality` Nợ chất lượng mã (độ phức tạp, trùng lặp, vòng phụ thuộc) không tăng so với sổ nợ — bizcity_code_quality@1 | core | không | 2 | FAIL | `node tools/kiem-lean-code.mjs` | mã thoát 1 · bizcity-platform@d4570b763c — kiem-lean-code: 872 phát hiện · sổ nợ 877 · mới 5 · tăng 8 · dời 5 · trả 10 · miễn tạm 0 — KHÔNG ĐẠT |
 | `A01.modules` Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/modules.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `A02.data` Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng | app:personal-assets | có | 15 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A03.isolation` Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |

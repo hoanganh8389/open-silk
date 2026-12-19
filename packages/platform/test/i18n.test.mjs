@@ -56,7 +56,8 @@ test('định dạng: số bằng chuỗi (vi 1.234.567,5 · en 1,234,567.5), s�
   assert.equal(I.formatDecimal('vi', 1000), '1.000');
   assert.equal(I.formatDecimal('vi', 'không phải số'), 'không phải số');
   assert.throws(() => I.formatDecimal('vi', 0.1), /R-MONEY/);
-  assert.deepEqual([I.formatDate('vi', '2026-12-02'), I.formatDate('en', '2026-12-02'), I.formatDate('vi', '02/12')], ['02/12/2026', '2026-12-02', '02/12']);
+// [2026-12-19 12:30 AM Võ Hoàng] PHASE-008 VFER-017 — Q-I18N-2: formatDate en cũng DD/MM/YYYY (đóng góp)
+  assert.deepEqual([I.formatDate('vi', '2026-12-02'), I.formatDate('en', '2026-12-02'), I.formatDate('vi', '02/12')], ['02/12/2026', '02/12/2026', '02/12']);
 });
 
 test('core.i18n.catalog: mặc định vi; đơn vị đặt en ⇒ en; người đặt vi ⇒ vi (thắng đơn vị); tham số thắng; khoá chưa dịch lùi tiếng Việt; lọc vùng tên', { skip }, async () => {

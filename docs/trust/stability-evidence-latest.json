@@ -1084,15 +1084,15 @@
       ]
     },
     "packages/platform/test/stab-ps01-latency-slo.test.mjs": {
-      "at": "2026-12-18T14:29:47.463Z",
-      "commit": "8fb2d5d12e8150ddfc3a437b29ba3c563d030bb8",
+      "at": "2026-12-19T10:21:15.518Z",
+      "commit": "2c0334c0622066682a8e80f32c50629c69d33e6d",
       "dirty": false,
       "node": "v22.23.5",
       "platform": "linux",
       "machine": "linux-ref",
-      "sha": "962ea1c1b46032c73b70365043020d51ba66b6d2caf5a4e607ee00b463a7d059",
+      "sha": "a3b65d61e948d7ccc683e9e0e77e0f9930cc0650533714b078dd83444486c171",
       "exit": 1,
-      "run_id": "20261218T142739808Z-986e22e25a858680",
+      "run_id": "20261219T101926194Z-6e81c21c23a2afae",
       "run_status": "FAIL",
       "tests": [
         {
@@ -1101,7 +1101,7 @@
         },
         {
           "name": "STAB PS-01 systematic: 3 biến thể tải sinh từ seed <seed> (song song 1–4, tỉ lệ đọc / danh sách) giữ SLO",
-          "status": "pass"
+          "status": "fail"
         },
         {
           "name": "STAB PS-01 negative: đột biến chậm 10 % lượt và đột biến một lượt hỏng đều bị oracle bắt",
@@ -1111,27 +1111,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T142739808Z-986e22e25a858680",
-          "run_status": "FAIL"
+          "run_id": "20261219T101821547Z-108df744119a3000",
+          "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T142804923Z-b31fb2a617fa1d3e",
-          "run_status": "FAIL"
+          "run_id": "20261219T101854406Z-8c5ffd1ed764174d",
+          "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T142826195Z-1bb0dcfa749dfc05",
+          "run_id": "20261219T101926194Z-6e81c21c23a2afae",
           "run_status": "FAIL"
         },
         {
           "seed": 3,
-          "run_id": "20261218T142853102Z-f8de1bfb40c4e5dd",
+          "run_id": "20261219T101956288Z-3eba70b046f828ce",
           "run_status": "FAIL"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T142919194Z-b91bc7e59b82b06c",
+          "run_id": "20261219T102033191Z-fc04b69138bddb79",
           "run_status": "FAIL"
         }
       ]
@@ -1455,6 +1455,36 @@
       "machine": null,
       "files": [
         "packages/platform/test/stab-bc03-app-smoke.test.mjs"
+      ]
+    },
+    {
+      "at": "2026-12-19T08:33:04.829Z",
+      "commit": "fb777c88a2396b3d11400e4afe691b8c5ac7c695",
+      "dirty": false,
+      "budget": "deep",
+      "only": [
+        "PS-01"
+      ],
+      "node": "v22.23.5",
+      "platform": "linux",
+      "machine": "linux-ref",
+      "files": [
+        "packages/platform/test/stab-ps01-latency-slo.test.mjs"
+      ]
+    },
+    {
+      "at": "2026-12-19T10:18:21.540Z",
+      "commit": "2c0334c0622066682a8e80f32c50629c69d33e6d",
+      "dirty": false,
+      "budget": "deep",
+      "only": [
+        "PS-01"
+      ],
+      "node": "v22.23.5",
+      "platform": "linux",
+      "machine": "linux-ref",
+      "files": [
+        "packages/platform/test/stab-ps01-latency-slo.test.mjs"
       ]
     }
   ]

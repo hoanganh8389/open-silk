@@ -37,6 +37,8 @@ export interface WebMenuItem {
   path?: string;
   /** Mã chức năng hiển thị cạnh tên (vd "HD01"). */
   code?: string;
+  /** [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — khoá dịch của nhãn: `<khoá module>:<khoá chữ>` khai ở `messages` của defineModule; khung giao diện dịch, thiếu bản dịch ⇒ `label`. (đóng góp) */
+  labelKey?: string;
   permission?: string;
   children?: WebMenuItem[];
 }
@@ -96,8 +98,10 @@ export function defineWebModule<C>(def: WebModuleDef<C>): Readonly<WebModuleDef<
   // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W2: nhận cả trang chủ /app/<key> (manifest mẫu hop-dong đặt menu ở đó)
   const checkPath = (where: string, p?: string) => { if (p !== undefined && p !== base.slice(0, -1) && !p.startsWith(base)) bad.push(`${where} "${p}" phải nằm dưới ${base} (hoặc là trang chủ ${base.slice(0, -1)})`); };
   const checkPerm = (where: string, p?: string) => { if (p !== undefined && !PERM_RE.test(p)) bad.push(`${where}: quyền "${p}" sai khuôn <module>:<việc>`); };
+  // [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — labelKey của menu phải thuộc vùng tên của chính module (đóng góp)
+  const checkLabelKey = (where: string, k?: string) => { if (k !== undefined && !new RegExp(`^${def.key}:[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$`).test(k)) bad.push(`${where}: labelKey "${k}" phải dạng ${def.key}:<khoá chữ>`); };
   const walk = (items: WebMenuItem[] = []) => {
-    for (const m of items) { checkPath(`menu ${m.key}`, m.path); checkPerm(`menu ${m.key}`, m.permission); walk(m.children); }
+    for (const m of items) { checkPath(`menu ${m.key}`, m.path); checkPerm(`menu ${m.key}`, m.permission); checkLabelKey(`menu ${m.key}`, m.labelKey); walk(m.children); }
   };
   walk(def.menu);
   for (const r of def.routes ?? []) { checkPath('route', r.path); checkPerm(`route ${r.path}`, r.permission); }

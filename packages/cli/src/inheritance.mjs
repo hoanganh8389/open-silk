@@ -53,7 +53,8 @@ export const OPERATIONS = Object.freeze({
   // [2026-12-18 04:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b — Silk Completion Gate (bizcity-platform #294–#297): gate đọc cả mô tả PR (--pr-body <tệp trong app>); chạy bóng trên PR đã merge (silk.shadow, chỉ báo cáo);
   //   --business-path chỉ để đo thử đường nghiệp vụ. Không có --strict ở đây: bật chặn là quyết định của chủ dự án (Q-SCG-2).
   'silk.gate': op('platform_tooling', SILK, ['gate', '--repo', '<app>', '--json'], { options: ['--base', '--head'], fileOptions: ['--pr-body'] }),
-  'silk.shadow': op('platform_tooling', SILK, ['gate', '--repo', '<app>', '--shadow', '<file>'], { multiOptions: ['--business-path'] }),
+  'silk.shadow': op('platform_tooling', SILK, ['gate', '--repo', '<app>', '--shadow', '<file>'], { multiOptions: ['--business-path'], timeoutMs: 1_800_000 }), // [2026-12-19 03:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-8 — chạy bóng trên ~120 PR mất ~7 phút
+  'silk.kpi': op('platform_tooling', SILK, ['kpi', '--repo', '<app>', '--json'], { options: ['--since', '--ref'] }), // [2026-12-19 03:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-8 — Native Capture, Cross-repo Reuse
   'neuralese.project': op('platform_tooling', 'tools/neuralese.mjs', ['project', '<file>', '--repo', '<app>'], { options: ['--level', '--budget'], exits: { 1: 'INVALID', 3: 'BUDGET_TOO_SMALL' }, assess: 'projection' }),
   'library.search': op('platform_tooling', 'tools/library-agent.mjs', ['search', '<query>', '--release', '<core>', '--json'], { options: ['--limit', '--kind'], exits: { 3: 'INDEX_STALE' } }),
   'lint.check': op('platform_tooling', 'tools/lint.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),

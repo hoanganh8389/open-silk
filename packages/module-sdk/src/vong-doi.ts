@@ -35,7 +35,15 @@ export interface ModuleExtension {
   /** Thư mục migration riêng của module (một nguồn migration, R-CORE-3). */
   migrations?: URL | string;
   lifecycle?: ModuleLifecycle;
+  // [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — danh mục chữ của module (đóng góp)
+  /** Chữ giao diện của module: `vi` là nguồn (bắt buộc), `en` dịch; vùng tên = khoá module (`t('<khoá>:<khoá chữ>')`, `labelKey`). */
+  messages?: ModuleMessages;
 }
+/**
+ * Message catalog a module declares in `defineModule`: Vietnamese source (required) and optional translations, keyed `<key>` (namespace = module key).
+ * @bizcity-role CTR UIX
+ */
+export interface ModuleMessages { vi: Record<string, string>; en?: Record<string, string> }
 
 const MODULE_KEY_RE = /^[a-z][a-z0-9-]*$/;
 

@@ -11,6 +11,18 @@
  */
 export interface FormatOptions { locale?: string; timeZone?: string }
 const DEF_LOCALE = 'vi-VN';
+
+// [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — mã ngôn ngữ giao diện ⇒ locale Intl cho số / tiền (Q-I18N-3: số theo ngôn ngữ; Q-I18N-2: ngày luôn dd/MM/yyyy) (đóng góp)
+/**
+ * Map a UI language code (`vi`, `en`, or a full BCP-47 tag) to the Intl locale used for numbers and money.
+ * `vi` ⇒ `vi-VN` (1.234.567,5), `en` ⇒ `en-US` (1,234,567.5); a full tag passes through; anything else ⇒ `vi-VN`.
+ * @bizcity-role FND UIX
+ */
+export function intlLocale(lang: string | null | undefined): string {
+  if (lang === 'en') return 'en-US';
+  if (lang === 'vi' || !lang) return DEF_LOCALE;
+  return /^[a-z]{2,3}-[A-Z]{2}$/.test(lang) ? lang : DEF_LOCALE;
+}
 const DEF_TZ = 'Asia/Ho_Chi_Minh';
 
 // [2026-12-10 08:56 PM Johnny Chu - Chu Hoàng Anh] L-120 (DK-080 D11) — miễn: chỉ giữ đối tượng Intl.NumberFormat theo locale + số lẻ, không đọc dữ liệu

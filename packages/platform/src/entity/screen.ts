@@ -13,6 +13,7 @@ import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Permission } from '../core/auth.js';
 import { MONEY_SCALE } from '@bizcity/contracts';
 import { listDefJson } from '../core/list.js';
+import { callerLocale, isMessageId, translateLabel, type Locale } from '../core/i18n.js';
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — màn / menu của module đã tắt ở đơn vị bị ẩn
 import { disabledGatedModules, unloadedModules } from '../core/module-registry.js';
 import { entityExtensions, getEntity, refDisplayOf, type EntityDef, type FieldDef } from './entity.js';
@@ -39,6 +40,8 @@ export interface ScreenInput {
   key?: string;
   entity: string;
   label?: string;
+  /** [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — khoá dịch của nhãn màn; bỏ trống mà không khai `label` ⇒ lấy `labelKey` của thực thể. (đóng góp) */
+  labelKey?: string;
   views: readonly ScreenView[];
   searchable?: readonly string[];
   filters?: readonly string[];
@@ -52,7 +55,7 @@ export interface ScreenInput {
   activities?: boolean;
   /** Trường mở rộng của app nào hiện trên form / chi tiết (extendEntity). */
   app?: string;
-  menu?: { group: string; label?: string; order?: number };
+  menu?: { group: string; label?: string; labelKey?: string; order?: number };
 }
 
 interface ActionRef { verb: string; id: string; label: string; effect: 'read' | 'write'; permission: Permission | 'public' }
@@ -65,7 +68,8 @@ export interface ScreenDef {
   key: string; entity: EntityDef; label: string; views: readonly ScreenView[];
   search: string[]; filters: string[]; columns: string[]; actions: ActionRef[]; bulk: ActionRef[];
   import: ActionRef | null; export: { action: ActionRef; formats: ExportFormat[] } | null; activities: boolean; app?: string;
-  menu?: { group: string; label: string; order: number };
+  menu?: { group: string; label: string; labelKey?: string; order: number };
+  labelKey?: string;
 }
 
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — sổ màn nhận cả màn chứng từ (document-screen.ts tự đăng ký bộ sinh metadata, tránh import vòng)
@@ -76,7 +80,8 @@ export interface ScreenDef {
 export interface DocumentScreenDef {
   kind: 'document'; key: string; label: string; docType: string; views: readonly ScreenView[]; columns: string[]; filters: string[]; activities: boolean;
   create: AnyActionDef | null; permission: Permission; states: Record<string, { label: string; group: string }>;
-  menu?: { group: string; label: string; order: number };
+  menu?: { group: string; label: string; labelKey?: string; order: number };
+  labelKey?: string;
 }
 /**
  * Any registered screen: an entity `ScreenDef` or a `DocumentScreenDef`.
@@ -168,10 +173,11 @@ export function defineScreen(input: ScreenInput): ScreenDef {
     exp = { action: refOf(e, 'export', who), formats };
   }
   if (input.menu && !GROUP_RE.test(input.menu.group)) throw new Error(`${who}: menu.group không hợp lệ`);
+  const lk = labelKeysOf(who, input, input.menu, e.labelKey); // [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — khoá dịch đi theo nhãn (đóng góp)
   const def: ScreenDef = {
     key, entity: e, label: input.label ?? e.label, views: [...input.views], search, filters, columns, actions, bulk, import: imp, export: exp,
-    activities: !!input.activities, ...(input.app ? { app: input.app } : {}),
-    ...(input.menu ? { menu: { group: input.menu.group, label: input.menu.label ?? input.label ?? e.label, order: input.menu.order ?? 100 } } : {}),
+    activities: !!input.activities, ...(input.app ? { app: input.app } : {}), ...lk.screen,
+    ...(input.menu ? { menu: { group: input.menu.group, label: input.menu.label ?? input.label ?? e.label, ...lk.menu, order: input.menu.order ?? 100 } } : {}),
   };
   screens.set(key, def);
   bulkActionDefs.set(key, bulkDefs);
@@ -266,6 +272,37 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
   };
 }
 
+// [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — kiểm khuôn khoá dịch của màn / menu; menu không khai nhãn riêng ⇒ dùng khoá của màn (đóng góp)
+/**
+ * Check a screen's `labelKey` and its menu's `labelKey`; returns `{ labelKey }` pieces to spread into the screen and menu (a screen without its own label inherits `inherited`, a menu without its own label inherits the screen key).
+ * @bizcity-role GRD UIX
+ */
+export function labelKeysOf(who: string, own: { label?: string; labelKey?: string }, menu?: { label?: string; labelKey?: string }, inherited?: string): { screen?: { labelKey: string }; menu?: { labelKey: string } } {
+  for (const k of [own.labelKey, menu?.labelKey]) if (k !== undefined && !isMessageId(k)) throw new Error(`${who}: labelKey "${k}" phải dạng <vùng tên>:<khoá>`);
+  const screen = keyOf(own, inherited); // nhãn lấy từ đâu thì khoá lấy từ đó
+  const m = menu && keyOf(menu, screen);
+  return { ...(screen && { screen: { labelKey: screen } }), ...(m && { menu: { labelKey: m } }) };
+}
+const keyOf = (o: { label?: string; labelKey?: string }, inherited?: string): string | undefined => o.labelKey ?? (o.label === undefined ? inherited : undefined);
+const hasKeys = (s: AnyScreenDef): boolean => !!(s.labelKey || s.menu?.labelKey || (s.kind !== 'document' && Object.values(s.entity.fields).some((f) => f.labelKey)));
+type Labeled = { name: string; label: string };
+/**
+ * Translate the labels of a built screen metadata object for `locale` (screen, menu, and for entity screens list columns, filters and form fields); returns a new object.
+ * @bizcity-role UIX
+ */
+export function localizeScreenMeta<M extends Record<string, unknown>>(m: M, s: AnyScreenDef, locale: Locale): M {
+  if (locale === 'vi' || !hasKeys(s)) return m;
+  const fields = s.kind === 'document' ? {} : s.entity.fields as Record<string, FieldDef | undefined>;
+  const tr = <T extends Labeled>(xs: unknown): T[] => (xs as T[]).map((x) => ({ ...x, label: translateLabel(locale, fields[x.name]?.labelKey, x.label) }));
+  const out: Record<string, unknown> = { ...m, label: translateLabel(locale, s.labelKey, String(m.label)) };
+  const list = m.list as { columns: unknown; filters: unknown } | null | undefined;
+  if (list && s.kind !== 'document') out.list = { ...list, columns: tr(list.columns), filters: tr(list.filters) };
+  const form = m.form as { fields: unknown } | null | undefined;
+  if (form) out.form = { ...form, fields: tr(form.fields) };
+  if (s.menu && m.menu) out.menu = { ...(m.menu as object), label: translateLabel(locale, s.menu.labelKey, s.menu.label) };
+  return out as M;
+}
+
 // [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] DX-P1 — chủ chốt 2026-12-04 (mục 4): `disabled` = màn người xem ĐỌC ĐƯỢC nhưng đang ẩn vì module của nó tắt ở đơn vị ⇒ giao diện báo
 //   "phân hệ đang tắt" thay vì "chưa có quyền". Màn người xem không đọc được thì không nêu (không lộ có màn đó). Trường tuỳ chọn: người gọi cũ không đổi.
 const Out = z.object({ screens: z.array(z.record(z.string(), z.unknown())), disabled: z.array(z.object({ key: z.string(), module: z.string() })).optional() });
@@ -278,7 +315,10 @@ export const screensMetaAction = defineAction({
   input: z.object({ key: z.string().optional() }), output: Out, expose: { http: { method: 'GET', path: '/api/v1/meta/screens' }, mcp: true, ai: 'read' },
   async handler(ctx, { key }) {
     const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: màn của module đã tắt ⇒ không có (như thiếu quyền)
-    const list = listScreens().filter((s) => (!key || s.key === key) && !off.has(s.key.split('.')[0]!)).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
+    const shown = listScreens().filter((s) => (!key || s.key === key) && !off.has(s.key.split('.')[0]!));
+    // [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — chỉ hỏi ngôn ngữ người gọi khi có màn khai labelKey (app chưa dùng: không thêm truy vấn) (đóng góp)
+    const locale = shown.some(hasKeys) ? (await callerLocale(ctx)).locale : 'vi';
+    const list = shown.map((s) => { const m = anyScreenMeta(s, (p) => ctx.can(p)) as Record<string, unknown> | null; return m && localizeScreenMeta(m, s, locale); }).filter(Boolean);
     // [2026-12-07 12:50 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-09 L-179 — module KHÔNG NẠP (chưa cài) không phải "đang tắt": không nêu ở disabled (giao diện không mời bật một phân hệ không chạy)
     const disabled = off.size ? listScreens().filter((s) => (!key || s.key === key) && off.has(s.key.split('.')[0]!) && !unloadedModules().has(s.key.split('.')[0]!) && ctx.can(readPermOf(s))).map((s) => ({ key: s.key, module: s.key.split('.')[0]! })) : [];
     return { screens: list as Record<string, unknown>[], ...(disabled.length ? { disabled } : {}) };
@@ -295,9 +335,11 @@ export const menuMetaAction = defineAction({
   expose: { http: { method: 'GET', path: '/api/v1/meta/menu' }, mcp: false },
   async handler(ctx) {
     const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: menu không còn mục của module đã tắt
-    const items = listScreens().filter((s) => s.menu && ctx.can(readPermOf(s)) && !off.has(s.key.split('.')[0]!)).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
+    const shown = listScreens().filter((s) => s.menu && ctx.can(readPermOf(s)) && !off.has(s.key.split('.')[0]!));
+    const locale = shown.some((s) => s.menu!.labelKey) ? (await callerLocale(ctx)).locale : 'vi'; // [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 (đóng góp)
+    const items = shown.map((s) => ({ group: s.menu!.group, screen: s.key, label: translateLabel(locale, s.menu!.labelKey, s.menu!.label), order: s.menu!.order }));
     const groups = [...new Set(items.map((i) => i.group))].sort().map((g) => ({
-      group: g, items: items.filter((i) => i.group === g).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'vi')).map(({ screen, label, order }) => ({ screen, label, order })),
+      group: g, items: items.filter((i) => i.group === g).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, locale)).map(({ screen, label, order }) => ({ screen, label, order })),
     }));
     return { groups };
   },

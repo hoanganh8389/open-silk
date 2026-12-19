@@ -5,7 +5,7 @@
 //   của một lượt trong sổ bằng chứng. Chỉ số chưa có nguồn biên nhận ⇒ UNKNOWN có lý do, không bao giờ đoán; mẫu số 0 ⇒ UNKNOWN.
 //   Số đo của intake.gate chỉ được đọc khi kết quả tin được (đúng khuôn, digest khớp, đúng cohort đã đóng băng).
 import { intakeTrusted } from './phase-close.mjs';
-import { applyMetrics, planMetrics, regressionMetrics, toolMetrics } from './phase-receipts.mjs'; // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — biên nhận kế hoạch theo app
+import { applyMetrics, planMetrics, regressionMetrics, silkMetrics, toolMetrics } from './phase-receipts.mjs'; // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — biên nhận kế hoạch theo app
 
 export const SCOREBOARD_SCHEMA = 'bizcity_phase_scoreboard@1';
 const INTAKE_SOURCE = 'intake.gate (bizcity-platform, pinned) on the frozen cohort';
@@ -26,6 +26,17 @@ const NOT_WIRED = [
   ['time_manual_cost', 'Time / Manual Steps / Cost', 'no matched before/after task measurements'],
   ['rollback_proof', 'Rollback Proof', 'per-app recovery receipts (UIU-07b) do not exist yet'],
   ['agent_efficiency', 'Agent Efficiency', 'no matched ON-07 benchmark runs (B0–B3)'],
+];
+// [2026-12-19 03:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-8 — bảng chỉ số Silk Completion Gate (doc 56 §5); không có biên nhận ⇒ UNKNOWN
+const SILK_ROWS = [
+  ['silk_task_coverage', 'Business Task Coverage', 'no `bizcity tool run silk.shadow --receipt` receipt given (--tool-receipt)'],
+  ['silk_missing_rate', 'Missing Silk Decision Rate', 'no `bizcity tool run silk.shadow --receipt` receipt given (--tool-receipt)'],
+  ['silk_native_capture', 'Native Capture Rate', 'no `bizcity tool run silk.kpi --receipt` receipt given (--tool-receipt)'],
+  ['silk_decision_mix', 'Reuse / Evolve / Create / NO-OP', 'no `bizcity tool run silk.shadow --receipt` receipt given (--tool-receipt)'],
+  ['silk_version_integrity', 'Version Integrity', 'no `bizcity tool run silk.shadow --receipt` receipt given (--tool-receipt)'],
+  ['silk_cross_repo_reuse', 'Cross-repo Reuse', 'no `bizcity tool run silk.kpi --receipt` receipt given (--tool-receipt)'],
+  ['silk_rediscovery_avoided', 'Rediscovery Avoided', 'needs intake receipts (find / dupes before code) — none are recorded yet; counted as events, never money or tokens'],
+  ['silk_process_cost', 'Silk process cost', 'no `bizcity tool run silk.shadow --receipt` receipt given (--tool-receipt); tokens stay UNKNOWN until opensilk-benchmarks measures them'],
 ];
 
 /** Chỉ số phụ lục §7 lấy từ số đo của intake.gate. `m` = metrics tin được, hoặc null. */
@@ -73,9 +84,10 @@ function gateRow(closure, intake, trusted) {
 }
 export function phaseScoreboard({ closure, intake, cohort, intakeRun = null, plans = { accepted: [], rejected: [] }, tools = { accepted: [], rejected: [] }, regressions = [], applies = { accepted: [], rejected: [] } }) {
   const trusted = intakeTrusted(intake, cohort);
-  const fromPlans = { ...planMetrics(plans), ...toolMetrics(tools), ...regressionMetrics(regressions), ...applyMetrics(applies) };
+  const fromPlans = { ...planMetrics(plans), ...toolMetrics(tools), ...regressionMetrics(regressions), ...applyMetrics(applies), ...silkMetrics(tools) };
   const metrics = [
     ...NOT_WIRED.map(([id, title, reason]) => ({ id, title, ...(fromPlans[id] ?? unknown(reason)) })),
+    ...SILK_ROWS.map(([id, title, reason]) => ({ id, title, ...(fromPlans[id] ?? unknown(reason)) })),
     ...intakeMetrics(trusted ? intake.metrics ?? null : null, untrustedWhy(intake, cohort)),
     gateRow(closure, intake, trusted),
   ];

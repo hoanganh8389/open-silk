@@ -40,9 +40,11 @@ test('I18N-INV-3: ô nhập số kiểu Việt đọc lại đúng số đã hi�
   for (const v of NUMS) assert.equal(K.numTyped(K.numText(v)).value, v, K.numText(v));
 });
 
-test('I18N-INV-3: giao diện tiếng Anh mà không truyền format ⇒ ô số VẪN hiện kiểu Việt', () => {
+// [2026-12-19 12:30 AM Võ Hoàng] PHASE-008 VFER-017 — Q-I18N-3 đã chốt: số theo ngôn ngữ ⇒ giao diện tiếng Anh không truyền format hiện kiểu Anh, không provider vẫn kiểu Việt (đóng góp)
+test('I18N-INV-3: giao diện tiếng Anh mà không truyền format ⇒ ô số hiện kiểu Anh (VFER-017); không provider ⇒ kiểu Việt', () => {
   const html = renderToStaticMarkup(h(W.I18nProvider, { locale: 'en' }, h(K.NumInput, { value: 1234.5, onChange() {} })));
-  assert.match(html, /value="1\.234,5"/);
+  assert.match(html, /value="1,234\.5"/);
+  assert.match(renderToStaticMarkup(h(K.NumInput, { value: 1234.5, onChange() {} })), /value="1\.234,5"/);
 });
 
 // [2026-12-14 11:07 PM Johnny Chu - Chu Hoàng Anh] VFER-013 — đọc số theo locale; trước khi sửa "1,234.5" ra 1.2345

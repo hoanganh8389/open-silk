@@ -10,7 +10,7 @@ import type { Call } from './components.js';
 import { Btn, Sheet } from './ui-kit.js';
 import { Field } from './form-kit.js';
 import { dateTime, type FormatOptions } from './format.js';
-import { useT } from './i18n.js';
+import { useFormat, useT } from './i18n.js';
 import type { LockProblem } from './lock-model.js';
 import type { RoleOption } from './invite-model.js';
 import { RESET_MODES, roleChoices, runReset, runRoleChange, type ResetDone, type ResetMode } from './account-model.js';
@@ -50,7 +50,7 @@ export interface ResetPasswordSheetProps {
  * @bizcity-role UIX GRD
  */
 export function ResetPasswordSheet({ open, call, user, onClose, onDone, format, initialMode, initialProblem, initialDone }: ResetPasswordSheetProps): ReactElement | null {
-  const { t } = useT();
+  const { t } = useT(); const fmt = useFormat(format); // [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — không truyền `format` ⇒ ngữ cảnh (đóng góp)
   const [mode, setMode] = useState<ResetMode>(initialMode ?? 'email');
   const [pw, setPw] = useState('');
   const [stepUp, setStepUp] = useState(initialProblem?.fix === 'step_up');
@@ -77,7 +77,7 @@ export function ResetPasswordSheet({ open, call, user, onClose, onDone, format, 
   return (
     <Sheet open title={t(done ? `pw.done_${done.mode}_title` : 'pw.title', { name })} onClose={onClose} busy={busy} footer={footer}>
       {done ? <div className="bz-inv" data-done={done.mode}>
-        <p>{t(`pw.done_${done.mode}`, { name, email: user.email, at: done.expiresAt ? dateTime(done.expiresAt, format) : '' })}</p>
+        <p>{t(`pw.done_${done.mode}`, { name, email: user.email, at: done.expiresAt ? dateTime(done.expiresAt, fmt) : '' })}</p>
         {done.temporaryPassword && <div className="bz-inv-pw">
           <span>{t('invite.temp_password')}</span>
           <code data-secret="once">{done.temporaryPassword}</code>

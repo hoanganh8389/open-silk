@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-008 (#706) — khung chứng từ: đầu phiếu, nhóm trường, thẻ giữ dữ liệu, tóm tắt, đính kèm, tóm tắt lỗi, thanh lệnh do Document / Workflow cấp
 import { useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { useT } from './i18n.js';
+import { useFormat, useT } from './i18n.js';
 import { styleEl } from './style-el.js';
 import { money, type FormatOptions } from './format.js';
 import { Badge, Btn, cx } from './ui-kit.js';
@@ -86,9 +86,11 @@ export interface SummaryLine { key: string; label: string; value: number | strin
  * @bizcity-role UIX
  */
 export function DocumentSummary({ lines, currency, note, format }: { lines: SummaryLine[]; currency?: string; note?: string; format?: FormatOptions }): ReactElement {
+  // [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — không truyền `format` ⇒ lấy locale số / múi giờ từ I18nProvider (đóng góp)
+  const f = useFormat(format);
   return <div className="bz-doc-sum">
     <dl>{lines.map((l) => <div key={l.key} className={cx(l.strong && 'bz-doc-strong')} data-key={l.key}>
-      <dt>{l.label}</dt><dd>{typeof l.value === 'number' ? money(l.value, { ...format, blankZero: false }) : l.value ?? '—'}{currency && l.value !== null ? ` ${currency}` : ''}</dd></div>)}</dl>
+      <dt>{l.label}</dt><dd>{typeof l.value === 'number' ? money(l.value, { ...f, blankZero: false }) : l.value ?? '—'}{currency && l.value !== null ? ` ${currency}` : ''}</dd></div>)}</dl>
     {note && <small>{note}</small>}
   </div>;
 }

@@ -1,6 +1,7 @@
 // @bizcity-layer P observability
 // [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-21 03:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B1 (S038-3, S038-4, S038-11): nhật ký lỗi cố định logs/ — tách dòng ≥ LOG_FILE_LEVEL ra tệp xoay vòng, lỗi khởi động / tiến trình ghi đồng bộ, version + commit trong mọi dòng
+// [2026-12-19 06:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — thư mục tệp này quét (cho bộ phân tích ảnh hưởng test, không đổi hành vi): @bizcity-impact scans runtime
 /**
  * Nhật ký lỗi cố định của bản cài (PHASE-038, docs/phases/PHASE-038-NHAT-KY-LOI-CO-DINH/10-NGHIEN-CUU-GHI-LOG.md §7).
  *

@@ -5,7 +5,7 @@
 //   tỉ lệ lỗi ≤ error_rate_max, lượt hỏng nằm trong mẫu số. positive / systematic chỉ tính trên máy linux-ref (ngoài linux-ref ⇒ bỏ qua ⇒ BLOCKED, không PASS).
 //   Đột biến (negative): 10 % lượt chờ thêm 80 ms ⇒ p95 vượt; một lượt ném lỗi ⇒ tỉ lệ lỗi vượt. Cả hai phải bị oracle bắt trên mọi máy.
 //   Chạy lại: STAB_SEED=<seed> node --test packages/platform/test/stab-ps01-latency-slo.test.mjs
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { csdlMoi, skip } from './_csdl.mjs';
@@ -15,11 +15,13 @@ const SEED = Number(process.env.STAB_SEED ?? 20261218);
 const B = nganSach('PS-01');
 const url = await csdlMoi('oc_t_stab_ps01');
 if (url) { const pg = (await import('pg')).default; const c = new pg.Client({ connectionString: url }); await c.connect(); try { await c.query(readFileSync(new URL('./golden/0001_golden.sql', import.meta.url), 'utf8')); } finally { await c.end(); } }
+// [2026-12-19 03:26 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R (ADR-0020 D4) — dòng sẵn nạp qua đường nhập của lõi (napQuaNhap); đóng pool của tiến trình này cuối tệp.
+after(async () => { if (url) await (await import('../dist/db/client.js')).db.destroy(); });
 const base = { warmup: 100, heapPoints: 1, getEvery: 1, listEvery: 1, mutant: null };
 const tom = (r) => `mẫu ${r.n} · p95 ${phanVi(r.ms, 95)?.toFixed(1)} ms · p99 ${phanVi(r.ms, 99)?.toFixed(1)} ms · lỗi ${r.errors}`;
 
 test('STAB PS-01 positive: hồ sơ tải đã duyệt (số lượt, số luồng, cỡ dữ liệu) nằm trong SLO p95 / p99 / tỉ lệ lỗi', { skip: boQua(skip, true) }, async (t) => {
-  const r = chayTai({ ...base, tenant: await donViTai(url, `ps01p${SEED % 1000}`, B.seed_rows), rounds: B.rounds, concurrency: B.concurrency, seed: SEED });
+  const r = chayTai({ ...base, tenant: await donViTai(url, `ps01p${SEED % 1000}`, B.seed_rows, { quaNhap: true }), rounds: B.rounds, concurrency: B.concurrency, seed: SEED });
   t.diagnostic(tom(r));
   assert.equal(r.n, B.rounds);
   assert.deepEqual(viPhamDoTre(r, B), []);
@@ -27,7 +29,7 @@ test('STAB PS-01 positive: hồ sơ tải đã duyệt (số lượt, số luồ
 
 test(`STAB PS-01 systematic: 3 biến thể tải sinh từ seed ${SEED} (song song 1–${B.concurrency}, tỉ lệ đọc / danh sách) giữ SLO`, { skip: boQua(skip, true) }, async (t) => {
   const r0 = rng(SEED); const n = Math.max(B.min_samples_p99, Math.round(B.rounds * 0.3));
-  const tenant = await donViTai(url, `ps01s${SEED % 1000}`, B.seed_rows);
+  const tenant = await donViTai(url, `ps01s${SEED % 1000}`, B.seed_rows, { quaNhap: true });
   for (let i = 0; i < 3; i++) {
     const v = { concurrency: 1 + Math.floor(r0() * B.concurrency), getEvery: 1 + Math.floor(r0() * 3), listEvery: 1 + Math.floor(r0() * 5) };
     const r = chayTai({ ...base, ...v, tenant, rounds: n, seed: SEED + i });

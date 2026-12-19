@@ -5,6 +5,60 @@
 <!-- [2026-12-18 11:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD — chuẩn chung -->
 - **Docs:** every phase must have a scoreboard (owner, 2026-12-18): `docs/phases/SCOREBOARD-PHASE.md` — score = 40% checklist slices + 60% acceptance cases, results taken from real test reports / Evidence Ledger, `NOT RUN` never counts as passed, generated from `CHECKLIST.md` + `scoreboard.json` (mapping only, no second status store). Different scope from the repo-level `docs/scoreboard/`.
 
+<!-- [2026-12-19 07:26 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a -->
+- **Runner:** `--impact` reads the repository tree once (`git ls-files`) instead of probing the disk for every path: 0.76–1.1 s ⇒ 0.27–0.33 s on `packages/platform`, 4.0 s ⇒ 1.5 s on Open Kế toán, same results (ATM-5a). Files git ignores are no longer edges. `plan.json` records `analysis_ms` outside the proposal digest. No disk cache yet: measured, it would save about one second on a run of several minutes.
+
+<!-- [2026-12-19 07:14 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b -->
+- **Runner:** with `--impact`, code files a Trust Silk names (verifier scripts) are roots of the import walk too: a change the verifier reaches proposes the Silk's tests, with the reason `trust.x@v ⇐ import: …` (ATM-4b). Every proposed file must carry a reason, or the plan fails. Measured: Open Silk's 30 Trust Silks name no code file, and Open Kế toán's one verifier imports only installed packages, so this adds no test on either repository today.
+
+## [0.9.7] — 2026-12-19
+
+<!-- [2026-12-19 04:18 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.7 -->
+Additive over 0.9.6: apps on 0.9.x move their pins straight up. Signed like 0.9.6 (`release-manifest.json.sig`). Same Platform pin (`d4570b76`). Carries the CLI fixes that let apps run the Silk Completion Gate end to end (`tool run silk.new --contributor/--from`, `silk.gate --pr-body`, `intake.start --assets`, `silk.shadow --business-path`), the SCG-8 rows in `phase scoreboard` with the new `silk.kpi` operation, and the i18n work of PHASE-008 (VFER-014…019: translatable labels, module messages, English error texts, locale-aware numbers, switching language without reload). It also carries the core refresh of table statistics after a large import (ADR-0020), test run-logs kept out of the repo (L-216) and a stricter failure-ledger check (L-215), and the test runner's impact area for shadow selection (ATM-4a, advisory). The protected public surface (`docs/trust/be-mat-cong-khai.json`) adds the two names the personal-assets restore smoke uses (`fingerprintDatabase`, `compareFingerprints` from `@bizcity/platform/db/site-backup`); nothing removed. <!-- [2026-12-19 06:35 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.7 -->
+
+<!-- [2026-12-19 06:16 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a -->
+- **Runner:** `bizcity-test plan --shadow-since REF --impact` adds the source files each test reaches through its imports to the shadow proposal, with a reason chain per file (ATM-4a, `runner/impact.ts`). A lockfile, `package.json`, `tsconfig`, SQL / migration or runner change proposes the full scope; a test with a computed dynamic import or an undeclared directory scan always runs. Source files that scan a directory say which one with `// @bizcity-impact scans …` (added to nine core files, comments only). Static measurement on `packages/platform`: the five #794 fixes 0 missed; last 40 merged PRs, 36 non-global, 47 of 213 files proposed on average, all confident. Still a proposal: every file runs.
+
+<!-- [2026-12-19 05:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4…7 -->
+- **Docs:** roadmap for Adaptive Test Memory ATM-4…7 (impact mapping, impact cache, evidence cache, safe selective testing) with acceptance criteria and a Lean review: impact edges are derived from code and Trust Silks, never kept in a new registry; reuse reads the existing evidence ledger; anything uncertain runs the full scope; release gates keep `--require-full`. Nothing is skipped yet.
+- **Environment note:** AT-01 and AT-31 pass again once `set-cookie-parser@4.1.1` is in the local pnpm store (offline install).
+
+<!-- [2026-12-19 05:42 PM Johnny Chu - Chu Hoàng Anh] L-216 -->
+- **Tests:** test run-logs no longer land in the repo (L-216, a repeat of L-07). `test/_csdl.mjs` points `DATA_DIR` at a per-process temp directory when a test file has not set one, `.gitignore` ignores `packages/*/data/`, and the three test `kiem-khai-bao` JSONL files that had been committed are removed from git. New test `l216-data-dir.test.mjs`.
+
+<!-- [2026-12-19 05:25 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-6 · L-215 -->
+- **Trust:** PS-01 is still FAIL after a second DEEP run on linux-ref (positive p95 37.4–81.0 ms across seeds). The same code repeated five times gives 27.7–30.6 ms, and turning `synchronous_commit` off does not reduce the spread: the shared measurement machine loses CPU, so every step slows together. Decision Q-STAB-6 (dedicated machine, or in-run CPU calibration) is proposed in `docs/trust/STABILITY-BLOCKED-DECISIONS.md`; nothing changed in the verifier or the SLO.
+- **Tools:** `tools/stab-linux-ref.sh` samples `/proc/loadavg` every 2 s during a run (load of the WSL2 VM, not of the Windows host). New `packages/platform/test/inspect/do-ps01-create.mjs` counts the SQL statements, their time and Node CPU of one create, with a CPU profile.
+- **Ledger:** `kiem-loi-da-gap --check` now fails a row with fewer cells than its table header or an empty cell (L-215); rows L-213 and L-214 had lost cells. Fixed the pre-existing failures of TE-AT-29, the stability-silk BLOCKED case and the personal-assets template digest.
+
+<!-- [2026-12-19 03:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-8 — bảng chỉ số Silk Completion Gate -->
+- **Phase scoreboard (SCG-8):** `bizcity phase scoreboard` has the eight Silk Completion Gate rows of doc 56 §5, read from `--tool-receipt` receipts:
+  - from a `tool run silk.shadow --receipt`: Business Task Coverage, Missing Silk Decision Rate, Reuse / Evolve / Create / NO-OP, Version Integrity, and Silk process cost (gate time per PR);
+  - from a `tool run silk.kpi --receipt`: Native Capture Rate and Cross-repo Reuse.
+  - Rediscovery Avoided stays UNKNOWN until intake receipts exist; tokens stay UNKNOWN until opensilk-benchmarks measures them.
+  - A missing receipt, an unexpected output, a KPI repo the tool could not read, or a zero denominator gives UNKNOWN with the reason, never a pass.
+- **Tools:** new allowlisted operation `silk.kpi` (`--since`, `--ref`). `silk.shadow` may run up to 30 minutes (it took ~7 minutes on 120 PRs). Tool receipts now record `duration_ms`.
+
+<!-- [2026-12-19 03:37 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R ADR-0020 -->
+- **Core:** after an entity import writes 1 000 rows or more, the core refreshes the table's statistics in the same transaction (ADR-0020, migration `0027_platform_lam_moi_thong_ke.sql`). Lists right after a big import no longer read and sort every row of the tenant while waiting for autovacuum. The app runtime role cannot run `ANALYZE` (Postgres 16 skips it silently), so the new `bizcity_refresh_stats(regclass)` function runs it with the migration owner's rights. It only accepts tables in `public` / `mod_*` and returns `not_owner` rather than pretending. A failure never fails the import; it emits one `BIZCITY_REFRESH_STATS` warning. The migration is reversible (`down/0027_…`).
+- **Trust:** PS-01 now seeds its 10 000 rows through the import action. DEEP on linux-ref after the change: 3 of 5 seeds pass (positive p95 42.9–57.8 ms; all 15 systematic variants pass). PS-01 stays FAIL; the remaining overrun is CPU saturation in the create step.
+
+<!-- [2026-12-19 02:07 AM Võ Hoàng] PHASE-008 VFER-015 (đóng góp) -->
+- **web-shell (i18n):** switch the UI language without reloading (VFER-015). `useLocale()` returns `{ locale, setLocale }` of the nearest `I18nProvider`: `setLocale` switches at once with the built-in strings, saves the user's `bizcity.ui.locale` preference (`core.me.meta.set`) and loads the server catalog; the latest switch wins. New `LocaleSwitch` (a `<select>` showing each language in its own name), `switchLocale(call, next)` (non-React, testable) and `applyHtmlLang`; the provider keeps `<html lang>` in step with the language. `useT()` is unchanged; without a provider `setLocale` does nothing.
+- **web-shell (i18n debt):** counts on the import sheet and list (`import-sheet.tsx`, `components.tsx`) go through the shared `num` formatter instead of `toLocaleString`, paying the 22 I18N-FORMAT findings that VFER-017 had moved; i18n debt ledger 676 → 654.
+
+<!-- [2026-12-19 01:39 AM Võ Hoàng] PHASE-008 VFER-018 (đóng góp) -->
+- **Errors (i18n):** every core and MCP error code now has an English message and hint (`ErrorSpec.message_en`, `hint_en`; optional per R-ERR-10), and `@bizcity/contracts` exports `errorText(code, lang)` (VFER-018). `en…` returns the English text, falling back to Vietnamese when it is missing; other languages return Vietnamese; an unknown code returns `undefined` so the caller keeps the server's message. HTTP error responses are unchanged (`error.message` stays Vietnamese); the web picks the text by `error.code`. The English accounting wording still needs review by a qualified person (Q-I18N-5).
+
+<!-- [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 (đóng góp) -->
+- **Module SDK (i18n):** a module declares its UI text in `defineModule({ messages: { vi, en } })` (VFER-019). The catalog is checked first (new `messageErrors`, split out of `defineMessages`; a bad catalog stops the module from loading and registers nothing) and then registered under the module key as namespace, so `core.i18n.catalog` serves it to the web and `labelKey: '<key>:…'` (VFER-014) resolves. The SDK re-exports `defineMessages`, `isMessageId`, `messageErrors`; `WebMenuItem` takes an optional `labelKey` that must belong to the module's namespace.
+
+<!-- [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 (đóng góp) -->
+- **Platform (i18n):** declared labels can be translated (VFER-014, Q-I18N-1). Entity fields, entities, screens, document screens and menu entries take an optional `labelKey` (`<namespace>:<key>`, checked at declaration) next to `label`. `core.meta.screens` and `core.meta.menu` translate them for the caller's locale (new `callerLocale(ctx)`, same order as `core.i18n.catalog`: user, tenant, `vi`). `vi` always shows the declared `label`; a locale without that message falls back to `label`. New helpers `isMessageId`, `translateLabel`, `localizeScreenMeta`, `labelKeysOf`. Apps that declare no `labelKey` get the same output and no extra query.
+
+<!-- [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 (đóng góp) -->
+- **Web shell (i18n):** numbers and money follow the chosen UI language (VFER-017). New `intlLocale(lang)` (`vi` ⇒ `vi-VN`, `en` ⇒ `en-US`), new `FormatProvider({ timeZone })` sets the unit time zone, and `useFormat(own?)` returns the context format options (number locale from `I18nProvider`) with a component's own `format` prop winning. `DataGrid`, `Money`, `DocumentSummary`, `NumInput`, `Modal`, `KpiStrip` and `ResetPasswordSheet` use the context when no `format` is passed; counts inside list / import sentences use the chosen language. Without a provider nothing changes (vi-VN, Asia/Ho_Chi_Minh); dates stay dd/MM/yyyy in both languages (Q-I18N-2), and the server `formatDate('en', …)` now gives DD/MM/YYYY too (was ISO).
+
 <!-- [2026-12-18 11:06 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-5 A -->
 - **Docs:** ADR-0020 (proposed) for Q-STAB-5 option A, chosen by the owner: refresh table statistics after imports of 1 000 rows or more. The app runtime role cannot run `ANALYZE` on Postgres 16 (it is silently skipped), so the proposal is a core `SECURITY DEFINER` function. That privileged mechanism waits for owner approval; the core work is handed to lane R (CLAIMS PERF-PS01-R). PS-01 stays FAIL.
 

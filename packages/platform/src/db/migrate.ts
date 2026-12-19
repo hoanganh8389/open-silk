@@ -10,6 +10,7 @@
 // [2026-11-24 06:03 PM Johnny Chu - Chu Hoàng Anh] P2b-1 — trình chạy CHUNG mọi app: nhiều nguồn (sources: nền 00xx + app 01xx…, trùng tên ⇒ dừng, D-PLAT-5);
 //   phần riêng của open-ketoan (gộp file gốc, đổi tên, xuất nhật ký cũ) ra cổng `hooks` (R-PLAT-2) — xem migrate-ketoan-legacy.ts.
 // [2026-12-06 03:26 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.6: migrate-ketoan-legacy.ts đã rời lõi — open-ketoan giữ ketoanLegacyHooks ở @ketoan/legacy (packages/ketoan-legacy/src/migrate-hooks.ts) và gắn qua registerMigrationDefaults({ hooks }).
+// [2026-12-19 06:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — thư mục tệp này quét (cho bộ phân tích ảnh hưởng test, không đổi hành vi): @bizcity-impact scans sql caller
 /**
  * Chạy migration: áp lần lượt các file NNNN_ten.sql chưa chạy, gộp từ một hoặc nhiều thư mục nguồn, theo thứ tự tên.
  *

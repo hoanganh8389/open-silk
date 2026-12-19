@@ -6,7 +6,7 @@
 //   mọi phép tính ở grid-model.ts (3a). Phần dính app thành chỗ cắm: xuất tệp (`onExport`, Q-UI-2), tiền tố khoá lưu (`storagePrefix`), khung tự vừa
 //   (`fitWithin`). Không react-dom (ADR-0005): hộp lọc nhanh là lớp nổi `position:fixed` trong bảng, không portal. Chữ qua i18n `shell` (grid.*).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type ReactElement, type ReactNode } from 'react';
-import { useT } from './i18n.js';
+import { useFormat, useT } from './i18n.js';
 import type { ShellT } from './i18n-core.js';
 import { styleEl } from './style-el.js';
 import { type FormatOptions } from './format.js';
@@ -144,7 +144,8 @@ const cx = (...a: (string | false | null | undefined)[]): string | undefined => 
 export function DataGrid<T>(p: DataGridProps<T>) {
   const { t } = useT();
   const words = useMemo(() => wordsOf(t), [t]);
-  const fmt = p.format;
+  // [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — không truyền `format` ⇒ lấy locale số / múi giờ từ I18nProvider (đóng góp)
+  const fmt = useFormat(p.format);
   const n = (x: number) => x.toLocaleString(fmt?.locale ?? 'vi-VN');
   const store = typeof window !== 'undefined' ? (() => { try { return window.localStorage; } catch { return null; } })() : null;
 

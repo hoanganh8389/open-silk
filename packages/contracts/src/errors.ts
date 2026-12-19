@@ -28,6 +28,11 @@ export interface ErrorSpec {
   message: string;
   /** Làm gì tiếp — Cell / MCP đọc cho người dùng, tài liệu tích hợp. */
   hint: string;
+  // [2026-12-19 01:39 AM Võ Hoàng] PHASE-008 VFER-018 — bản tiếng Anh theo mã (R-ERR-10: tuỳ chọn; thiếu thì lùi về tiếng Việt) (đóng góp)
+  /** English default message (R-ERR-10, optional); `errorText` falls back to `message` when absent. */
+  message_en?: string;
+  /** English hint (R-ERR-10, optional); `errorText` falls back to `hint` when absent. */
+  hint_en?: string;
 }
 
 // prettier-ignore
@@ -36,22 +41,22 @@ export interface ErrorSpec {
  * @bizcity-role CTR TRS
  */
 export const ERROR_CATALOG: Record<ErrorCode, ErrorSpec> = {
-  VALIDATION_ERROR: { http: 400, category: 'input', retryable: false, owner: 'core', message: 'Dữ liệu gửi lên không hợp lệ', hint: 'Sửa các trường nêu trong error.details rồi gửi lại; gửi y nguyên sẽ bị từ chối tiếp.' },
-  UNAUTHORIZED: { http: 401, category: 'auth', retryable: false, owner: 'core', message: 'Chưa đăng nhập hoặc phiên đã hết hạn', hint: 'Đăng nhập lại, hoặc kiểm khoá API còn hiệu lực.' },
-  FORBIDDEN: { http: 403, category: 'auth', retryable: false, owner: 'core', message: 'Bạn không có quyền truy cập chức năng này', hint: 'Nhờ chủ đơn vị cấp quyền, hoặc dùng khoá API có phạm vi phù hợp.' },
-  NOT_FOUND: { http: 404, category: 'input', retryable: false, owner: 'core', message: 'Không tìm thấy dữ liệu', hint: 'Kiểm lại mã hoặc đường dẫn; dữ liệu có thể đã bị huỷ.' },
-  CONFLICT: { http: 409, category: 'state', retryable: false, owner: 'core', message: 'Thao tác xung đột với trạng thái hiện tại của dữ liệu', hint: 'Đọc lại dữ liệu mới nhất rồi làm lại; gửi chứng từ thì tăng version.' },
-  PERIOD_LOCKED: { http: 409, category: 'ledger', retryable: false, owner: 'kernel', message: 'Kỳ kế toán đã khoá', hint: 'Nhờ kế toán trưởng mở kỳ, hoặc chọn ngày thuộc kỳ còn mở.' },
-  POSTING_FAILED: { http: 422, category: 'ledger', retryable: false, owner: 'kernel', message: 'Chưa định khoản được chứng từ', hint: 'Kế toán bổ sung cấu hình định khoản ở ACC14 rồi định khoản lại; bên gửi không cần gửi lại.' },
-  UNBALANCED_ENTRY: { http: 422, category: 'ledger', retryable: false, owner: 'kernel', message: 'Bút toán không cân Nợ = Có', hint: 'Lỗi luật định khoản: báo nhóm Lõi kèm requestId; không tự sửa sổ.' },
-  IDEMPOTENCY_CONFLICT: { http: 409, category: 'input', retryable: false, owner: 'platform', message: 'Idempotency-Key đã dùng cho yêu cầu có nội dung khác', hint: 'Sinh khoá mới cho thao tác mới; gửi lại thì giữ nguyên cả khoá lẫn nội dung.' },
-  CAPABILITY_MISSING: { http: 501, category: 'platform', retryable: false, owner: 'platform', message: 'Core chưa có năng lực mà module cần', hint: 'Nâng cấp Core lên bản có năng lực này, hoặc tắt module (xem /system/capabilities).' },
-  MODULE_DISABLED: { http: 403, category: 'platform', retryable: false, owner: 'platform', message: 'Phân hệ chưa bật cho đơn vị', hint: 'Chủ đơn vị bật phân hệ trong cấu hình.' },
-  RATE_LIMITED: { http: 429, category: 'platform', retryable: true, owner: 'platform', message: 'Gọi quá nhiều lần', hint: 'Chờ theo header Retry-After rồi gửi lại, giãn nhịp gọi.' },
-  NOT_READY: { http: 503, category: 'platform', retryable: true, owner: 'platform', message: 'Hệ thống chưa sẵn sàng', hint: 'Chờ vận hành áp migration hoặc khôi phục CSDL rồi thử lại.' },
+  VALIDATION_ERROR: { http: 400, category: 'input', retryable: false, owner: 'core', message: 'Dữ liệu gửi lên không hợp lệ', hint: 'Sửa các trường nêu trong error.details rồi gửi lại; gửi y nguyên sẽ bị từ chối tiếp.', message_en: 'The submitted data is not valid', hint_en: 'Fix the fields listed in error.details and send again; sending the same data will be rejected again.' },
+  UNAUTHORIZED: { http: 401, category: 'auth', retryable: false, owner: 'core', message: 'Chưa đăng nhập hoặc phiên đã hết hạn', hint: 'Đăng nhập lại, hoặc kiểm khoá API còn hiệu lực.', message_en: 'You are not signed in or your session has expired', hint_en: 'Sign in again, or check that the API key is still valid.' },
+  FORBIDDEN: { http: 403, category: 'auth', retryable: false, owner: 'core', message: 'Bạn không có quyền truy cập chức năng này', hint: 'Nhờ chủ đơn vị cấp quyền, hoặc dùng khoá API có phạm vi phù hợp.', message_en: 'You do not have permission to use this function', hint_en: 'Ask the organization owner for access, or use an API key with the right scope.' },
+  NOT_FOUND: { http: 404, category: 'input', retryable: false, owner: 'core', message: 'Không tìm thấy dữ liệu', hint: 'Kiểm lại mã hoặc đường dẫn; dữ liệu có thể đã bị huỷ.', message_en: 'The data was not found', hint_en: 'Check the code or path; the data may have been cancelled.' },
+  CONFLICT: { http: 409, category: 'state', retryable: false, owner: 'core', message: 'Thao tác xung đột với trạng thái hiện tại của dữ liệu', hint: 'Đọc lại dữ liệu mới nhất rồi làm lại; gửi chứng từ thì tăng version.', message_en: 'The action conflicts with the current state of the data', hint_en: 'Reload the latest data and try again; when resending a document, increase its version.' },
+  PERIOD_LOCKED: { http: 409, category: 'ledger', retryable: false, owner: 'kernel', message: 'Kỳ kế toán đã khoá', hint: 'Nhờ kế toán trưởng mở kỳ, hoặc chọn ngày thuộc kỳ còn mở.', message_en: 'The accounting period is locked', hint_en: 'Ask the chief accountant to reopen the period, or choose a date in an open period.' },
+  POSTING_FAILED: { http: 422, category: 'ledger', retryable: false, owner: 'kernel', message: 'Chưa định khoản được chứng từ', hint: 'Kế toán bổ sung cấu hình định khoản ở ACC14 rồi định khoản lại; bên gửi không cần gửi lại.', message_en: 'The document could not be posted', hint_en: 'The accountant completes the posting setup in ACC14 and posts again; the sender does not need to resend.' },
+  UNBALANCED_ENTRY: { http: 422, category: 'ledger', retryable: false, owner: 'kernel', message: 'Bút toán không cân Nợ = Có', hint: 'Lỗi luật định khoản: báo nhóm Lõi kèm requestId; không tự sửa sổ.', message_en: 'The journal entry does not balance (debit ≠ credit)', hint_en: 'This is a posting-rule fault: report it to the Core team with the requestId; do not edit the ledger yourself.' },
+  IDEMPOTENCY_CONFLICT: { http: 409, category: 'input', retryable: false, owner: 'platform', message: 'Idempotency-Key đã dùng cho yêu cầu có nội dung khác', hint: 'Sinh khoá mới cho thao tác mới; gửi lại thì giữ nguyên cả khoá lẫn nội dung.', message_en: 'This Idempotency-Key was already used for a request with different content', hint_en: 'Generate a new key for a new action; when retrying, keep both the key and the content unchanged.' },
+  CAPABILITY_MISSING: { http: 501, category: 'platform', retryable: false, owner: 'platform', message: 'Core chưa có năng lực mà module cần', hint: 'Nâng cấp Core lên bản có năng lực này, hoặc tắt module (xem /system/capabilities).', message_en: 'Core does not yet have a capability this module needs', hint_en: 'Upgrade Core to a version with this capability, or turn the module off (see /system/capabilities).' },
+  MODULE_DISABLED: { http: 403, category: 'platform', retryable: false, owner: 'platform', message: 'Phân hệ chưa bật cho đơn vị', hint: 'Chủ đơn vị bật phân hệ trong cấu hình.', message_en: 'This module is not enabled for the organization', hint_en: 'The organization owner enables the module in settings.' },
+  RATE_LIMITED: { http: 429, category: 'platform', retryable: true, owner: 'platform', message: 'Gọi quá nhiều lần', hint: 'Chờ theo header Retry-After rồi gửi lại, giãn nhịp gọi.', message_en: 'Too many requests', hint_en: 'Wait as long as the Retry-After header says, then retry at a slower pace.' },
+  NOT_READY: { http: 503, category: 'platform', retryable: true, owner: 'platform', message: 'Hệ thống chưa sẵn sàng', hint: 'Chờ vận hành áp migration hoặc khôi phục CSDL rồi thử lại.', message_en: 'The system is not ready yet', hint_en: 'Wait for operations to apply migrations or restore the database, then try again.' },
   // [2026-11-22 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B2 (S038-6): nginx trả mã này (docker/nginx.conf, error_page 502 503; không 504 — báo cáo chạy lâu) — thân JSON thay trang HTML
-  GATEWAY_UNAVAILABLE: { http: 503, category: 'platform', retryable: true, owner: 'platform', message: 'Không kết nối được máy chủ phần mềm', hint: 'Thử lại sau ít phút. Lặp lại thì báo quản trị chạy ./scripts/lay-log.sh và gửi gói log (logs/goi-bao-loi-*.tar.gz).' },
-  INTERNAL_ERROR: { http: 500, category: 'server', retryable: true, owner: 'core', message: 'Lỗi hệ thống', hint: 'Thử lại sau ít phút; lặp lại thì gửi requestId cho bộ phận hỗ trợ.' },
+  GATEWAY_UNAVAILABLE: { http: 503, category: 'platform', retryable: true, owner: 'platform', message: 'Không kết nối được máy chủ phần mềm', hint: 'Thử lại sau ít phút. Lặp lại thì báo quản trị chạy ./scripts/lay-log.sh và gửi gói log (logs/goi-bao-loi-*.tar.gz).', message_en: 'Cannot reach the application server', hint_en: 'Try again in a few minutes. If it keeps happening, ask the administrator to run ./scripts/lay-log.sh and send the log bundle (logs/goi-bao-loi-*.tar.gz).' },
+  INTERNAL_ERROR: { http: 500, category: 'server', retryable: true, owner: 'core', message: 'Lỗi hệ thống', hint: 'Thử lại sau ít phút; lặp lại thì gửi requestId cho bộ phận hỗ trợ.', message_en: 'System error', hint_en: 'Try again in a few minutes; if it keeps happening, send the requestId to support.' },
 };
 
 /**
@@ -68,6 +73,33 @@ export const MCP_ERROR_CATALOG = {
  * @bizcity-role CTR TRS
  */
 export type McpErrorCode = keyof typeof MCP_ERROR_CATALOG;
+
+// [2026-12-19 01:39 AM Võ Hoàng] PHASE-008 VFER-018 — bản tiếng Anh của mã MCP để riêng: MCP_ERROR_CATALOG là `as const`, thêm trường vào đó là đổi kiểu công khai (đóng góp)
+// prettier-ignore
+const MCP_ERROR_EN: Record<McpErrorCode, { message_en: string; hint_en: string }> = {
+  MCP_CONFIRM_INVALID: { message_en: 'The confirmation token is wrong, expired, already used, or does not belong to this tool / caller', hint_en: 'Call again without confirm_token to preview and ask for confirmation again.' },
+  MCP_CONFIRM_ARGS_CHANGED: { message_en: 'The arguments differ from the previewed version', hint_en: 'Call again without confirm_token to preview the new version.' },
+};
+
+// [2026-12-19 01:39 AM Võ Hoàng] PHASE-008 VFER-018 — câu lỗi theo mã và ngôn ngữ: một chỗ cho web, MCP, tài liệu; tiếng Anh thiếu thì lùi về tiếng Việt (đóng góp)
+/**
+ * Default message and hint of an error code in a language: `en…` picks `message_en` / `hint_en`, falling back to Vietnamese
+ * when absent (R-ERR-10); any other language gets Vietnamese. Covers `ERROR_CATALOG` and `MCP_ERROR_CATALOG`.
+ * Pure lookup, no side effects. Returns `undefined` for a code in neither catalog, so the caller keeps the server's message.
+ * Only for the catalog default: a custom `error.message` from the server stays as sent.
+ * @bizcity-role CTR TRS
+ */
+export function errorText(code: string, lang?: string): { message: string; hint: string } | undefined {
+  const spec = (ERROR_CATALOG as Record<string, ErrorTextSpec | undefined>)[code] ?? mcpSpec(code);
+  if (!spec) return undefined;
+  const en = /^en(?:-|$)/i.test(lang ?? '');
+  return { message: (en && spec.message_en) || spec.message, hint: (en && spec.hint_en) || spec.hint };
+}
+type ErrorTextSpec = { message: string; hint: string; message_en?: string; hint_en?: string };
+const mcpSpec = (code: string): ErrorTextSpec | undefined => {
+  const base = (MCP_ERROR_CATALOG as Record<string, ErrorTextSpec | undefined>)[code];
+  return base && { ...base, ...MCP_ERROR_EN[code as McpErrorCode] };
+};
 
 /**
  * Mã chi tiết `details.reason` của Core (BIZCITY-ERRORS-v1 §4); module khai thêm với tiền tố key module.

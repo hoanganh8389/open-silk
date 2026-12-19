@@ -5,7 +5,7 @@
 //   Chuyển từ open-ketoan KpiCards (14 tệp, quyết định Q046-17): cùng props; react-router ⇒ href + onNavigate (Q-UI-3), lucide ⇒ ký tự,
 //   chữ qua i18n `shell` (kpi.*), CSS chỉ token. Khác `dashboard` KpiCard: thẻ đó tự gọi action lấy số.
 import { useState, type MouseEvent as RMouseEvent, type ReactElement, type ReactNode } from 'react';
-import { useT } from './i18n.js';
+import { useFormat, useT } from './i18n.js';
 import { styleEl } from './style-el.js';
 import { money, type FormatOptions } from './format.js';
 
@@ -88,8 +88,10 @@ export function kpiTimeText(at: KpiStripProps['at'], format?: FormatOptions): st
  * Row of KPI cards with tone colours, values, computation time and links or click handlers, collapsible with the state remembered per device.
  * @bizcity-role UIX
  */
-export function KpiStrip({ items, at, onNavigate, storageKey = KPI_DEFAULT_KEY, format }: KpiStripProps) {
+export function KpiStrip({ items, at, onNavigate, storageKey = KPI_DEFAULT_KEY, format: own }: KpiStripProps) {
   const { t } = useT();
+  // [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — không truyền `format` ⇒ lấy locale số / múi giờ từ I18nProvider (đóng góp)
+  const format = useFormat(own);
   const [collapsed, setCollapsed] = useState(() => readFlag(storageKey));
   const flip = () => setCollapsed((v) => { writeFlag(storageKey, !v); return !v; });
   const time = kpiTimeText(at, format);

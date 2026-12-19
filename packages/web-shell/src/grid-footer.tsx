@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-001 (#700) — chân bảng của DataGrid tách ra tệp riêng: tổng có phạm vi ("Trang này", "Đã chọn"); phép cộng ở grid-model
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { useT } from './i18n.js';
+import { useFormat, useT } from './i18n.js';
 import { money, qty, type FormatOptions } from './format.js';
 import { aggregateOf, columnSum, headerTitle, isBlankMark, isNumeric, type AggregateValue, type Column } from './grid-model.js';
 
@@ -14,7 +14,9 @@ const cx = (...a: (string | false | null | undefined)[]): string | undefined => 
  */
 export function Money({ value, blankZero = true, bold, format }: { value: number | null | undefined; blankZero?: boolean; bold?: boolean; format?: FormatOptions }): ReactElement {
   const v = value ?? 0;
-  return <span className={cx(v < 0 && 'bz-neg', bold && 'bz-strong')}>{money(v, { ...format, blankZero })}</span>;
+  // [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — không truyền `format` ⇒ lấy locale số / múi giờ từ I18nProvider (đóng góp)
+  const f = useFormat(format);
+  return <span className={cx(v < 0 && 'bz-neg', bold && 'bz-strong')}>{money(v, { ...f, blankZero })}</span>;
 }
 
 /**

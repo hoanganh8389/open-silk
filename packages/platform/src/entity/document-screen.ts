@@ -14,7 +14,7 @@ import { listDefJson } from '../core/list.js';
 import { documentList, documentListAction } from '../core/document-search.js';
 import { notifyMentions } from './mentions.js';
 import { actorNames } from './entity.js';
-import { registerScreenDef, setDocumentScreenMeta, type DocumentScreenDef } from './screen.js';
+import { labelKeysOf, registerScreenDef, setDocumentScreenMeta, type DocumentScreenDef } from './screen.js';
 
 const DOC_COLUMNS = ['doc_no', 'doc_date', 'title', 'partner_ref', 'org_unit_code', 'status_raw', 'total', 'created_by'] as const;
 
@@ -26,12 +26,14 @@ export interface DocumentScreenInput {
   /** Loại chứng từ đã khai bằng defineDocumentType (loại quản lý, có workflow). */
   type: string;
   label?: string;
+  /** [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — khoá dịch của nhãn màn chứng từ. (đóng góp) */
+  labelKey?: string;
   columns?: readonly (typeof DOC_COLUMNS)[number][];
   filters?: readonly (typeof DOC_COLUMNS)[number][];
   /** Action lập phiếu của app (chủ loại chứng từ) — lớp document không có "create" sinh sẵn. */
   create?: AnyActionDef;
   activities?: boolean;
-  menu?: { group: string; label?: string; order?: number };
+  menu?: { group: string; label?: string; labelKey?: string; order?: number };
 }
 
 /**
@@ -46,12 +48,14 @@ export function defineDocumentScreen(input: DocumentScreenInput): DocumentScreen
   for (const c of [...cols, ...(input.filters ?? [])]) if (!DOC_COLUMNS.includes(c)) throw new Error(`${who}: SC-ENT-4 — cột "${c}" không có ở danh sách chứng từ`);
   if (input.create && input.create.effect !== 'write') throw new Error(`${who}: create phải là action ghi`);
   const label = input.label ?? t.label;
+  const lk = labelKeysOf(who, input, input.menu); // [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 (đóng góp)
   return registerScreenDef({
     kind: 'document', key: input.type, label, docType: input.type, views: ['list', 'detail', ...(input.create ? ['form' as const] : [])],
     columns: [...cols], filters: [...(input.filters ?? ['doc_date', 'status_raw'])], activities: input.activities !== false,
     create: input.create ?? null, permission: 'documents:read',
     states: Object.fromEntries(Object.entries(t.workflow.labels()).map(([k, v]) => [k, { label: v, group: t.workflow!.group(k)! }])),
-    ...(input.menu ? { menu: { group: input.menu.group, label: input.menu.label ?? label, order: input.menu.order ?? 100 } } : {}),
+    ...lk.screen,
+    ...(input.menu ? { menu: { group: input.menu.group, label: input.menu.label ?? label, ...lk.menu, order: input.menu.order ?? 100 } } : {}),
   });
 }
 

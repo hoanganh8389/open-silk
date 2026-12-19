@@ -1,0 +1,122 @@
+# ATM-4 … ATM-7 — Adaptive Test Memory: tăng tốc an toàn
+
+<!-- [2026-12-19 05:54 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4…7 — rà soát hiện trạng, roadmap, phản biện Lean (đầu bài "Adaptive Test Memory — Safe Acceleration" 19/12/2026) -->
+
+**Thuộc:** [PHASE-007](README.md) (bộ chạy kiểm thử thích ứng) · ONE SILK RULE v0.2. **Lane:** I. **Mức:** K1 (công cụ dev, `devDependencies`, ngoài vùng tin cậy runtime).
+**Mục tiêu:** Never rediscover the same impact. Never rerun what can be safely verified. Never sacrifice trust for speed.
+**Luật cứng:** mọi cổng phát hành vẫn chạy đủ (`inspect --require-full`) cho tới khi chủ duyệt chính sách chứng nhận. Thiếu dữ liệu hoặc không chắc ⇒ chạy đủ phạm vi. `UNKNOWN` không bao giờ là `PASS` hay "0 lỗi".
+
+## 1. Hiện trạng đã kiểm (19/12/2026)
+
+Mốc: open-silk `origin/main` `ea01fc18` · bizcity-platform `ae4aa1e` · opensilk-benchmarks `2c434d6` · open-ketoan `65e76d8`.
+
+| Có sẵn | Ở đâu | Trạng thái thật | Dùng cho |
+|---|---|---|---|
+| Lập phạm vi, chạy song song có cách ly CSDL, phán phạm vi đủ | `packages/testing/src/runner/{plan,run,isolate,aggregate}.ts` | VERIFIED (PHASE-007 §4) | mọi lát |
+| ATM-1 `--prioritize` theo Trust Silk | `runner/priority.ts` | đo 2 lượt (#783, #788): hồi quy checksum migration lộ ở 4,4 s thay vì 198 s — **một lượt, không tuyên bố tiết kiệm** | giữ nguyên |
+| ATM-2 `--shadow-since` (đề xuất, vẫn chạy đủ, đo `shadow_missed`) | `runner/shadow.ts`, `plan-memory.ts` | #790 | khung đo của ATM-7 |
+| ATM-3 `shadowIgnore` + Silk chỉ ghim lại | `shadow.ts`, `config.ts` | #792; 32 ⇒ 14 tệp đề xuất | giữ |
+| Đo `shadow_missed` trên 5 bản sửa cài lại | hướng dẫn §4 (#794) | **sót 5/5**: Trust Silk nêu tệp test, không nêu tệp nguồn ⇒ đề xuất 0 tệp, "không tự tin" (đúng). Theo import: trực tiếp bắt 2/5, bắc cầu 4/5 nhưng đề xuất 127–161/204 tệp; `kiem-tien.test.mjs` đọc mã như dữ liệu, không đồ thị import nào tới | lý do của ATM-4 |
+| #797 | — | **không phải** benchmark chọn bóng: chứng minh #678 có test (`backup-access-retry`) nhưng test đó bỏ qua trên Windows (chế độ tệp POSIX) ⇒ ca lịch sử phải chạy trên Linux | corpus ATM-7 |
+| Sổ bằng chứng `bizcity_verification_run@1`: lượt cha / con, băm, ghi-một-lần | `evidence/{record,store}.ts` | VERIFIED | nguồn duy nhất của ATM-6 |
+| Dùng lại lượt nền theo (commit sạch, tên, lệnh) | `evidence/gate.ts` `findBaseline` | có, mức **cả lệnh** | ATM-6 hạ xuống mức tệp |
+| Kiểm kê symbol, cạnh dùng lại tĩnh | bizcity-platform `tools/symbol-inventory.mjs` (`scan`, `uses`) | có, nạp `typescript` của repo app | ATM-4c (tuỳ đo) |
+| Open Neuralese | bizcity-platform `tools/neuralese*.mjs` | tri thức nghiệp vụ / Silk, không có cạnh mã ⇒ test | không dùng cho ATM-4 (ghi rõ để không ép dùng) |
+| 30 Trust Silk gốc + Stability Maturity | `docs/silk/trust.*`, `tools/stability-*.mjs` | 30/30 có kết quả; PS-01 FAIL (Q-STAB-6 C) | Silk nêu verifier ⇒ cạnh Silk → test |
+| open-ketoan | `apps/api` Vitest 2.1.5, 718 tệp test, `@bizcity/testing` 0.9.6 | **chưa có `bizcity.test.json`** (ATR-05 chưa áp); 22 Silk, 1 Trust | pilot ATM-7 (cần ATR-05 trước) |
+| opensilk-benchmarks | `docs/measurements/2026-12-13-bizcity-test.md` | khuôn đo: protocol, run_id, trung vị, số mẫu | nơi ghi số đo |
+
+## 2. Phản biện Lean — quyết định thiết kế
+
+| # | Câu hỏi | Quyết định | Vì sao |
+|---|---|---|---|
+| L1 | Có cần sổ / registry "impact map" không? | **Không.** Cạnh ảnh hưởng là **dữ liệu suy ra** từ mã (import), từ Trust Silk (test nó nêu) và từ luật "toàn cục" cố định; chỉ đệm lại (ATM-5), xoá đệm vẫn dựng lại được y hệt | Zero Core Duplication, One Silk Rule |
+| L2 | Ai khai tệp nguồn ↔ test? | Không ai khai tay. Thêm tay vào Silk = registry trá hình, lệch mã. Chỗ đồ thị import không thấy (test đọc mã như dữ liệu, như `kiem-tien`) thì **tự phát hiện** test có đọc tệp của repo bằng `fs` ⇒ đánh dấu `broad` ⇒ luôn chạy | không bắt contributor khai metadata |
+| L3 | Có thêm `typescript` / parser không? | Không cho ATM-4a: trích specifier `import` / `export … from` / `import('literal')` / `require('literal')` bằng bộ đọc nhẹ; specifier không phải chuỗi cố định ⇒ `unresolved` ⇒ test đó `broad`. Symbol-level (ATM-4c) dùng `symbol-inventory uses` của platform **chỉ khi** đo cho thấy tệp-mức quá rộng | không thêm phụ thuộc |
+| L4 | Đổi nào không suy được? | Danh sách **toàn cục cố định** trong mã (không cấu hình được để nới): lockfile, `package.json`, `tsconfig*`, `bizcity.test.json`, migration / SQL, `.env*` mẫu, tệp cấu hình test runner, bản thân `packages/testing` ⇒ **chạy đủ** | thiếu chắc chắn ⇒ full scope |
+| L5 | Đệm ở đâu? | `.bizcity/cache/` (đã bị git bỏ qua như `.bizcity/evidence/`), tệp JSON có `version`, `analyzer`, `fingerprint`; sai khuôn / sai phiên bản ⇒ bỏ đệm, phân tích lại | không CSDL, không service |
+| L6 | Bằng chứng dùng lại lưu ở đâu? | **Không có sổ thứ hai.** ATM-6 tra trực tiếp sổ `bizcity_verification_run@1` (lượt con theo mẻ / tệp) bằng khoá vân tay ghi trong manifest con; ATM-5 chỉ đệm cạnh, không đệm kết quả | một sổ bằng chứng |
+| L7 | Kết quả dùng lại hiện thế nào? | Trạng thái riêng từng tệp: `RUN_PASS` · `REUSED_VERIFIED` (kèm `run_id` nguồn) · `UNKNOWN`. Lượt có tệp dùng lại **không bao giờ** là `PASS (full)`; `--require-full` từ chối | không biến cache hit thành "vừa chạy" |
+| L8 | Scoreboard đo ở đâu? | Sinh từ `plan.json` + `aggregate.json` + sổ, không đếm tay; số dự báo ghi nhãn `projected`, số chưa đo là `UNKNOWN` | không làm đẹp số |
+| L9 | Contributor có bị chặn không? | Không: mọi tính năng là opt-in (`--impact`, `--reuse`, `--select`); đệm hỏng ⇒ chạy đủ, không lỗi; không có trường bắt buộc mới trong Silk hay cấu hình | không chặn người không liên quan |
+
+## 3. Roadmap
+
+Mỗi lát: Contract → Code → Self-check / test (có đột biến) → Record (CLAIMS, CHANGELOG, hướng dẫn, bằng chứng). Không lát nào bỏ test ở cổng phát hành.
+
+### ATM-4 — Trust Silk Impact Mapping
+
+| Lát | Làm gì | Nghiệm thu |
+|---|---|---|
+| 4a | `runner/impact.ts` (hàm thuần): đồ thị import tệp-mức của tệp test (bắc cầu, ánh xạ `dist/**.js` ⇒ `src/**.ts` theo `tsconfig` của gói), phát hiện test `broad` (đọc tệp repo bằng `fs`, specifier động), luật toàn cục L4; `plan --shadow-since --impact` ghi cạnh + lý do vào `plan.json` | AT-4a-1: trên 5 ca #794 đề xuất **có lý do** cho từng tệp đỏ (sót = 0) hoặc ghi rõ ca nào sót và vì sao; AT-4a-2: đổi tệp toàn cục ⇒ `fallback: full`; AT-4a-3: đột biến bỏ luật `broad` ⇒ ca `kiem-tien` bị sót (test bắt) |
+| 4b | Gộp cạnh Trust Silk (Silk nêu verifier ⇒ cạnh Silk → test, Silk đổi ⇒ mọi test nó nêu) với cạnh import; mỗi tệp đề xuất có chuỗi lý do `source → … → test` | AT-4b: tệp đề xuất nào cũng in được ít nhất một đường; không có tệp đề xuất "không lý do" |
+| 4c | (chỉ khi 4a quá rộng) thu hẹp theo symbol bằng `symbol-inventory uses` | đo trước / sau trên cùng corpus; không thu hẹp nếu làm tăng sót |
+
+### ATM-5 — Impact Cache
+
+| Lát | Làm gì | Nghiệm thu |
+|---|---|---|
+| 5a | Đệm danh sách import của **từng tệp** theo `sha256(nội dung) + analyzer version`; đồ thị dựng lại từ đệm; `.bizcity/cache/impact/<analyzer>/…` | AT-5a-1: lượt ấm cho cùng kết quả byte-như-nhau với lượt lạnh; AT-5a-2 (đột biến): sửa một tệp nguồn ⇒ đúng mục của nó bị vô hiệu, kết quả đổi đúng; AT-5a-3: đổi analyzer version / tsconfig / cấu hình ⇒ bỏ toàn bộ; đệm hỏng khuôn ⇒ bỏ, không lỗi |
+| 5b | Đo `Impact Analysis Duration`, `Impact Cache Hit Rate`, `Cache Invalidation Accuracy` (so lượt ấm với lượt lạnh dựng lại trên cùng commit: lệch ⇒ false hit) | số đo ghi vào `plan.json`; lệch ⇒ lượt đó `fallback: full` và báo |
+
+### ATM-6 — Evidence Cache (trên sổ hiện có)
+
+| Lát | Làm gì | Nghiệm thu |
+|---|---|---|
+| 6a | Vân tay của tệp test = băm (nội dung tệp test + nội dung mọi tệp trong vùng ảnh hưởng + lockfile + cấu hình + phiên bản Node / nền tảng / PostgreSQL chính + phiên bản bộ chạy + phiên bản lõi); ghi vào manifest lượt con (`recipe` / `scope`, không đổi schema — kiểm với `verification-run-check` của platform trước khi chọn trường) | AT-6a: cùng đầu vào ⇒ cùng vân tay trên hai máy; đổi bất kỳ thành phần ⇒ vân tay khác (vector) |
+| 6b | `run --reuse`: tệp có lượt con nguồn **PASS, cây sạch, đủ artifact, băm khớp, không flaky** (cùng vân tay từng có FAIL ⇒ flaky ⇒ không dùng lại) cùng vân tay ⇒ `REUSED_VERIFIED`, không chạy; còn lại chạy | AT-6b-1: không bao giờ dùng lại từ FAIL / SKIP / dirty / thiếu artifact (vector âm); AT-6b-2: lượt có tệp dùng lại ⇒ phán không phải `PASS (full)`, `--require-full` từ chối; AT-6b-3 (đột biến): sửa nội dung tệp nguồn trong vùng ⇒ không dùng lại |
+| 6c | Đo `Evidence Cache Hit Rate`, `Verified Reuse Rate`, `Actual Test Execution Avoided`, chi phí kiểm chứng đệm, `False Cache Hit Rate` (lượt kiểm chéo: chạy lại tệp đã dùng lại, so kết quả) | false hit > 0 ⇒ tắt dùng lại tới khi sửa |
+
+### ATM-7 — Safe Selective Testing
+
+| Bước | Làm gì | Điều kiện qua |
+|---|---|---|
+| 7a Shadow | `--shadow-since --impact` (vẫn chạy đủ) trên mọi PR của lane I; ghi `shadow_missed` | — |
+| 7b Đo | corpus lỗi lịch sử: 5 ca #794 + ca #678 (Linux, linux-ref) + các ca mới từ Sổ lỗi đã gặp có tệp test; mỗi ca: cài lại lỗi, chạy đủ, so đề xuất | `shadow_missed = 0` trên **toàn bộ corpus** và trên ≥ 20 thay đổi thật liên tiếp, đề xuất "tự tin" |
+| 7c Pilot opt-in | `run --select` (chạy đề xuất + mọi `broad` + mọi tệp không xác định; còn lại `UNKNOWN`, không PASS) trên nhánh của người tự chọn; open-ketoan sau ATR-05 | tuần pilot không có hồi quy lọt; mỗi lượt chọn có lượt đủ đối chứng trong 24 giờ |
+| 7d Mở | **chủ duyệt** chính sách | cổng phát hành vẫn `--require-full` cho tới khi có chính sách chứng nhận riêng được duyệt |
+
+## 4. Scoreboard (sinh tự động)
+
+| Chỉ số | Nguồn | Thực đo / dự báo | Khi không có |
+|---|---|---|---|
+| Full Test Duration | lượt cha đủ phạm vi, cùng commit / máy | thực đo | UNKNOWN |
+| Adaptive Test Duration | lượt `--select` / `--reuse` | thực đo | UNKNOWN |
+| Time to First Failure | `first_failure_ms` (ATM-1) | thực đo | UNKNOWN khi không có ca đỏ |
+| Impact Analysis Duration | `plan.json` | thực đo | — |
+| Impact Cache Hit Rate | `plan.json` | thực đo | UNKNOWN khi chưa bật |
+| Evidence Cache Hit Rate · Verified Reuse Rate · Actual Test Execution Avoided | `aggregate.json` | thực đo | UNKNOWN |
+| Missed Regression Rate | corpus 7b + lượt đối chứng | thực đo; mẫu số ghi rõ | UNKNOWN khi corpus rỗng — **không** là 0 |
+| False Cache Hit Rate · Cache Invalidation Accuracy | lượt kiểm chéo 5b / 6c | thực đo | UNKNOWN |
+| CPU · RAM · tài nguyên tiết kiệm | `process.resourceUsage` của tiến trình con (đã có trong bộ ghi? kiểm ở lát 6c) | thực đo | UNKNOWN |
+| Chi phí kiểm chứng đệm | thời gian băm + đọc sổ | thực đo | — |
+| Tỷ lệ fallback về full | `plan.json` | thực đo | — |
+
+Số "dự báo" (ví dụ suy từ một lượt) ghi nhãn `projected` và không đưa vào OpenSilk Growth.
+
+## 5. Benchmark
+
+Protocol theo khuôn opensilk-benchmarks (2026-12-13): cùng máy, cùng commit, cùng dữ liệu, ≥ 3 lượt mỗi cấu hình, trung vị + khoảng, tách lạnh / ấm. Cấu hình: chạy gốc · bộ chạy song song · `--prioritize` · `--shadow-since` · `+impact` · `+impact cache` · `+reuse` · `--select`. Ca Linux chạy trên linux-ref (máy dùng chung — Q-STAB-6: số thời gian chỉ so trong cùng lượt). Chỉ số đã kiểm chứng (đủ mẫu, có run_id, sót = 0 hoặc nêu rõ) mới được chép sang OpenSilk Growth, kèm điều kiện đo.
+
+## 6. Rủi ro đã biết
+
+- Đồ thị import bỏ sót cạnh ngoài mã (fixture, SQL nạp bằng `readFileSync`, biến môi trường) ⇒ L2 `broad` + L4 toàn cục; corpus 7b đo phần còn sót.
+- Test phụ thuộc trạng thái chung (vai PostgreSQL toàn máy chủ, cổng mạng) không lộ qua import ⇒ không dùng lại tệp `serial`.
+- Flaky làm dùng lại sai ⇒ một lần FAIL cùng vân tay là đủ để cấm dùng lại.
+- Windows bỏ qua test POSIX (#797) ⇒ một ca có thể "PASS" vì bị bỏ qua: SKIP không bao giờ được dùng lại; corpus có ca chạy trên Linux.
+
+## 7. Trạng thái
+
+| Lát | Trạng thái | Bằng chứng |
+|---|---|---|
+| Rà soát + roadmap | xong | tài liệu này |
+| 4a | [x] <!-- [2026-12-19 06:16 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a --> | `runner/impact.ts` + `plan --shadow-since REF --impact`; `test/runner-impact.test.mjs` 9/9. **AT-4a-1** (đo tĩnh, ngoại tuyến, cây hiện tại `a3bb6e42`, thay đổi = tệp nguồn của bản sửa, chưa chạy test): 5 ca #794 sót 0/5, mỗi tệp đỏ có chuỗi lý do (vd `src/db/client.ts ← test/l202-mat-ket-noi.test.mjs`); #622 [all] ⇒ FULL (`package.json`), không tính tệp toàn cục đề xuất 167/213. **AT-4a-2**: tệp toàn cục ⇒ `fallback: full` (test; đột biến bỏ luật ⇒ test đỏ). **AT-4a-3**: đột biến bỏ luật `broad` (import động / quét thư mục) ⇒ test đỏ; trên corpus, đột biến luật quét KHÔNG làm sót `kiem-tien` vì cạnh khác vẫn tới ⇒ bằng chứng là test đơn vị, không phải corpus. 40 PR gộp gần nhất: FULL 4 (tệp toàn cục), 36 còn lại đề xuất trung bình 47/213, tự tin 36/36 (xấp xỉ: vùng tính trên HEAD, không trên commit của từng PR). broad 32/213 · phân tích ~0,6–1 s · trung vị 97 tệp/test (lõi dính chặt: `env.ts` chạm 182 test). Script đo nằm ngoài repo; công cụ đo lặp lại được đi cùng 7b. Thẻ `@bizcity-impact scans` thêm ở 9 tệp lõi (chú thích, không đổi hành vi). Sót **thật** (chạy test) chưa đo — 7b |
+| 4b | [x] <!-- [2026-12-19 07:14 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b --> | Gốc đồ thị = tệp test + tệp mã mà Trust Silk nêu (verifier); thay đổi tới verifier qua import ⇒ mọi test Silk đó nêu, lý do `trust.x@v ⇐ import: … ← verifier`. Bộ chọn từ chối tệp đề xuất không lý do (lỗi, không lặng lẽ). `runner-impact.test.mjs` 11/11; đột biến bỏ cạnh verifier ⇒ test đỏ; đột biến làm mất lý do ⇒ 4 test đỏ. **Đo thật:** 30 Trust Silk của open-silk nêu 67 tệp test, **0** tệp mã; open-ketoan `origin/main` `c67448202` có 1 Trust Silk nêu verifier `tools/stab-inherit.mjs`, nhưng verifier chỉ import gói đã cài (`@bizcity/testing`, lõi trong `node_modules`) ⇒ đổi lõi hiện ở lockfile (toàn cục) ⇒ **hôm nay cạnh 4b chưa thêm test nào**; nó có tác dụng khi verifier import mã trong repo. Phụ: trên open-ketoan, test SI-02 tới 431 tệp, 5 lý do broad (dữ liệu sớm cho 7c) |
+| 4c | [ ] quyết sau 7b <!-- [2026-12-19 07:14 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b --> | 4a đề xuất trung bình 47/213 trên 36 PR không toàn cục; chỉ thu hẹp theo symbol khi 7b cho thấy sót = 0 và lợi ích đo được |
+| 5a | [x] **đổi cách làm** <!-- [2026-12-19 07:26 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a --> | Đo trước khi xây đệm: trên open-silk (213 test, 5 lượt) phân giải đường dẫn chiếm ~70 % (530–765 / 760–1100 ms), gần như toàn `existsSync`/`statSync`. Thay bằng **cây git trong bộ nhớ** (một `git ls-files -co --exclude-standard`; không phải repo git ⇒ đọc đĩa như cũ): còn 274–333 ms, kết quả bộ lỗi và 40 PR không đổi, broad 32 không đổi; tệp mất đi chỉ là `node_modules/pg` (đổi gói đã hiện ở lockfile). open-ketoan `c67448202` (594 test): 4,0 s ⇒ ~1,5 s (cây 0,2 s; đọc tệp 874 ms, phân tích 218, phân giải 275); kết quả hai chế độ giống hệt. `plan.json` ghi `analysis_ms` (ngoài digest). Test 14/14; đột biến bỏ cây / bỏ tập thư mục đều bị bắt. **Đệm đĩa `.bizcity/cache/impact/` chưa xây**: phần còn lại để đệm tối đa là đọc + phân tích (~1,1 s trên open-ketoan) so với một lượt test nhiều phút; xây khi đo cho thấy phân tích > 5 % thời gian lượt, hoặc chủ yêu cầu (Q-ATM-1). **Phát hiện cho 7c:** open-ketoan có 557/594 test broad chỉ vì 5 tệp quét thư mục / import động (`ledger.diagnostics.ts`, `vn-rulepacks/engine.mjs`, `setup-run.ts`, `mua-hang/log.ts`, `sdk-modules.ts`) ⇒ cần thẻ `@bizcity-impact` ở đó trước pilot |
+| 5b | [~] <!-- [2026-12-19 07:26 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a --> | `analysis_ms` đã đo; `Impact Cache Hit Rate` / `Invalidation Accuracy` chỉ có nghĩa khi có đệm (theo Q-ATM-1) |
+| 6a · 6b · 6c | [ ] | |
+| 7a | [ ] | |
+| 7b | [ ] | |
+| 7c | [ ] chờ ATR-05 trên open-ketoan | |
+| 7d | [ ] **chờ chủ duyệt** | |

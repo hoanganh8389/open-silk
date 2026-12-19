@@ -16,7 +16,8 @@ import { shellT, useT, type ShellT } from './i18n.js';
 // [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — bảng danh sách = DataGrid (chế độ máy chủ)
 import { DataGrid } from './data-grid.js';
 import { cellToCoreFilters, coreFiltersToCell, type Column } from './grid-model.js';
-import { parseNum } from './format.js';
+// [2026-12-19 02:10 AM Võ Hoàng] PHASE-008 VFER-015 — số đếm trên màn qua formatter chung `num` (R-STD-I18N-10), trả nợ I18N-FORMAT mà VFER-017 dời (đóng góp)
+import { intlLocale, num, parseNum } from './format.js';
 // [2026-12-08 09:51 PM Johnny Chu - Chu Hoàng Anh] S003-15a — lưu trữ / khôi phục + phạm vi danh sách; hộp xác nhận của ui-kit (không window.confirm)
 import { archiveActionOf, archiveVerbFor, bulkArchiveVerb, hasArchiveScope, recordName, runArchive, scopeOf, withScope, type ArchiveVerb } from './archive-model.js';
 import { Btn, Confirm, useSheetBehavior } from './ui-kit.js';
@@ -103,6 +104,7 @@ export function downloadExport(file: { filename?: string; content?: string; cont
  */
 export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey, initialPicked, initialPinned, columnsKey, initialColumns }: ListProps): ReactElement {
   const { t, locale } = useT();
+  // [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — số đếm trong câu theo ngôn ngữ đang chọn (intlLocale), không cố định vi-VN (đóng góp)
   const st = parseListUrl(search, meta);
   const first = initial && 'rows' in initial ? initial : null;
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(first?.rows ?? null);
@@ -240,7 +242,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
         {viewsKey && <SavedViews meta={meta} call={call} viewsKey={viewsKey} search={search} onSearch={onSearch} />}
       </div>
       {importOpen && <ImportSheet meta={meta} call={call} onClose={() => setImportOpen(false)} onWritten={({ count }) => { setImported(count); setTick((n) => n + 1); }} />}
-      {imported !== null && !importOpen && <div className="bz-state bz-ok" role="status">{t('import.done', { count: imported.toLocaleString('vi-VN'), label: meta.label.toLowerCase() })}</div>}
+      {imported !== null && !importOpen && <div className="bz-state bz-ok" role="status">{t('import.done', { count: num(imported, { locale: intlLocale(locale) }), label: meta.label.toLowerCase() })}</div>}
       {filterOpen && <FilterSheet meta={meta} st={st} onPin={pin} onClose={() => setFilterOpen(false)} onApply={(next) => { setFilterOpen(false); onSearch(listUrl(next)); }} />}
       {picked.length > 0 && meta.bulk.length > 0 && (
         <div className="bz-bulk">{t('list.selected', { count: picked.length })}{meta.bulk.map((b) => {
@@ -314,7 +316,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       {more !== 'idle' && more !== 'busy' && <div className="bz-state bz-error" role="alert">{more?.message ?? t('list.load_more_failed')}{t('list.load_more_hint')}{more?.code ? <code className="bz-code"> {more.code}</code> : null}</div>}
       {/* [2026-12-09 09:17 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-1 — dòng "Đang xem X / Y" (Đếm tổng khi bấm) · Mỗi lần tải 25 / 50 / 100 / 200 (URL, về trang đầu) · Tải thêm · Về đầu (khi đã tải quá một trang). Giữ con trỏ, không số trang. */}
       {state === 'ready' && <div className="bz-list-foot" role="group" aria-label={t('list.paging')}>
-        <span className="bz-viewing" role="status" data-total={total ?? ''}>{total === null ? t('list.viewing', { n: rows!.length.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN') }) : t('list.viewing_of', { n: rows!.length.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN'), total: total.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN') })}</span>
+        <span className="bz-viewing" role="status" data-total={total ?? ''}>{total === null ? t('list.viewing', { n: num(rows!.length, { locale: intlLocale(locale) }) }) : t('list.viewing_of', { n: num(rows!.length, { locale: intlLocale(locale) }), total: num(total, { locale: intlLocale(locale) }) })}</span>
         {total === null && <button type="button" className="bz-count-btn" data-act="count" disabled={counting === 'busy'} aria-busy={counting === 'busy'} onClick={count}>{counting === 'busy' ? t('list.counting') : t('list.count_total')}</button>}
         {counting !== 'idle' && counting !== 'busy' && <span className="bz-count-err" role="alert">{t('list.count_failed', { message: counting?.message ?? '' })}{counting?.code ? <code className="bz-code"> {counting.code}</code> : null}</span>}
         {next && <button type="button" className="bz-more" disabled={more === 'busy'} aria-busy={more === 'busy'} onClick={loadMore}>{more === 'busy' ? t('list.loading_more') : t('list.load_more')}</button>}

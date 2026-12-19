@@ -18,9 +18,10 @@ import { DOC_REF_RE } from '@bizcity/contracts';
 import type { AnyActionDef } from '@bizcity/platform/core/actions';
 import type { SubscriberDef } from '@bizcity/platform/core/events';
 import type { ModuleManifestLike } from './manifest.js';
-import { extensionErrors, type ModuleExtension, type ModuleLifecycle, type ModuleRequires } from './vong-doi.js';
+import { extensionErrors, type ModuleExtension, type ModuleLifecycle, type ModuleMessages, type ModuleRequires } from './vong-doi.js';
 import { moduleSecrets, screenErrors, secretsErrors } from './manifest.js';
 import { defineSecretsReadAction, registerModuleSecrets } from '@bizcity/platform/core/secrets';
+import { defineMessages, messageErrors } from '@bizcity/platform/core/i18n';
 
 // ── Khai báo ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export { defineAction } from '@bizcity/platform/core/actions';
@@ -110,7 +111,9 @@ export { moduleSecrets, secretsErrors } from './manifest.js';
 
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — vòng đời + phụ thuộc + kế hoạch cài (PHASE-005 · 50)
 export { CORE_VERSION, satisfies, validRange, planModules, dependentsOf, extensionErrors } from './vong-doi.js';
-export type { ModuleRequires, ModuleLifecycle, LifecycleCtx, ModuleExtension, PlannableModule } from './vong-doi.js';
+export type { ModuleRequires, ModuleLifecycle, LifecycleCtx, ModuleExtension, PlannableModule, ModuleMessages } from './vong-doi.js';
+// [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — khai chữ ngoài defineModule (vd chữ của màn web dùng chung) và kiểm khoá dịch (đóng góp)
+export { defineMessages, isMessageId, messageErrors } from '@bizcity/platform/core/i18n';
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — khám thư mục module drop-in (chỉ đọc tệp, không chạy mã module)
 export { inspectModuleDir, MANIFEST_FILE, ENTRY_FILE } from './discover.js';
 export type { InspectContext, InspectReport, InspectPlan, InstalledModule } from './discover.js';
@@ -132,6 +135,19 @@ export interface ModuleDef {
   permissions: readonly string[];
   migrations?: URL | string;
   lifecycle: ModuleLifecycle;
+  messages?: ModuleMessages; // [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 (đóng góp)
+}
+
+// [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — danh mục chữ của module: kiểm (không đăng ký) và đăng ký vùng tên = khoá module (đóng góp)
+/** Lỗi khuôn của `messages` (chưa đăng ký gì); không khai thì rỗng. */
+function moduleMessageErrors(key: string, msgs: ModuleMessages | undefined): string[] {
+  return msgs ? messageErrors(key, msgs).map((e) => `messages: ${e}`) : [];
+}
+/** Đăng ký `messages` vào vùng tên `key` (gọi sau khi đã kiểm); trả mảnh trường để trải vào ModuleDef đã đóng băng. */
+function registerModuleMessages(key: string, msgs: ModuleMessages | undefined): { messages?: ModuleMessages } {
+  if (!msgs) return {};
+  defineMessages(key, msgs);
+  return { messages: msgs };
 }
 
 /**
@@ -168,8 +184,10 @@ export function defineModule(def: { manifest: ModuleManifestLike; actions?: AnyA
   bad.push(...secretsErrors(m));
   // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — khai báo mở rộng: tiền tố khoá module, requires.core khớp bản lõi đang chạy, requires.modules đúng khuôn, lifecycle là hàm
   bad.push(...extensionErrors(m.key, def));
+  bad.push(...moduleMessageErrors(m.key, def.messages)); // [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — chữ sai ⇒ không nạp module (đóng góp)
   if (bad.length) throw new Error(`Module ${m.id ?? m.key}: ${bad.join('; ')}`);
   // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: khai secrets[] → ctx.secrets nhận tên đã khai; tự thêm action đọc cho khoá app <key>.secrets.read (GET /api/v1/m/<key>/secrets/read, quyền secrets:read:<key>) (đóng góp)
+  const messages = registerModuleMessages(m.key, def.messages); // [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — vùng tên = khoá module; core.i18n.catalog trả cho web (đóng góp)
   const secrets = moduleSecrets(m);
   const actions = [...(def.actions ?? [])];
   if (secrets.length) {
@@ -180,5 +198,6 @@ export function defineModule(def: { manifest: ModuleManifestLike; actions?: AnyA
     manifest: m, actions, subscribers: def.subscribers ?? [], hooks: def.hooks ?? [],
     requires: def.requires ?? {}, entities: def.entities ?? [], screens: def.screens ?? [], settings: def.settings ?? [], permissions: def.permissions ?? [],
     ...(def.migrations !== undefined ? { migrations: def.migrations } : {}), lifecycle: def.lifecycle ?? {},
+    ...messages,
   });
 }
