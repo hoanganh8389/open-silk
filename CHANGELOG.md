@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 -->
+- **Runner:** a node:test file whose process died natively (for example `0xC0000409` on Windows or SIGSEGV) is now reported as `FILE_CRASHED` with its exit code instead of `FILE_FAILED`. The run is still FAIL and is never retried automatically (L-160).
+
 <!-- [2026-12-19 11:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c -->
 - **Runner:** `bizcity-test run --shadow-since REF --impact --select` (opt-in) runs only the proposed files. Deferred files are UNKNOWN, so the run is never a PASS (exit 3 when every selected file passed); an unsure proposal or a global change runs the full scope. `bizcity-test shadow` pairs each such run with a full run of the same commit (ATM-7c). Release gates are unchanged.
 

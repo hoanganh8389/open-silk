@@ -215,6 +215,7 @@ Only `PASS (full)` means every planned file ran, from a clean commit.
 | Code | What to do |
 |---|---|
 | `FILE_FAILED`, `BATCH_FAILED` | Read the child run's `output.log` |
+| `FILE_CRASHED` (node:test) | The test process died natively; the message gives its exit code or signal. The run is still FAIL and nothing is retried for you. Rerun that batch with `--batch N --retry-of RUN`; see L-160 for the known Node crash on Windows |
 | `FILE_NOT_RUN` | A worker stopped before those cases finished, even if the report calls the file passed. Find the crash in the log; run the batch again |
 | `FILE_MISSING`, `BATCH_MISSING` | The run stopped early, or the runner did not load the file |
 | `SKIP_NOT_ALLOWED` | Remove the skip, or declare it with a reason |
