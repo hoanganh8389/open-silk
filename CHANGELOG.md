@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.8] — 2026-12-19
+
+<!-- [2026-12-19 11:09 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.8 -->
+Additive over 0.9.7: apps on 0.9.x move their pins straight up. Signed like 0.9.7 (`release-manifest.json.sig`). Same Platform pin. Carries the optional `sourceRef.version` in the ledger intake schema (#843), `silk.evolve` in the CLI, and the Adaptive Test Memory work in the runner (`--impact`, `--fingerprint`, `--reuse`, `--reuse-check`); nothing in the runner is on by default.
+
 <!-- [2026-12-19 11:05 PM Johnny Chu - Chu Hoàng Anh] S048-8 #843 -->
 - **Contracts:** ledger intake `sourceRef` accepts an optional `version` (integer ≥ 1): the version of the source document when the event was submitted (#843, proposed by open-ketoan PHASE-048). Traceability only: it is not used for posting and never blocks intake; omitted means unknown. `payroll` shares the schema. Existing senders are unaffected.
 
