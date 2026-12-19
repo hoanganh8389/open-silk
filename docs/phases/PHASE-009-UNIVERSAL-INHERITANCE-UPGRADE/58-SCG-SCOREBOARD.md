@@ -39,7 +39,7 @@ Bảng chỉ để xem, không chặn gì (Q-SCG-2). Thiếu nguồn thì ghi UN
 - **Bảng chấm theo lúc merge.**
   - 18 PR được hồi cứu ở SCG-7 (#2024, #2027, #2047, #2048) vẫn tính MISSING. Silk hồi cứu giữ lại tri thức nhưng không sửa được việc PR gốc đã bỏ qua.
   - Native Capture thấp (2 / 22) vì 20 Silk là hồi cứu. Silk hồi cứu không bao giờ tính vào UIU-05b.
-<!-- [2026-12-19 04:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — #1901 #1893 đã có Silk, không tạo thêm -->
+<!-- [2026-12-19 04:16 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — #1901 #1893 đã có Silk, không tạo thêm -->
 - **#1901 và #1893** (NT-DM-028 giá bán theo chi nhánh, H-Joyy) bị chấm MISSING, nhưng tri thức **đã có**: `pricing.fixed-selling-price` 0.3.0 (R15–R20, 16/12, `53a8cf160`) dẫn đúng các hàm trong `gia-ty-le-lai.ts` và ghi công H-Joyy. Silk vào main ở commit riêng, không đi cùng PR, nên cổng chấm theo PR vẫn thấy thiếu. Không tạo Silk trùng. Như vậy mọi PR MISSING của đợt 16–19/12 đều đã có Silk, trừ phần `hr.payroll` của khanhtd.
 - **7 PR VERSION_NOT_BUMPED** là các PR PHASE-044 nhân sự (`hr.payroll`) đổi Silk mà không tăng `version`. Phần này của khanhtd (Q-SCG-4); lane R không sửa.
 - **4 PR có dòng `review`** là PR tài liệu / CLAIMS mà cổng nghi. Kết luận đã ghi ở doc 57: #1899 còn bàn được, các PR khác không phải báo nhầm.
