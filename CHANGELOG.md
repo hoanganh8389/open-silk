@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 07:14 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b -->
+- **Runner:** with `--impact`, code files a Trust Silk names (verifier scripts) are roots of the import walk too: a change the verifier reaches proposes the Silk's tests, with the reason `trust.x@v ⇐ import: …` (ATM-4b). Every proposed file must carry a reason, or the plan fails. Measured: Open Silk's 30 Trust Silks name no code file, and Open Kế toán's one verifier imports only installed packages, so this adds no test on either repository today.
+
 ## [0.9.7] — 2026-12-19
 
 <!-- [2026-12-19 04:18 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.7 -->

@@ -295,6 +295,21 @@ function follow(e: Edge, from: string, reach: TestReach, queue: string[]): void 
   if (!reach.files.has(e.path)) { reach.files.set(e.path, from); queue.push(e.path); }
 }
 
+/** A code file the import graph can follow (.js / .mjs / .cjs / .ts / .tsx …). */
+export const isCodeFile = (rel: string): boolean => CODE.test(rel);
+
+/**
+ * Roots of the import walk: the planned test files plus every code file a Trust Silk names that is not one of them
+ * (a verifier such as `tools/stab-inherit.mjs`), so a change the verifier reaches can point at the Silk's tests.
+ * @bizcity-role TST
+ */
+export function impactRoots(tests: string[], silkRefs: string[], repoRoot: string): string[] {
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b — Silk nêu verifier ⇒ verifier cũng là gốc của đồ thị import
+  const set = new Set(tests);
+  const extra = silkRefs.filter((r) => isCodeFile(r) && !set.has(r) && existsSync(path.join(repoRoot, r)));
+  return [...tests, ...[...new Set(extra)].sort()];
+}
+
 /**
  * Scan from disk (no cache).
  * @bizcity-role TST

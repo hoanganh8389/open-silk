@@ -66,7 +66,7 @@ export function shadowSelect(files: string[], silks: TrustSilkSource[], appPrefi
   const pinOnly = new Set(change.pinOnly ?? []);
   const mapped = new Set<string>(pinOnly);
   silkHits(silks, new Set(change.files.filter((f) => !pinOnly.has(f))), { inPlan, hit, mapped });
-  if (change.impact) applyImpact(files, appPrefix, change.impact, { hit, mapped });
+  if (change.impact) applyImpact(files, appPrefix, change.impact, { hit, mapped, silks, inPlan });
   const loose = change.files.filter((c) => !mapped.has(c) && !inPlan(c));
   const list = [...impacted.values()].sort((a, b) => (a.file < b.file ? -1 : 1));
   const body = {
@@ -75,6 +75,10 @@ export function shadowSelect(files: string[], silks: TrustSilkSource[], appPrefi
     pin_only: [...pinOnly].sort(), confident: false, ...impactFields(change.impact),
   };
   body.confident = body.fallback === 'full' || body.unmapped.length === 0;
+  if (body.broad !== undefined) body.broad = files.filter((f) => change.impact!.broad.has(appPrefix ? `${appPrefix}/${f}` : f)).length;
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b — AT-4b: tệp đề xuất nào cũng có ít nhất một lý do; thiếu là lỗi của bộ chọn, không lặng lẽ đề xuất
+  const bare = list.find((i) => !i.reasons.length);
+  if (bare) throw new Error(`ATM-4b: proposed file without a reason: ${bare.file}`);
   return { ...body, digest: sha256Of(canonicalJson(body)) };
 }
 
@@ -93,9 +97,16 @@ const localRef = (ref: string, appPrefix: string): string | null => {
 };
 
 // [2026-12-19 06:07 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — --impact: cạnh suy từ mã; tệp toàn cục ⇒ mọi tệp chạy (fallback full)
-function applyImpact(files: string[], appPrefix: string, impact: ImpactResult, to: { hit: (f: string, why: string) => void; mapped: Set<string> }): void {
+function applyImpact(files: string[], appPrefix: string, impact: ImpactResult, to: Hits & { silks: TrustSilkSource[] }): void {
   const repoRel = (f: string): string => (appPrefix ? `${appPrefix}/${f}` : f);
   for (const f of files) for (const why of impact.impacted.get(repoRel(f)) ?? []) to.hit(f, why);
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b — Silk nêu verifier V; thay đổi tới được V qua import ⇒ mọi test Silk đó nêu, lý do: Silk ⇐ chuỗi import của V
+  for (const silk of to.silks) {
+    const via = silk.refs.flatMap((r) => (to.inPlan(r) ? [] : impact.impacted.get(r) ?? []));
+    if (!via.length) continue;
+    const tests = silk.refs.map(to.inPlan).filter((f): f is string => f !== null);
+    for (const f of tests) to.hit(f, `${silk.id}@${silk.version} ⇐ ${via[0]}`);
+  }
   for (const c of impact.reached) to.mapped.add(c);
   const g = impact.global[0];
   if (g) for (const f of files) to.hit(f, `global: ${g.file} (${g.why})`);

@@ -13,7 +13,7 @@ import { buildPlan, confirmDiscovery, selectBatches, type TestPlan } from './pla
 import { prioritizePlan, readTrustSilks } from './priority.js';
 import type { PlanShadow } from './plan-memory.js';
 import { changedFiles, shadowPlan, shadowSelect, type ShadowChange } from './shadow.js';
-import { diskScan, impactOf, reachOf } from './impact.js';
+import { diskScan, impactOf, impactRoots, reachOf } from './impact.js';
 import { runPlan, type RunOutcome } from './run.js';
 
 const HELP = `bizcity-test — run an app's tests with a bounded pool, one database per batch and recorded evidence
@@ -67,7 +67,9 @@ function planOf(app: App, prioritize?: boolean, shadowSince?: string, impact?: b
   if (!shadowSince) return ordered;
   const change: ShadowChange = { since: shadowSince, ...changedFiles(repoRoot, shadowSince), ignore: app.config.shadowIgnore };
   // [2026-12-19 06:07 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — --impact: vùng ảnh hưởng suy từ mã (chỉ đề xuất; lượt vẫn chạy đủ)
-  if (impact) change.impact = impactOf(reachOf(repoRoot, plan.files.map((f) => (prefix ? `${prefix}/${f}` : f)), diskScan(repoRoot)), change.files);
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b — gốc = tệp test + verifier mà Trust Silk nêu
+  const roots = impactRoots(plan.files.map((f) => (prefix ? `${prefix}/${f}` : f)), silks.flatMap((s) => s.refs), repoRoot);
+  if (impact) change.impact = impactOf(reachOf(repoRoot, roots, diskScan(repoRoot)), change.files);
   return shadowPlan(ordered, shadowSelect(plan.files, silks, prefix, change));
 }
 
