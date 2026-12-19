@@ -405,8 +405,8 @@ export function impactOf(reach: Map<string, TestReach>, changed: string[]): Impa
 export type AreaDigest = { digest: string } | { digest: null; why: string };
 
 /**
- * Digest of every repository file the given tests reach (imports, path literals, directories), with the analyzer
- * version, so the same area on two machines gives the same value and any change inside it gives another.
+ * Digest of every repository file the given tests reach (imports, path literals, directories) and of every global file
+ * (GLOBAL_RULES: a change there makes the impact plan run everything), with the analyzer version, so the same area on two machines gives the same value and any change inside it gives another.
  * `hashOf` returns a content hash of a repo-relative file (memoize it across batches).
  * @bizcity-role TST
  * @bizcity-use Khi cần vân tay mã nguồn mà một nhóm tệp test phụ thuộc vào, để biết kết quả cũ còn dùng lại được không (test evidence reuse).
@@ -416,10 +416,19 @@ export function areaDigest(reaches: TestReach[], tree: Tree | null, hashOf: (rel
   if (broad) return { digest: null, why: `broad: ${broad.broad[0]}` };
   const files = new Set(reaches.flatMap((r) => [...r.files.keys()]));
   const dirs = new Set(reaches.flatMap((r) => [...r.dirs.keys()]));
-  if (dirs.size && !tree) return { digest: null, why: 'reads a directory and the tree is unknown (not a git repository)' };
-  for (const f of tree ? tree.files : []) if ([...dirs].some((d) => d === '' || f.startsWith(`${d}/`))) files.add(f);
+  // [2026-12-19 09:07 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c — tệp toàn cục (package.json, tsconfig, SQL, bộ chạy) vào mọi vân tay: 4a coi đổi chúng là chạy đủ, nên dùng lại cũng phải thấy
+  if (!tree) return { digest: null, why: 'the repository tree is unknown (not a git repository)' };
+  for (const f of globalFiles(tree)) files.add(f);
+  for (const f of tree.files) if ([...dirs].some((d) => d === '' || f.startsWith(`${d}/`))) files.add(f);
   const lines = [...files].sort().map((f) => `${f}\n${hashOf(f)}`);
   return { digest: sha256Hex([IMPACT_ANALYZER, ...lines].join('\n')) };
+}
+
+const globals = new WeakMap<Tree, string[]>();
+function globalFiles(tree: Tree): string[] {
+  const known = globals.get(tree) ?? [...tree.files].filter((f) => GLOBAL_RULES.some((g) => g.test(f)));
+  globals.set(tree, known);
+  return known;
 }
 
 const sha256Hex = (text: string): string => `sha256:${createHash('sha256').update(text).digest('hex')}`;

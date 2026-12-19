@@ -78,7 +78,7 @@ test('ATM-6a blob id của git: tệp chưa sửa dùng id của git, tệp sử
   }
 });
 
-test('ATM-6a thư mục khai bằng thẻ: thêm tệp vào thư mục ⇒ khác; broad ⇒ không có; ngoài git mà đọc thư mục ⇒ không có', () => {
+test('ATM-6a thư mục khai bằng thẻ: thêm tệp vào thư mục ⇒ khác; broad ⇒ không có; ngoài git ⇒ không có', () => {
   const dir = repo();
   const base = digest(dir, ['test/tag.test.mjs']).digest;
   assert.ok(base);
@@ -89,7 +89,8 @@ test('ATM-6a thư mục khai bằng thẻ: thêm tệp vào thư mục ⇒ khác
   assert.match(dyn.why, /^broad: /);
   const plain = repo(BASE, { init: false });
   assert.match(digest(plain, ['test/tag.test.mjs']).why, /tree is unknown/);
-  assert.ok(digest(plain, ['test/a.test.mjs']).digest, 'không đọc thư mục thì ngoài git vẫn có vân tay');
+  // [2026-12-19 09:08 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c — trước đây vẫn có vân tay; nay không: ngoài git không liệt kê được tệp toàn cục (package.json, SQL) nên không biết hết đầu vào
+  assert.equal(digest(plain, ['test/a.test.mjs']).digest, null, 'ngoài git ⇒ không biết tệp toàn cục ⇒ không có vân tay');
 });
 
 test('ATM-6a recordCommand ghi digest vào trường có sẵn của chuẩn; thiếu thì nằm trong missing; manifest hợp chuẩn', async () => {

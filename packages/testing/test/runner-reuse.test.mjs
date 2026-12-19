@@ -179,3 +179,13 @@ test('ATM-6c commit đổi giữa lượt nguồn ⇒ vân tay chụp lúc đầ
 test('ATM-6c --reuse và --reuse-check không đi cùng nhau', () => {
   assert.equal(cli(repo(), ['run', '--reuse', '--reuse-check']).code, 2);
 });
+
+// [2026-12-19 09:07 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c — lỗi của 6a/6b: tệp toàn cục đổi mà vân tay không đổi ⇒ dùng lại kết quả cũ
+test('ATM-6c sửa tệp toàn cục (package.json, SQL) không test nào import ⇒ không mẻ nào được dùng lại', () => {
+  const r = repo({ 'package.json': '{"type":"module"}', 'db/migrations/0001_a.sql': 'SELECT 1;\n' });
+  cli(r, ['run', '--fingerprint']);
+  for (const [f, body] of [['package.json', '{"type":"module","exports":{}}'], ['db/migrations/0001_a.sql', 'SELECT 2;\n']]) {
+    writeFileSync(path.join(r.dir, f), body); git(r.dir, 'commit', '-qam', f);
+    assert.match(cli(r, ['run', '--reuse']).out, /reuse: 0\/4 batch/, f);
+  }
+});
