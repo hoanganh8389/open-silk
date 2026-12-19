@@ -3,6 +3,7 @@
 <!-- [2026-12-02 11:57 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — chủ chốt: open-silk chuẩn tiếng Anh (quốc tế), bản tiếng Việt chuyển sang README.vi.md; tiêu đề "Open Silk — Start with 90% done", dòng dưới "Một tài liệu nghiệp vụ. Một ứng dụng doanh nghiệp."; liên kết qua lại hai bản. -->
 <!-- [2026-12-06 03:43 PM Johnny Chu - Chu Hoàng Anh] POSITIONING — README.vi theo bản chủ gửi 2026-12-06: bảng thời gian ra ứng dụng (mục tiêu, chưa đo), dự án, skill soạn sẵn, từ khoá SEO; tầm nhìn "Bất kỳ ai cũng có thể dùng AI để tự xây dựng và sở hữu phần mềm tin cậy."; định hướng: marketing ở opensilk-growth, kỹ thuật ở bizcity-platform, bằng chứng ở opensilk-benchmarks. -->
 <!-- [2026-12-14 12:35 AM Johnny Chu - Chu Hoàng Anh] AGENT-LESS — README rebuilt in the owner order 2026-12-13: Agent Less → three Less → Silks → quick start → proof → apps → Dual Trust → capabilities → architecture → agents → community -->
+<!-- [2026-12-19 05:43 PM Johnny Chu - Chu Hoàng Anh] EXP — owner 2026-12-19: hero experience-first (AI HAS INTELLIGENCE. SILKS GIVE IT EXPERIENCE.), sinh từ opensilk-growth brand/messaging.json › silkExperience; KILL SAAS NOW xuống một liên kết ở footer -->
 <p align="center"><a href="README.md">English</a> · <b>Tiếng Việt</b></p>
 
 <p align="center"><img src="docs/brand/opensilk-agent-less.vi.svg" alt="Agent Less. Build More. Less Rebuilding, Less Rewriting, Less Rediscovery." width="820"></p>
@@ -10,26 +11,41 @@
 # OpenSilk — Agent Less. Build More.
 
 <!-- opensilk:campaign:start -->
-<p align="center"><a href="https://github.com/hoanganh8389/awesome-kill-saas"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.vi.svg" alt="Bỏ SaaS chỉ trong 10 phút, 90% đã xong, nếu bạn muốn." width="720"></a></p>
+## AI CÓ TRÍ THÔNG MINH. SILKS TRAO CHO AI KINH NGHIỆM.
 
-**Bỏ SaaS chỉ trong 10 phút, 90% đã xong, nếu bạn muốn.**
+**OpenSilk là framework mã nguồn mở giúp tích lũy kinh nghiệm nghiệp vụ và kỹ thuật từ thực tế thành Silks có thể tái sử dụng, để bất kỳ mô hình AI nào cũng có thể kế thừa những gì người đi trước đã học được.**
 
-**Bỏ một SaaS. Làm chủ doanh nghiệp của bạn.**
+Doanh nghiệp thật. Vấn đề thật. Kinh nghiệm thật.
 
-- **Sở hữu khách hàng** — [Open Cake](https://github.com/hoanganh8389/open-cake).
-- **Sở hữu bán hàng** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
-- **Sở hữu số liệu** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Sở hữu công nghệ** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+Khám phá [Open-Kế toán — repo kế toán và ERP với kho Silk ngày càng phong phú](https://github.com/hoanganh8389/open-ketoan/tree/main/docs/silk):
 
-**Repo này: Sở hữu công nghệ.**
+**Business Silk — Kinh nghiệm nghiệp vụ thực tế**
 
-<sub>Bỏ nghĩa là tự chọn dừng thuê bao, sau khi đã chuyển dữ liệu, sao lưu và nghiệm thu. Thấy SaaS vẫn hợp thì cứ giữ.</sub>
+- [Quản lý lô theo FEFO](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/silk/inventory.fefo-picking.silk.md) — Ưu tiên lô hết hạn sớm.
+- [Đối chiếu công nợ](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/silk/accounting.debt-reconciliation.silk.md) — Khớp khoản thanh toán, chứng từ và số dư.
+- [Điều chuyển bổ sung tồn kho](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/silk/inventory.replenishment-transfer.silk.md) — Xác định lượng hàng cần bổ sung cho cửa hàng, tránh lập phiếu trùng.
+
+**Trust Silk — Kinh nghiệm kỹ thuật và độ tin cậy**
+
+- [Phân quyền](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/silk/trust.action-authorization.silk.md) — Từ chối thao tác thiếu quyền mà không làm thay đổi dữ liệu.
+- [Cô lập worker lỗi](https://github.com/hoanganh8389/open-silk/blob/main/docs/silk/trust.worker-isolation.silk.md) — Bài học về cô lập lỗi và tiếp tục xử lý công việc bền vững.
+
+**Càng nhiều dự án. Càng nhiều Silk. Càng nhiều kinh nghiệm để kế thừa.**
+
+### Three Less. More Expertise.
+
+- **Less Rebuilding** — Kế thừa ERP Core và framework.
+- **Less Rewriting** — Dùng lại năng lực đã có.
+- **Less Rediscovery** — Kế thừa kinh nghiệm thực tế.
+
+**Agent Less. Build More.**
 <!-- opensilk:campaign:end -->
 
 <!-- [2026-12-14 04:33 PM Johnny Chu - Chu Hoàng Anh] POS-V2 — định vị thị trường (opensilk-growth brand/messaging.json › marketPosition) -->
 <!-- [2026-12-15 05:46 PM Johnny Chu - Chu Hoàng Anh] ON-POS — chủ chốt 2026-12-15: phân loại framework Neuralese; chữ lấy từ opensilk-growth brand/messaging.json › marketPosition / openNeuralese -->
 <!-- [2026-12-15 06:31 PM Johnny Chu - Chu Hoàng Anh] ON-POS — chủ 2026-12-15: câu định vị là điểm chính, nên đứng làm tiêu đề phụ -->
-**Framework Neuralese mã nguồn mở cho phần mềm doanh nghiệp liên thông kế toán do AI xây dựng.**
+<!-- [2026-12-19 06:02 PM Johnny Chu - Chu Hoàng Anh] EXP — owner 2026-12-19: category line from opensilk-growth marketPosition.ambition (experience layer) -->
+**Framework Neuralese mã nguồn mở tích lũy kinh nghiệm thực tế để AI xây phần mềm doanh nghiệp liên thông kế toán.**
 
 OpenSilk là framework mã nguồn mở để AI xây dựng phần mềm doanh nghiệp liên thông kế toán. Sao phải để agent dựng lại đăng nhập, viết lại một function đã có, hay nghiên cứu lại một quy tắc nghiệp vụ người khác đã chốt? **Open Neuralese**, chuẩn ngữ nghĩa mở của chúng tôi (hiện là bản nháp), giúp agent tìm thứ đã có, đọc nó là gì, tin được tới đâu, và chỉ nạp phần cần. Dùng lại cả ba, dành thời gian và token cho phần chỉ doanh nghiệp mình mới có, và giữ trọn mã nguồn, dữ liệu, tri thức.
 
@@ -50,7 +66,7 @@ Việc đầu không cần biết code. Dán vào ChatGPT hoặc Claude: *"https
 
 **Tại sao phải trả tiền cho AI để giải quyết lại một vấn đề đã được giải quyết?**
 
-Framework mã nguồn mở để AI xây dựng phần mềm doanh nghiệp liên thông kế toán, kèm Open Neuralese, chuẩn mở (bản nháp) giúp agent AI tìm và dùng lại tri thức, năng lực nghiệp vụ. **Sổ đúng. Dữ liệu của mình.**
+Framework mã nguồn mở tích lũy kinh nghiệm nghiệp vụ thực tế thành Silks dùng lại được, để AI xây phần mềm doanh nghiệp liên thông kế toán trên một ERP Core, kèm Open Neuralese, chuẩn mở (bản nháp) giúp agent AI tìm, kiểm và dùng lại kinh nghiệm đó. **Sổ đúng. Dữ liệu của mình.**
 
 ### Ba Less
 
@@ -553,20 +569,9 @@ Các thành phần mã nguồn mở theo GPL-2.0-or-later, không thu phí bản
 <!-- opensilk:footer:start -->
 ---
 
-## [Bỏ SaaS chỉ trong 10 phút](https://github.com/hoanganh8389/awesome-kill-saas)
+**Càng nhiều dự án. Càng nhiều Silk. Càng nhiều kinh nghiệm để kế thừa.**
 
-**90% đã xong, nếu bạn muốn.**
-
-Bỏ một SaaS. Làm chủ doanh nghiệp của bạn.
-
-- **Sở hữu khách hàng** — [Open Cake](https://github.com/hoanganh8389/open-cake).
-- **Sở hữu bán hàng** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
-- **Sở hữu số liệu** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Sở hữu công nghệ** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
-
-Bắt đầu với 90% đã làm sẵn. Hướng tới giảm đến 90% token AI.
-
-Công cụ của chiến dịch: [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) · [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) · [HTML to Anything](https://github.com/hoanganh8389/html-to-anything) · [AgentLess](https://github.com/hoanganh8389/agentless-skill).
+Chiến dịch: [Bỏ SaaS chỉ trong 10 phút, 90% đã xong, nếu bạn muốn.](https://github.com/hoanganh8389/awesome-kill-saas) · Công cụ của chiến dịch: [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) · [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) · [HTML to Anything](https://github.com/hoanganh8389/html-to-anything) · [AgentLess](https://github.com/hoanganh8389/agentless-skill).
 
 **[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
 

@@ -45,8 +45,10 @@ test('bản sinh tất định và mang hồ sơ trust: kind, property_refs, ass
 });
 
 test('thuộc tính BLOCKED ra sợi spec-only / verification none, nêu lý do; có verifier thì partial / reported', () => {
-  const blocked = cat.properties.find((p) => !p.verifiers?.length && p.blocked);
+  // [2026-12-19 05:20 PM Johnny Chu - Chu Hoàng Anh] L-215 (dọn) — catalog thật đã hết thuộc tính BLOCKED (BC-03 có verifier, d975e894) ⇒ dựng một bản BLOCKED từ
+  //   thuộc tính thật (bỏ verifier, thêm blocked) thay vì tìm trong catalog: ca này không được phụ thuộc trạng thái tiến độ của catalog.
   const done = cat.properties.find((p) => p.verifiers?.length);
+  const blocked = { ...structuredClone(done), verifiers: [], blocked: { reason: 'chờ chủ duyệt ngân sách', needs: ['duyệt SLO'], since: '2026-12-16' } };
   const b = G.renderSilk(blocked, cat, PIN); const d = G.renderSilk(done, cat, PIN);
   assert.match(b, /^implementation: spec-only$/m); assert.match(b, /^verification: none$/m); assert.match(b, /- BLOCKED: /);
   assert.match(d, /^implementation: partial$/m); assert.match(d, /^verification: reported$/m);

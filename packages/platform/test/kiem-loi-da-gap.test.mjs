@@ -449,3 +449,18 @@ test('FL7-09: tệp thật docs/trust/xac-nhan-nguyen-nhan.json luôn hợp lệ
   assert.deepEqual(d.confirmations.orphans, []); assert.deepEqual(d.confirmations.invalid, []);
   if (d.confirmations.valid === 0) assert.equal(d.metrics.FW01.status, 'not_measured'); // chưa ai xác nhận ⇒ không có mẫu số, không ghi 0%
 });
+
+// [2026-12-19 05:19 PM Johnny Chu - Chu Hoàng Anh] L-215 — dòng mất ô (gộp hai cột / dấu | chưa thoát) là lỗi khuôn của --check, không chỉ TE-AT-29 bắt.
+test('L-215: dòng ít ô hơn tiêu đề hoặc có ô trống ⇒ lỗi khuôn; dấu | đã thoát (\\|) trong mã không tách ô', () => {
+  const gop = '| L-01 | KG · P2 | thấy lỗi. Gốc: vì thế | sửa | `a.test.mjs` | đã sửa |\n';
+  const tron = '| L-02 | KG · P2 | thấy `skip || may` lỗi | vì thế | sửa | `a.test.mjs` | đã sửa |\n';
+  const thoat = '| L-03 | KG · P2 | thấy `skip \\|\\| may` lỗi | vì thế | sửa | `a.test.mjs` | đã sửa |\n';
+  const e1 = T.check(T.parse(HEAD + gop)).errors; const e2 = T.check(T.parse(HEAD + tron)).errors;
+  assert.ok(e1.some((e) => /L-01 .*6 ô, bảng có 7 cột/.test(e)), e1.join('\n'));
+  assert.ok(e2.some((e) => /L-02 .*có ô trống/.test(e)), e2.join('\n'));
+  assert.deepEqual(T.check(T.parse(HEAD + thoat)).errors, []);
+  // [2026-12-19 05:33 PM Johnny Chu - Chu Hoàng Anh] L-215 — dòng thừa ô cũng bị bắt
+  const thua = '| L-04 | KG · P2 | thấy | vì | sửa | thêm | `a.test.mjs` | đã sửa |\n';
+  assert.ok(T.check(T.parse(HEAD + thua)).errors.some((e) => /L-04 .*8 ô, bảng có 7 cột/.test(e)));
+  assert.equal(run(HEAD + gop).status, 1);
+});

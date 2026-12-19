@@ -5,7 +5,19 @@
 ## [0.9.7] — 2026-12-19
 
 <!-- [2026-12-19 04:18 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.7 -->
-Additive over 0.9.6: apps on 0.9.x move their pins straight up. Signed like 0.9.6 (`release-manifest.json.sig`). Same Platform pin (`d4570b76`). Carries the CLI fixes that let apps run the Silk Completion Gate end to end (`tool run silk.new --contributor/--from`, `silk.gate --pr-body`, `intake.start --assets`, `silk.shadow --business-path`), the SCG-8 rows in `phase scoreboard` with the new `silk.kpi` operation, and the i18n work of PHASE-008 (VFER-014…019: translatable labels, module messages, English error texts, locale-aware numbers, switching language without reload).
+Additive over 0.9.6: apps on 0.9.x move their pins straight up. Signed like 0.9.6 (`release-manifest.json.sig`). Same Platform pin (`d4570b76`). Carries the CLI fixes that let apps run the Silk Completion Gate end to end (`tool run silk.new --contributor/--from`, `silk.gate --pr-body`, `intake.start --assets`, `silk.shadow --business-path`), the SCG-8 rows in `phase scoreboard` with the new `silk.kpi` operation, and the i18n work of PHASE-008 (VFER-014…019: translatable labels, module messages, English error texts, locale-aware numbers, switching language without reload). It also carries the core refresh of table statistics after a large import (ADR-0020), test run-logs kept out of the repo (L-216) and a stricter failure-ledger check (L-215).
+
+<!-- [2026-12-19 05:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4…7 -->
+- **Docs:** roadmap for Adaptive Test Memory ATM-4…7 (impact mapping, impact cache, evidence cache, safe selective testing) with acceptance criteria and a Lean review: impact edges are derived from code and Trust Silks, never kept in a new registry; reuse reads the existing evidence ledger; anything uncertain runs the full scope; release gates keep `--require-full`. Nothing is skipped yet.
+- **Environment note:** AT-01 and AT-31 pass again once `set-cookie-parser@4.1.1` is in the local pnpm store (offline install).
+
+<!-- [2026-12-19 05:42 PM Johnny Chu - Chu Hoàng Anh] L-216 -->
+- **Tests:** test run-logs no longer land in the repo (L-216, a repeat of L-07). `test/_csdl.mjs` points `DATA_DIR` at a per-process temp directory when a test file has not set one, `.gitignore` ignores `packages/*/data/`, and the three test `kiem-khai-bao` JSONL files that had been committed are removed from git. New test `l216-data-dir.test.mjs`.
+
+<!-- [2026-12-19 05:25 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-6 · L-215 -->
+- **Trust:** PS-01 is still FAIL after a second DEEP run on linux-ref (positive p95 37.4–81.0 ms across seeds). The same code repeated five times gives 27.7–30.6 ms, and turning `synchronous_commit` off does not reduce the spread: the shared measurement machine loses CPU, so every step slows together. Decision Q-STAB-6 (dedicated machine, or in-run CPU calibration) is proposed in `docs/trust/STABILITY-BLOCKED-DECISIONS.md`; nothing changed in the verifier or the SLO.
+- **Tools:** `tools/stab-linux-ref.sh` samples `/proc/loadavg` every 2 s during a run (load of the WSL2 VM, not of the Windows host). New `packages/platform/test/inspect/do-ps01-create.mjs` counts the SQL statements, their time and Node CPU of one create, with a CPU profile.
+- **Ledger:** `kiem-loi-da-gap --check` now fails a row with fewer cells than its table header or an empty cell (L-215); rows L-213 and L-214 had lost cells. Fixed the pre-existing failures of TE-AT-29, the stability-silk BLOCKED case and the personal-assets template digest.
 
 <!-- [2026-12-19 03:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-8 — bảng chỉ số Silk Completion Gate -->
 - **Phase scoreboard (SCG-8):** `bizcity phase scoreboard` has the eight Silk Completion Gate rows of doc 56 §5, read from `--tool-receipt` receipts:
@@ -14,6 +26,10 @@ Additive over 0.9.6: apps on 0.9.x move their pins straight up. Signed like 0.9.
   - Rediscovery Avoided stays UNKNOWN until intake receipts exist; tokens stay UNKNOWN until opensilk-benchmarks measures them.
   - A missing receipt, an unexpected output, a KPI repo the tool could not read, or a zero denominator gives UNKNOWN with the reason, never a pass.
 - **Tools:** new allowlisted operation `silk.kpi` (`--since`, `--ref`). `silk.shadow` may run up to 30 minutes (it took ~7 minutes on 120 PRs). Tool receipts now record `duration_ms`.
+
+<!-- [2026-12-19 03:37 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R ADR-0020 -->
+- **Core:** after an entity import writes 1 000 rows or more, the core refreshes the table's statistics in the same transaction (ADR-0020, migration `0027_platform_lam_moi_thong_ke.sql`). Lists right after a big import no longer read and sort every row of the tenant while waiting for autovacuum. The app runtime role cannot run `ANALYZE` (Postgres 16 skips it silently), so the new `bizcity_refresh_stats(regclass)` function runs it with the migration owner's rights. It only accepts tables in `public` / `mod_*` and returns `not_owner` rather than pretending. A failure never fails the import; it emits one `BIZCITY_REFRESH_STATS` warning. The migration is reversible (`down/0027_…`).
+- **Trust:** PS-01 now seeds its 10 000 rows through the import action. DEEP on linux-ref after the change: 3 of 5 seeds pass (positive p95 42.9–57.8 ms; all 15 systematic variants pass). PS-01 stays FAIL; the remaining overrun is CPU saturation in the create step.
 
 <!-- [2026-12-19 02:07 AM Võ Hoàng] PHASE-008 VFER-015 (đóng góp) -->
 - **web-shell (i18n):** switch the UI language without reloading (VFER-015). `useLocale()` returns `{ locale, setLocale }` of the nearest `I18nProvider`: `setLocale` switches at once with the built-in strings, saves the user's `bizcity.ui.locale` preference (`core.me.meta.set`) and loads the server catalog; the latest switch wins. New `LocaleSwitch` (a `<select>` showing each language in its own name), `switchLocale(call, next)` (non-React, testable) and `applyHtmlLang`; the provider keeps `<html lang>` in step with the language. `useT()` is unchanged; without a provider `setLocale` does nothing.

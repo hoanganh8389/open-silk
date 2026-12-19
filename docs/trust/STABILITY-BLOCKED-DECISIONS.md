@@ -114,6 +114,38 @@ Khuyên: **A** (sửa đúng nguyên nhân, giữ SLO và hồ sơ đã duyệt)
 
 **Chủ chọn A (2026-12-18).** <!-- [2026-12-18 11:06 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-5 A --> Kiểm trước khi làm: vai chạy của app (ADR-0013, không làm chủ bảng) gọi `ANALYZE` trên PG 16 chỉ nhận `WARNING: permission denied to analyze … skipping it` — không lỗi, không làm gì. Vì vậy A cần một hàm `SECURITY DEFINER` của lõi. Thiết kế đề xuất: [ADR-0020](../adr/ADR-0020-lam-moi-thong-ke-sau-nhap.md) (chờ chủ duyệt D2 — hàm có quyền cao — và lane R nhận mã lõi). PS-01 vẫn FAIL.
 
+**Sau khi làm A (2026-12-19).** <!-- [2026-12-19 03:37 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R --> Chủ duyệt D2 và giao làm luôn phần lõi. ADR-0020 đã vào mã (migration 0027, `packages/platform/src/db/refresh-stats.ts`); PS-01 nạp 10 000 dòng qua đường nhập của lõi. Lượt DEEP linux-ref `stab-20261219T083054Z` (commit `fb777c88`):
+
+| Seed | Ca dương p95 / p99 (ms) | Systematic (3 biến thể) | Kết quả |
+|---|---|---|---|
+| 20261218 | 57,8 / 78,0 | đạt (p95 tối đa 48,3) | FAIL |
+| 7 | 54,1 / 84,7 | đạt | FAIL |
+| 99 | 47,0 / 77,9 | đạt | PASS |
+| 3 | 42,9 / 58,6 | đạt | PASS |
+| 20270101 | 48,6 / 72,9 | đạt | PASS |
+
+Trước ADR-0020: ca dương 53–72 ms ở mọi seed, một biến thể systematic 51,7 ms. Nay systematic 15 / 15 đạt; ca dương (4 luồng trên 2 CPU) còn sát / vượt 50 ms ở 2 / 5 seed ⇒ **PS-01 vẫn FAIL**. Phần còn lại theo phân rã hôm trước là CPU bão hoà ở bước tạo (1 luồng: tạo p95 8,5 ms; 4 luồng: 46 ms). Việc tiếp của PERF-PS01: đo bước tạo (số câu SQL mỗi lần tạo, sự kiện, nhật ký) để biết phần nào tối ưu được.
+
+**Phân rã tiếp (2026-12-19 chiều) — Q-STAB-6.** <!-- [2026-12-19 05:25 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-6 --> Đo bằng `packages/platform/test/inspect/do-ps01-create.mjs` và `do-ps01.mjs` trên linux-ref; bằng chứng ở `../linux-evidence/stab-20261219T1004*`, `…T1006*`, `…T1022*` và lượt DEEP `stab-20261219T101536Z`.
+
+1. **Bước tạo:** 10 câu SQL / lần (begin, xoá khoá idempotency quá hạn, ghi khoá, kiểm trùng mã, insert, nhật ký kiểm toán, hoạt động, outbox, cập nhật phản hồi, commit), 7,8 ms tường một luồng, mỗi câu 0,3–0,7 ms; Node bận ~4 ms (Kysely dựng câu ~0,8, ghi socket ~0,8, lõi ~0,3).
+2. **Bỏ 2 câu** (xoá khoá quá hạn + kiểm trùng mã, nhánh thử nghiệm không merge): **không lợi đo được** — ba lượt "gốc" cùng mã đã lệch p95 28,8–67,5 ms.
+3. **Lặp hồ sơ đã duyệt 5 lần** (seed qua đường nhập): p95 27,7–30,6 ms, đều đạt.
+4. **DEEP lại** (commit `2c0334c0`, ghi tải): ca dương 41,5 / 46,2 / 37,4 / **51,0** / **81,0** ms; seed 99 một biến thể 2 luồng **75,3 ms** trong khi 4 luồng 33 ms ⇒ **PS-01 vẫn FAIL**. Tải máy ảo (`/proc/loadavg`) thấp, 3,2–4,8 / 16 — nhưng đó là tải của máy ảo WSL2, không thấy tranh chấp của Windows bên dưới.
+5. **Tắt `synchronous_commit`** xen kẽ 3 cặp: 33,4–53,4 ms so với 30,2–39,1 ms khi bật ⇒ **không phải độ trễ fsync**. Ở lượt chậm mọi bước cùng chậm 1,5–2× (đọc lại một dòng 4,9 → 9,9 ms) ⇒ máy ảo bị bớt CPU, không phải một đường mã.
+
+Kết luận: mã sau ADR-0020 cho p95 ~28–40 ms khi máy đo yên; máy linux-ref hiện tại (container trên máy dev dùng chung) không cho kết luận ổn định ở biên 50 ms. Không đổi SLO, không đổi verifier khi chưa có quyết định:
+
+| Phương án | Làm gì | Ai | Hệ quả |
+|---|---|---|---|
+| A | Máy đo riêng (máy Linux thật hoặc VM không dùng chung), giữ verifier và SLO | chủ cấp máy | kết luận tin được; tốn máy |
+| B | Hiệu chuẩn trong lượt: chạy một tải CPU cố định trước / sau mỗi ca; lệch quá ngưỡng ⇒ lượt **không hợp lệ** (UNKNOWN, không PASS / FAIL) | lane I (verifier) | dùng tiếp máy dev; thêm luật và ngưỡng cần duyệt |
+| C | Giữ nguyên | — | PS-01 dao động FAIL / PASS theo lúc chạy |
+
+Khuyên: **A** nếu có máy; nếu không, **B**. Chưa làm cái nào.
+
+**Chủ chọn C (2026-12-19): giữ nguyên.** <!-- [2026-12-19 05:33 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-6 C --> SLO, hồ sơ tải và verifier PS-01 không đổi; PS-01 giữ kết quả của lượt DEEP mới nhất (hiện FAIL, `stab-20261219T101536Z`) và có thể đổi PASS / FAIL theo lúc chạy trên linux-ref. Không chạy lại để lấy kết quả xanh; lượt DEEP sau chạy theo lịch thường, bằng chứng ghi đúng như đo. PERF-PS01 đóng phần tối ưu mã (ADR-0020 đã vào lõi; bỏ câu SQL không lợi đo được).
+
 ## Máy linux-ref <!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
 
 Một container `postgres:16` (Debian bookworm) chạy trên máy dev, giới hạn cgroup **2 CPU + 4 GiB** (`--cpus=2 --memory=4g`), Node 22, Postgres chạy ngay trong container, mã lấy từ commit đã commit. Verifier RS-01 / PS-01 tự kiểm `STAB_MACHINE=linux-ref`, Linux, `cpu.max = 200000 100000`, `memory.max = 4294967296`; sai một điều ⇒ bỏ qua ⇒ BLOCKED, không PASS. Chạy: `sh tools/stab-linux-ref.sh RS-01,PS-01` (gộp vào bằng chứng bằng `stability-maturity --only`). Đây là cấu hình cố định trên cùng một máy vật lý, không phải máy đo riêng (ghi ở known_gaps); chủ muốn máy khác thì đổi định nghĩa ở đây và trong `_stab-load.mjs`.

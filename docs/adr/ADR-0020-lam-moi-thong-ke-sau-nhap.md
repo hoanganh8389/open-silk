@@ -2,8 +2,8 @@
 
 <!-- [2026-12-18 11:05 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-5 A — đề xuất, chờ chủ duyệt cơ chế quyền và lane R nhận -->
 
-**Status:** Proposed. The owner chose option A of Q-STAB-5 on 2026-12-18 ("đồng ý A"). The privileged mechanism in §2 D2 still needs owner approval.
-**Lane:** R (core database and import path). Measurement and the PS-01 verifier stay with lane I.
+**Status:** Accepted. The owner chose option A of Q-STAB-5 on 2026-12-18 ("đồng ý A") and approved D2 and the core work on 2026-12-19 ("duyệt và làm luôn phần lõi"). <!-- [2026-12-19 03:30 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R — chủ duyệt; ghi đúng cách đã làm -->
+**Lane:** core code done by lane I on the owner's instruction (2026-12-19); the PS-01 verifier stays with lane I.
 **Related:** ADR-0013 (app runtime role), [STABILITY-BLOCKED-DECISIONS](../trust/STABILITY-BLOCKED-DECISIONS.md) PERF-PS01 · Q-STAB-5, PS-01 in `docs/trust/stability-properties.json`.
 
 ## 1. Context
@@ -14,10 +14,10 @@ The core cannot simply run `ANALYZE` after an import. Under ADR-0013 the app run
 
 ## 2. Decisions (proposed)
 
-- **D1 — When.** After an entity import commits at least `IMPORT_ANALYZE_MIN_ROWS` rows (proposed 1 000), on both paths: synchronous `import` and the background `importStart` job (`entity/import-jobs.ts`). Smaller imports rely on autovacuum.
-- **D2 — How (needs owner approval).** A core migration adds `bizcity_refresh_stats(rel regclass)` as `SECURITY DEFINER`, owned by the migration owner, with `SET search_path = pg_catalog`. It runs `ANALYZE` only if `rel` is an ordinary table in schema `public` or a `mod_*` schema, and refuses anything else. The runtime role gets `EXECUTE` through the existing ADR-0013 grants. Apps that revoke function rights keep their revocation (ADR-0013 appendix A).
-- **D3 — Never fail the import.** The call runs after commit, in its own short transaction. On error or refusal the core logs one warning line (table name, row count, error code, no data) and returns the import result unchanged.
-- **D4 — Evidence.** A test checks that the runtime role really refreshes `pg_stat_user_tables.last_analyze` through the function, that a call by a non-owner without the function is still skipped (guards against "looks like it worked"), and that a non-table or another schema is refused. PS-01 then seeds its 10 000 rows through the entity import path instead of raw SQL, so the verifier measures what a user gets after a real import. The SLO and load profile do not change.
+- **D1 — When.** After an entity import writes at least `REFRESH_STATS_MIN_ROWS` = 1 000 rows (`packages/platform/src/db/refresh-stats.ts`). Both paths, synchronous `import` and the background `importStart` job, go through `EntityImporter.insert`, which makes the call. Smaller imports rely on autovacuum.
+- **D2 — How (approved).** Migration `0027_platform_lam_moi_thong_ke.sql` adds `bizcity_refresh_stats(rel regclass) RETURNS text`, `SECURITY DEFINER`, `SET search_path = pg_catalog`, owned by the migration owner, `EXECUTE` revoked from `PUBLIC`. It accepts only an ordinary or partitioned table in `public` or a `mod_*` schema and raises `42501` for anything else. When the function owner itself may not analyze the table (superuser, table owner role or database owner), it returns `not_owner` instead of running a silent no-op `ANALYZE`. The runtime role gets `EXECUTE` through the ADR-0013 grants and default privileges. The migration is reversible: `down/0027_platform_lam_moi_thong_ke.sql` drops the function.
+- **D3 — Never fail the import.** The call runs at the end of `insert`, inside the import transaction, under `SAVEPOINT bizcity_refresh_stats`. Running in the same transaction keeps one code path for both import paths and needs no change to the public `EntityImporter` interface; `ANALYZE` in a transaction counts the rows that transaction has just written. The cost is that `ShareUpdateExclusiveLock` on the table is held until the import commits. That lock blocks only other `ANALYZE` / `VACUUM` / some DDL, not reads or writes. On error the savepoint is rolled back, one warning is emitted (`BIZCITY_REFRESH_STATS`: table, row count, error code, no data) and the import result is unchanged.
+- **D4 — Evidence.** `packages/platform/test/perf-ps01-refresh-stats.test.mjs`, run as the non-superuser role `oc_app`: (1) a direct `ANALYZE` by that role leaves `pg_class.reltuples` at −1; (2) an import of 1 000 rows refreshes statistics and the default list plan uses `golden_nhom_khach_tenant_id_code_key`; (3) 999 rows do not; (4) a catalog table and a view are refused with `42501`; (5) with `EXECUTE` revoked the import still writes every row, emits exactly one warning and does not report statistics it did not refresh. Removing the call from `insert` turns (2) and (5) red. PS-01 seeds its 10 000 rows through the golden import action (`napQuaNhap` in `test/_stab-load.mjs`), not raw SQL. The SLO and load profile do not change.
 
 ## 3. Alternatives considered
 

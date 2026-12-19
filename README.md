@@ -3,6 +3,7 @@
 <!-- [2026-12-02 11:57 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — chủ chốt: open-silk chuẩn tiếng Anh hướng quốc tế (open-ketoan giữ tiếng Việt, bản địa); README.md viết bằng tiếng Anh, bản tiếng Việt ở README.vi.md; tiêu đề "Open Silk — Start with 90% done". -->
 <!-- [2026-12-06 03:43 PM Johnny Chu - Chu Hoàng Anh] POSITIONING — README theo bản chủ gửi 2026-12-06: thêm bảng thời gian ra ứng dụng theo loại phần mềm (mục tiêu, chưa đo), dự án xây trên Open Silk, skill soạn sẵn, từ khoá SEO; tầm nhìn "Anyone can build and own trustworthy software with AI."; định hướng: marketing ở opensilk-growth, kỹ thuật ở bizcity-platform, bằng chứng ở opensilk-benchmarks. -->
 <!-- [2026-12-14 12:35 AM Johnny Chu - Chu Hoàng Anh] AGENT-LESS — README rebuilt in the owner order 2026-12-13: Agent Less → three Less → Silks → quick start → proof → apps → Dual Trust → capabilities → architecture → agents → community -->
+<!-- [2026-12-19 05:43 PM Johnny Chu - Chu Hoàng Anh] EXP — owner 2026-12-19: hero experience-first (AI HAS INTELLIGENCE. SILKS GIVE IT EXPERIENCE.), sinh từ opensilk-growth brand/messaging.json › silkExperience; KILL SAAS NOW xuống một liên kết ở footer -->
 <p align="center"><b>English</b> · <a href="README.vi.md">Tiếng Việt</a></p>
 
 <p align="center"><img src="docs/brand/opensilk-agent-less.svg" alt="Agent Less. Build More. Less Rebuilding, Less Rewriting, Less Rediscovery." width="820"></p>
@@ -10,26 +11,41 @@
 # OpenSilk — Agent Less. Build More.
 
 <!-- opensilk:campaign:start -->
-<p align="center"><a href="https://github.com/hoanganh8389/awesome-kill-saas"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% done. If you want." width="720"></a></p>
+## AI HAS INTELLIGENCE. SILKS GIVE IT EXPERIENCE.
 
-**KILL SAAS NOW. 10 minutes. 90% done. If you want.**
+**OpenSilk is an open-source framework that accumulates real-world business expertise and engineering experience into reusable Silks, so any AI model can inherit what others have already learned.**
 
-**Kill one SaaS. Own your business.**
+Real businesses. Real problems. Real experience.
 
-- **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
-- **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
-- **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+Explore [Open-Kế Toán — an accounting and ERP repository with a growing Silk library](https://github.com/hoanganh8389/open-ketoan/tree/main/docs/silk):
 
-**This repo: Own Your Technology.**
+**Business Silks — Real business expertise**
 
-<sub>Kill means ending a subscription by choice, after you migrate, back up and accept the result. Keep your SaaS if it is the right choice.</sub>
+- [FEFO inventory](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/silk/inventory.fefo-picking.silk.md) — Pick stock by earliest expiry.
+- [Debt reconciliation](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/silk/accounting.debt-reconciliation.silk.md) — Match payments, documents and accounting balances.
+- [Stock replenishment](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/silk/inventory.replenishment-transfer.silk.md) — Calculate store replenishment needs without duplicate transfer requests.
+
+**Trust Silks — Real engineering experience**
+
+- [Authorization](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/silk/trust.action-authorization.silk.md) — Reject unauthorized actions without changing data.
+- [Worker isolation](https://github.com/hoanganh8389/open-silk/blob/main/docs/silk/trust.worker-isolation.silk.md) — Learn how to isolate worker failures and resume durable work.
+
+**More projects. More Silks. More experience to inherit.**
+
+### Three Less. More Expertise.
+
+- **Less Rebuilding** — Inherit the ERP core and frameworks.
+- **Less Rewriting** — Reuse existing capabilities.
+- **Less Rediscovery** — Inherit real-world expertise.
+
+**Agent Less. Build More.**
 <!-- opensilk:campaign:end -->
 
 <!-- [2026-12-14 04:33 PM Johnny Chu - Chu Hoàng Anh] POS-V2 — market position (opensilk-growth brand/messaging.json › marketPosition) -->
 <!-- [2026-12-15 05:46 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner direction 2026-12-15: the Neuralese framework category; text from opensilk-growth brand/messaging.json › marketPosition / openNeuralese -->
 <!-- [2026-12-15 06:31 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner 2026-12-15: the category line is the key point, so it is the headline -->
-**The open-source Neuralese framework for AI-built, accounting-connected business software.**
+<!-- [2026-12-19 06:02 PM Johnny Chu - Chu Hoàng Anh] EXP — owner 2026-12-19: category line from opensilk-growth marketPosition.ambition (experience layer) -->
+**The open-source Neuralese framework for accumulating real-world business expertise for AI-built, accounting-connected software.**
 
 OpenSilk is an open-source framework for AI-built, accounting-connected business software. Why should your agent build sign-in again, rewrite a function that exists, or research a business rule somebody already settled? **Open Neuralese**, our open semantic standard (a draft today), lets the agent discover what already exists, read what it is and how far to trust it, and load only what it needs. Reuse all three, spend your time and tokens on what only your business does, and keep the code, the data and the knowledge.
 
@@ -50,7 +66,7 @@ No code needed for the first one. Paste into ChatGPT or Claude: *"https://github
 
 **Why pay AI to solve the same problem twice?**
 
-An open-source framework for AI-built, accounting-connected business software, with Open Neuralese, a draft open standard that helps AI agents find and reuse business knowledge and capabilities. **Correct books. Your own data.**
+An open-source framework that accumulates real-world business expertise into reusable Silks for AI-built, accounting-connected software, on an ERP core, with Open Neuralese, a draft open standard that helps AI agents find, check and reuse that experience. **Correct books. Your own data.**
 
 ### The Three Less
 
@@ -553,20 +569,9 @@ The open-source components are GPL-2.0-or-later with no license fee. Hosting, AI
 <!-- opensilk:footer:start -->
 ---
 
-## [KILL SAAS NOW](https://github.com/hoanganh8389/awesome-kill-saas)
+**More projects. More Silks. More experience to inherit.**
 
-**10 minutes. 90% done. If you want.**
-
-Kill one SaaS. Own your business.
-
-- **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
-- **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
-- **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
-
-Start with 90% done. Aim for up to 90% fewer AI tokens.
-
-Tools of the campaign: [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) · [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) · [HTML to Anything](https://github.com/hoanganh8389/html-to-anything) · [AgentLess](https://github.com/hoanganh8389/agentless-skill).
+Campaign: [KILL SAAS NOW. 10 minutes. 90% done. If you want.](https://github.com/hoanganh8389/awesome-kill-saas) · Tools of the campaign: [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) · [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) · [HTML to Anything](https://github.com/hoanganh8389/html-to-anything) · [AgentLess](https://github.com/hoanganh8389/agentless-skill).
 
 **[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
 

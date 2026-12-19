@@ -9,6 +9,8 @@ Ngân sách lượt đo: **deep** (seed: mặc định, 7, 99, 3, 20270101) · c
 
 Lượt bổ sung (`--only`): **RS-01, PS-01, PS-03** · deep · linux / linux-ref · node v22.23.5 · `8fb2d5d12e` · 2026-12-18T14:27Z.
 Lượt bổ sung (`--only`): **BC-03** · deep · win32 · node v24.15.0 · `6f3ca2dbb7` · 2026-12-18T15:17Z.
+Lượt bổ sung (`--only`): **PS-01** · deep · linux / linux-ref · node v22.23.5 · `fb777c88a2` · 2026-12-19T08:33Z.
+Lượt bổ sung (`--only`): **PS-01** · deep · linux / linux-ref · node v22.23.5 · `2c0334c062` · 2026-12-19T10:18Z.
 Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.
 
 **Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 30 / 30 · cổng NOT_CONFIGURED**
@@ -136,7 +138,7 @@ Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | SI-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SI-03 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | PS-01 | positive | FAIL | 1 ca: 0 qua · 1 trượt · 0 bỏ qua |
-| PS-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| PS-01 | systematic | FAIL | 1 ca: 0 qua · 1 trượt · 0 bỏ qua |
 | PS-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | PS-02 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | PS-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -190,7 +192,7 @@ Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | `packages/platform/test/stab-ts02-concurrent-transition.test.mjs` | `20261218T132503522Z-b1a90f8b7c4a1235` | PASS | 3 / 3 | `de674143cf1d` |
 | `packages/testing/test/stab-fp02-evidence-integrity.test.mjs` | `20261218T132517865Z-fbb3823858be3c44` | PASS | 4 / 4 | `436e65b3af59` |
 | `packages/testing/test/stab-rl03-regression-gate.test.mjs` | `20261218T132527716Z-f15f0bf7c2932850` | PASS | 3 / 3 | `10f6d46aeb53` |
-| `packages/platform/test/stab-ps01-latency-slo.test.mjs` | `20261218T142739808Z-986e22e25a858680` | FAIL | 2 / 3 | `962ea1c1b460` |
+| `packages/platform/test/stab-ps01-latency-slo.test.mjs` | `20261219T101926194Z-6e81c21c23a2afae` | FAIL | 1 / 3 | `a3b65d61e948` |
 | `packages/platform/test/stab-ps03-queue-drain.test.mjs` | `20261218T142947467Z-5e7a5ef5698462fa` | PASS | 3 / 3 | `86c2246c5bc1` |
 | `packages/platform/test/stab-rs01-memory-budget.test.mjs` | `20261218T145033852Z-f54045f3e1b5e55d` | PASS | 3 / 3 | `659b04894892` |
 | `packages/platform/test/stab-bc03-app-smoke.test.mjs` | `20261218T151713137Z-13c444f2271107a5` | PASS | 3 / 3 | `7a3e97759897` |
@@ -228,6 +230,8 @@ Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng ch�
 - `PS-01` Postgres cùng container với ứng dụng trên linux-ref; mạng thật chưa phủ
 - `PS-01` Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
 - `PS-01` Lượt linux-ref 2026-12-18 vượt SLO (p95 65,3 ms ở ca dương) — chủ giữ SLO, việc tối ưu hiệu năng PERF-PS01 mở ở CLAIMS
+- `PS-01` Lượt linux-ref 2026-12-19 sau ADR-0020 (lõi làm mới thống kê sau lần nhập, `fb777c88`): ca dương p95 42,9–57,8 ms, 3 / 5 seed đạt; systematic 15 / 15 biến thể đạt (trước: một biến thể 51,7 ms). Phần còn vượt là CPU bão hoà 4 luồng / 2 CPU ở bước tạo — vẫn FAIL, PERF-PS01 còn mở
+- `PS-01` Lượt DEEP linux-ref 2026-12-19 chiều (2c0334c0): ca dương p95 37,4–81,0 ms, vẫn FAIL; cùng mã lặp 5 lần p95 27,7–30,6 ms, tắt synchronous_commit không bớt nhiễu — máy đo dùng chung bị bớt CPU, cần máy đo riêng hoặc hiệu chuẩn trong lượt (Q-STAB-6: chủ chọn giữ nguyên 2026-12-19)
 - `PS-02` Trần tuyệt đối số câu / action chưa được chủ duyệt — chỉ khẳng định độ dốc
 - `PS-02` Chưa phủ các danh sách của app (chỉ sổ chứng từ lõi)
 - `PS-03` Một subscriber, một đơn vị; tải nhiều đơn vị / nhiều consumer chưa phủ
