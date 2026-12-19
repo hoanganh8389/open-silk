@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 03:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-8 — bảng chỉ số Silk Completion Gate -->
+- **Phase scoreboard (SCG-8):** `bizcity phase scoreboard` has the eight Silk Completion Gate rows of doc 56 §5, read from `--tool-receipt` receipts:
+  - from a `tool run silk.shadow --receipt`: Business Task Coverage, Missing Silk Decision Rate, Reuse / Evolve / Create / NO-OP, Version Integrity, and Silk process cost (gate time per PR);
+  - from a `tool run silk.kpi --receipt`: Native Capture Rate and Cross-repo Reuse.
+  - Rediscovery Avoided stays UNKNOWN until intake receipts exist; tokens stay UNKNOWN until opensilk-benchmarks measures them.
+  - A missing receipt, an unexpected output, a KPI repo the tool could not read, or a zero denominator gives UNKNOWN with the reason, never a pass.
+- **Tools:** new allowlisted operation `silk.kpi` (`--since`, `--ref`). `silk.shadow` may run up to 30 minutes (it took ~7 minutes on 120 PRs). Tool receipts now record `duration_ms`.
+
 <!-- [2026-12-19 03:37 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R ADR-0020 -->
 - **Core:** after an entity import writes 1 000 rows or more, the core refreshes the table's statistics in the same transaction (ADR-0020, migration `0027_platform_lam_moi_thong_ke.sql`). Lists right after a big import no longer read and sort every row of the tenant while waiting for autovacuum. The app runtime role cannot run `ANALYZE` (Postgres 16 skips it silently), so the new `bizcity_refresh_stats(regclass)` function runs it with the migration owner's rights. It only accepts tables in `public` / `mod_*` and returns `not_owner` rather than pretending. A failure never fails the import; it emits one `BIZCITY_REFRESH_STATS` warning. The migration is reversible (`down/0027_…`).
 - **Trust:** PS-01 now seeds its 10 000 rows through the import action. DEEP on linux-ref after the change: 3 of 5 seeds pass (positive p95 42.9–57.8 ms; all 15 systematic variants pass). PS-01 stays FAIL; the remaining overrun is CPU saturation in the create step.
