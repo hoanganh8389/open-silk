@@ -30,6 +30,7 @@ import { notifyMentions } from './mentions.js';
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — bảng của module ở schema mod_<khoá>; SQL trên bảng đó chạy bằng vai mod_<khoá>_rw (ADR-0011 D4)
 import { asModuleRole, moduleRoles } from '../db/module-db.js';
 import type { Db } from '../db/client.js';
+import { refreshTableStats } from '../db/refresh-stats.js'; // [2026-12-19 03:21 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — 'ref': trường tham chiếu tới bản ghi của một thực thể khác (lưu id); ô chọn ở giao diện gọi đúng <to>.list (tải lười, phân trang, theo quyền)
 /**
@@ -664,13 +665,15 @@ export function defineEntity(input: EntityInput): EntityDef {
       },
       async insert(tx, tenantId, actor, good, onBatch) {
         // tham số một câu ≤ 65 535: lô nhỏ lại khi thực thể nhiều trường
-        const per = names.length <= 20 ? 1000 : names.length <= 60 ? 300 : 150;
-        for (let i = 0; i < good.length; i += per) {
+        for (let i = 0, per = names.length <= 20 ? 1000 : names.length <= 60 ? 300 : 150; i < good.length; i += per) { // [2026-12-19 03:40 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R — gộp khai báo lô vào vòng lặp (giữ độ dài hàm, R-STD-LCQ-2)
           const part = good.slice(i, i + per);
           const ids = await run(tx, (tx) => any(tx).insertInto(table).values(part.map((v) => ({ tenant_id: tenantId, ...v, created_by: actor }))).returning('id').execute()) as { id: unknown }[]; // DX-P1: bảng module ⇒ vai module
           await any(tx).insertInto('entity_activities').values(ids.map((x) => ({ tenant_id: tenantId, entity_type: input.key, entity_id: String(x.id), kind: 'create', body: '', data: JSON.stringify({ source: 'import' }), actor }))).execute();
           if (onBatch) await onBatch(i + part.length);
         }
+        // [2026-12-19 03:21 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R (ADR-0020) — ghi ≥ 1 000 dòng ⇒ làm mới thống kê bảng trong cùng giao dịch (SAVEPOINT; không bao giờ làm hỏng lần nhập).
+        //   Cả nhập ngay và nhập nền đều đi qua đây; ANALYZE trong giao dịch vẫn đếm các dòng vừa ghi, nên danh sách sau khi nhập không còn đọc + sắp cả đơn vị.
+        await refreshTableStats(tx as Db, table, good.length, { inTransaction: true });
       },
     };
     const imp = importer;

@@ -35,11 +35,26 @@ export function boQua(skipCsdl, linuxRef = false, kiem = laLinuxRef) {
 }
 
 /** Thêm một đơn vị mới và `seedRows` dòng có sẵn (một câu generate_series, vai chủ CSDL). */
-export async function donViTai(url, code, seedRows = 0) {
+// [2026-12-19 03:26 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R (ADR-0020 D4) — `quaNhap`: nạp dòng sẵn qua đường nhập thật của lõi (golden import, lô ≤ 5 000 dòng
+//   chạy ngay) thay vì INSERT thô — đo đúng điều người dùng gặp ngay sau khi nhập tệp (gồm làm mới thống kê của lõi). Người gọi tự `db.destroy()` cuối tệp.
+/** Nạp `n` dòng cho đơn vị `tenant` qua action nhập của module golden. */
+export async function napQuaNhap(tenant, n, code) {
+  const { runAction } = await import('../dist/core/actions.js');
+  const nk = await import('./golden/nhom-khach.mjs');
+  const { nguoi } = await import('./_csdl.mjs');
+  const LO = 5000;
+  for (let from = 0, k = 0; from < n; from += LO, k++) {
+    const rows = [['Mã nhóm', 'Tên nhóm', 'Chiết khấu %'], ...Array.from({ length: Math.min(LO, n - from) }, (_, i) => [`S${String(from + i + 1).padStart(7, '0')}`, `Sẵn ${from + i + 1}`, String((from + i + 1) % 100)])];
+    const r = await runAction(nk.importNhomKhach, { rows, dryRun: false }, { auth: nguoi(String(tenant), 'stab', 'documents:read', 'documents:write'), requestId: `r-nap-${code}-${k}`, idempotencyKey: `nap-${code}-${String(k).padStart(4, '0')}` });
+    if (!r.data.written || r.data.ok !== rows.length - 1) throw new Error(`napQuaNhap: lô ${k} không ghi đủ (${r.data.ok}/${rows.length - 1}, ${r.data.errors.length} lỗi)`);
+  }
+}
+export async function donViTai(url, code, seedRows = 0, { quaNhap = false } = {}) {
   const c = new pg.Client({ connectionString: url }); await c.connect();
   try {
     const t = (await c.query('INSERT INTO tenants (id, code, name) VALUES ((SELECT coalesce(max(id), 0) + 1 FROM tenants), $1, $1) RETURNING id', [code])).rows[0].id;
-    if (seedRows) await c.query(`INSERT INTO golden_nhom_khach (tenant_id, code, name, discount, created_by) SELECT $1, 'S' || lpad(g::text, 7, '0'), 'Sẵn ' || g, g % 100, 'stab' FROM generate_series(1, $2) g`, [t, seedRows]);
+    if (seedRows && !quaNhap) await c.query(`INSERT INTO golden_nhom_khach (tenant_id, code, name, discount, created_by) SELECT $1, 'S' || lpad(g::text, 7, '0'), 'Sẵn ' || g, g % 100, 'stab' FROM generate_series(1, $2) g`, [t, seedRows]);
+    if (seedRows && quaNhap) await napQuaNhap(t, seedRows, code);
     return String(t);
   } finally { await c.end(); }
 }
