@@ -121,6 +121,25 @@ On the same Open Silk change as above, with `*.md` and `CITATION.cff` ignored: 2
 
 The baseline run had no failing file. Trust Silks name test files, not source files, so a source change never reaches them: every proposal deferred all 204 files and was rightly marked not confident. Linking tests to source files by import was checked on the same five failing files, without running anything: direct imports catch 2 of 5; transitive imports catch 4 of 5 but propose 127 to 161 of 204 files; `kiem-tien.test.mjs` reads source as data through a scanner and no import graph reaches it. The first run of #622 stopped after 49 s with no output (the runner process itself crashed, see L-212) and was run again. So `--shadow-since` stays a measurement: `shadow_missed` must reach 0 on real changes, with a confident proposal, before any file is skipped.
 
+<!-- [2026-12-19 06:16 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a -->
+### Reach source files through imports
+
+```bash
+npx bizcity-test plan --shadow-since origin/main --impact
+```
+
+`--impact` adds the files a test reaches through its code to the Silk proposal: static and literal dynamic imports, transitively; workspace packages through their `exports` (the `development` condition, so `src`, not `dist`); `.js` imports that point at `.ts` files; path literals that exist in the tree. Each proposed file carries a reason chain, for example `import: src/db/client.ts ← test/l202-mat-ket-noi.test.mjs`.
+
+Three rules keep it on the safe side:
+
+- **Global changes propose the full scope** (`fallback: full`): lockfiles and workspace files, any `package.json`, `tsconfig*.json`, `bizcity.test.json` / Vitest config / `.env*`, `.sql` files and `migrations/`, and the runner itself.
+- **A test whose area is not fully known always runs** (`broad`): an `import()` / `require()` of a computed path, an import that should be in the repo but cannot be found, or a file that lists a directory (`readdir`, `glob`) without saying which one. A file that lists git-tracked files (`git ls-files`) depends on the whole repository.
+- **Say what a scanner reads.** A source file that lists a directory can name it in a comment, so the tests that use it are not `broad`: `// @bizcity-impact scans <path>`, or `runtime` (only runtime data, not in git), `caller` (the caller passes the directory; the edge is at the caller), `sql` (only `.sql` files, already global). A path that is not in the tree is ignored, like a path literal: a commit cannot change a file that is not there.
+
+A changed file that neither a Silk nor an import reaches stays `unmapped`, and the proposal is not confident. The plan records `analyzer`, `fallback`, `global` and the `broad` count; without `--impact` the plan is unchanged.
+
+Measured on `packages/platform` (213 test files), statically, without running tests: on the five fixes above every failing file was proposed, with a reason; over the last 40 merged pull requests, 4 changed a global file, and the other 36 proposed 47 of 213 files on average, all confident. 32 test files are `broad`; the analysis takes under a second. This is still a proposal: nothing is skipped until missed failures are measured on real runs.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.

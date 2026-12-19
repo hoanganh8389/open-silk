@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 06:16 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a -->
+- **Runner:** `bizcity-test plan --shadow-since REF --impact` adds the source files each test reaches through its imports to the shadow proposal, with a reason chain per file (ATM-4a, `runner/impact.ts`). A lockfile, `package.json`, `tsconfig`, SQL / migration or runner change proposes the full scope; a test with a computed dynamic import or an undeclared directory scan always runs. Source files that scan a directory say which one with `// @bizcity-impact scans …` (added to nine core files, comments only). Static measurement on `packages/platform`: the five #794 fixes 0 missed; last 40 merged PRs, 36 non-global, 47 of 213 files proposed on average, all confident. Still a proposal: every file runs.
+
 <!-- [2026-12-19 05:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4…7 -->
 - **Docs:** roadmap for Adaptive Test Memory ATM-4…7 (impact mapping, impact cache, evidence cache, safe selective testing) with acceptance criteria and a Lean review: impact edges are derived from code and Trust Silks, never kept in a new registry; reuse reads the existing evidence ledger; anything uncertain runs the full scope; release gates keep `--require-full`. Nothing is skipped yet.
 - **Environment note:** AT-01 and AT-31 pass again once `set-cookie-parser@4.1.1` is in the local pnpm store (offline install).

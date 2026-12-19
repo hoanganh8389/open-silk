@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — "drop-in" module, bước KHÁM: đọc thư mục module + bizcity.module.json, KHÔNG import / chạy mã của module.
+// [2026-12-19 06:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — thư mục tệp này quét (cho bộ phân tích ảnh hưởng test, không đổi hành vi): @bizcity-impact scans caller sql
 /**
  *   const r = inspectModuleDir('./modules/insurance', { installed: [{ id: 'personal.insurance', key: 'insurance', version: '1.0.0' }], takenActions, takenPermissions });
  *   r.ok · r.errors[] · r.warnings[] · r.plan (install | upgrade | unchanged, migration, quyền, action) · r.hash (đúng phép băm decideLoad / installModules dùng)
