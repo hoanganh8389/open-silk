@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.7] — 2026-12-19
+
+<!-- [2026-12-19 04:18 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.7 -->
+Additive over 0.9.6: apps on 0.9.x move their pins straight up. Signed like 0.9.6 (`release-manifest.json.sig`). Same Platform pin (`d4570b76`). Carries the CLI fixes that let apps run the Silk Completion Gate end to end (`tool run silk.new --contributor/--from`, `silk.gate --pr-body`, `intake.start --assets`, `silk.shadow --business-path`), the SCG-8 rows in `phase scoreboard` with the new `silk.kpi` operation, and the i18n work of PHASE-008 (VFER-014…019: translatable labels, module messages, English error texts, locale-aware numbers, switching language without reload).
+
 <!-- [2026-12-19 03:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-8 — bảng chỉ số Silk Completion Gate -->
 - **Phase scoreboard (SCG-8):** `bizcity phase scoreboard` has the eight Silk Completion Gate rows of doc 56 §5, read from `--tool-receipt` receipts:
   - from a `tool run silk.shadow --receipt`: Business Task Coverage, Missing Silk Decision Rate, Reuse / Evolve / Create / NO-OP, Version Integrity, and Silk process cost (gate time per PR);
