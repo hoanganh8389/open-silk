@@ -25,9 +25,21 @@ export interface ReuseMiss { batch: number; why: string }
  * @bizcity-role TST
  */
 export function keyOfManifest(m: Manifest): string | null {
-  const r = m.recipe ?? {}; const s = m.source ?? {}; const e = m.environment ?? {};
-  if (m.kind !== 'test' || !s.source_digest || !r.test_digest || !r.config_digest) return null;
-  return keyOf({ repo: m.repo, config: r.config_digest, test: r.test_digest, source: s.source_digest, lock: s.lock_digest ?? null, os: e.os, arch: e.arch, runtime: e.runtime, db: e.db_engine ?? null, tool: m.provenance?.tool_version });
+  const d = digestsOf(m);
+  return d && m.kind === 'test' ? keyOf({ repo: m.repo, ...d, ...platformOf(m) }) : null;
+}
+
+// [2026-12-19 08:36 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — tách phần digest của khoá (độ phức tạp ≤ 10)
+function digestsOf(m: Manifest): Pick<ReuseKeyParts, 'config' | 'test' | 'source' | 'lock'> | null {
+  const r = m.recipe ?? {}; const s = m.source ?? {};
+  if (!s.source_digest || !r.test_digest || !r.config_digest) return null;
+  return { config: r.config_digest, test: r.test_digest, source: s.source_digest, lock: s.lock_digest ?? null };
+}
+
+// [2026-12-19 08:34 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — tách phần môi trường của khoá (giữ độ phức tạp dưới ngưỡng lean)
+function platformOf(m: Manifest): Pick<ReuseKeyParts, 'os' | 'arch' | 'runtime' | 'db' | 'tool'> {
+  const e = m.environment ?? {};
+  return { os: e.os, arch: e.arch, runtime: e.runtime, db: e.db_engine ?? null, tool: m.provenance?.tool_version };
 }
 
 /**

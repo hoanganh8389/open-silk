@@ -157,6 +157,17 @@ Each child run then records what its result depends on, in fields the evidence s
 
 Measured: on `packages/platform` 181 of 213 test files get a source digest, in about 1.4 s; on Open Kế toán's `apps/api` 32 of 594, because most tests reach a file that scans an undeclared directory.
 
+<!-- [2026-12-19 08:33 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b -->
+### Reuse verified results
+
+```bash
+npx bizcity-test run --reuse
+```
+
+`--reuse` fingerprints every batch, then looks in the same evidence ledger for an earlier child run with the same fingerprint, lockfile, OS, architecture, Node version, database engine and runner version. A batch is not run, and is marked `REUSED_VERIFIED` with the source child run as its `run_id`, only when that run passed on a clean tree, its evidence verifies with no problem at all (every artifact present, indexed), its parent recorded per-file results with no failed, unrun, skipped or todo case, and no run with the same fingerprint ever ended other than PASS: one failure (a flaky test included) means it always runs. A batch without a source digest always runs.
+
+A run with any reused batch is **never a full PASS**: the parent records `--reuse` in its command and `reused_batches` / `reused_files` in its metrics, and `inspect --require-full` refuses it. Release gates keep running everything. Measured on `packages/platform` (same commit, same machine, no edit — the best case): full `--fingerprint` run 852 s, two `--reuse` runs 316 s and 329 s (they overlapped, so both are slower than alone) with 158/213 batches reused each — the other 55 ran: 32 broad, 6 with skipped cases, 17 whose source child run recorded a dirty area; all BLOCKED by 11 undeclared skips in 6 files, none full. One pair on a shared machine, not a benchmark. Hit rates across real PR series are not measured yet (ATM-6c).
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.
