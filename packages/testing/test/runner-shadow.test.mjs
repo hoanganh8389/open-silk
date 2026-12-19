@@ -159,3 +159,54 @@ test('ATM-3 git: Silk chỉ đổi dòng commit: là ghim lại; đổi nội du
   const c = changedFiles(r.dir, 'HEAD~1');
   assert.deepEqual([c.files, c.pinOnly], [['docs/silk/trust.p.silk.md', 'docs/silk/trust.q.silk.md'], ['docs/silk/trust.p.silk.md']]);
 });
+
+// [2026-12-19 10:19 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7a — tổng hợp từ sổ: lượt nào được tính, sót là sót kể cả khi chạy lại xanh, không tệp đỏ ⇒ UNKNOWN
+const imp = (name, from, body = '') => `import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { v } from '${from}';\ntest('${name}', () => { ${body} });\n`;
+const SRC = { 'src/a.mjs': 'export const v = 1;\n', 'src/b.mjs': 'export const v = 1;\n', 'test/a.test.mjs': imp('a', '../src/a.mjs', 'assert.equal(v, 1);'), 'test/b.test.mjs': imp('b', '../src/b.mjs', "assert.equal(process.env.ATM7_RED ?? '', '');") };
+const shadowArgs = ['--shadow-since', 'HEAD~1', '--impact'];
+const reportOf = (r) => JSON.parse(cli(r, ['shadow', '--json']).out);
+
+test('ATM-7a lượt xanh được tính nhưng tỉ lệ sót là UNKNOWN; lệnh ghi lại có --impact', () => {
+  const r = repo(SRC, { 'src/a.mjs': 'export const v = 1; // đổi\n' });
+  const x = cli(r, ['run', ...shadowArgs]);
+  assert.equal(x.code, 0, x.out);
+  const s = reportOf(r);
+  assert.deepEqual([s.counted, s.changes, s.failing, s.missed, s.missed_rate, s.proposed_share], [1, 1, 0, 0, null, 0.5]);
+  assert.equal(s.runs[0].use, 'counted');
+  assert.match(cli(r, ['shadow']).out, /missed rate UNKNOWN/);
+  const m = JSON.parse(readFileSync(path.join(r.root, 'runs', x.id, 'manifest.json'), 'utf8'));
+  assert.ok(m.recipe.command.includes('--impact'));
+});
+
+test('ATM-7a hồi quy trong vùng ⇒ bắt được; tệp đỏ ngoài vùng ⇒ sót, chạy lại xanh vẫn đếm là sót', () => {
+  const r = repo(SRC, { 'src/a.mjs': 'export const v = 2;\n' });
+  assert.equal(cli(r, ['run', ...shadowArgs]).code, 1);
+  assert.deepEqual([reportOf(r).failing, reportOf(r).missed, reportOf(r).missed_rate], [1, 0, 0]);
+  process.env.ATM7_RED = '1';
+  const red = cli(r, ['run', ...shadowArgs]);
+  delete process.env.ATM7_RED;
+  let s = reportOf(r);
+  assert.deepEqual([s.failing, s.missed, s.missed_passed_on_retry], [3, 1, 0]);
+  assert.deepEqual(s.runs.find((x) => x.run_id === red.id).missed, [{ file: 'test/b.test.mjs', retry: null }]);
+  const retry = cli(r, ['run', ...shadowArgs, '--batch', '2', '--retry-of', red.id]);
+  assert.ok(retry.id, retry.out);
+  s = reportOf(r);
+  assert.deepEqual([s.runs.length, s.missed, s.missed_passed_on_retry], [2, 1, 1], 'lượt chạy lại không phải một lượt đo');
+});
+
+test('ATM-7a không tính: không --impact, đổi tệp toàn cục, không tự tin, mất bằng chứng', () => {
+  const r = repo(SRC, { 'src/a.mjs': 'export const v = 1; // đổi\n' });
+  cli(r, ['run', '--shadow-since', 'HEAD~1']);
+  const lost = cli(r, ['run', ...shadowArgs]);
+  rmSync(path.join(r.root, 'runs', lost.id, 'artifacts', 'plan.json'));
+  const edited = path.join(r.root, 'runs', cli(r, ['run', ...shadowArgs]).id, 'artifacts', 'aggregate.json');
+  writeFileSync(edited, `${readFileSync(edited, 'utf8')} `);
+  const s = reportOf(r);
+  assert.deepEqual([s.runs.map((x) => x.use), s.counted, s.unreadable], [['no_impact', 'bad_evidence'], 0, 1], 'lượt mất kế hoạch được đếm, không biến mất');
+  const g = repo(SRC, { 'package.json': '{"name":"x"}' });
+  cli(g, ['run', ...shadowArgs]);
+  assert.deepEqual(reportOf(g).runs.map((x) => x.use), ['fallback_full']);
+  const u = repo(SRC, { 'src/la.mjs': 'export const z = 1;\n' });
+  cli(u, ['run', ...shadowArgs]);
+  assert.deepEqual([reportOf(u).runs.map((x) => x.use), reportOf(u).proposed_share], [['not_confident'], null]);
+});

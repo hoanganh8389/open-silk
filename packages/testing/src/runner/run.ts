@@ -165,7 +165,8 @@ function manifestSource({ commit, dirty, lock_digest }: TestPlan['source']): Rec
 
 function recipeCommand(plan: TestPlan, workers: number, reuse: string[]): string[] {
   const order = plan.priority ? ['--prioritize'] : [];
-  const shadow = plan.shadow ? ['--shadow-since', plan.shadow.since_commit] : [];
+  // [2026-12-19 10:19 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7a — lệnh ghi đủ --impact để lượt chạy lại được y hệt
+  const shadow = plan.shadow ? ['--shadow-since', plan.shadow.since_commit, ...(plan.shadow.analyzer ? ['--impact'] : [])] : [];
   return ['bizcity-test', 'run', '--workers', String(workers), ...order, ...shadow, ...reuse];
 }
 
