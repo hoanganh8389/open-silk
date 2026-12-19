@@ -8,11 +8,10 @@
 
 <p align="center"><img src="docs/brand/opensilk-agent-less.svg" alt="Agent Less. Build More. Less Rebuilding, Less Rewriting, Less Rediscovery." width="820"></p>
 
-# OpenSilk — Agent Less. Build More.
+<!-- [2026-12-19 07:12 PM Johnny Chu - Chu Hoàng Anh] EXP — owner 2026-12-19: the H1 is the experience hero; the banner above already says Agent Less. Build More. -->
+# AI HAS INTELLIGENCE. SILKS GIVE IT EXPERIENCE.
 
 <!-- opensilk:campaign:start -->
-## AI HAS INTELLIGENCE. SILKS GIVE IT EXPERIENCE.
-
 **OpenSilk is an open-source framework that accumulates real-world business expertise and engineering experience into reusable Silks, so any AI model can inherit what others have already learned.**
 
 Real businesses. Real problems. Real experience.

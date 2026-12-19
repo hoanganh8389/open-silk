@@ -8,11 +8,10 @@
 
 <p align="center"><img src="docs/brand/opensilk-agent-less.vi.svg" alt="Agent Less. Build More. Less Rebuilding, Less Rewriting, Less Rediscovery." width="820"></p>
 
-# OpenSilk — Agent Less. Build More.
+<!-- [2026-12-19 07:12 PM Johnny Chu - Chu Hoàng Anh] EXP — owner 2026-12-19: the H1 is the experience hero; the banner above already says Agent Less. Build More. -->
+# AI CÓ TRÍ THÔNG MINH. SILKS TRAO CHO AI KINH NGHIỆM.
 
 <!-- opensilk:campaign:start -->
-## AI CÓ TRÍ THÔNG MINH. SILKS TRAO CHO AI KINH NGHIỆM.
-
 **OpenSilk là framework mã nguồn mở giúp tích lũy kinh nghiệm nghiệp vụ và kỹ thuật từ thực tế thành Silks có thể tái sử dụng, để bất kỳ mô hình AI nào cũng có thể kế thừa những gì người đi trước đã học được.**
 
 Doanh nghiệp thật. Vấn đề thật. Kinh nghiệm thật.
