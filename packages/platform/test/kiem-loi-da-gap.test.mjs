@@ -459,5 +459,8 @@ test('L-215: dòng ít ô hơn tiêu đề hoặc có ô trống ⇒ lỗi khuô
   assert.ok(e1.some((e) => /L-01 .*6 ô, bảng có 7 cột/.test(e)), e1.join('\n'));
   assert.ok(e2.some((e) => /L-02 .*có ô trống/.test(e)), e2.join('\n'));
   assert.deepEqual(T.check(T.parse(HEAD + thoat)).errors, []);
+  // [2026-12-19 05:33 PM Johnny Chu - Chu Hoàng Anh] L-215 — dòng thừa ô cũng bị bắt
+  const thua = '| L-04 | KG · P2 | thấy | vì | sửa | thêm | `a.test.mjs` | đã sửa |\n';
+  assert.ok(T.check(T.parse(HEAD + thua)).errors.some((e) => /L-04 .*8 ô, bảng có 7 cột/.test(e)));
   assert.equal(run(HEAD + gop).status, 1);
 });

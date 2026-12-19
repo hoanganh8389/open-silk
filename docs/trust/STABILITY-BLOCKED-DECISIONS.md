@@ -144,6 +144,8 @@ Kết luận: mã sau ADR-0020 cho p95 ~28–40 ms khi máy đo yên; máy linux
 
 Khuyên: **A** nếu có máy; nếu không, **B**. Chưa làm cái nào.
 
+**Chủ chọn C (2026-12-19): giữ nguyên.** <!-- [2026-12-19 05:33 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-6 C --> SLO, hồ sơ tải và verifier PS-01 không đổi; PS-01 giữ kết quả của lượt DEEP mới nhất (hiện FAIL, `stab-20261219T101536Z`) và có thể đổi PASS / FAIL theo lúc chạy trên linux-ref. Không chạy lại để lấy kết quả xanh; lượt DEEP sau chạy theo lịch thường, bằng chứng ghi đúng như đo. PERF-PS01 đóng phần tối ưu mã (ADR-0020 đã vào lõi; bỏ câu SQL không lợi đo được).
+
 ## Máy linux-ref <!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
 
 Một container `postgres:16` (Debian bookworm) chạy trên máy dev, giới hạn cgroup **2 CPU + 4 GiB** (`--cpus=2 --memory=4g`), Node 22, Postgres chạy ngay trong container, mã lấy từ commit đã commit. Verifier RS-01 / PS-01 tự kiểm `STAB_MACHINE=linux-ref`, Linux, `cpu.max = 200000 100000`, `memory.max = 4294967296`; sai một điều ⇒ bỏ qua ⇒ BLOCKED, không PASS. Chạy: `sh tools/stab-linux-ref.sh RS-01,PS-01` (gộp vào bằng chứng bằng `stability-maturity --only`). Đây là cấu hình cố định trên cùng một máy vật lý, không phải máy đo riêng (ghi ở known_gaps); chủ muốn máy khác thì đổi định nghĩa ở đây và trong `_stab-load.mjs`.
