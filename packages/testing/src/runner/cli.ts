@@ -15,11 +15,12 @@ import type { PlanShadow } from './plan-memory.js';
 import { changedFiles, shadowPlan, shadowSelect, type ShadowChange } from './shadow.js';
 import { areaDigest, diskScan, fileHasher, impactOf, impactRoots, reachOf, readBlobIds, readWorkspace } from './impact.js';
 import { runPlan, type RunOptions, type RunOutcome } from './run.js';
+import { findReuse, isHit, keyOf } from './reuse.js';
 
 const HELP = `bizcity-test — run an app's tests with a bounded pool, one database per batch and recorded evidence
 
   bizcity-test plan    [--config bizcity.test.json] [--prioritize] [--shadow-since REF [--impact]] [--json]
-  bizcity-test run     [--config …] [--workers N] [--prioritize] [--shadow-since REF] [--fingerprint] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
+  bizcity-test run     [--config …] [--workers N] [--prioritize] [--shadow-since REF] [--fingerprint] [--reuse] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
   bizcity-test inspect --run-id RUN_ID [--require-full] [--config …]
   bizcity-test clean   --run-id RUN_ID [--config …]   drop databases a killed run left behind
 
@@ -31,12 +32,14 @@ Database apps need TEST_DATABASE_URL (a test server). DATABASE_URL is never used
   a lockfile / package.json / tsconfig / SQL / runner change proposes the full scope.
 --fingerprint records per batch the digest of its test files and of every repo file they reach (source_digest);
   a batch whose area is not fully known gets no source digest and can never be reused.
+--reuse (implies --fingerprint) does not run a batch whose fingerprint matches a verified passing child run on a clean
+  tree, when no run with that fingerprint ever failed; such files are REUSED_VERIFIED and the run is never a full PASS.
 Exit code: 0 PASS · 1 not PASS · 2 the command could not run. A release gate uses inspect --require-full.`;
 
 const OPTIONS = {
   config: { type: 'string', default: 'bizcity.test.json' }, workers: { type: 'string', default: '1' }, profile: { type: 'string' },
   'fail-fast': { type: 'boolean' }, batch: { type: 'string', multiple: true }, 'retry-of': { type: 'string' }, 'run-id': { type: 'string' },
-  root: { type: 'string' }, prioritize: { type: 'boolean' }, 'shadow-since': { type: 'string' }, impact: { type: 'boolean' }, fingerprint: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
+  root: { type: 'string' }, prioritize: { type: 'boolean' }, 'shadow-since': { type: 'string' }, impact: { type: 'boolean' }, fingerprint: { type: 'boolean' }, reuse: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
 } as const;
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>['values'];
@@ -154,7 +157,20 @@ function fingerprintsOf(appDir: string, plan: TestPlan): NonNullable<RunOptions[
   return { config: plan.config_digest, batches };
 }
 
-const fingerprintOpt = (values: Values, appDir: string, plan: TestPlan): Pick<RunOptions, 'fingerprint'> => (values.fingerprint ? { fingerprint: fingerprintsOf(appDir, plan) } : {});
+// [2026-12-19 07:59 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — --reuse: vân tay của mẻ + nền tảng ⇒ khoá; tra sổ bằng chứng hiện có
+function fingerprintOpt(values: Values, app: App, plan: TestPlan, version: string): Pick<RunOptions, 'fingerprint' | 'reuse'> {
+  if (!values.fingerprint && !values.reuse) return {};
+  if (values.reuse && (values.batch?.length || values['retry-of'])) throw new Error('--reuse cannot be combined with --batch / --retry-of');
+  const fingerprint = fingerprintsOf(app.appDir, plan);
+  if (!values.reuse) return { fingerprint };
+  const env = { ...process.env, ...app.config.env };
+  const base = { repo: app.config.repo, config: fingerprint.config, lock: plan.source.lock_digest, os: process.platform, arch: process.arch, runtime: `node ${process.version}`, db: /^postgres/.test(env.TEST_DATABASE_URL ?? '') ? 'postgres' : null, tool: version };
+  const wanted = new Map([...fingerprint.batches].map(([id, b]) => [id, b.source ? keyOf({ ...base, test: b.test, source: b.source }) : null]));
+  const found = findReuse(app.root, wanted);
+  const hits = new Map([...found.values()].filter(isHit).map((h) => [h.batch, h]));
+  console.log(`reuse: ${hits.size}/${found.size} batch(es) answered by verified passing runs; the rest run`);
+  return { fingerprint, reuse: hits };
+}
 
 async function run(values: Values): Promise<number> {
   const app = appOf(values);
@@ -166,10 +182,10 @@ async function run(values: Values): Promise<number> {
   const out = await runPlan({
     plan, ...app, workers: Number(values.workers), toolVersion: version, signal: stop.signal, log: console.log,
     ...(values.profile ? { profile: values.profile } : {}), ...(values['fail-fast'] ? { failFast: true } : {}),
-    ...(values['retry-of'] ? { retryOf: values['retry-of'] } : {}), ...fingerprintOpt(values, app.appDir, plan),
+    ...(values['retry-of'] ? { retryOf: values['retry-of'] } : {}), ...fingerprintOpt(values, app, plan, version),
   });
   for (const p of out.problems.slice(0, 20)) console.log(`  ${p.code}${p.file ? ` ${p.file}` : p.batch ? ` batch ${p.batch}` : ''}: ${p.message}`);
-  console.log(`${out.status}${out.full ? ' (full)' : ' (not a full PASS)'} · files ${out.filesTerminal}/${out.filesExpected} · ${out.counts.passed} passed, ${out.counts.failed} failed, ${out.counts.skipped} skipped, ${out.counts.todo} todo · ${out.workers} worker(s) · ${Math.round(out.duration_ms / 1000)} s`);
+  console.log(`${out.status}${out.full ? ' (full)' : ' (not a full PASS)'} · files ${out.filesTerminal}/${out.filesExpected}${out.filesReused ? ` (${out.filesReused} REUSED_VERIFIED, not run)` : ''} · ${out.counts.passed} passed, ${out.counts.failed} failed, ${out.counts.skipped} skipped, ${out.counts.todo} todo · ${out.workers} worker(s) · ${Math.round(out.duration_ms / 1000)} s`);
   printShadowOutcome(out.shadow, plan);
   console.log(`run_id ${out.run_id}`);
   return out.status === 'PASS' ? 0 : 1;

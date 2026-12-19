@@ -4,12 +4,13 @@
 import { availableParallelism, freemem } from 'node:os';
 import { performance } from 'node:perf_hooks';
 import { addArtifact, beginRun, canonicalJson, commitRun, newRunId, redactText, type Manifest } from '../evidence/index.js';
-import { judgeRun, type BatchResult, type Verdict } from './aggregate.js';
+import { batchOk, judgeRun, type BatchResult, type Verdict } from './aggregate.js';
 import { runBatch, type BatchContext } from './batch.js';
 import type { RunnerConfig } from './config.js';
 import { adminUrl, freeConnections, withServerLock } from './isolate.js';
 import { sourceState, testDigest, type Batch, type TestPlan } from './plan.js';
 import { shadowOutcome, type ShadowOutcome } from './shadow.js';
+import type { ReuseHit } from './reuse.js';
 
 const HARD_CAP = 8;
 
@@ -47,6 +48,8 @@ export interface RunOptions {
   log?: (line: string) => void;
   /* [2026-12-19 07:32 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a */
   fingerprint?: BatchContext['fingerprint'];
+  /* [2026-12-19 07:59 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — mẻ trúng: không chạy, lấy kết quả lượt con nguồn */
+  reuse?: Map<number, ReuseHit>;
 }
 
 /** Result of one run: the parent run id and its judged verdict. */
@@ -74,13 +77,19 @@ async function lanes(queue: Batch[], size: number, stop: () => boolean, one: (b:
   await Promise.all(Array.from({ length: Math.max(1, Math.min(size, queue.length)) }, lane));
 }
 
+// [2026-12-19 07:59 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — kết quả mẻ dùng lại: trỏ lượt con nguồn (inspect kiểm băm manifest của nó), trạng thái riêng, không phải PASS chạy
+function reusedResult(hit: ReuseHit, plan: TestPlan): BatchResult {
+  return { batch: hit.batch, run_id: hit.from, manifest_sha256: hit.manifest_sha256, status: 'REUSED_VERIFIED', source: plan.source, files: hit.files, duration_ms: 0, reused_from: hit.from };
+}
+
 async function schedule(o: RunOptions, ctx: BatchContext, workers: number, started: number): Promise<BatchResult[]> {
   const results: BatchResult[] = [];
   const progress: Progress = { done: 0, active: 0, passed: 0, failed: 0, skipped: 0 };
-  const stop = (): boolean => ctx.signal.aborted || (!!o.failFast && results.some((r) => r.status !== 'PASS'));
+  const stop = (): boolean => ctx.signal.aborted || (!!o.failFast && results.some((r) => !batchOk(r)));
   const one = async (batch: Batch): Promise<void> => {
     progress.active += 1;
-    const r = await runBatch(ctx, batch);
+    const hit = o.reuse?.get(batch.id);
+    const r = hit ? reusedResult(hit, o.plan) : await runBatch(ctx, batch);
     progress.active -= 1;
     // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — ghi thời điểm xong để đo thời gian tới lỗi đầu tiên (so lượt có / không xếp ưu tiên)
     r.ended_ms = Math.round(performance.now() - started);
@@ -118,8 +127,11 @@ function metrics(v: Verdict, workers: number, results: BatchResult[], plan: Test
   const m = metric;
   const out = [m('files_expected', v.filesExpected, 'files', 'bounded'), m('files_terminal', v.filesTerminal, 'files', 'higher'), m('workers', workers, 'workers', 'bounded'), m('batches', plan.batches.length, 'batches', 'bounded')];
   // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — thời gian tới mẻ hỏng đầu tiên; vắng khi không mẻ nào hỏng
-  const failed = results.filter((r) => r.status !== 'PASS' && typeof r.ended_ms === 'number').map((r) => r.ended_ms!);
+  const failed = results.filter((r) => !batchOk(r) && typeof r.ended_ms === 'number').map((r) => r.ended_ms!);
   if (failed.length) out.push(m('first_failure_ms', Math.min(...failed), 'ms', 'lower'));
+  // ${st} — Actual Test Execution Avoided (đo): số mẻ / tệp lấy từ lượt cũ
+  const reused = results.filter((r) => r.reused_from);
+  if (reused.length) out.push(m('reused_batches', reused.length, 'batches', 'bounded'), m('reused_files', v.filesReused, 'files', 'bounded'));
   const s = shadowOf(plan, results);
   if (s) out.push(m('shadow_impacted', s.impacted, 'files', 'bounded'), m('shadow_deferred', s.deferred, 'files', 'bounded'), m('shadow_missed', s.missed.length, 'files', 'lower'));
   return out;
@@ -130,10 +142,10 @@ function manifestSource({ commit, dirty, lock_digest }: TestPlan['source']): Rec
   return { ...(commit ? { commit } : {}), dirty, ...(lock_digest ? { lock_digest } : {}) };
 }
 
-function recipeCommand(plan: TestPlan, workers: number): string[] {
+function recipeCommand(plan: TestPlan, workers: number, reuse = false): string[] {
   const order = plan.priority ? ['--prioritize'] : [];
   const shadow = plan.shadow ? ['--shadow-since', plan.shadow.since_commit] : [];
-  return ['bizcity-test', 'run', '--workers', String(workers), ...order, ...shadow];
+  return ['bizcity-test', 'run', '--workers', String(workers), ...order, ...shadow, ...(reuse ? ['--reuse'] : [])];
 }
 
 function manifestOf(o: RunOptions, head: { run_id: string; started_at: string }, v: Verdict, extra: { duration_ms: number; workers: number; artifacts: unknown[]; results: BatchResult[] }): Manifest {
@@ -143,7 +155,7 @@ function manifestOf(o: RunOptions, head: { run_id: string; started_at: string },
     schema: 'bizcity_verification_run@1', ...head, repo: o.plan.repo,
     scope: { mode: o.plan.scope, name: o.profile ?? 'default' }, kind: 'test', runner: 'bizcity-test', runner_version: o.toolVersion,
     source: manifestSource(o.plan.source),
-    recipe: { command: recipeCommand(o.plan, extra.workers), config_digest: o.plan.config_digest, test_digest: o.plan.test_digest, missing: ['fixture_digest', 'source_digest'] },
+    recipe: { command: recipeCommand(o.plan, extra.workers, !!o.reuse?.size), config_digest: o.plan.config_digest, test_digest: o.plan.test_digest, missing: ['fixture_digest', 'source_digest'] },
     environment: { type: env.CI ? 'ci' : 'local', os: process.platform, arch: process.arch, runtime: `node ${process.version}`, ...(o.config.database ? { db_engine: 'postgres' } : {}) },
     finished_at: new Date(Math.max(Date.parse(head.started_at), Date.now())).toISOString(), duration_ms: extra.duration_ms,
     status: v.status, exit_code: v.status === 'PASS' ? 0 : 1,
