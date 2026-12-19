@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 11:44 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7a -->
+- **Runner:** `bizcity-test shadow` summarises the recorded shadow runs: which ones count and why, failing files, files the proposal would have missed; with no failing file the missed rate is UNKNOWN. A recorded shadow run now keeps `--impact` in its command (ATM-7a). Measured on three consecutive real platform pull requests replayed on the current core: 3 of 3 runs counted, 54.6 % of the files proposed, 2 failing files, 1 missed. The missed file died without output and passed 4/4 when retried at the same commit; a native Node crash on Windows (L-160) is suspected, not proven. Two failing files are too few to judge safety. **Fixed (test only):** `sync-pull.test.mjs` no longer fails when another test holds a transaction on the same Postgres server (L-219).
+
 <!-- [2026-12-19 11:05 PM Johnny Chu - Chu Hoàng Anh] S048-8 #843 -->
 - **Contracts:** ledger intake `sourceRef` accepts an optional `version` (integer ≥ 1): the version of the source document when the event was submitted (#843, proposed by open-ketoan PHASE-048). Traceability only: it is not used for posting and never blocks intake; omitted means unknown. `payroll` shares the schema. Existing senders are unaffected.
 
