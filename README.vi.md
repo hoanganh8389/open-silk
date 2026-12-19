@@ -44,7 +44,8 @@ Khám phá [Open-Kế toán — repo kế toán và ERP với kho Silk ngày cà
 <!-- [2026-12-14 04:33 PM Johnny Chu - Chu Hoàng Anh] POS-V2 — định vị thị trường (opensilk-growth brand/messaging.json › marketPosition) -->
 <!-- [2026-12-15 05:46 PM Johnny Chu - Chu Hoàng Anh] ON-POS — chủ chốt 2026-12-15: phân loại framework Neuralese; chữ lấy từ opensilk-growth brand/messaging.json › marketPosition / openNeuralese -->
 <!-- [2026-12-15 06:31 PM Johnny Chu - Chu Hoàng Anh] ON-POS — chủ 2026-12-15: câu định vị là điểm chính, nên đứng làm tiêu đề phụ -->
-**Framework Neuralese mã nguồn mở cho phần mềm doanh nghiệp liên thông kế toán do AI xây dựng.**
+<!-- [2026-12-19 06:02 PM Johnny Chu - Chu Hoàng Anh] EXP — owner 2026-12-19: category line from opensilk-growth marketPosition.ambition (experience layer) -->
+**Framework Neuralese mã nguồn mở tích lũy kinh nghiệm thực tế để AI xây phần mềm doanh nghiệp liên thông kế toán.**
 
 OpenSilk là framework mã nguồn mở để AI xây dựng phần mềm doanh nghiệp liên thông kế toán. Sao phải để agent dựng lại đăng nhập, viết lại một function đã có, hay nghiên cứu lại một quy tắc nghiệp vụ người khác đã chốt? **Open Neuralese**, chuẩn ngữ nghĩa mở của chúng tôi (hiện là bản nháp), giúp agent tìm thứ đã có, đọc nó là gì, tin được tới đâu, và chỉ nạp phần cần. Dùng lại cả ba, dành thời gian và token cho phần chỉ doanh nghiệp mình mới có, và giữ trọn mã nguồn, dữ liệu, tri thức.
 
@@ -65,7 +66,7 @@ Việc đầu không cần biết code. Dán vào ChatGPT hoặc Claude: *"https
 
 **Tại sao phải trả tiền cho AI để giải quyết lại một vấn đề đã được giải quyết?**
 
-Framework mã nguồn mở để AI xây dựng phần mềm doanh nghiệp liên thông kế toán, kèm Open Neuralese, chuẩn mở (bản nháp) giúp agent AI tìm và dùng lại tri thức, năng lực nghiệp vụ. **Sổ đúng. Dữ liệu của mình.**
+Framework mã nguồn mở tích lũy kinh nghiệm nghiệp vụ thực tế thành Silks dùng lại được, để AI xây phần mềm doanh nghiệp liên thông kế toán trên một ERP Core, kèm Open Neuralese, chuẩn mở (bản nháp) giúp agent AI tìm, kiểm và dùng lại kinh nghiệm đó. **Sổ đúng. Dữ liệu của mình.**
 
 ### Ba Less
 
