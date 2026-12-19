@@ -23,6 +23,8 @@ export interface BatchContext {
   toolVersion: string;
   signal: AbortSignal;
   env: NodeJS.ProcessEnv;
+  /* [2026-12-19 07:32 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a — vân tay đầu vào theo mẻ (--fingerprint); vắng ⇒ lượt con ghi như cũ */
+  fingerprint?: { config: string; batches: Map<number, { test: string; source: string | null }> };
 }
 
 /**
@@ -47,10 +49,15 @@ function recordOptions(ctx: BatchContext, batch: Batch, report: string | null, e
   const reader = { runner: 'vitest', parse: (text: string) => { const files = parseVitestFiles(text, ctx.appDir); return files ? caseCounts(files) : null; } };
   return {
     argv: argvOf(ctx.config, batch, report), root: ctx.root, cwd: ctx.appDir, repo: ctx.config.repo, kind: 'test',
-    scope: { mode: 'partial', name: `batch-${batch.id}` }, parentRunId: ctx.runId, toolVersion: ctx.toolVersion,
+    scope: { mode: 'partial', name: `batch-${batch.id}` }, parentRunId: ctx.runId, toolVersion: ctx.toolVersion, ...digestsOf(ctx, batch),
     timeoutMs: ctx.config.timeoutMs, signal: ctx.signal, echo: false, env,
     ...(report ? { reportFile: report, readReport: reader } : {}),
   };
+}
+
+function digestsOf(ctx: BatchContext, batch: Batch): Pick<RecordOptions, 'digests'> {
+  const fp = ctx.fingerprint?.batches.get(batch.id);
+  return fp ? { digests: { config: ctx.fingerprint!.config, test: fp.test, source: fp.source } } : {};
 }
 
 // node:test: mỗi mẻ một tệp ⇒ danh tính và số ca của tệp lấy từ chính lượt con

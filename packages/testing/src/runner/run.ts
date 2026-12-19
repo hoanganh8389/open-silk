@@ -45,6 +45,8 @@ export interface RunOptions {
   signal?: AbortSignal;
   env?: NodeJS.ProcessEnv;
   log?: (line: string) => void;
+  /* [2026-12-19 07:32 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a */
+  fingerprint?: BatchContext['fingerprint'];
 }
 
 /** Result of one run: the parent run id and its judged verdict. */
@@ -171,7 +173,7 @@ export async function runPlan(o: RunOptions): Promise<RunOutcome> {
   beginRun(o.root, { ...head, kind: 'test', scope: { mode: o.plan.scope, name: o.profile ?? 'default' } });
   const total = AbortSignal.timeout(o.config.totalTimeoutMs);
   const signal = o.signal ? AbortSignal.any([o.signal, total]) : total;
-  const ctx: BatchContext = { config: o.config, appDir: o.appDir, root: o.root, runId: head.run_id, admin, toolVersion: o.toolVersion, signal, env };
+  const ctx: BatchContext = { config: o.config, appDir: o.appDir, root: o.root, runId: head.run_id, admin, toolVersion: o.toolVersion, signal, env, ...(o.fingerprint ? { fingerprint: o.fingerprint } : {}) };
   const started = performance.now();
   const results = await schedule(o, ctx, workers, started);
   const duration_ms = Math.round(performance.now() - started);

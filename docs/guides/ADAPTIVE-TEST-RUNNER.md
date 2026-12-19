@@ -146,6 +146,17 @@ A changed file that neither a Silk nor an import reaches stays `unmapped`, and t
 
 Measured on `packages/platform` (213 test files), statically, without running tests: on the five fixes above every failing file was proposed, with a reason; over the last 40 merged pull requests, 4 changed a global file, and the other 36 proposed 47 of 213 files on average, all confident. 32 test files are `broad`; the analysis takes under a second. This is still a proposal: nothing is skipped until missed failures are measured on real runs.
 
+<!-- [2026-12-19 07:55 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a -->
+### Fingerprint each batch
+
+```bash
+npx bizcity-test run --fingerprint
+```
+
+Each child run then records what its result depends on, in fields the evidence standard already has: `recipe.test_digest` (the batch's test files), `recipe.config_digest`, and `source.source_digest`, a digest of every repository file the batch's tests reach through the analysis above, with the analyzer version. The lockfile, Node version, OS and database engine are already in the manifest. A batch whose area is not fully known (`broad`, or a directory read outside a git repository) gets no `source_digest` and stays listed in `recipe.missing`, so it can never be reused. Unchanged tracked files are hashed by git's own content id; changed and untracked files are hashed from their bytes. Nothing is reused yet: this only records the fingerprint.
+
+Measured: on `packages/platform` 181 of 213 test files get a source digest, in about 1.4 s; on Open Kế toán's `apps/api` 32 of 594, because most tests reach a file that scans an undeclared directory.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.

@@ -29,6 +29,14 @@ const RUNNER_LINE = /^\s*(?:[✔✖﹣▶ℹ]|(?:not )?ok \d|# (?:Subtest|tests|
 const NOT_FOUND = /is not recognized as an internal or external command|command not found|: not found$/;
 const LOG_CAP = 2 * 1024 * 1024;
 
+// [2026-12-19 07:32 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a — digest đã biết vào recipe / source; còn lại liệt kê trong missing (không bao giờ đoán)
+function digestParts(d: RecordOptions['digests'] = {}): { recipe: Record<string, unknown>; source: Record<string, string> } {
+  const known: [string, string | null | undefined][] = [['config_digest', d.config], ['test_digest', d.test], ['fixture_digest', undefined], ['source_digest', d.source]];
+  const recipe: Record<string, unknown> = Object.fromEntries(known.filter(([k, v]) => v && k !== 'source_digest'));
+  recipe.missing = known.filter(([, v]) => !v).map(([k]) => k);
+  return { recipe, source: d.source ? { source_digest: d.source } : {} };
+}
+
 /**
  * Options for `recordCommand`: the command, evidence root, repo, kind, scope and how to read its test report.
  * @bizcity-role TST CTR
@@ -55,6 +63,8 @@ export interface RecordOptions {
   comparisonRunId?: string;
   failureRefs?: string[];
   toolVersion: string;
+  /* [2026-12-19 07:32 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a — vân tay đầu vào của lượt (trường có sẵn của chuẩn): cái nào vắng / null thì nằm trong recipe.missing */
+  digests?: { config?: string; test?: string; source?: string | null };
   coreVersion?: string;
   appVersion?: string;
   /** In đầu ra của lệnh ra màn hình (mặc định có). */
@@ -224,8 +234,8 @@ export async function recordCommand(o: RecordOptions): Promise<RecordResult> {
       schema: 'bizcity_verification_run@1', run_id, repo: o.repo,
       scope: { mode: scope.mode, ...(scope.name ? { name: redactText(scope.name, redactOpt).slice(0, 400) } : {}), ...(scope.filter ? { filter: redactText(scope.filter, redactOpt).slice(0, 400) } : {}), ...(scope.checks?.length ? { checks: scope.checks } : {}) },
       kind: o.kind, runner: format.runner(counts, junitCounts ? junitXml : null), runner_version: format.version,
-      source: { ...(commit ? { commit } : {}), dirty, ...(lock ? { lock_digest: lock } : {}), ...(o.coreVersion ? { core_version: o.coreVersion } : {}), ...(o.appVersion ? { app_version: o.appVersion } : {}) },
-      recipe: { command: redactCommand(o.argv, redactOpt), missing: ['config_digest', 'test_digest', 'fixture_digest', 'source_digest'] },
+      source: { ...(commit ? { commit } : {}), dirty, ...digestParts(o.digests).source, ...(lock ? { lock_digest: lock } : {}), ...(o.coreVersion ? { core_version: o.coreVersion } : {}), ...(o.appVersion ? { app_version: o.appVersion } : {}) },
+      recipe: { command: redactCommand(o.argv, redactOpt), ...digestParts(o.digests).recipe },
       environment: { type: env.CI ? 'ci' : 'local', os: process.platform, arch: process.arch, runtime: `node ${process.version}`, ...(/^postgres/.test(env.TEST_DATABASE_URL ?? '') ? { db_engine: 'postgres' } : {}) },
       started_at, finished_at, duration_ms, status, exit_code: exit.code,
       ...(reasonOut ? { reason: reasonOut } : {}),

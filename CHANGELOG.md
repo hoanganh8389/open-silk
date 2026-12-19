@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 07:55 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a -->
+- **Runner:** `bizcity-test run --fingerprint` records in each child run `recipe.test_digest`, `recipe.config_digest` and `source.source_digest` (every repository file the batch's tests reach), using fields `bizcity_verification_run@1` already defines (ATM-6a). A batch whose area is not fully known has no source digest. `recordCommand` takes `digests`; what is unknown stays in `recipe.missing`. Measured: 181/213 test files of `packages/platform` and 32/594 of Open Kế toán get a source digest. Nothing is reused yet.
+
 <!-- [2026-12-19 07:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-9 -->
 - **CLI (Silk Completion Gate):** new allowlisted operation `silk.evolve` (`--id`, `--rule` repeatable, `--kind`, `--origin`, `--contributor` / `--from` repeatable, `--task`): EVOLVE an existing Silk by command instead of by hand. It adds the next rule after the last row, bumps the minor version, records commit, contributors, History and Credits, refuses a rule whose source is missing at HEAD (the Silk file stays as it was), and with `--task` writes `docs/silk/intake/<task>.evolve.<id>.json`. No network, no commit. The Platform tooling pin moves from `d4570b76` to `0338dee5` (bizcity-platform #299 `silk evolve`, plus docs-only #300 #301); the managed AGENTS block is unchanged.
 
