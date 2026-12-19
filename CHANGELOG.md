@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 07:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-9 -->
+- **CLI (Silk Completion Gate):** new allowlisted operation `silk.evolve` (`--id`, `--rule` repeatable, `--kind`, `--origin`, `--contributor` / `--from` repeatable, `--task`): EVOLVE an existing Silk by command instead of by hand. It adds the next rule after the last row, bumps the minor version, records commit, contributors, History and Credits, refuses a rule whose source is missing at HEAD (the Silk file stays as it was), and with `--task` writes `docs/silk/intake/<task>.evolve.<id>.json`. No network, no commit. The Platform tooling pin moves from `d4570b76` to `0338dee5` (bizcity-platform #299 `silk evolve`, plus docs-only #300 #301); the managed AGENTS block is unchanged.
+
 <!-- [2026-12-19 07:14 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b -->
 - **Runner:** with `--impact`, code files a Trust Silk names (verifier scripts) are roots of the import walk too: a change the verifier reaches proposes the Silk's tests, with the reason `trust.x@v ⇐ import: …` (ATM-4b). Every proposed file must carry a reason, or the plan fails. Measured: Open Silk's 30 Trust Silks name no code file, and Open Kế toán's one verifier imports only installed packages, so this adds no test on either repository today.
 
