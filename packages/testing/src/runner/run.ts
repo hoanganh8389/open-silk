@@ -10,7 +10,7 @@ import type { RunnerConfig } from './config.js';
 import { adminUrl, freeConnections, withServerLock } from './isolate.js';
 import { sourceState, testDigest, type Batch, type TestPlan } from './plan.js';
 import { shadowOutcome, type ShadowOutcome } from './shadow.js';
-import type { ReuseHit } from './reuse.js';
+import { crossCheck, type ReuseHit, type ReuseStats } from './reuse.js';
 
 const HARD_CAP = 8;
 
@@ -50,6 +50,8 @@ export interface RunOptions {
   fingerprint?: BatchContext['fingerprint'];
   /* [2026-12-19 07:59 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — mẻ trúng: không chạy, lấy kết quả lượt con nguồn */
   reuse?: Map<number, ReuseHit>;
+  /* [2026-12-19 08:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c — số đo tra đệm; check ⇒ mẻ trúng vẫn chạy thật rồi so */
+  reuseStats?: ReuseStats;
 }
 
 /** Result of one run: the parent run id and its judged verdict. */
@@ -57,6 +59,8 @@ export interface RunOutcome extends Verdict {
   run_id: string; workers: number; duration_ms: number;
   /* [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — đối chiếu đề xuất chọn bóng với lượt đủ; vắng khi không có đề xuất */
   shadow?: ShadowOutcome;
+  /* [2026-12-19 08:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c — vắng khi không dùng --reuse / --reuse-check */
+  reuse?: ReturnType<typeof reuseReport>;
 }
 
 interface Progress { done: number; active: number; passed: number; failed: number; skipped: number }
@@ -88,7 +92,7 @@ async function schedule(o: RunOptions, ctx: BatchContext, workers: number, start
   const stop = (): boolean => ctx.signal.aborted || (!!o.failFast && results.some((r) => !batchOk(r)));
   const one = async (batch: Batch): Promise<void> => {
     progress.active += 1;
-    const hit = o.reuse?.get(batch.id);
+    const hit = o.reuseStats?.check ? undefined : o.reuse?.get(batch.id);
     const r = hit ? reusedResult(hit, o.plan) : await runBatch(ctx, batch);
     progress.active -= 1;
     // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — ghi thời điểm xong để đo thời gian tới lỗi đầu tiên (so lượt có / không xếp ưu tiên)
@@ -123,6 +127,23 @@ function shadowOf(plan: TestPlan, results: BatchResult[]): ShadowOutcome | undef
   return plan.shadow && plan.scope === 'full' ? shadowOutcome(plan.shadow, results.flatMap((r) => r.files ?? [])) : undefined;
 }
 
+// [2026-12-19 08:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c — tỉ lệ suy từ các số này: hit rate = reuse_hits / reuse_eligible; verified reuse = reused_files / files_expected
+function reuseReport(o: RunOptions, results: BatchResult[]): (ReuseStats & { avoided_worker_ms: number; checked?: number; false_hits?: ReturnType<typeof crossCheck>['falseHits'] }) | undefined {
+  if (!o.reuseStats || !o.reuse) return undefined;
+  const avoided = results.filter((r) => r.reused_from).reduce((n, r) => n + (o.reuse!.get(r.batch)?.source_ms ?? 0), 0);
+  if (!o.reuseStats.check) return { ...o.reuseStats, avoided_worker_ms: avoided };
+  const { checked, falseHits } = crossCheck(o.reuse, results);
+  return { ...o.reuseStats, avoided_worker_ms: 0, checked, false_hits: falseHits };
+}
+
+function reuseMetrics(r: ReturnType<typeof reuseReport>): Manifest['metrics'] {
+  if (!r) return [];
+  const m = metric;
+  const out = [m('reuse_eligible', r.eligible, 'batches', 'bounded'), m('reuse_hits', r.hits, 'batches', 'higher'), m('reuse_lookup_ms', r.lookup_ms, 'ms', 'lower')];
+  if (r.false_hits) return [...out, m('reuse_checked', r.checked!, 'batches', 'higher'), m('reuse_false_hits', r.false_hits.length, 'batches', 'lower')];
+  return [...out, m('avoided_worker_ms', r.avoided_worker_ms, 'ms', 'higher')];
+}
+
 function metrics(v: Verdict, workers: number, results: BatchResult[], plan: TestPlan): Manifest['metrics'] {
   const m = metric;
   const out = [m('files_expected', v.filesExpected, 'files', 'bounded'), m('files_terminal', v.filesTerminal, 'files', 'higher'), m('workers', workers, 'workers', 'bounded'), m('batches', plan.batches.length, 'batches', 'bounded')];
@@ -142,10 +163,15 @@ function manifestSource({ commit, dirty, lock_digest }: TestPlan['source']): Rec
   return { ...(commit ? { commit } : {}), dirty, ...(lock_digest ? { lock_digest } : {}) };
 }
 
-function recipeCommand(plan: TestPlan, workers: number, reuse = false): string[] {
+function recipeCommand(plan: TestPlan, workers: number, reuse: string[]): string[] {
   const order = plan.priority ? ['--prioritize'] : [];
   const shadow = plan.shadow ? ['--shadow-since', plan.shadow.since_commit] : [];
-  return ['bizcity-test', 'run', '--workers', String(workers), ...order, ...shadow, ...(reuse ? ['--reuse'] : [])];
+  return ['bizcity-test', 'run', '--workers', String(workers), ...order, ...shadow, ...reuse];
+}
+
+function reuseFlag(o: RunOptions): string[] {
+  if (o.reuseStats?.check) return ['--reuse-check'];
+  return o.reuse?.size ? ['--reuse'] : [];
 }
 
 function manifestOf(o: RunOptions, head: { run_id: string; started_at: string }, v: Verdict, extra: { duration_ms: number; workers: number; artifacts: unknown[]; results: BatchResult[] }): Manifest {
@@ -155,12 +181,12 @@ function manifestOf(o: RunOptions, head: { run_id: string; started_at: string },
     schema: 'bizcity_verification_run@1', ...head, repo: o.plan.repo,
     scope: { mode: o.plan.scope, name: o.profile ?? 'default' }, kind: 'test', runner: 'bizcity-test', runner_version: o.toolVersion,
     source: manifestSource(o.plan.source),
-    recipe: { command: recipeCommand(o.plan, extra.workers, !!o.reuse?.size), config_digest: o.plan.config_digest, test_digest: o.plan.test_digest, missing: ['fixture_digest', 'source_digest'] },
+    recipe: { command: recipeCommand(o.plan, extra.workers, reuseFlag(o)), config_digest: o.plan.config_digest, test_digest: o.plan.test_digest, missing: ['fixture_digest', 'source_digest'] },
     environment: { type: env.CI ? 'ci' : 'local', os: process.platform, arch: process.arch, runtime: `node ${process.version}`, ...(o.config.database ? { db_engine: 'postgres' } : {}) },
     finished_at: new Date(Math.max(Date.parse(head.started_at), Date.now())).toISOString(), duration_ms: extra.duration_ms,
     status: v.status, exit_code: v.status === 'PASS' ? 0 : 1,
     ...(first ? { reason: { code: first.code, message: redactText(`${first.file ? `${first.file}: ` : ''}${first.message} (${v.problems.length} problem(s))`, { roots: [o.appDir] }).slice(0, 400) } } : {}),
-    counts: v.counts, metrics: metrics(v, extra.workers, extra.results, o.plan), artifacts: extra.artifacts,
+    counts: v.counts, metrics: [...metrics(v, extra.workers, extra.results, o.plan)!, ...reuseMetrics(reuseReport(o, extra.results))!], artifacts: extra.artifacts,
     relations: o.retryOf ? { retry_of: o.retryOf } : {},
     provenance: { type: 'machine', tool: '@bizcity/testing/runner', tool_version: o.toolVersion },
   } as Manifest;
@@ -168,7 +194,8 @@ function manifestOf(o: RunOptions, head: { run_id: string; started_at: string },
 
 function save(o: RunOptions, head: { run_id: string; started_at: string }, v: Verdict, extra: { results: BatchResult[]; duration_ms: number; workers: number }): void {
   const json = (name: string, data: unknown) => addArtifact(o.root, head.run_id, name, redactText(`${canonicalJson(data)}\n`, { roots: [o.appDir, o.root] }), { media_type: 'application/json' });
-  const artifacts = [json('plan.json', o.plan), json('aggregate.json', { full: v.full, problems: v.problems, batches: extra.results })];
+  const reuse = reuseReport(o, extra.results);
+  const artifacts = [json('plan.json', o.plan), json('aggregate.json', { full: v.full, problems: v.problems, batches: extra.results, ...(reuse ? { reuse } : {}) })];
   commitRun(o.root, manifestOf(o, head, v, { ...extra, artifacts }));
 }
 
@@ -193,7 +220,8 @@ export async function runPlan(o: RunOptions): Promise<RunOutcome> {
   const verdict = judgeRun(o.plan, results, facts, o.config.allowSkips);
   save(o, head, verdict, { results, duration_ms, workers });
   const shadow = shadowOf(o.plan, results);
-  return { ...verdict, run_id: head.run_id, workers, duration_ms, ...(shadow ? { shadow } : {}) };
+  const reuse = reuseReport(o, results);
+  return { ...verdict, run_id: head.run_id, workers, duration_ms, ...(shadow ? { shadow } : {}), ...(reuse ? { reuse } : {}) };
 }
 
 // tệp test bị xoá giữa chừng ⇒ không băm được ⇒ coi như đã đổi (không ném)

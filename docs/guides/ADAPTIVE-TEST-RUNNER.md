@@ -168,6 +168,21 @@ npx bizcity-test run --reuse
 
 A run with any reused batch is **never a full PASS**: the parent records `--reuse` in its command and `reused_batches` / `reused_files` in its metrics, and `inspect --require-full` refuses it. Release gates keep running everything. Measured on `packages/platform` (same commit, same machine, no edit — the best case): full `--fingerprint` run 852 s, two `--reuse` runs 316 s and 329 s (they overlapped, so both are slower than alone) with 158/213 batches reused each — the other 55 ran: 32 broad, 6 with skipped cases, 17 whose source child run recorded a dirty area; all BLOCKED by 11 undeclared skips in 6 files, none full. One pair on a shared machine, not a benchmark. Hit rates across real PR series are not measured yet (ATM-6c).
 
+<!-- [2026-12-19 09:41 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c -->
+### Measure and cross-check reuse
+
+```bash
+npx bizcity-test run --reuse-check
+```
+
+Every `--reuse` run records what the evidence cache did: `reuse_eligible`, `reuse_hits`, `reuse_lookup_ms` (fingerprint, ledger lookup and evidence verification), `avoided_worker_ms` (what the reused batches took when they really ran), and the misses counted by reason in `aggregate.json` (`reuse.misses`).
+
+`--reuse-check` runs **every** batch, then compares the ones `--reuse` would have skipped with their earlier result, file by file. Any difference is a false hit (`reuse_false_hits`); `--reuse` then stays off in that ledger until a later `--reuse-check` finds none. Nothing is skipped, so a clean cross-check can still be a full PASS. Without a cross-check the false-hit numbers are absent, which means unknown, not zero.
+
+Global files (`package.json`, lockfiles, `tsconfig*.json`, SQL and migrations, test configuration, the runner itself) are part of every fingerprint: changing one reruns everything. Outside a git repository there is no fingerprint.
+
+Measured on `packages/platform` (one commit, shared machine, one series): full runs 818 s and 863 s, `--reuse` 244 s with 167 of 213 batches reused; the cross-check found 0 false hits in 167. That cross-check ran on the same commit, so it shows the results repeat, not that fingerprints cover every input of a later change. None of these runs is a full PASS (11 undeclared skips).
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.

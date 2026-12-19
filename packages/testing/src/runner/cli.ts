@@ -15,12 +15,12 @@ import type { PlanShadow } from './plan-memory.js';
 import { changedFiles, shadowPlan, shadowSelect, type ShadowChange } from './shadow.js';
 import { areaDigest, diskScan, fileHasher, impactOf, impactRoots, reachOf, readBlobIds, readWorkspace } from './impact.js';
 import { runPlan, type RunOptions, type RunOutcome } from './run.js';
-import { findReuse, isHit, keyOf } from './reuse.js';
+import { findReuse, isHit, keyOf, reuseBlockedBy, reuseStats } from './reuse.js';
 
 const HELP = `bizcity-test — run an app's tests with a bounded pool, one database per batch and recorded evidence
 
   bizcity-test plan    [--config bizcity.test.json] [--prioritize] [--shadow-since REF [--impact]] [--json]
-  bizcity-test run     [--config …] [--workers N] [--prioritize] [--shadow-since REF] [--fingerprint] [--reuse] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
+  bizcity-test run     [--config …] [--workers N] [--prioritize] [--shadow-since REF] [--fingerprint] [--reuse | --reuse-check] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
   bizcity-test inspect --run-id RUN_ID [--require-full] [--config …]
   bizcity-test clean   --run-id RUN_ID [--config …]   drop databases a killed run left behind
 
@@ -34,12 +34,14 @@ Database apps need TEST_DATABASE_URL (a test server). DATABASE_URL is never used
   a batch whose area is not fully known gets no source digest and can never be reused.
 --reuse (implies --fingerprint) does not run a batch whose fingerprint matches a verified passing child run on a clean
   tree, when no run with that fingerprint ever failed; such files are REUSED_VERIFIED and the run is never a full PASS.
+--reuse-check runs every batch, then compares the ones --reuse would have skipped with their earlier result; a different
+  result is a false hit, and --reuse stays off in this ledger until a later --reuse-check finds none.
 Exit code: 0 PASS · 1 not PASS · 2 the command could not run. A release gate uses inspect --require-full.`;
 
 const OPTIONS = {
   config: { type: 'string', default: 'bizcity.test.json' }, workers: { type: 'string', default: '1' }, profile: { type: 'string' },
   'fail-fast': { type: 'boolean' }, batch: { type: 'string', multiple: true }, 'retry-of': { type: 'string' }, 'run-id': { type: 'string' },
-  root: { type: 'string' }, prioritize: { type: 'boolean' }, 'shadow-since': { type: 'string' }, impact: { type: 'boolean' }, fingerprint: { type: 'boolean' }, reuse: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
+  root: { type: 'string' }, prioritize: { type: 'boolean' }, 'shadow-since': { type: 'string' }, impact: { type: 'boolean' }, fingerprint: { type: 'boolean' }, reuse: { type: 'boolean' }, 'reuse-check': { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
 } as const;
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>['values'];
@@ -158,18 +160,48 @@ function fingerprintsOf(appDir: string, plan: TestPlan): NonNullable<RunOptions[
 }
 
 // [2026-12-19 07:59 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — --reuse: vân tay của mẻ + nền tảng ⇒ khoá; tra sổ bằng chứng hiện có
-function fingerprintOpt(values: Values, app: App, plan: TestPlan, version: string): Pick<RunOptions, 'fingerprint' | 'reuse'> {
-  if (!values.fingerprint && !values.reuse) return {};
-  if (values.reuse && (values.batch?.length || values['retry-of'])) throw new Error('--reuse cannot be combined with --batch / --retry-of');
+function fingerprintOpt(values: Values, app: App, plan: TestPlan, version: string): Pick<RunOptions, 'fingerprint' | 'reuse' | 'reuseStats'> {
+  const check = !!values['reuse-check'];
+  const lookup = check || !!values.reuse;
+  if (!values.fingerprint && !lookup) return {};
+  if (lookup) refuseMixed(values);
+  const t0 = performance.now();
   const fingerprint = fingerprintsOf(app.appDir, plan);
-  if (!values.reuse) return { fingerprint };
+  return lookup ? { fingerprint, ...lookupOf(app, plan, fingerprint, { version, check, t0 }) } : { fingerprint };
+}
+
+// [2026-12-19 09:01 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c — khoá từng mẻ ⇒ tra sổ ⇒ mẻ trúng + số đo
+function lookupOf(app: App, plan: TestPlan, fingerprint: NonNullable<RunOptions['fingerprint']>, o: { version: string; check: boolean; t0: number }): Pick<RunOptions, 'reuse' | 'reuseStats'> {
+  const { check, t0 } = o;
   const env = { ...process.env, ...app.config.env };
-  const base = { repo: app.config.repo, config: fingerprint.config, lock: plan.source.lock_digest, os: process.platform, arch: process.arch, runtime: `node ${process.version}`, db: /^postgres/.test(env.TEST_DATABASE_URL ?? '') ? 'postgres' : null, tool: version };
+  const base = { repo: app.config.repo, config: fingerprint.config, lock: plan.source.lock_digest, os: process.platform, arch: process.arch, runtime: `node ${process.version}`, db: /^postgres/.test(env.TEST_DATABASE_URL ?? '') ? 'postgres' : null, tool: o.version };
   const wanted = new Map([...fingerprint.batches].map(([id, b]) => [id, b.source ? keyOf({ ...base, test: b.test, source: b.source }) : null]));
   const found = findReuse(app.root, wanted);
-  const hits = new Map([...found.values()].filter(isHit).map((h) => [h.batch, h]));
-  console.log(`reuse: ${hits.size}/${found.size} batch(es) answered by verified passing runs; the rest run`);
-  return { fingerprint, reuse: hits };
+  // [2026-12-19 08:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c — lượt kiểm chéo gần nhất thấy trúng sai ⇒ tắt dùng lại (kiểm chéo vẫn chạy được để gỡ)
+  const blocked = check ? null : reuseBlockedBy(app.root, app.config.repo);
+  const hits = new Map(blocked ? [] : [...found.values()].filter(isHit).map((h) => [h.batch, h]));
+  const stats = { ...reuseStats(found, check, performance.now() - t0), hits: hits.size, ...(blocked ? { blocked_by: blocked } : {}) };
+  printLookup(stats);
+  return { reuse: hits, reuseStats: stats };
+}
+
+function printLookup({ blocked_by: blocked, hits, batches, check, misses, lookup_ms }: NonNullable<RunOptions['reuseStats']>): void {
+  if (blocked) console.log(`reuse: OFF — cross-check ${blocked} found a false hit; fix it, then run --reuse-check`);
+  console.log(`reuse: ${hits}/${batches} batch(es) answered by verified passing runs; ${check ? 'all run anyway to compare' : 'the rest run'}`);
+  const why = Object.entries(misses).map(([code, n]) => `${code} ${n}`).join(' · ');
+  console.log(`  lookup ${lookup_ms} ms${why ? ` · misses: ${why}` : ''}`);
+}
+
+function refuseMixed(values: Values): void {
+  if (values.batch?.length || values['retry-of']) throw new Error('--reuse / --reuse-check cannot be combined with --batch / --retry-of');
+  if (values.reuse && values['reuse-check']) throw new Error('choose --reuse or --reuse-check, not both');
+}
+
+function printReuse(r: RunOutcome['reuse']): void {
+  if (!r) return;
+  if (!r.false_hits) { console.log(`reuse: avoided ${Math.round(r.avoided_worker_ms / 1000)} s of worker time (as measured by the source runs)`); return; }
+  console.log(`reuse-check: ${r.checked} of ${r.hits} hit(s) compared · ${r.false_hits.length} false hit(s)`);
+  for (const f of r.false_hits.slice(0, 10)) console.log(`  FALSE HIT batch ${f.batch} ${f.files.join(', ')}: ${f.from} vs ${f.run_id}`);
 }
 
 async function run(values: Values): Promise<number> {
@@ -187,6 +219,7 @@ async function run(values: Values): Promise<number> {
   for (const p of out.problems.slice(0, 20)) console.log(`  ${p.code}${p.file ? ` ${p.file}` : p.batch ? ` batch ${p.batch}` : ''}: ${p.message}`);
   console.log(`${out.status}${out.full ? ' (full)' : ' (not a full PASS)'} · files ${out.filesTerminal}/${out.filesExpected}${out.filesReused ? ` (${out.filesReused} REUSED_VERIFIED, not run)` : ''} · ${out.counts.passed} passed, ${out.counts.failed} failed, ${out.counts.skipped} skipped, ${out.counts.todo} todo · ${out.workers} worker(s) · ${Math.round(out.duration_ms / 1000)} s`);
   printShadowOutcome(out.shadow, plan);
+  printReuse(out.reuse);
   console.log(`run_id ${out.run_id}`);
   return out.status === 'PASS' ? 0 : 1;
 }
