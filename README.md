@@ -44,7 +44,8 @@ Explore [Open-Kế Toán — an accounting and ERP repository with a growing Sil
 <!-- [2026-12-14 04:33 PM Johnny Chu - Chu Hoàng Anh] POS-V2 — market position (opensilk-growth brand/messaging.json › marketPosition) -->
 <!-- [2026-12-15 05:46 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner direction 2026-12-15: the Neuralese framework category; text from opensilk-growth brand/messaging.json › marketPosition / openNeuralese -->
 <!-- [2026-12-15 06:31 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner 2026-12-15: the category line is the key point, so it is the headline -->
-**The open-source Neuralese framework for AI-built, accounting-connected business software.**
+<!-- [2026-12-19 06:02 PM Johnny Chu - Chu Hoàng Anh] EXP — owner 2026-12-19: category line from opensilk-growth marketPosition.ambition (experience layer) -->
+**The open-source Neuralese framework for accumulating real-world business expertise for AI-built, accounting-connected software.**
 
 OpenSilk is an open-source framework for AI-built, accounting-connected business software. Why should your agent build sign-in again, rewrite a function that exists, or research a business rule somebody already settled? **Open Neuralese**, our open semantic standard (a draft today), lets the agent discover what already exists, read what it is and how far to trust it, and load only what it needs. Reuse all three, spend your time and tokens on what only your business does, and keep the code, the data and the knowledge.
 
@@ -65,7 +66,7 @@ No code needed for the first one. Paste into ChatGPT or Claude: *"https://github
 
 **Why pay AI to solve the same problem twice?**
 
-An open-source framework for AI-built, accounting-connected business software, with Open Neuralese, a draft open standard that helps AI agents find and reuse business knowledge and capabilities. **Correct books. Your own data.**
+An open-source framework that accumulates real-world business expertise into reusable Silks for AI-built, accounting-connected software, on an ERP core, with Open Neuralese, a draft open standard that helps AI agents find, check and reuse that experience. **Correct books. Your own data.**
 
 ### The Three Less
 
