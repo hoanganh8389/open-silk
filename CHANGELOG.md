@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 05:42 PM Johnny Chu - Chu Hoàng Anh] L-216 -->
+- **Tests:** test run-logs no longer land in the repo (L-216, a repeat of L-07). `test/_csdl.mjs` points `DATA_DIR` at a per-process temp directory when a test file has not set one, `.gitignore` ignores `packages/*/data/`, and the three test `kiem-khai-bao` JSONL files that had been committed are removed from git. New test `l216-data-dir.test.mjs`.
+
 <!-- [2026-12-19 05:25 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-6 · L-215 -->
 - **Trust:** PS-01 is still FAIL after a second DEEP run on linux-ref (positive p95 37.4–81.0 ms across seeds). The same code repeated five times gives 27.7–30.6 ms, and turning `synchronous_commit` off does not reduce the spread: the shared measurement machine loses CPU, so every step slows together. Decision Q-STAB-6 (dedicated machine, or in-run CPU calibration) is proposed in `docs/trust/STABILITY-BLOCKED-DECISIONS.md`; nothing changed in the verifier or the SLO.
 - **Tools:** `tools/stab-linux-ref.sh` samples `/proc/loadavg` every 2 s during a run (load of the WSL2 VM, not of the Windows host). New `packages/platform/test/inspect/do-ps01-create.mjs` counts the SQL statements, their time and Node CPU of one create, with a CPU profile.
