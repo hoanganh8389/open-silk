@@ -90,7 +90,7 @@ Ranh giới:
 | SCG-5 | open-ketoan, open-cake | Hook gọi `bizcity tool run silk.gate` ở chế độ **chỉ báo**, in MISSING / INVALID / UNKNOWN khác với BỎ QUA. Ghim 0.9.6 | **chủ duyệt** |
 | SCG-6 | open-silk (báo cáo) | Chạy bóng trên mọi PR đã merge 16–18/12 (open-ketoan main + dev, open-cake), đếm báo nhầm, rồi **đề xuất** chuyển sang bắt buộc | chủ quyết định |
 | SCG-7 | open-ketoan | Hồi cứu: với từng ứng viên ở §1, chạy `dupes` trước, rồi EVOLVE hoặc CREATE với `origin: retrospective`, ghi công đúng người, dẫn PR / commit gốc. `hr.payroll` chuyển cho khanhtd (PHASE-044) | **chủ duyệt** |
-| SCG-8 | open-silk + Platform | Bảng chỉ số: các hàng §5 lấy từ `silk kpi`, biên nhận gate và Evidence Ledger | lane R tự merge |
+| SCG-8 | open-silk + Platform | Bảng chỉ số: các hàng §5 lấy từ `silk kpi`, biên nhận gate và Evidence Ledger | lane R tự merge — ☑ 19/12: `phase scoreboard` đọc biên nhận `silk.shadow` / `silk.kpi`; lượt đo đầu ở [58](58-SCG-SCOREBOARD.md) |
 
 Không lát nào bật `--strict` trên toàn hệ sinh thái. Việc bắt buộc ở hook hay CI chỉ làm sau SCG-6, khi chủ đã duyệt.
 

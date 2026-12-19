@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 03:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-8 — bảng chỉ số Silk Completion Gate -->
+- **Phase scoreboard (SCG-8):** `bizcity phase scoreboard` has the eight Silk Completion Gate rows of doc 56 §5, read from `--tool-receipt` receipts:
+  - from a `tool run silk.shadow --receipt`: Business Task Coverage, Missing Silk Decision Rate, Reuse / Evolve / Create / NO-OP, Version Integrity, and Silk process cost (gate time per PR);
+  - from a `tool run silk.kpi --receipt`: Native Capture Rate and Cross-repo Reuse.
+  - Rediscovery Avoided stays UNKNOWN until intake receipts exist; tokens stay UNKNOWN until opensilk-benchmarks measures them.
+  - A missing receipt, an unexpected output, a KPI repo the tool could not read, or a zero denominator gives UNKNOWN with the reason, never a pass.
+- **Tools:** new allowlisted operation `silk.kpi` (`--since`, `--ref`). `silk.shadow` may run up to 30 minutes (it took ~7 minutes on 120 PRs). Tool receipts now record `duration_ms`.
+
 <!-- [2026-12-19 02:07 AM Võ Hoàng] PHASE-008 VFER-015 (đóng góp) -->
 - **web-shell (i18n):** switch the UI language without reloading (VFER-015). `useLocale()` returns `{ locale, setLocale }` of the nearest `I18nProvider`: `setLocale` switches at once with the built-in strings, saves the user's `bizcity.ui.locale` preference (`core.me.meta.set`) and loads the server catalog; the latest switch wins. New `LocaleSwitch` (a `<select>` showing each language in its own name), `switchLocale(call, next)` (non-React, testable) and `applyHtmlLang`; the provider keeps `<html lang>` in step with the language. `useT()` is unchanged; without a provider `setLocale` does nothing.
 - **web-shell (i18n debt):** counts on the import sheet and list (`import-sheet.tsx`, `components.tsx`) go through the shared `num` formatter instead of `toLocaleString`, paying the 22 I18N-FORMAT findings that VFER-017 had moved; i18n debt ledger 676 → 654.
