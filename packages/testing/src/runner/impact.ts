@@ -4,6 +4,7 @@
 //   cạnh = import / export-from / import('lit') / require('lit') + new URL('lit', import.meta.url) + chuỗi đường dẫn repo trong mã (tệp hoặc thư mục).
 //   Cạnh tới thư mục ⇒ mọi tệp đổi trong đó đều chạm. `dist/**.js` ánh xạ về `src/**.ts` của cùng gói; `@bizcity/<gói>[/<lối vào>]` qua package.json của workspace.
 //   Không chắc (import động không cố định, quét thư mục không rõ gốc, đích không có) ⇒ tệp `broad` ⇒ test luôn chạy. Đổi tệp toàn cục ⇒ fallback: full.
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -74,7 +75,29 @@ function matches(text: string, res: RegExp[]): string[] {
 export type Edge = { kind: 'file' | 'dir'; path: string };
 
 /** Workspace packages: name ⇒ directory (repo-relative) and `exports` map. */
-export interface Workspace { packages: Map<string, { dir: string; exports: Record<string, unknown> | string | undefined }> }
+export interface Workspace {
+  packages: Map<string, { dir: string; exports: Record<string, unknown> | string | undefined }>;
+  /** Files and directories of the tree (git tracked + untracked, not ignored), or null ⇒ ask the disk. */
+  tree?: Tree | null;
+}
+
+/** The repository tree held in memory: one `git ls-files` instead of thousands of existsSync calls. */
+export interface Tree { files: Set<string>; dirs: Set<string> }
+
+/**
+ * Files git would show for the repository (tracked + untracked, not ignored). Ignored files (build output, node_modules,
+ * runtime data) are left out on purpose: a commit cannot change them. Not a git repository ⇒ null.
+ * @bizcity-role TST
+ */
+export function readTree(repoRoot: string): Tree | null {
+  // [2026-12-19 07:20 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a — 70 % thời gian phân tích là existsSync/statSync; một lần ls-files + tra bộ nhớ thay cho đệm
+  const r = spawnSync('git', ['-C', repoRoot, 'ls-files', '-co', '--exclude-standard', '-z'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  if (r.status !== 0) return null;
+  const files = new Set(r.stdout.split('\0').filter(Boolean));
+  const dirs = new Set<string>(['']);
+  for (const file of files) for (let i = file.indexOf('/'); i >= 0; i = file.indexOf('/', i + 1)) dirs.add(file.slice(0, i));
+  return { files, dirs };
+}
 
 /**
  * Read `packages/*`, `examples/*`, `apps/*` package.json names of a repo.
@@ -90,7 +113,7 @@ export function readWorkspace(repoRoot: string): Workspace {
       if (j?.name) packages.set(j.name, { dir: `${top}/${d}`, exports: j.exports });
     }
   }
-  return { packages };
+  return { packages, tree: readTree(repoRoot) };
 }
 
 /** package.json hỏng hoặc không có ⇒ null: coi như không có gói đó; import tới nó sẽ là broad. */
@@ -117,39 +140,47 @@ function distToSrc(rel: string): string[] {
  */
 export function resolveSpec(repoRoot: string, ws: Workspace, fromFile: string, spec: string): Edge | 'unresolved' | null {
   if (spec.startsWith('node:')) return null;
-  if (spec === '.' || spec === '..' || spec.startsWith('./') || spec.startsWith('../')) return resolveRelative(repoRoot, fromFile, spec);
+  const root: Root = { dir: repoRoot, tree: ws.tree ?? null };
+  if (spec === '.' || spec === '..' || spec.startsWith('./') || spec.startsWith('../')) return resolveRelative(root, fromFile, spec);
   const bare = /^(@[^/]+\/[^/]+|[^@/][^/]*)(\/.*)?$/.exec(spec);
   const pkg = bare ? ws.packages.get(bare[1]!) : undefined;
-  if (pkg) return resolvePackage(repoRoot, pkg, bare![2]);
-  return resolveLiteral(repoRoot, fromFile, spec);
+  if (pkg) return resolvePackage(root, pkg, bare![2]);
+  return resolveLiteral(root, fromFile, spec);
 }
 
-function resolvePackage(repoRoot: string, pkg: { dir: string; exports: Record<string, unknown> | string | undefined }, rest: string | undefined): Edge | 'unresolved' {
+function resolvePackage(root: Root, pkg: { dir: string; exports: Record<string, unknown> | string | undefined }, rest: string | undefined): Edge | 'unresolved' {
   const sub = rest ? `.${rest}` : '.';
   const target = exportTarget(pkg.exports, sub) ?? (sub === '.' ? 'dist/index.js' : sub.slice(2));
-  return tryAll(repoRoot, posix(path.normalize(`${pkg.dir}/${target}`))) ?? 'unresolved';
+  return tryAll(root, posix(path.normalize(`${pkg.dir}/${target}`))) ?? 'unresolved';
 }
 
 /** Đường dẫn tính từ gốc repo (hoặc gốc gói) viết trong chuỗi ("docs/trust/x.json", `${ROOT}packages/platform/src/`): chỉ nhận khi có thật. */
-function resolveLiteral(repoRoot: string, fromFile: string, spec: string): Edge | null {
+function resolveLiteral(root: Root, fromFile: string, spec: string): Edge | null {
   if (!spec.includes('/')) return null;
   const lit = spec.replace(/\/$/, '');
   const pkgRoot = packageRoot(fromFile);
-  return tryAll(repoRoot, lit) ?? (pkgRoot ? tryAll(repoRoot, `${pkgRoot}/${lit}`) : null);
+  return tryAll(root, lit) ?? (pkgRoot ? tryAll(root, `${pkgRoot}/${lit}`) : null);
 }
 
-function resolveRelative(repoRoot: string, fromFile: string, spec: string): Edge | 'unresolved' | null {
+function resolveRelative(root: Root, fromFile: string, spec: string): Edge | 'unresolved' | null {
   const rel = posix(path.normalize(path.join(path.dirname(fromFile), spec)));
   if (rel.startsWith('..')) return null;
-  if (rel === '.' || rel === '') return tryAll(repoRoot, '') ?? { kind: 'dir', path: '' };
-  return tryAll(repoRoot, rel) ?? 'unresolved';
+  if (rel === '.' || rel === '') return tryAll(root, '') ?? { kind: 'dir', path: '' };
+  return tryAll(root, rel) ?? 'unresolved';
 }
 
 const packageRoot = (file: string): string | undefined => /^((?:packages|examples|apps)\/[^/]+)\//.exec(file)?.[1];
 
 /** A repo path as an edge, or null when it is not there. */
-function edgeAt(repoRoot: string, rel: string): Edge | null {
-  const abs = path.join(repoRoot, rel);
+interface Root { dir: string; tree: Tree | null }
+
+function edgeAt(root: Root, rel: string): Edge | null {
+  const clean = rel.replace(/\/$/, '');
+  if (root.tree) {
+    if (root.tree.files.has(clean)) return { kind: 'file', path: clean };
+    return root.tree.dirs.has(clean) ? { kind: 'dir', path: clean } : null;
+  }
+  const abs = path.join(root.dir, rel);
   if (!existsSync(abs)) return null;
   return { kind: statSync(abs).isDirectory() ? 'dir' : 'file', path: rel.replace(/\/$/, '') };
 }
@@ -169,21 +200,21 @@ function candidates(rel: string): { rel: string; fileOnly: boolean }[] {
   ];
 }
 
-function tryAll(repoRoot: string, rel: string): Edge | null {
+function tryAll(root: Root, rel: string): Edge | null {
   if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
   for (const c of candidates(rel)) {
-    const hit = edgeAt(repoRoot, c.rel);
+    const hit = edgeAt(root, c.rel);
     if (hit && (hit.kind === 'file' || !c.fileOnly)) return hit;
   }
   return null;
 }
 
 /** A path named by an `@bizcity-impact scans` tag: the file's directory, then its package root, then the repo root. */
-function resolveTag(repoRoot: string, fromFile: string, p: string): Edge | null {
+function resolveTag(root: Root, fromFile: string, p: string): Edge | null {
   const lit = p.replace(/\/$/, '');
   const bases = [path.dirname(fromFile), packageRoot(fromFile), ''].filter((b): b is string => b !== undefined);
   const rels = bases.map((b) => posix(path.normalize(b ? `${b}/${lit}` : lit))).filter((r) => !r.startsWith('..'));
-  for (const rel of rels) { const hit = edgeAt(repoRoot, rel); if (hit) return hit; }
+  for (const rel of rels) { const hit = edgeAt(root, rel); if (hit) return hit; }
   return null;
 }
 
@@ -264,7 +295,7 @@ function fileEdges(repoRoot: string, ws: Workspace, f: string, scan: FileScan | 
   if (scan.gitList) out.edges.push({ kind: 'dir', path: '' });
   // [2026-12-19 06:11 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — đường dẫn trong thẻ: thư mục của tệp ⇒ gốc gói ⇒ gốc repo. Không có trong cây ⇒ bỏ qua như chữ đường dẫn:
   //   commit không đổi được tệp không có; commit THÊM tệp vào đó thì cây đọc (sau thay đổi) đã có ⇒ cạnh có. (libraries/ ở gốc app: open-ketoan có, open-silk không)
-  out.edges.push(...scan.tagPaths.map((p) => resolveTag(repoRoot, f, p)).filter(isEdge));
+  out.edges.push(...scan.tagPaths.map((p) => resolveTag({ dir: repoRoot, tree: ws.tree ?? null }, f, p)).filter(isEdge));
   if (scan.scans && !out.edges.some((e) => e.kind === 'dir')) out.broad.push(`${f}: scans a directory whose root is not written in the file`);
   return out;
 }
