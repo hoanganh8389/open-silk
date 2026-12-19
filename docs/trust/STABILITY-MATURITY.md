@@ -231,6 +231,7 @@ Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng ch�
 - `PS-01` Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
 - `PS-01` Lượt linux-ref 2026-12-18 vượt SLO (p95 65,3 ms ở ca dương) — chủ giữ SLO, việc tối ưu hiệu năng PERF-PS01 mở ở CLAIMS
 - `PS-01` Lượt linux-ref 2026-12-19 sau ADR-0020 (lõi làm mới thống kê sau lần nhập, `fb777c88`): ca dương p95 42,9–57,8 ms, 3 / 5 seed đạt; systematic 15 / 15 biến thể đạt (trước: một biến thể 51,7 ms). Phần còn vượt là CPU bão hoà 4 luồng / 2 CPU ở bước tạo — vẫn FAIL, PERF-PS01 còn mở
+- `PS-01` Lượt DEEP linux-ref 2026-12-19 chiều (2c0334c0): ca dương p95 37,4–81,0 ms, vẫn FAIL; cùng mã lặp 5 lần p95 27,7–30,6 ms, tắt synchronous_commit không bớt nhiễu — máy đo dùng chung bị bớt CPU, cần máy đo riêng hoặc hiệu chuẩn trong lượt (Q-STAB-6 ở STABILITY-BLOCKED-DECISIONS)
 - `PS-02` Trần tuyệt đối số câu / action chưa được chủ duyệt — chỉ khẳng định độ dốc
 - `PS-02` Chưa phủ các danh sách của app (chỉ sổ chứng từ lõi)
 - `PS-03` Một subscriber, một đơn vị; tải nhiều đơn vị / nhiều consumer chưa phủ
