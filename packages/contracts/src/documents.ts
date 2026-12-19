@@ -187,7 +187,10 @@ const baseDocument = {
    * Phiếu gốc ở hệ thống nguồn: loại phiếu (ví dụ "sale_order", "customer_return", "transfer_export"), mã phiếu và
    * đường dẫn mở phiếu (nếu có). Chỉ để tra cứu và lọc ở trạm ACC14, không dùng để định khoản.
    */
-  sourceRef: z.object({ type: z.string().trim().max(64), id: z.string().trim().max(64), label: z.string().trim().max(120).optional(), url: z.string().trim().max(500).optional() }).optional(),
+  sourceRef: z.object({ type: z.string().trim().max(64), id: z.string().trim().max(64), label: z.string().trim().max(120).optional(), url: z.string().trim().max(500).optional(),
+    // [2026-12-19 11:05 PM Johnny Chu - Chu Hoàng Anh] open-ketoan PHASE-048 S048-8 (#843) — phiên bản phiếu gốc lúc nộp sự việc, chỉ để truy vết; trống = không biết, không suy ngược
+    version: z.number().int().min(1).optional(),
+  }).optional(),
   /** Dữ liệu thêm của hệ thống nguồn, lưu nguyên để tra cứu, không dùng để định khoản. */
   extra: z.record(z.string(), z.unknown()).optional(),
   // [2026-11-07 11:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2a (S031-8): chính sách nghiệp vụ nguồn đã dùng để lập chứng từ; tuỳ chọn, nguồn cũ không đổi
