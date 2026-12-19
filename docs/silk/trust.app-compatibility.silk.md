@@ -9,7 +9,7 @@ keywords: [BC-03, app, chứng nhận app, artifact lõi, smoke, app compatibili
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: e4f63a720220305e158e5528f4456696d09bf877
+commit: 2d2c2ecdc9963ba485c47e00d1d22a41ee14cace
 updated: 2026-12-19
 origin: retrospective
 spec: proposed
