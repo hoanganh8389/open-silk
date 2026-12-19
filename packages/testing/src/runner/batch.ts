@@ -10,7 +10,7 @@ import type { BatchResult } from './aggregate.js';
 import type { RunnerConfig } from './config.js';
 import { batchDbName, batchToken, createBatchDb, dropOwned, urlFor } from './isolate.js';
 import { sourceState, type Batch } from './plan.js';
-import { caseCounts, parseVitestFiles, type FileOutcome } from './report.js';
+import { caseCounts, parseNodeCrash, parseVitestFiles, type FileOutcome } from './report.js';
 
 /** Everything a batch needs that is the same for the whole run. */
 export interface BatchContext {
@@ -40,18 +40,22 @@ export function childEnv(ctx: Pick<BatchContext, 'config' | 'env'>, token: strin
 }
 
 // số luồng song song bên TRONG runner bị khoá về 1: bộ chạy là nơi duy nhất quyết độ song song
-function argvOf(config: RunnerConfig, batch: Batch, report: string | null): string[] {
-  if (config.runner === 'node-test') return [...config.command, '--test-concurrency=1', ...batch.files];
+// [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 — node:test: spec ra stdout như cũ, thêm TAP vào tệp tạm để biết mã thoát; app tự khai reporter thì giữ nguyên lệnh của app
+const tapArgs = (config: RunnerConfig, tap: string): string[] => (config.command.some((a) => a.startsWith('--test-reporter')) ? []
+  : ['--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tap}`]);
+
+function argvOf(config: RunnerConfig, batch: Batch, report: string): string[] {
+  if (config.runner === 'node-test') return [...config.command, '--test-concurrency=1', ...tapArgs(config, report), ...batch.files];
   return [...config.command, 'run', ...batch.files, '--no-file-parallelism', '--reporter=default', '--reporter=json', `--outputFile.json=${report}`];
 }
 
-function recordOptions(ctx: BatchContext, batch: Batch, report: string | null, env: NodeJS.ProcessEnv): RecordOptions {
+function recordOptions(ctx: BatchContext, batch: Batch, report: string, env: NodeJS.ProcessEnv): RecordOptions {
   const reader = { runner: 'vitest', parse: (text: string) => { const files = parseVitestFiles(text, ctx.appDir); return files ? caseCounts(files) : null; } };
   return {
     argv: argvOf(ctx.config, batch, report), root: ctx.root, cwd: ctx.appDir, repo: ctx.config.repo, kind: 'test',
     scope: { mode: 'partial', name: `batch-${batch.id}` }, parentRunId: ctx.runId, toolVersion: ctx.toolVersion, ...digestsOf(ctx, batch),
     timeoutMs: ctx.config.timeoutMs, signal: ctx.signal, echo: false, env,
-    ...(report ? { reportFile: report, readReport: reader } : {}),
+    ...(ctx.config.runner === 'vitest' ? { reportFile: report, readReport: reader } : {}),
   };
 }
 
@@ -61,15 +65,17 @@ function digestsOf(ctx: BatchContext, batch: Batch): Pick<RecordOptions, 'digest
 }
 
 // node:test: mỗi mẻ một tệp ⇒ danh tính và số ca của tệp lấy từ chính lượt con
-function filesOfNodeRun(batch: Batch, result: RecordResult): FileOutcome[] | null {
+function filesOfNodeRun(batch: Batch, result: RecordResult, tap: string | null): FileOutcome[] | null {
   const c = result.counts;
   if (!c || batch.files.length !== 1) return null;
-  return [{ file: batch.files[0]!, failed: result.status === 'FAIL' || c.failed + c.cancelled > 0, passed: c.passed, failures: c.failed + c.cancelled, skipped: c.skipped, todo: c.todo, notRun: 0 }];
+  const crash = result.status === 'FAIL' && tap ? parseNodeCrash(tap) : null;
+  return [{ file: batch.files[0]!, failed: result.status === 'FAIL' || c.failed + c.cancelled > 0, passed: c.passed, failures: c.failed + c.cancelled, skipped: c.skipped, todo: c.todo, notRun: 0, ...(crash ? { crash } : {}) }];
 }
 
-function filesOf(ctx: BatchContext, batch: Batch, result: RecordResult, report: string | null): FileOutcome[] | null {
-  if (!report) return filesOfNodeRun(batch, result);
-  return existsSync(report) ? parseVitestFiles(readFileSync(report, 'utf8'), ctx.appDir) : null;
+function filesOf(ctx: BatchContext, batch: Batch, result: RecordResult, report: string): FileOutcome[] | null {
+  const text = existsSync(report) ? readFileSync(report, 'utf8') : null;
+  if (ctx.config.runner === 'node-test') return filesOfNodeRun(batch, result, text);
+  return text === null ? null : parseVitestFiles(text, ctx.appDir);
 }
 
 async function cleanup(admin: string | null, token: string): Promise<string | undefined> {
@@ -89,7 +95,7 @@ async function record(ctx: BatchContext, batch: Batch, token: string): Promise<B
     dbUrl = urlFor(ctx.admin, name);
   }
   const tmp = mkdtempSync(path.join(tmpdir(), 'bizcity-test-'));
-  const report = ctx.config.runner === 'vitest' ? path.join(tmp, 'report.json') : null;
+  const report = path.join(tmp, ctx.config.runner === 'vitest' ? 'report.json' : 'report.tap');
   try {
     const result = await recordCommand(recordOptions(ctx, batch, report, childEnv(ctx, token, dbUrl)));
     return {

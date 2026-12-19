@@ -66,6 +66,32 @@ test('1 worker và 4 worker: cùng phạm vi, cùng kết quả; lượt cha Ful
   assert.match(tampered.out, /MANIFEST_TAMPERED|CHILD_CHANGED/);
 });
 
+// [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 — tiến trình test chết thật (process.abort) ⇒ FILE_CRASHED, vẫn FAIL, không tự chạy lại; ca trượt thường vẫn là FILE_FAILED
+test('tiến trình test sập native ⇒ nêu riêng FILE_CRASHED kèm mã thoát, lượt vẫn FAIL; ca trượt không bị gọi là sập', () => {
+  const r = repo({
+    'test/a.test.mjs': ok('a'),
+    'test/b.test.mjs': `import { test } from 'node:test';\ntest('xong', () => {});\ntest('chết', async () => { await new Promise((k) => setTimeout(k, 50)); process.abort(); });\n`,
+    'test/c.test.mjs': `import { test } from 'node:test';\ntest('đỏ', () => { throw new Error('exitCode: 3221226505'); });\n`,
+  });
+  const run = cli(r, ['run', '--workers', '1']);
+  assert.equal(run.code, 1, run.out);
+  assert.equal(manifest(r, run.id).status, 'FAIL');
+  const { problems, batches } = artifact(r, run.id, 'aggregate.json');
+  const of = (f) => problems.filter((p) => p.file === f).map((p) => p.code);
+  assert.deepEqual([of('test/a.test.mjs'), of('test/b.test.mjs'), of('test/c.test.mjs')], [[], ['FILE_CRASHED'], ['FILE_FAILED']]);
+  assert.match(run.out, /FILE_CRASHED test\/b\.test\.mjs: the test process died \((exit 134|SIGABRT)/);
+  assert.equal(batches.length, 3);
+});
+
+// [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 — app tự khai reporter: không chen thêm reporter của bộ chạy
+test('app tự khai --test-reporter ⇒ lệnh của app giữ nguyên, vẫn đọc được số ca', () => {
+  const r = repo(FILES, { command: ['node', '--test', '--test-reporter=tap'] });
+  const run = cli(r, ['run', '--workers', '2']);
+  assert.equal(run.code, 0, run.out);
+  const child = listRuns(r.root).find((x) => x.manifest?.relations?.parent_run_id === run.id);
+  assert.equal(child.manifest.recipe.command.filter((a) => a.startsWith('--test-reporter')).length, 1);
+});
+
 test('một ca đỏ ⇒ FAIL; chạy lại đúng mẻ đó là lượt MỚI, một phần, không xoá lượt đỏ', () => {
   const r = repo({ ...FILES, 'test/b.test.mjs': `import { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('đỏ', () => assert.equal(1, 2));\n` });
   const first = cli(r, ['run', '--workers', '2']);

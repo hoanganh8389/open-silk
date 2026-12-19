@@ -59,7 +59,7 @@ function batchProblems(plan: TestPlan, r: BatchResult): Problem[] {
   const rules: [boolean, string, string][] = [
     [!batchOk(r), BATCH_CODE[r.status] ?? 'BATCH_NOT_PASS', `batch ${r.batch} is ${r.status}`],
     [!r.run_id || !!r.evidenceError, 'EVIDENCE_ERROR', r.evidenceError ?? 'no child run was recorded'],
-    // ${st} — mẻ dùng lại đến từ commit khác theo thiết kế; lockfile đã nằm trong khoá dùng lại
+    // [2026-12-19 08:10 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — mẻ dùng lại đến từ commit khác theo thiết kế; lockfile đã nằm trong khoá dùng lại
     [!r.reused_from && !sameSource(plan.source, r.source), 'SOURCE_MISMATCH', 'commit or lock file differs from the plan'],
     [!!r.cleanupError, 'CLEANUP_FAILED', r.cleanupError ?? ''],
     [!r.files, 'REPORT_MISSING', 'no readable report'],
@@ -95,7 +95,9 @@ function fileProblems(files: Iterable<FileOutcome>, allow: AllowedSkip[]): Probl
   const out: Problem[] = [];
   for (const f of files) {
     const skipped = f.skipped + f.todo;
-    if (f.failed) out.push({ code: 'FILE_FAILED', file: f.file, message: `${f.failures} failed case(s)` });
+    // [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 — sập native có mã riêng; vẫn là FAIL, không tự chạy lại
+    if (f.crash) out.push({ code: 'FILE_CRASHED', file: f.file, message: `the test process died (${f.crash}); no result for its remaining cases` });
+    else if (f.failed) out.push({ code: 'FILE_FAILED', file: f.file, message: `${f.failures} failed case(s)` });
     if (skipped > (allow.find((a) => a.file === f.file)?.max ?? 0)) out.push({ code: 'SKIP_NOT_ALLOWED', file: f.file, message: `${skipped} skipped or todo case(s) not declared in allowSkips` });
     if (f.notRun) out.push({ code: 'FILE_NOT_RUN', file: f.file, message: `${f.notRun} case(s) never ran (the worker stopped before they finished)` });
     if (!f.failed && f.passed + skipped + f.notRun === 0) out.push({ code: 'FILE_EMPTY', file: f.file, message: 'no test case ran' });
@@ -119,7 +121,7 @@ function runProblems(plan: TestPlan, facts: RunFacts): Problem[] {
 
 // thứ tự = mức nặng: lỗi thật trước, rồi dừng giữa chừng, rồi thiếu bằng chứng, cuối là thiếu điều kiện
 const STATUS_BY_CODE: [Verdict['status'], string[]][] = [
-  ['FAIL', ['FILE_FAILED', 'BATCH_FAILED']],
+  ['FAIL', ['FILE_FAILED', 'FILE_CRASHED', 'BATCH_FAILED']],
   ['ABORTED', ['RUN_ABORTED', 'BATCH_ABORTED']],
   ['TIMEOUT', ['RUN_TIMEOUT', 'BATCH_TIMEOUT']],
   ['ERROR', ['FILE_NOT_RUN', 'BATCH_ERROR', 'EVIDENCE_ERROR', 'CLEANUP_FAILED', 'SOURCE_CHANGED', 'SOURCE_MISMATCH']],

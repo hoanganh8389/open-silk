@@ -6,7 +6,24 @@ import type { CaseCounts } from '../evidence/index.js';
 
 // [2026-12-13 07:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 — ca `pending` của Vitest là ca CHƯA CHẠY (worker chết giữa chừng, `success: true`), không phải ca bỏ qua
 /** Terminal outcome of one test file; `notRun` counts cases the runner listed but never finished. */
-export interface FileOutcome { file: string; failed: boolean; passed: number; failures: number; skipped: number; todo: number; notRun: number }
+export interface FileOutcome { file: string; failed: boolean; passed: number; failures: number; skipped: number; todo: number; notRun: number; crash?: string }
+
+// [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 — tiến trình chạy tệp test chết native (không phải ca trượt): đọc mã thoát từ TAP; chỉ khối của TỆP (thụt 2 dấu cách), không phải của ca con
+const CRASH_SIGNALS = new Set(['SIGABRT', 'SIGSEGV', 'SIGBUS', 'SIGILL', 'SIGFPE', 'SIGTRAP']);
+const CTRL_C = 0xc000013a;
+const isCrashExit = (code: number): boolean => code === 134 || (code >= 0xc0000000 && code !== CTRL_C);
+
+/**
+ * How the process of a `node --test` file died, read from its TAP report; null when it was not a native crash.
+ * @bizcity-role TST
+ * @bizcity-use Khi cần phân biệt tiến trình test sập native (0xC0000409, SIGSEGV) với ca test trượt.
+ */
+export function parseNodeCrash(tap: string): string | null {
+  const exit = Number(/^ {2}exitCode: (\d+)\r?$/m.exec(tap)?.[1] ?? 0);
+  const signal = /^ {2}signal: '?(SIG[A-Z]+)'?\r?$/m.exec(tap)?.[1];
+  if (signal && CRASH_SIGNALS.has(signal)) return signal;
+  return isCrashExit(exit) ? `exit ${exit} (0x${exit.toString(16).toUpperCase()})` : null;
+}
 
 interface VitestFile { name?: unknown; status?: unknown; assertionResults?: { status?: unknown }[] }
 

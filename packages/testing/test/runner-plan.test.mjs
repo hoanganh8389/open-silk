@@ -9,7 +9,7 @@ import { loadConfig } from '../dist/runner/config.js';
 import { buildPlan, makeBatches, selectBatches } from '../dist/runner/plan.js';
 import { adminUrl, batchDbName, batchToken, ownedBy } from '../dist/runner/isolate.js';
 import { judgeRun } from '../dist/runner/aggregate.js';
-import { parseVitestFiles } from '../dist/runner/report.js';
+import { parseNodeCrash, parseVitestFiles } from '../dist/runner/report.js';
 import { childEnv } from '../dist/runner/batch.js';
 import { decideWorkers } from '../dist/runner/run.js';
 
@@ -119,6 +119,7 @@ test('phán: mọi đột biến đều không được là PASS', () => {
     FILE_UNEXPECTED: { results: [batch(1), batch(2, { files: [file('t/b'), file('t/la')] })] },
     FILE_DUPLICATE: { results: [batch(1, { files: [file('t/a'), file('t/a')] }), batch(2)] },
     FILE_FAILED: { results: [batch(1), batch(2, { files: [file('t/b', { failed: true, failures: 1 })] })] },
+    FILE_CRASHED: { results: [batch(1), batch(2, { files: [file('t/b', { failed: true, failures: 1, crash: 'SIGSEGV' })] })] },
     FILE_EMPTY: { results: [batch(1), batch(2, { files: [file('t/b', { passed: 0 })] })] },
     FILE_NOT_RUN: { results: [batch(1), batch(2, { files: [file('t/b', { notRun: 1 })] })], allow: [{ file: 't/b', max: 9, reason: 'skip được khai không che được ca chưa chạy' }] },
     SKIP_NOT_ALLOWED: { results: [batch(1), batch(2, { files: [file('t/b', { skipped: 1 })] })] },
@@ -144,6 +145,16 @@ test('phán: skip được khai thì chấp nhận và vẫn đếm riêng, khô
   const v = judge({ results: [batch(1), batch(2, { files: [file('t/b', { skipped: 2 })] })], allow: [{ file: 't/b', max: 2, reason: 'cần thiết bị thật' }] });
   assert.equal(v.status, 'PASS');
   assert.deepEqual([v.counts.passed, v.counts.skipped, v.counts.total], [2, 2, 4]);
+});
+
+// [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 — sập native khác ca trượt: mã thoát của TIẾN TRÌNH, không phải chữ trong lỗi của một ca
+test('TAP của node:test: chỉ mã thoát / tín hiệu sập của tiến trình tệp mới là sập native', () => {
+  const tap = (exit, signal, pad = '  ') => `TAP version 13\nnot ok 1 - a.test.mjs\n${pad}---\n${pad}failureType: 'testCodeFailure'\n${pad}exitCode: ${exit}\n${pad}signal: ${signal}\n${pad}...\n1..1\n`;
+  assert.equal(parseNodeCrash(tap(3221226505, '~')), 'exit 3221226505 (0xC0000409)');
+  assert.equal(parseNodeCrash(tap(3221226505, '~').replaceAll('\n', '\r\n')), 'exit 3221226505 (0xC0000409)');
+  assert.equal(parseNodeCrash(tap('~', "'SIGSEGV'")), 'SIGSEGV');
+  assert.equal(parseNodeCrash(tap(134, '~')), 'exit 134 (0x86)');
+  for (const t of [tap(1, '~'), tap(3221225786, '~'), tap('~', "'SIGTERM'"), tap(3221226505, '~', '      '), '', 'TAP version 13\nok 1 - a\n']) assert.equal(parseNodeCrash(t), null, t);
 });
 
 test('báo cáo Vitest: đọc từng tệp; hỏng / cụt ⇒ null', () => {
