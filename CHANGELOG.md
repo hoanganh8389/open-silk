@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 08:33 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b -->
+- **Runner:** `bizcity-test run --reuse` does not run a batch whose fingerprint matches a verified passing child run in the same evidence ledger (clean tree, complete indexed evidence, per-file results without skip / todo), unless a run with that fingerprint ever failed (ATM-6b). Such batches are `REUSED_VERIFIED` and point at the source run; the run is never a full PASS and `inspect --require-full` refuses it. Measured on `packages/platform` (same commit, same machine, no edit — the best case): full `--fingerprint` run 852 s, two `--reuse` runs 316 s and 329 s (they overlapped, so both are slower than alone) with 158/213 batches reused each — the other 55 ran: 32 broad, 6 with skipped cases, 17 whose source child run recorded a dirty area; all BLOCKED by 11 undeclared skips in 6 files, none full. One pair on a shared machine, not a benchmark. Hit rates across real PR series are not measured yet (ATM-6c).
+
 <!-- [2026-12-19 07:55 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a -->
 - **Runner:** `bizcity-test run --fingerprint` records in each child run `recipe.test_digest`, `recipe.config_digest` and `source.source_digest` (every repository file the batch's tests reach), using fields `bizcity_verification_run@1` already defines (ATM-6a). A batch whose area is not fully known has no source digest. `recordCommand` takes `digests`; what is unknown stays in `recipe.missing`. Measured: 181/213 test files of `packages/platform` and 32/594 of Open Kế toán get a source digest. Nothing is reused yet.
 

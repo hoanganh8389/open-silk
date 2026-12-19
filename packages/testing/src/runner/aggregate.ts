@@ -20,7 +20,15 @@ export interface BatchResult {
   ended_ms?: number;
   evidenceError?: string;
   cleanupError?: string;
+  /* [2026-12-19 07:59 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — mẻ không chạy, kết quả lấy từ lượt con này (status REUSED_VERIFIED) */
+  reused_from?: string;
 }
+
+/**
+ * A batch result that counts as passing: run and passed, or reused from a verified passing run.
+ * @bizcity-role TST
+ */
+export const batchOk = (r: Pick<BatchResult, 'status'>): boolean => r.status === 'PASS' || r.status === 'REUSED_VERIFIED';
 
 /** One reason a run is not a PASS. */
 export interface Problem { code: string; batch?: number; file?: string; message: string }
@@ -37,6 +45,8 @@ export interface Verdict {
   counts: CaseCounts;
   filesExpected: number;
   filesTerminal: number;
+  /* [2026-12-19 07:59 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b — số tệp lấy từ lượt cũ: > 0 ⇒ không bao giờ full */
+  filesReused: number;
 }
 
 /** What happened to the run as a whole, besides the batches. */
@@ -47,9 +57,10 @@ const sameSource = (a: SourceState, b: SourceState): boolean => a.commit === b.c
 
 function batchProblems(plan: TestPlan, r: BatchResult): Problem[] {
   const rules: [boolean, string, string][] = [
-    [r.status !== 'PASS', BATCH_CODE[r.status] ?? 'BATCH_NOT_PASS', `batch ${r.batch} is ${r.status}`],
+    [!batchOk(r), BATCH_CODE[r.status] ?? 'BATCH_NOT_PASS', `batch ${r.batch} is ${r.status}`],
     [!r.run_id || !!r.evidenceError, 'EVIDENCE_ERROR', r.evidenceError ?? 'no child run was recorded'],
-    [!sameSource(plan.source, r.source), 'SOURCE_MISMATCH', 'commit or lock file differs from the plan'],
+    // ${st} — mẻ dùng lại đến từ commit khác theo thiết kế; lockfile đã nằm trong khoá dùng lại
+    [!r.reused_from && !sameSource(plan.source, r.source), 'SOURCE_MISMATCH', 'commit or lock file differs from the plan'],
     [!!r.cleanupError, 'CLEANUP_FAILED', r.cleanupError ?? ''],
     [!r.files, 'REPORT_MISSING', 'no readable report'],
   ];
@@ -123,7 +134,8 @@ export function judgeRun(plan: TestPlan, results: BatchResult[], facts: RunFacts
   const found = STATUS_BY_CODE.find(([, codes]) => problems.some((p) => codes.includes(p.code)))?.[0];
   const status = found ?? (problems.length ? 'UNKNOWN' : 'PASS');
   return {
-    status, full: status === 'PASS' && plan.scope === 'full' && plan.source.dirty === false, problems,
+    status, full: status === 'PASS' && plan.scope === 'full' && plan.source.dirty === false && !results.some((r) => r.reused_from), problems,
     counts: caseCounts([...scope.seen.values()]), filesExpected: plan.files.length, filesTerminal: scope.seen.size,
+    filesReused: results.filter((r) => r.reused_from).reduce((n, r) => n + (r.files?.length ?? 0), 0),
   };
 }
