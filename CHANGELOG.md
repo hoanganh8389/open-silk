@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 12:56 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b -->
+- **Docs:** shadow selection measured on five past fixes undone one at a time: the test that catches each regression was proposed in 5 of 5. Two Linux runs each missed one unrelated failing file (a clone without tags; a timing assertion, L-220), so the zero-missed bar is not met and full runs stay the rule (ATM-7b). **Fixed (test only):** the password-reset timing test compares medians instead of means, with the same 40 ms limit, so one slow call on a busy machine no longer fails it (L-220).
+
 <!-- [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 -->
 - **Runner:** a node:test file whose process died natively (for example `0xC0000409` on Windows or SIGSEGV) is now reported as `FILE_CRASHED` with its exit code instead of `FILE_FAILED`. The run is still FAIL and is never retried automatically (L-160).
 
