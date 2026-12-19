@@ -279,6 +279,11 @@
       "date": "2026-12-15",
       "reason": "open-cake (main) dùng thêm unknownActionPermissions, đã có trong lõi: khai vào bề mặt được bảo vệ khi phát hành 0.9.0. Chỉ thêm một tên; không ghi lại cả bề mặt (--ghi sẽ bỏ 335 mục app không còn import).",
       "them": 1
+    },
+    {
+      "date": "2026-12-19",
+      "reason": "examples/personal-assets (BC-03 restore smoke, Q-STAB-4 A) dùng thêm fingerprintDatabase và compareFingerprints, đã có trong lõi: khai vào bề mặt được bảo vệ khi phát hành 0.9.7. Chỉ thêm hai tên; không ghi lại cả bề mặt (--ghi sẽ bỏ 23 mục).",
+      "them": 2
     }
   ],
   "entries": [
@@ -3831,6 +3836,22 @@
       ],
       "sig": "(ref: string, opts?: BackupSiteOptions): Promise<BackupRecord & { pruned: string[]; }>",
       "fp": "e23a00e2ca2e"
+    },
+    {
+      "key": "platform/db/site-backup#compareFingerprints",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(want: Pick<BackupManifest, \"tables\" | \"schemaFingerprint\">, got: Pick<BackupManifest, \"tables\" | \"schemaFingerprint\">): string[]",
+      "fp": "859b416491a4"
+    },
+    {
+      "key": "platform/db/site-backup#fingerprintDatabase",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(c: Client): Promise<Pick<BackupManifest, \"tables\" | \"schemaFingerprint\">>",
+      "fp": "3015322212bb"
     },
     {
       "key": "platform/db/site-backup#importBackup",
