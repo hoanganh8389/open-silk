@@ -665,8 +665,7 @@ export function defineEntity(input: EntityInput): EntityDef {
       },
       async insert(tx, tenantId, actor, good, onBatch) {
         // tham số một câu ≤ 65 535: lô nhỏ lại khi thực thể nhiều trường
-        const per = names.length <= 20 ? 1000 : names.length <= 60 ? 300 : 150;
-        for (let i = 0; i < good.length; i += per) {
+        for (let i = 0, per = names.length <= 20 ? 1000 : names.length <= 60 ? 300 : 150; i < good.length; i += per) { // [2026-12-19 03:40 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R — gộp khai báo lô vào vòng lặp (giữ độ dài hàm, R-STD-LCQ-2)
           const part = good.slice(i, i + per);
           const ids = await run(tx, (tx) => any(tx).insertInto(table).values(part.map((v) => ({ tenant_id: tenantId, ...v, created_by: actor }))).returning('id').execute()) as { id: unknown }[]; // DX-P1: bảng module ⇒ vai module
           await any(tx).insertInto('entity_activities').values(ids.map((x) => ({ tenant_id: tenantId, entity_type: input.key, entity_id: String(x.id), kind: 'create', body: '', data: JSON.stringify({ source: 'import' }), actor }))).execute();
