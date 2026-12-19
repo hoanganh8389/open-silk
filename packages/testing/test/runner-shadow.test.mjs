@@ -210,3 +210,50 @@ test('ATM-7a không tính: không --impact, đổi tệp toàn cục, không t�
   cli(u, ['run', ...shadowArgs]);
   assert.deepEqual([reportOf(u).runs.map((x) => x.use), reportOf(u).proposed_share], [['not_confident'], null]);
 });
+
+// [2026-12-19 11:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c — chạy chọn: không bao giờ PASS, nghi ngờ thì chạy đủ, mỗi lượt chọn cần lượt đủ đối chứng
+const selectArgs = [...shadowArgs, '--select'];
+const aggOf = (r, id) => JSON.parse(readFileSync(path.join(r.root, 'runs', id, 'artifacts', 'aggregate.json'), 'utf8'));
+const DYN = { 'test/dyn.test.mjs': "await import(process.env.X ?? './none.mjs').catch(() => {});\n" + ok('dyn') };
+
+test('ATM-7c chọn: chỉ chạy tệp đề xuất + broad; xanh ⇒ UNKNOWN, thoát 3, --require-full từ chối', () => {
+  const r = repo({ ...SRC, ...DYN }, { 'src/a.mjs': 'export const v = 1; // đổi\n' });
+  const x = cli(r, ['run', ...selectArgs]);
+  assert.equal(x.code, 3, x.out);
+  assert.match(x.out, /UNKNOWN \(not a full PASS\) · files 2\/2/);
+  const a = aggOf(r, x.id);
+  assert.deepEqual(a.batches.flatMap((b) => b.files.map((f) => f.file)).sort(), ['test/a.test.mjs', 'test/dyn.test.mjs']);
+  assert.deepEqual([a.full, a.problems.map((p) => p.code)], [false, ['FILES_DEFERRED']]);
+  assert.equal(cli(r, ['inspect', '--run-id', x.id]).code, 1);
+  assert.equal(cli(r, ['inspect', '--run-id', x.id, '--require-full']).code, 1);
+  assert.deepEqual(reportOf(r).runs, [], 'lượt chọn không phải lượt đo bóng');
+});
+
+test('ATM-7c tệp được chọn đỏ ⇒ FAIL, thoát 1; đổi toàn cục hoặc không tự tin ⇒ chạy đủ', () => {
+  const red = repo(SRC, { 'src/a.mjs': 'export const v = 2;\n' });
+  assert.equal(cli(red, ['run', ...selectArgs]).code, 1);
+  for (const change of [{ 'package.json': '{"name":"x"}' }, { 'src/la.mjs': 'export const z = 1;\n' }]) {
+    const r = repo(SRC, change);
+    const x = cli(r, ['run', ...selectArgs]);
+    assert.equal(x.code, 0, x.out);
+    assert.match(x.out, /select: full scope[\s\S]*PASS \(full\) · files 2\/2/);
+  }
+});
+
+test('ATM-7c ghép đối chứng: chưa có lượt đủ ⇒ chưa kiểm; lượt đủ đỏ ở tệp hoãn ⇒ sót', () => {
+  const r = repo(SRC, { 'src/a.mjs': 'export const v = 1; // đổi\n' });
+  const x = cli(r, ['run', ...selectArgs]);
+  assert.deepEqual(reportOf(r).selects.map((s) => [s.ran, s.deferred, s.control, s.missed]), [[1, 1, null, []]]);
+  process.env.ATM7_RED = '1';
+  const full = cli(r, ['run']);
+  delete process.env.ATM7_RED;
+  assert.deepEqual(reportOf(r).selects.map((s) => [s.run_id, s.control, s.missed]), [[x.id, full.id, ['test/b.test.mjs']]]);
+  assert.match(cli(r, ['shadow']).out, /checked by .*: missed 1 \(test\/b\.test\.mjs\)/);
+});
+
+test('ATM-7c --select thiếu --impact hoặc trộn với dùng lại / chạy lại mẻ ⇒ từ chối', () => {
+  const r = repo(SRC, { 'src/a.mjs': 'export const v = 1; // đổi\n' });
+  assert.match(cli(r, ['run', '--select']).out, /--select needs --shadow-since REF --impact/);
+  assert.match(cli(r, ['run', '--select', '--shadow-since', 'HEAD~1']).out, /--select needs/);
+  assert.match(cli(r, ['run', ...selectArgs, '--reuse']).out, /--select cannot be combined/);
+});

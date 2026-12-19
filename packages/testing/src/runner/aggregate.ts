@@ -103,6 +103,9 @@ function fileProblems(files: Iterable<FileOutcome>, allow: AllowedSkip[]): Probl
   return out;
 }
 
+// [2026-12-19 11:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c — còn tệp hoãn ⇒ lượt là UNKNOWN (không bao giờ PASS) dù mọi tệp đã chạy đều xanh
+const deferredProblem = ({ deferred: d }: TestPlan): Problem[] => (d ? [{ code: 'FILES_DEFERRED', message: `${d.length} file(s) not selected; their result is unknown` }] : []);
+
 function runProblems(plan: TestPlan, facts: RunFacts): Problem[] {
   const changed = !sameSource(plan.source, facts.sourceAfter) || facts.testDigestAfter !== plan.test_digest;
   const rules: [boolean, string, string][] = [
@@ -130,7 +133,7 @@ const STATUS_BY_CODE: [Verdict['status'], string[]][] = [
  */
 export function judgeRun(plan: TestPlan, results: BatchResult[], facts: RunFacts, allow: AllowedSkip[]): Verdict {
   const scope = scopeProblems(plan, results);
-  const problems = [...results.flatMap((r) => batchProblems(plan, r)), ...scope.problems, ...fileProblems(scope.seen.values(), allow), ...runProblems(plan, facts)];
+  const problems = [...results.flatMap((r) => batchProblems(plan, r)), ...scope.problems, ...fileProblems(scope.seen.values(), allow), ...runProblems(plan, facts), ...deferredProblem(plan)];
   const found = STATUS_BY_CODE.find(([, codes]) => problems.some((p) => codes.includes(p.code)))?.[0];
   const status = found ?? (problems.length ? 'UNKNOWN' : 'PASS');
   return {

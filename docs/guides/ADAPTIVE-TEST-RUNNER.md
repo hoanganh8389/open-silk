@@ -197,6 +197,17 @@ The missed rate is missed failing files over failing files. With no failing file
 
 Measured on three consecutive real platform pull requests replayed on the current core: 3 of 3 runs counted, 54.6 % of the files proposed, 2 failing files, 1 missed. The missed file died without output and passed 4/4 when retried at the same commit; a native Node crash on Windows (L-160) is suspected, not proven. Two failing files are too few to judge safety.
 
+<!-- [2026-12-19 11:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c -->
+### Run only the proposed files (opt-in)
+
+```bash
+npx bizcity-test run --shadow-since origin/main --impact --select
+```
+
+`--select` runs the files the proposal names, including every `broad` file. The other files are **unknown**: the run is never a PASS, `inspect --require-full` refuses it, and the exit code is 3 when every selected file passed (1 when one failed). A proposal that is not confident, or a change to a global file, runs the full scope instead. It cannot be combined with `--reuse`, `--reuse-check`, `--batch` or `--retry-of`.
+
+Use it for a quick answer while you work, then run the full suite. `bizcity-test shadow` pairs each selected run with a full run of the same clean commit within 24 hours and lists deferred files that failed there; a selected run without such a full run is shown as not checked.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.

@@ -14,14 +14,15 @@ import { prioritizePlan, readTrustSilks } from './priority.js';
 import type { PlanShadow } from './plan-memory.js';
 import { changedFiles, shadowPlan, shadowSelect, type ShadowChange } from './shadow.js';
 import { areaDigest, diskScan, fileHasher, impactOf, impactRoots, reachOf, readBlobIds, readWorkspace } from './impact.js';
-import { shadowReport, type ShadowReport } from './shadow-report.js';
+import { shadowReport, type SelectRun, type ShadowReport } from './shadow-report.js';
+import { selectPlan } from './select.js';
 import { runPlan, type RunOptions, type RunOutcome } from './run.js';
 import { findReuse, isHit, keyOf, reuseBlockedBy, reuseStats } from './reuse.js';
 
 const HELP = `bizcity-test — run an app's tests with a bounded pool, one database per batch and recorded evidence
 
   bizcity-test plan    [--config bizcity.test.json] [--prioritize] [--shadow-since REF [--impact]] [--json]
-  bizcity-test run     [--config …] [--workers N] [--prioritize] [--shadow-since REF [--impact]] [--fingerprint] [--reuse | --reuse-check] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
+  bizcity-test run     [--config …] [--workers N] [--prioritize] [--shadow-since REF [--impact [--select]]] [--fingerprint] [--reuse | --reuse-check] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
   bizcity-test inspect --run-id RUN_ID [--require-full] [--config …]
   bizcity-test shadow  [--json] [--config …]   what the recorded shadow runs say about the selection
   bizcity-test clean   --run-id RUN_ID [--config …]   drop databases a killed run left behind
@@ -32,20 +33,22 @@ Database apps need TEST_DATABASE_URL (a test server). DATABASE_URL is never used
   and the run reports the failing files the proposal would have deferred (shadow_missed).
 --impact (with --shadow-since) adds the impact area derived from the code (imports, path literals, @bizcity-impact tags);
   a lockfile / package.json / tsconfig / SQL / runner change proposes the full scope.
+--select (with --shadow-since --impact) runs only the proposed files. The others are UNKNOWN, so the run is never a PASS
+  (exit 3 when every selected file passed). A proposal that is not confident, or a global change, runs the full scope.
 shadow counts a run only when it ran every file, the proposal used --impact, was confident and did not fall back to full;
-  with no failing file the missed rate is UNKNOWN, not 0.
+  with no failing file the missed rate is UNKNOWN, not 0. Each --select run is paired with a full run of the same clean commit.
 --fingerprint records per batch the digest of its test files and of every repo file they reach (source_digest);
   a batch whose area is not fully known gets no source digest and can never be reused.
 --reuse (implies --fingerprint) does not run a batch whose fingerprint matches a verified passing child run on a clean
   tree, when no run with that fingerprint ever failed; such files are REUSED_VERIFIED and the run is never a full PASS.
 --reuse-check runs every batch, then compares the ones --reuse would have skipped with their earlier result; a different
   result is a false hit, and --reuse stays off in this ledger until a later --reuse-check finds none.
-Exit code: 0 PASS · 1 not PASS · 2 the command could not run. A release gate uses inspect --require-full.`;
+Exit code: 0 PASS · 1 not PASS · 2 the command could not run · 3 selected files passed, the rest unknown. A release gate uses inspect --require-full.`;
 
 const OPTIONS = {
   config: { type: 'string', default: 'bizcity.test.json' }, workers: { type: 'string', default: '1' }, profile: { type: 'string' },
   'fail-fast': { type: 'boolean' }, batch: { type: 'string', multiple: true }, 'retry-of': { type: 'string' }, 'run-id': { type: 'string' },
-  root: { type: 'string' }, prioritize: { type: 'boolean' }, 'shadow-since': { type: 'string' }, impact: { type: 'boolean' }, fingerprint: { type: 'boolean' }, reuse: { type: 'boolean' }, 'reuse-check': { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
+  root: { type: 'string' }, prioritize: { type: 'boolean' }, 'shadow-since': { type: 'string' }, impact: { type: 'boolean' }, select: { type: 'boolean' }, fingerprint: { type: 'boolean' }, reuse: { type: 'boolean' }, 'reuse-check': { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
 } as const;
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>['values'];
@@ -208,6 +211,11 @@ function printReuse(r: RunOutcome['reuse']): void {
   for (const f of r.false_hits.slice(0, 10)) console.log(`  FALSE HIT batch ${f.batch} ${f.files.join(', ')}: ${f.from} vs ${f.run_id}`);
 }
 
+function printSelect(s: SelectRun): void {
+  const files = s.missed.length ? ` (${s.missed.join(', ')})` : '';
+  console.log(`${s.run_id} select ran ${s.ran}, deferred ${s.deferred} · ${s.control ? `checked by ${s.control}: missed ${s.missed.length}${files}` : 'NOT checked by a full run'}`);
+}
+
 // [2026-12-19 10:19 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7a — mỗi lượt một dòng, rồi tổng; tỉ lệ không có mẫu số ⇒ UNKNOWN
 function printShadowReport(r: ShadowReport, json: boolean | undefined): number {
   if (json) { console.log(JSON.stringify(r, null, 2)); return 0; }
@@ -216,13 +224,34 @@ function printShadowReport(r: ShadowReport, json: boolean | undefined): number {
     console.log(`${x.run_id} ${x.since_commit.slice(0, 8)}..${x.commit?.slice(0, 8) ?? '?'}${x.dirty ? ' dirty' : ''} ${x.use} · changed ${x.changed} · would run ${x.proposed}/${x.planned} · failing ${x.failed.length} · missed ${x.missed.length}`);
     for (const m of x.missed) console.log(`  missed ${m.file} (retry: ${m.retry ?? 'none'})`);
   }
+  r.selects.forEach(printSelect);
   console.log(`shadow: ${r.counted}/${r.runs.length} run(s) counted${r.unreadable ? `, ${r.unreadable} unreadable` : ''} over ${r.changes} clean change(s) · would run ${pct(r.proposed_share)} of the files · failing ${r.failing} · missed ${r.missed} (${r.missed_passed_on_retry} passed on retry) · missed rate ${pct(r.missed_rate)}`);
   return 0;
 }
 
+// [2026-12-19 11:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c — thu hẹp kế hoạch: --batch (chạy lại) hoặc --select (chọn); không trộn với nhau hay với dùng lại
+function narrow(app: App, plan: TestPlan, values: Values): TestPlan {
+  if (!values.select) return retryPlan(app, plan, values);
+  if (values.batch?.length || values['retry-of'] || values.reuse || values['reuse-check']) throw new Error('--select cannot be combined with --batch / --retry-of / --reuse / --reuse-check');
+  const s = selectPlan(plan, app.appDir);
+  console.log(s.full ? `select: full scope, ${s.full}` : `select: ${s.plan.files.length} file(s) run, ${s.plan.deferred!.length} deferred (UNKNOWN)`);
+  return s.plan;
+}
+
+// 3 = mọi tệp được chọn xanh, phần hoãn chưa biết: vẫn khác 0 để cổng không coi là đạt
+function exitOf(out: RunOutcome): number {
+  if (out.status === 'PASS') return 0;
+  return out.problems.every((p) => p.code === 'FILES_DEFERRED') ? 3 : 1;
+}
+
+function printVerdict(out: RunOutcome): void {
+  for (const p of out.problems.slice(0, 20)) console.log(`  ${p.code}${p.file ? ` ${p.file}` : p.batch ? ` batch ${p.batch}` : ''}: ${p.message}`);
+  console.log(`${out.status}${out.full ? ' (full)' : ' (not a full PASS)'} · files ${out.filesTerminal}/${out.filesExpected}${out.filesReused ? ` (${out.filesReused} REUSED_VERIFIED, not run)` : ''} · ${out.counts.passed} passed, ${out.counts.failed} failed, ${out.counts.skipped} skipped, ${out.counts.todo} todo · ${out.workers} worker(s) · ${Math.round(out.duration_ms / 1000)} s`);
+}
+
 async function run(values: Values): Promise<number> {
   const app = appOf(values);
-  const plan = retryPlan(app, planOf(app, values.prioritize, values['shadow-since'], values.impact), values);
+  const plan = narrow(app, planOf(app, values.prioritize, values['shadow-since'], values.impact), values);
   const stop = new AbortController();
   process.once('SIGINT', () => stop.abort());
   process.once('SIGTERM', () => stop.abort());
@@ -232,12 +261,11 @@ async function run(values: Values): Promise<number> {
     ...(values.profile ? { profile: values.profile } : {}), ...(values['fail-fast'] ? { failFast: true } : {}),
     ...(values['retry-of'] ? { retryOf: values['retry-of'] } : {}), ...fingerprintOpt(values, app, plan, version),
   });
-  for (const p of out.problems.slice(0, 20)) console.log(`  ${p.code}${p.file ? ` ${p.file}` : p.batch ? ` batch ${p.batch}` : ''}: ${p.message}`);
-  console.log(`${out.status}${out.full ? ' (full)' : ' (not a full PASS)'} · files ${out.filesTerminal}/${out.filesExpected}${out.filesReused ? ` (${out.filesReused} REUSED_VERIFIED, not run)` : ''} · ${out.counts.passed} passed, ${out.counts.failed} failed, ${out.counts.skipped} skipped, ${out.counts.todo} todo · ${out.workers} worker(s) · ${Math.round(out.duration_ms / 1000)} s`);
+  printVerdict(out);
   printShadowOutcome(out.shadow, plan);
   printReuse(out.reuse);
   console.log(`run_id ${out.run_id}`);
-  return out.status === 'PASS' ? 0 : 1;
+  return exitOf(out);
 }
 
 // lượt con phải còn nguyên như lúc lượt cha chốt: kiểm từng lượt và so băm manifest ghi trong aggregate.json
