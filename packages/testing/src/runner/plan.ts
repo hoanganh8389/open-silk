@@ -32,6 +32,8 @@ export interface TestPlan {
   priority?: PlanPriority;
   /* [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — đề xuất chọn bóng (chỉ ghi lại, lượt vẫn chạy đủ); vắng = không đề xuất */
   shadow?: PlanShadow;
+  /* [2026-12-19 11:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c — tệp --select không chạy: kết quả của chúng là UNKNOWN; vắng = không chọn */
+  deferred?: string[];
 }
 
 // tên tệp đi vào dòng lệnh: chỉ nhận ký tự an toàn, không đoán cách thoát của từng shell

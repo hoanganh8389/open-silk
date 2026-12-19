@@ -23,12 +23,17 @@ export interface ShadowRun {
   changed: number; proposed: number; planned: number; failed: string[]; missed: ShadowMiss[];
 }
 
+// [2026-12-19 11:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c — mỗi lượt --select ghép với lượt đủ cùng commit sạch trong 24 giờ; tệp hoãn mà đỏ ở lượt đủ = sót thật
+/** One --select run and the full run that checks it; `control` is null until there is one. */
+export interface SelectRun { run_id: string; commit: string | null; ran: number; deferred: number; control: string | null; missed: string[] }
+
 /**
  * Selection measured over a ledger. Only `counted` runs enter the totals.
  * @bizcity-role TST CTR
  */
 export interface ShadowReport {
   runs: ShadowRun[];
+  selects: SelectRun[];
   /** Recorded shadow runs whose plan or results can no longer be read. */
   unreadable: number;
   counted: number;
@@ -81,6 +86,18 @@ function rowOf(root: string, r: Read, s: PlanShadow, retries: Read[]): ShadowRun
   };
 }
 
+const DAY_MS = 86_400_000;
+const near = (a: Read, b: Read): boolean => Math.abs(Date.parse(a.manifest.started_at ?? '') - Date.parse(b.manifest.started_at ?? '')) <= DAY_MS;
+const isControl = (r: Read): boolean => r.plan.scope === 'full' && r.plan.source.dirty === false && ranEverything(r);
+
+function selectRow(r: Read, controls: Read[]): SelectRun {
+  const { commit, dirty } = r.plan.source;
+  const deferred = new Set(r.plan.deferred);
+  const mine = dirty === false ? controls.filter((c) => c.plan.source.commit === commit && near(c, r)) : [];
+  const missed = mine.flatMap(outcomes).filter((f) => f.failed && deferred.has(f.file)).map((f) => f.file);
+  return { run_id: r.manifest.run_id, commit, ran: r.plan.files.length, deferred: deferred.size, control: mine[0]?.manifest.run_id ?? null, missed: [...new Set(missed)].sort() };
+}
+
 /**
  * Summarise every shadow run of a ledger.
  * @bizcity-role TST
@@ -99,7 +116,7 @@ export function shadowReport(root: string): ShadowReport {
   const failing = sum((r) => r.failed.length);
   const missed = sum((r) => r.missed.length);
   return {
-    runs, unreadable: lost.length, counted: counted.length, changes: new Set(counted.filter((r) => r.dirty === false).map((r) => `${r.since_commit}..${r.commit}`)).size,
+    runs, selects: all.filter((r) => r.plan.deferred).map((r) => selectRow(r, all.filter(isControl))), unreadable: lost.length, counted: counted.length, changes: new Set(counted.filter((r) => r.dirty === false).map((r) => `${r.since_commit}..${r.commit}`)).size,
     proposed_share: rate(sum((r) => r.proposed), sum((r) => r.planned)), failing, missed,
     missed_passed_on_retry: sum((r) => r.missed.filter((m) => m.retry === 'PASS').length), missed_rate: rate(missed, failing),
   };
