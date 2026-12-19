@@ -5,6 +5,7 @@
 //   Cạnh tới thư mục ⇒ mọi tệp đổi trong đó đều chạm. `dist/**.js` ánh xạ về `src/**.ts` của cùng gói; `@bizcity/<gói>[/<lối vào>]` qua package.json của workspace.
 //   Không chắc (import động không cố định, quét thư mục không rõ gốc, đích không có) ⇒ tệp `broad` ⇒ test luôn chạy. Đổi tệp toàn cục ⇒ fallback: full.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -396,4 +397,67 @@ export function impactOf(reach: Map<string, TestReach>, changed: string[]): Impa
   }
   const global = changed.flatMap((f) => { const g = GLOBAL_RULES.find((x) => x.test(f)); return g ? [{ file: f, why: g.why }] : []; });
   return { analyzer: IMPACT_ANALYZER, impacted, reached, global, broad };
+}
+
+// [2026-12-19 07:31 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a — vân tay vùng ảnh hưởng của một mẻ: băm (đường dẫn, nội dung) của mọi tệp mẻ tới được.
+//   Không biết hết vùng (broad, cạnh thư mục mà không có cây git) ⇒ null: lượt đó không bao giờ được dùng lại (ATM-6b).
+/** Source digest of a batch, or why there is none. */
+export type AreaDigest = { digest: string } | { digest: null; why: string };
+
+/**
+ * Digest of every repository file the given tests reach (imports, path literals, directories), with the analyzer
+ * version, so the same area on two machines gives the same value and any change inside it gives another.
+ * `hashOf` returns a content hash of a repo-relative file (memoize it across batches).
+ * @bizcity-role TST
+ * @bizcity-use Khi cần vân tay mã nguồn mà một nhóm tệp test phụ thuộc vào, để biết kết quả cũ còn dùng lại được không (test evidence reuse).
+ */
+export function areaDigest(reaches: TestReach[], tree: Tree | null, hashOf: (rel: string) => string): AreaDigest {
+  const broad = reaches.find((r) => r.broad.length);
+  if (broad) return { digest: null, why: `broad: ${broad.broad[0]}` };
+  const files = new Set(reaches.flatMap((r) => [...r.files.keys()]));
+  const dirs = new Set(reaches.flatMap((r) => [...r.dirs.keys()]));
+  if (dirs.size && !tree) return { digest: null, why: 'reads a directory and the tree is unknown (not a git repository)' };
+  for (const f of tree ? tree.files : []) if ([...dirs].some((d) => d === '' || f.startsWith(`${d}/`))) files.add(f);
+  const lines = [...files].sort().map((f) => `${f}\n${hashOf(f)}`);
+  return { digest: sha256Hex([IMPACT_ANALYZER, ...lines].join('\n')) };
+}
+
+const sha256Hex = (text: string): string => `sha256:${createHash('sha256').update(text).digest('hex')}`;
+
+/**
+ * Git's own content ids of tracked files that are unchanged in the working tree (`git ls-files -s` minus `-m`,
+ * conflicts left out). Git already hashed them, on normalized content, so the same commit gives the same ids on
+ * Windows and Linux. Not a git repository ⇒ null.
+ * @bizcity-role TST
+ */
+export function readBlobIds(repoRoot: string): Map<string, string> | null {
+  // [2026-12-19 07:39 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a — test đọc gốc repo kéo theo băm cả repo (30–60 MB); git đã băm sẵn tệp chưa sửa
+  const git = (args: string[]) => spawnSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const staged = git(['ls-files', '-s', '-z']);
+  const dirty = git(['ls-files', '-m', '-z']);
+  if (staged.status !== 0 || dirty.status !== 0) return null;
+  const changed = new Set(dirty.stdout.split('\0').filter(Boolean));
+  const out = new Map<string, string>();
+  for (const line of staged.stdout.split('\0')) {
+    const m = /^\d+ ([0-9a-f]+) 0\t(.+)$/.exec(line);
+    if (m && !changed.has(m[2]!)) out.set(m[2]!, `git:${m[1]}`);
+  }
+  return out;
+}
+
+/**
+ * Content hash of repo files, read once each: git's id when `blobs` knows the file unchanged, else sha256 of the
+ * bytes; a missing file hashes to a fixed marker (a deleted file changes the area).
+ * @bizcity-role TST
+ */
+export function fileHasher(repoRoot: string, blobs: Map<string, string> | null = null): (rel: string) => string {
+  const memo = new Map<string, string>();
+  return (rel) => {
+    let h = memo.get(rel) ?? blobs?.get(rel);
+    if (h === undefined) {
+      try { h = `sha256:${createHash('sha256').update(readFileSync(path.join(repoRoot, rel))).digest('hex')}`; } catch { h = 'missing'; }
+      memo.set(rel, h);
+    }
+    return h;
+  };
 }

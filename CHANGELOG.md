@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 07:55 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6a -->
+- **Runner:** `bizcity-test run --fingerprint` records in each child run `recipe.test_digest`, `recipe.config_digest` and `source.source_digest` (every repository file the batch's tests reach), using fields `bizcity_verification_run@1` already defines (ATM-6a). A batch whose area is not fully known has no source digest. `recordCommand` takes `digests`; what is unknown stays in `recipe.missing`. Measured: 181/213 test files of `packages/platform` and 32/594 of Open Kế toán get a source digest. Nothing is reused yet.
+
 <!-- [2026-12-19 07:26 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a -->
 - **Runner:** `--impact` reads the repository tree once (`git ls-files`) instead of probing the disk for every path: 0.76–1.1 s ⇒ 0.27–0.33 s on `packages/platform`, 4.0 s ⇒ 1.5 s on Open Kế toán, same results (ATM-5a). Files git ignores are no longer edges. `plan.json` records `analysis_ms` outside the proposal digest. No disk cache yet: measured, it would save about one second on a run of several minutes.
 
