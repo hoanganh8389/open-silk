@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-10 -->
+- **CLI:** `bizcity tool run silk.maturity` computes a maturity level (M1 Mapped to M5 Adaptive) for every Silk from evidence: Silk checks, the Evidence Ledger and intake receipts. `silk.maturity.report` prints it as Markdown, and `silk.bind` links a rule to an existing test case or check. `bizcity phase scoreboard` has six new rows read from `silk.maturity` receipts. UNKNOWN, stale or skipped evidence never counts as a pass. The Platform pin moves to bizcity-platform #302.
+- **CLI:** value flags of every allowlisted `tool run` operation now reach the tool; a test covers the whole list.
+
 <!-- [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 -->
 - **Runner:** a node:test file whose process died natively (for example `0xC0000409` on Windows or SIGSEGV) is now reported as `FILE_CRASHED` with its exit code instead of `FILE_FAILED`. The run is still FAIL and is never retried automatically (L-160).
 

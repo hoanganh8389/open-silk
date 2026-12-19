@@ -116,7 +116,7 @@ function fillArgs(spec, { appDir, positional, core }) {
 const isText = (v) => typeof v === 'string';
 const FLAG_KINDS = [
   ['fileOptions', isText, (name, v, appDir) => [name, insideApp(appDir, v)]], // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b
-  ['options', isText, (name, v) => [name, v]],
+  ['options', (v) => isText(v) || (Array.isArray(v) && v.length === 1 && isText(v[0])), (name, v) => [name, [].concat(v)[0]]], // [2026-12-20 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-10 — cờ lặp được ở lệnh khác (--rule) mà đưa một lần thì là một giá trị
   ['multiOptions', (v) => isText(v) || (Array.isArray(v) && v.every(isText)), (name, v) => [].concat(v).flatMap((x) => [name, x])], // [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — một giá trị (chuỗi) cũng nhận // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20
   ['switches', (v) => v === true, (name) => [name]],
 ];

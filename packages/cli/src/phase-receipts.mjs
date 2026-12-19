@@ -264,3 +264,42 @@ export function silkMetrics(receipts) {
   }
   return out;
 }
+
+// ── Silk Lifecycle Maturity — [2026-12-20 12:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-10 ──
+//   Nguồn: biên nhận `tool run silk.maturity`. Một lượt có thể gồm nhiều repo (--with); hai lượt cùng nói về một repo ⇒ UNKNOWN, không cộng đôi.
+//   Số đo lấy nguyên từ công cụ, sau khi tính lại digest của bảng. Mẫu số 0 ⇒ UNKNOWN. Chưa có sổ của repo nào ⇒ nêu tên, vì "0 quy tắc đã kiểm" khi đó chỉ là cận dưới.
+export const MATURITY_SOURCE = '`bizcity tool run silk.maturity --receipt` receipts (pinned tool, digest re-checked)';
+const MATURITY_IDS = ['silk_maturity_levels', 'silk_rule_verification', 'silk_conformance', 'silk_evidence_freshness', 'silk_verified_reuse', 'silk_loop_closure'];
+const maturityDigest = ({ digest, ...body }) => `sha256:${sha256(JSON.stringify(body))}`; // eslint-disable-line no-unused-vars
+/** Vì sao các biên nhận maturity không dùng được; null khi dùng được. */
+function maturityProblem(apps) {
+  const bad = apps.filter((x) => !x.j || x.j.digest !== maturityDigest(x.j)).map((x) => x.a.app);
+  if (bad.length) return `silk.maturity did not give an intact report for ${bad.join(', ')}`;
+  const repos = apps.flatMap((x) => x.j.repos.map((r) => r.repo));
+  const twice = [...new Set(repos.filter((r, i) => repos.indexOf(r) !== i))];
+  if (twice.length) return `more than one receipt covers ${twice.join(', ')}`;
+  const dirty = apps.flatMap((x) => x.j.repos.filter((r) => !r.clean).map((r) => r.repo));
+  return dirty.length ? `measured on a dirty tree: ${dirty.join(', ')}` : null;
+}
+export function maturityMetrics(receipts) {
+  const runs = receipts.accepted.filter((a) => a.operation === 'silk.maturity');
+  if (!runs.length) return {};
+  const apps = runs.map((a) => ({ a, j: parsed(a, 'bizcity_silk_maturity@1') }));
+  const why = maturityProblem(apps);
+  if (why) return Object.fromEntries(MATURITY_IDS.map((id) => [id, silkUnknown(why, MATURITY_SOURCE)]));
+  const all = apps.map((x) => x.j.summary);
+  const repos = apps.flatMap((x) => x.j.repos);
+  const noLedger = repos.filter((r) => !r.evidence.given).map((r) => r.repo);
+  const extra = noLedger.length ? { note: `no evidence ledger given for ${noLedger.join(', ')} — a lower bound` } : {};
+  const rate = (k, none) => { const den = sum(all, (s) => s[k].den); return den > 0 ? silkMeasured(silkRatio(sum(all, (s) => s[k].num), den), MATURITY_SOURCE, extra) : silkUnknown(none, MATURITY_SOURCE); };
+  const silks = sum(all, (s) => s.silks);
+  const levels = Object.fromEntries(Object.keys(all[0].level_distribution).map((l) => [l, sum(all, (s) => s.level_distribution[l])]));
+  return {
+    silk_maturity_levels: silks > 0 ? silkMeasured(levels, MATURITY_SOURCE, { ...extra, silks, repos: repos.map((r) => ({ repo: r.repo, head: r.commit.slice(0, 12), runs: r.evidence.runs, rejected: r.evidence.rejected.length })) }) : silkUnknown('no Silk found', MATURITY_SOURCE),
+    silk_rule_verification: rate('rule_verification_coverage', 'no rule found'),
+    silk_conformance: rate('conformance_coverage', 'no rule found'),
+    silk_evidence_freshness: rate('evidence_freshness', 'no rule is linked to a recorded run yet — denominator is zero'),
+    silk_verified_reuse: silks > 0 ? silkMeasured({ verified: sum(all, (s) => s.verified_reuse), 'cross-repo': sum(all, (s) => s.verified_cross_repo_reuse) }, MATURITY_SOURCE, { note: 'later tasks with a receipt before the code and passing runs; declared reuse is not counted' }) : silkUnknown('no Silk found', MATURITY_SOURCE),
+    silk_loop_closure: rate('learning_loop_closure', 'no task with a Silk receipt yet — denominator is zero'),
+  };
+}
