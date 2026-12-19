@@ -121,5 +121,5 @@ Protocol theo khuôn opensilk-benchmarks (2026-12-13): cùng máy, cùng commit,
 | 7a | [ ] | |
 | Scoreboard phase | [!] <!-- [2026-12-19 08:33 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6b --> | Luật `SCOREBOARD-PHASE.md` (chủ 2026-12-18) đòi scoreboard sinh bằng lệnh; lõi chưa có lệnh chung (`bizcity phase scoreboard` chỉ cho PHASE-009), PHASE-007 thuộc lane R và chưa có `CHECKLIST.md` ⇒ không viết tay; chờ chủ (Q-ATM-2) |
 | 7b | [ ] | |
-| 7c | [ ] chờ ATR-05 trên open-ketoan | |
+| 7c | [~] mã xong, pilot chưa chạy (chờ ATR-05 trên open-ketoan) <!-- [2026-12-19 11:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c --> | `run --shadow-since REF --impact --select` (`runner/select.ts`): chỉ chạy tệp đề xuất (gồm mọi tệp broad); tệp hoãn là UNKNOWN (`plan.deferred`, vấn đề `FILES_DEFERRED`) nên lượt không bao giờ PASS: mọi tệp chọn xanh ⇒ thoát 3, có tệp đỏ ⇒ 1; `--require-full` từ chối. Đề xuất không tự tin hoặc có tệp toàn cục đổi ⇒ chạy đủ. Không trộn với `--reuse` / `--batch`. `bizcity-test shadow` ghép mỗi lượt chọn với lượt đủ cùng commit sạch trong 24 giờ và nêu tệp hoãn mà đỏ. Test 4 ca ATM-7c, 4 đột biến đều bị bắt (có bản đối chứng) |
 | 7d | [ ] **chờ chủ duyệt** | |

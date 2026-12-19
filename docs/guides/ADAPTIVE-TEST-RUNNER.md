@@ -183,6 +183,17 @@ Global files (`package.json`, lockfiles, `tsconfig*.json`, SQL and migrations, t
 
 Measured on `packages/platform` (one commit, shared machine, one series): full runs 818 s and 863 s, `--reuse` 244 s with 167 of 213 batches reused; the cross-check found 0 false hits in 167. That cross-check ran on the same commit, so it shows the results repeat, not that fingerprints cover every input of a later change. None of these runs is a full PASS (11 undeclared skips).
 
+<!-- [2026-12-19 11:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c -->
+### Run only the proposed files (opt-in)
+
+```bash
+npx bizcity-test run --shadow-since origin/main --impact --select
+```
+
+`--select` runs the files the proposal names, including every `broad` file. The other files are **unknown**: the run is never a PASS, `inspect --require-full` refuses it, and the exit code is 3 when every selected file passed (1 when one failed). A proposal that is not confident, or a change to a global file, runs the full scope instead. It cannot be combined with `--reuse`, `--reuse-check`, `--batch` or `--retry-of`.
+
+Use it for a quick answer while you work, then run the full suite. `bizcity-test shadow` pairs each selected run with a full run of the same clean commit within 24 hours and lists deferred files that failed there; a selected run without such a full run is shown as not checked.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.

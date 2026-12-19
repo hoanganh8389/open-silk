@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 11:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c -->
+- **Runner:** `bizcity-test run --shadow-since REF --impact --select` (opt-in) runs only the proposed files. Deferred files are UNKNOWN, so the run is never a PASS (exit 3 when every selected file passed); an unsure proposal or a global change runs the full scope. `bizcity-test shadow` pairs each such run with a full run of the same commit (ATM-7c). Release gates are unchanged.
+
 <!-- [2026-12-19 11:05 PM Johnny Chu - Chu Hoàng Anh] S048-8 #843 -->
 - **Contracts:** ledger intake `sourceRef` accepts an optional `version` (integer ≥ 1): the version of the source document when the event was submitted (#843, proposed by open-ketoan PHASE-048). Traceability only: it is not used for posting and never blocks intake; omitted means unknown. `payroll` shares the schema. Existing senders are unaffected.
 
