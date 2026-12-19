@@ -78,6 +78,9 @@ export const OPERATIONS = Object.freeze({
     // [2026-12-16 03:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — bizcity-platform #288 / #286: --repo-name (repo không có remote; khác remote ⇒ từ chối), --origin native | retrospective (Never Waste Discovery)
     options: ['--id', '--title', '--intent', '--keywords', '--related', '--distinct-from', '--task', '--language', '--repo-name', '--origin'], multiOptions: ['--rule', '--contributor', '--from'], writes: true, // [2026-12-18 04:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b — ghi công + nguồn gốc sợi hồi cứu (#296)
   }),
+  // [2026-12-19 07:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-9 — EVOLVE bằng lệnh (bizcity-platform #299): thêm Rnn sau dòng cuối, nâng minor, ghi commit / updated / contributors / History / Credits;
+  //   nguồn mỗi quy tắc phải có ở HEAD, kiểm hỏng thì trả tệp cũ; có --task thì thêm biên nhận docs/silk/intake/<task>.evolve.<id>.json. Không mạng, không commit.
+  'silk.evolve': op('platform_tooling', SILK, ['evolve', '--repo', '<app>'], { options: ['--id', '--kind', '--origin', '--task'], multiOptions: ['--rule', '--contributor', '--from'], writes: true }),
   'intake.gate': op('platform_tooling', SILK, ['intake-gate', '--cohort', '<file>', '--evidence', '<file>'], { exits: { 1: 'FAIL' } }),
 });
 

@@ -2,7 +2,7 @@
   "$comment": "PHASE-009 UIU-01a / UIU-04a (ADR-0019 D2, D3, D9) — nguồn hồ sơ kế thừa, đi kèm gói @bizcity/cli (bizcity tool đọc ghim từ đây, không cần mạng); dong-goi.mjs nhúng nguyên văn vào release-manifest.json › inheritance (kèm schema). Sửa qua PR; kiểm nguồn: node tools/kiem-ke-thua.mjs --platform <bizcity-platform> --agentless <agentless-skill>. Không ghi phiên bản gói ở đây (manifest đã có).",
   "platform_tooling": {
     "repo": "hoanganh8389/bizcity-platform",
-    "commit": "d4570b763ced4e39e5a41fcc12c8c76c9f0566a3",
+    "commit": "0338dee5a18167170736b51d27a16c315e2cd109",
     "tested_core": { "min": "0.9.0", "below": "0.10.0" }
   },
   "agentless": {
