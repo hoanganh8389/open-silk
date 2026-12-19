@@ -153,6 +153,7 @@ function metrics(v: Verdict, workers: number, results: BatchResult[], plan: Test
   // ${st} — Actual Test Execution Avoided (đo): số mẻ / tệp lấy từ lượt cũ
   const reused = results.filter((r) => r.reused_from);
   if (reused.length) out.push(m('reused_batches', reused.length, 'batches', 'bounded'), m('reused_files', v.filesReused, 'files', 'bounded'));
+  if (plan.deferred) out.push(m('select_deferred', plan.deferred.length, 'files', 'bounded'));
   const s = shadowOf(plan, results);
   if (s) out.push(m('shadow_impacted', s.impacted, 'files', 'bounded'), m('shadow_deferred', s.deferred, 'files', 'bounded'), m('shadow_missed', s.missed.length, 'files', 'lower'));
   return out;
@@ -165,7 +166,8 @@ function manifestSource({ commit, dirty, lock_digest }: TestPlan['source']): Rec
 
 function recipeCommand(plan: TestPlan, workers: number, reuse: string[]): string[] {
   const order = plan.priority ? ['--prioritize'] : [];
-  const shadow = plan.shadow ? ['--shadow-since', plan.shadow.since_commit] : [];
+  // [2026-12-19 10:19 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7a — lệnh ghi đủ --impact để lượt chạy lại được y hệt
+  const shadow = plan.shadow ? ['--shadow-since', plan.shadow.since_commit, ...(plan.shadow.analyzer ? ['--impact'] : []), ...(plan.deferred ? ['--select'] : [])] : [];
   return ['bizcity-test', 'run', '--workers', String(workers), ...order, ...shadow, ...reuse];
 }
 

@@ -2,10 +2,20 @@
 
 ## [Chưa phát hành]
 
-## [0.9.8] — 2026-12-19
+## [0.9.8] — 2026-12-20
 
 <!-- [2026-12-19 11:09 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.8 -->
-Additive over 0.9.7: apps on 0.9.x move their pins straight up. Signed like 0.9.7 (`release-manifest.json.sig`). Same Platform pin. Carries the optional `sourceRef.version` in the ledger intake schema (#843), `silk.evolve` in the CLI, and the Adaptive Test Memory work in the runner (`--impact`, `--fingerprint`, `--reuse`, `--reuse-check`); nothing in the runner is on by default.
+Additive over 0.9.7: apps on 0.9.x move their pins straight up. Signed like 0.9.7 (`release-manifest.json.sig`). The Platform tooling pin moves from `d4570b76` to `0338dee5`. Carries the optional `sourceRef.version` in the ledger intake schema (#843), `silk.evolve` in the CLI, and the Adaptive Test Memory work in the runner (`--impact`, `--select`, `shadow`, `--fingerprint`, `--reuse`, `--reuse-check`); nothing in the runner is on by default.
+<!-- [2026-12-20 12:59 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.8 — gộp ATM-7a, ATM-7c, L-160; sửa câu về ghim Platform -->
+
+<!-- [2026-12-20 12:14 AM Johnny Chu - Chu Hoàng Anh] L-160 -->
+- **Runner:** a node:test file whose process died natively (for example `0xC0000409` on Windows or SIGSEGV) is now reported as `FILE_CRASHED` with its exit code instead of `FILE_FAILED`. The run is still FAIL and is never retried automatically (L-160).
+
+<!-- [2026-12-19 11:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c -->
+- **Runner:** `bizcity-test run --shadow-since REF --impact --select` (opt-in) runs only the proposed files. Deferred files are UNKNOWN, so the run is never a PASS (exit 3 when every selected file passed); an unsure proposal or a global change runs the full scope. `bizcity-test shadow` pairs each such run with a full run of the same commit (ATM-7c). Release gates are unchanged.
+
+<!-- [2026-12-19 11:44 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7a -->
+- **Runner:** `bizcity-test shadow` summarises the recorded shadow runs: which ones count and why, failing files, files the proposal would have missed; with no failing file the missed rate is UNKNOWN. A recorded shadow run now keeps `--impact` in its command (ATM-7a). Measured on three consecutive real platform pull requests replayed on the current core: 3 of 3 runs counted, 54.6 % of the files proposed, 2 failing files, 1 missed. The missed file died without output and passed 4/4 when retried at the same commit; a native Node crash on Windows (L-160) is suspected, not proven. Two failing files are too few to judge safety. **Fixed (test only):** `sync-pull.test.mjs` no longer fails when another test holds a transaction on the same Postgres server (L-219).
 
 <!-- [2026-12-19 11:05 PM Johnny Chu - Chu Hoàng Anh] S048-8 #843 -->
 - **Contracts:** ledger intake `sourceRef` accepts an optional `version` (integer ≥ 1): the version of the source document when the event was submitted (#843, proposed by open-ketoan PHASE-048). Traceability only: it is not used for posting and never blocks intake; omitted means unknown. `payroll` shares the schema. Existing senders are unaffected.

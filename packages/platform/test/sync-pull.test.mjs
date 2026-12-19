@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import pg from 'pg';
-import { csdlMoi, themDonVi, nguoi, ma, skip } from './_csdl.mjs';
+import { base as csdlGoc, csdlMoi, themDonVi, nguoi, ma, skip } from './_csdl.mjs';
 
 process.env.BIZCITY_INSTANCE = 'oc-thu-pull';
 const url = await csdlMoi('oc_t_sync_pull');
@@ -19,8 +19,11 @@ const R = await import('../dist/core/sync/reconcile.js');
 const { db } = await import('../dist/db/client.js');
 
 const KHOA = 'khoa-cap-keo-0001';
+// [2026-12-19 10:26 PM Johnny Chu - Chu Hoàng Anh] L-219 — tái hiện tất định: một giao dịch ở CSDL khác mở trước khi ghi nhật ký, nhả ở trang kéo thứ hai (hoặc sau 1 giây) ⇒ không chờ chốt thì ca "feed" ra 6 trang
+let trang = 0; let nha = async () => {};
 const server = http.createServer(async (req, res) => {
   const tra = (st, body) => { res.writeHead(st, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+  if (++trang === 2) await nha();
   try { tra(200, await L.servePull({ headers: req.headers, url: req.url })); }
   catch (err) { tra(err.httpStatus ?? 500, { ok: false, error: { code: err.code, message: err.message, details: err.details } }); }
 });
@@ -53,10 +56,12 @@ before(async () => {
   await c.query(L.changelogTriggerDdl({ table: 'thu_hang', axis: 'thu_hang' })); // chạy lại vô hại
   await c.query("INSERT INTO data_authority (tenant_id, axis, owner_instance, epoch, state) VALUES ($1, 'thu_hang', 'oc-thu-pull', 1, 'local')", [chu]);
   await c.query("INSERT INTO data_authority (tenant_id, axis, owner_instance, epoch, state) VALUES ($1, 'thu_hang', 'oc-thu-pull', 1, 'replica'), ($1, 'thu_khong_phuc_vu', 'oc-thu-pull', 1, 'replica')", [chieu]);
+  const giu = new pg.Client({ connectionString: csdlGoc }); await giu.connect(); await giu.query('BEGIN'); await giu.query('SELECT pg_current_xact_id()');
+  let xong; nha = () => (xong ??= giu.query('COMMIT').then(() => giu.end()));
   for (let i = 1; i <= 5; i++) await c.query('INSERT INTO thu_hang (tenant_id, code, name, gia) VALUES ($1, $2, $3, $4)', [chu, `H${i}`, `Hàng ${i}`, `${i}0000.50`]);
   await c.query("INSERT INTO thu_hang (tenant_id, code, name) VALUES ($1, 'KHAC', 'dòng của đơn vị khác')", [chieu]);
 });
-after(async () => { await c?.end(); await db.destroy(); await new Promise((ok) => server.close(ok)); });
+after(async () => { await nha(); await c?.end(); await db.destroy(); await new Promise((ok) => server.close(ok)); });
 
 const keo = (extra = {}) => L.pullAxis({ tenantId: chieu, tenantCode: 'chieu', peer: 'oc-thu-pull', axis: 'thu_hang', ...extra });
 // [2026-12-03 08:02 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 — xmin tính trên cả cụm Postgres: giao dịch của tệp test khác (CSDL khác) làm feed CHẬM (không mất) ⇒ kéo tới khi đủ số dòng chờ, có trần thời gian
@@ -70,6 +75,15 @@ async function keoDu(want, extra = {}) {
     await new Promise((ok) => setTimeout(ok, 100));
   }
   return sum;
+}
+// [2026-12-19 10:24 PM Johnny Chu - Chu Hoàng Anh] L-219 — ca nào so ĐÚNG số trang / con trỏ phải chờ dòng đã ghi được chốt (txid < xmin của cả cụm) trước; giao dịch của tệp test khác làm feed chậm, không phải lỗi feed
+async function choChot() {
+  for (const t0 = Date.now(); Date.now() - t0 < 15_000;) {
+    const { rows: [x] } = await c.query('SELECT count(*)::int AS n FROM sync_changelog WHERE txid >= pg_snapshot_xmin(pg_current_snapshot())');
+    if (!x.n) return;
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
+  assert.fail('L-219: sau 15 giây vẫn còn giao dịch khác trên máy chủ Postgres giữ nhật ký chưa chốt');
 }
 const goi = async (path, { secret = KHOA, keyId = 'kk1', from = 'oc-thu-pull', ky = path } = {}) => {
   const r = await fetch(base + path, { headers: { 'bizcity-signature': W.signHmac(secret, `GET ${ky}`), 'bizcity-key-id': keyId, 'bizcity-source-instance': from } });
@@ -100,7 +114,10 @@ test('digest của chủ: mọi dòng của đúng đơn vị, version = epoch m
 });
 
 test('feed: chụp toàn trục nhiều trang rồi theo nhật ký; lượt sau không áp lại; sửa + ngừng ở chủ ⇒ update + tombstone; đối chiếu ra khớp', { skip }, async () => {
+  trang = 0; const hen = setTimeout(nha, 1000);
+  await choChot();
   const r1 = await keo({ limit: 2 });
+  clearTimeout(hen);
   // 3 trang chụp (2 + 2 + 1) + 1 trang nhật ký rỗng (hết)
   assert.deepEqual([r1.stage, r1.pages, r1.applied, r1.done, r1.quarantined], ['done', 4, { insert: 5, update: 0, tombstone: 0 }, true, 0], JSON.stringify(r1));
   assert.match(r1.cursor, /^c2\.\d+\.\d+$/, 'chụp xong ⇒ con trỏ nhật ký (không mốc thời gian)');

@@ -183,6 +183,31 @@ Global files (`package.json`, lockfiles, `tsconfig*.json`, SQL and migrations, t
 
 Measured on `packages/platform` (one commit, shared machine, one series): full runs 818 s and 863 s, `--reuse` 244 s with 167 of 213 batches reused; the cross-check found 0 false hits in 167. That cross-check ran on the same commit, so it shows the results repeat, not that fingerprints cover every input of a later change. None of these runs is a full PASS (11 undeclared skips).
 
+<!-- [2026-12-19 11:44 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7a -->
+### Summarise what shadow runs say
+
+```bash
+npx bizcity-test run --shadow-since origin/main --impact
+npx bizcity-test shadow
+```
+
+`shadow` reads the evidence ledger and prints one line per shadow run, then the totals; `--json` gives the same data. A run counts only when it really ran every planned file, its proposal used `--impact`, was confident and did not fall back to the full scope, and its evidence verifies. Other runs stay in the list with the reason (`no_impact`, `fallback_full`, `not_confident`, `incomplete`, `bad_evidence`), and runs whose plan or results cannot be read are counted as `unreadable`.
+
+The missed rate is missed failing files over failing files. With no failing file it is `UNKNOWN`: green runs alone do not show that a selection is safe. A missed file that passes in a later `--retry-of` run is reported as such and still counts as missed.
+
+Measured on three consecutive real platform pull requests replayed on the current core: 3 of 3 runs counted, 54.6 % of the files proposed, 2 failing files, 1 missed. The missed file died without output and passed 4/4 when retried at the same commit; a native Node crash on Windows (L-160) is suspected, not proven. Two failing files are too few to judge safety.
+
+<!-- [2026-12-19 11:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c -->
+### Run only the proposed files (opt-in)
+
+```bash
+npx bizcity-test run --shadow-since origin/main --impact --select
+```
+
+`--select` runs the files the proposal names, including every `broad` file. The other files are **unknown**: the run is never a PASS, `inspect --require-full` refuses it, and the exit code is 3 when every selected file passed (1 when one failed). A proposal that is not confident, or a change to a global file, runs the full scope instead. It cannot be combined with `--reuse`, `--reuse-check`, `--batch` or `--retry-of`.
+
+Use it for a quick answer while you work, then run the full suite. `bizcity-test shadow` pairs each selected run with a full run of the same clean commit within 24 hours and lists deferred files that failed there; a selected run without such a full run is shown as not checked.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.
@@ -190,6 +215,7 @@ Only `PASS (full)` means every planned file ran, from a clean commit.
 | Code | What to do |
 |---|---|
 | `FILE_FAILED`, `BATCH_FAILED` | Read the child run's `output.log` |
+| `FILE_CRASHED` (node:test) | The test process died natively; the message gives its exit code or signal. The run is still FAIL and nothing is retried for you. Rerun that batch with `--batch N --retry-of RUN`; see L-160 for the known Node crash on Windows |
 | `FILE_NOT_RUN` | A worker stopped before those cases finished, even if the report calls the file passed. Find the crash in the log; run the batch again |
 | `FILE_MISSING`, `BATCH_MISSING` | The run stopped early, or the runner did not load the file |
 | `SKIP_NOT_ALLOWED` | Remove the skip, or declare it with a reason |
