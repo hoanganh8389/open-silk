@@ -91,6 +91,7 @@ Ranh giới:
 | SCG-6 | open-silk (báo cáo) | Chạy bóng trên mọi PR đã merge 16–18/12 (open-ketoan main + dev, open-cake), đếm báo nhầm, rồi **đề xuất** chuyển sang bắt buộc | chủ quyết định |
 | SCG-7 | open-ketoan | Hồi cứu: với từng ứng viên ở §1, chạy `dupes` trước, rồi EVOLVE hoặc CREATE với `origin: retrospective`, ghi công đúng người, dẫn PR / commit gốc. `hr.payroll` chuyển cho khanhtd (PHASE-044) | **chủ duyệt** |
 | SCG-8 | open-silk + Platform | Bảng chỉ số: các hàng §5 lấy từ `silk kpi`, biên nhận gate và Evidence Ledger | lane R tự merge — ☑ 19/12: `phase scoreboard` đọc biên nhận `silk.shadow` / `silk.kpi`; lượt đo đầu ở [58](58-SCG-SCOREBOARD.md) |
+| SCG-9 | open-silk + Platform | `silk evolve`: EVOLVE bằng lệnh (thêm Rnn, nâng minor, ghi công, nguồn ở HEAD) thay cho sửa tay | lane R tự merge — ☑ 19/12: Platform #299; open-silk allowlist `silk.evolve` + ghim Platform `0338dee5` (PR này). Chưa phát hành: vào bản sau 0.9.7 <!-- [2026-12-19 07:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-9 --> |
 
 Không lát nào bật `--strict` trên toàn hệ sinh thái. Việc bắt buộc ở hook hay CI chỉ làm sau SCG-6, khi chủ đã duyệt.
 
