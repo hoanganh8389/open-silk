@@ -7,6 +7,8 @@
 > <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> **Bức tranh chung:** [lộ trình + cột mốc](../ROADMAP.md) · [tiến độ kỹ thuật theo lớp / phase / lane](../PROGRESS.md) · [phương án kỹ thuật của nhân](../KERNEL.md) · [hệ sinh thái](../ECOSYSTEM.md).
 >
 > <!-- [2026-11-29 12:29 AM Johnny Chu - Chu Hoàng Anh] LANES --> **Ai làm việc nào:** [LANES.md](LANES.md) (lane R ranh giới / lane T ba trụ cột, luật sửa tệp chung, bàn giao) · **giữ chỗ:** [CLAIMS.md](CLAIMS.md).
+>
+> <!-- [2026-12-18 11:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD — mỗi phase có scoreboard --> **Scoreboard mỗi phase (bắt buộc, chủ 2026-12-18):** mọi phase có scoreboard chấm điểm và theo dõi tiến độ, sinh từ `CHECKLIST.md` + kết quả test thật — chuẩn ở [SCOREBOARD-PHASE.md](SCOREBOARD-PHASE.md).
 
 | Phase | Mục tiêu | Trạng thái |
 |---|---|---|

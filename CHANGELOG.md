@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 11:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD — chuẩn chung -->
+- **Docs:** every phase must have a scoreboard (owner, 2026-12-18): `docs/phases/SCOREBOARD-PHASE.md` — score = 40% checklist slices + 60% acceptance cases, results taken from real test reports / Evidence Ledger, `NOT RUN` never counts as passed, generated from `CHECKLIST.md` + `scoreboard.json` (mapping only, no second status store). Different scope from the repo-level `docs/scoreboard/`.
+
 <!-- [2026-12-19 07:26 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-5a -->
 - **Runner:** `--impact` reads the repository tree once (`git ls-files`) instead of probing the disk for every path: 0.76–1.1 s ⇒ 0.27–0.33 s on `packages/platform`, 4.0 s ⇒ 1.5 s on Open Kế toán, same results (ATM-5a). Files git ignores are no longer edges. `plan.json` records `analysis_ms` outside the proposal digest. No disk cache yet: measured, it would save about one second on a run of several minutes.
 
