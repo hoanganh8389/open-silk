@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 11:05 PM Johnny Chu - Chu Hoàng Anh] S048-8 #843 -->
+- **Contracts:** ledger intake `sourceRef` accepts an optional `version` (integer ≥ 1): the version of the source document when the event was submitted (#843, proposed by open-ketoan PHASE-048). Traceability only: it is not used for posting and never blocks intake; omitted means unknown. `payroll` shares the schema. Existing senders are unaffected.
+
 <!-- [2026-12-19 09:41 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c -->
 - **Runner:** `bizcity-test run --reuse` records what the evidence cache did (`reuse_eligible`, `reuse_hits`, `avoided_worker_ms`, `reuse_lookup_ms`, misses by reason), and the new `--reuse-check` runs everything and compares it with the results that would have been reused; a false hit turns `--reuse` off in that ledger until a clean cross-check. **Fixed:** fingerprints now cover global files (package manifests, `tsconfig`, SQL, the runner), and a source run whose commit changed midway is never reused. Measured on `packages/platform` (one commit, shared machine, one series): full runs 818 s and 863 s, `--reuse` 244 s with 167 of 213 batches reused; the cross-check found 0 false hits in 167. That cross-check ran on the same commit, so it shows the results repeat, not that fingerprints cover every input of a later change. None of these runs is a full PASS (11 undeclared skips).
 
