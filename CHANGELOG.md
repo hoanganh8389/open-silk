@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 05:25 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-6 · L-215 -->
+- **Trust:** PS-01 is still FAIL after a second DEEP run on linux-ref (positive p95 37.4–81.0 ms across seeds). The same code repeated five times gives 27.7–30.6 ms, and turning `synchronous_commit` off does not reduce the spread: the shared measurement machine loses CPU, so every step slows together. Decision Q-STAB-6 (dedicated machine, or in-run CPU calibration) is proposed in `docs/trust/STABILITY-BLOCKED-DECISIONS.md`; nothing changed in the verifier or the SLO.
+- **Tools:** `tools/stab-linux-ref.sh` samples `/proc/loadavg` every 2 s during a run (load of the WSL2 VM, not of the Windows host). New `packages/platform/test/inspect/do-ps01-create.mjs` counts the SQL statements, their time and Node CPU of one create, with a CPU profile.
+- **Ledger:** `kiem-loi-da-gap --check` now fails a row with fewer cells than its table header or an empty cell (L-215); rows L-213 and L-214 had lost cells. Fixed the pre-existing failures of TE-AT-29, the stability-silk BLOCKED case and the personal-assets template digest.
+
 <!-- [2026-12-19 03:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-8 — bảng chỉ số Silk Completion Gate -->
 - **Phase scoreboard (SCG-8):** `bizcity phase scoreboard` has the eight Silk Completion Gate rows of doc 56 §5, read from `--tool-receipt` receipts:
   - from a `tool run silk.shadow --receipt`: Business Task Coverage, Missing Silk Decision Rate, Reuse / Evolve / Create / NO-OP, Version Integrity, and Silk process cost (gate time per PR);

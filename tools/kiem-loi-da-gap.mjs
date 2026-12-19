@@ -79,6 +79,9 @@ export function check(rows) {
     const where = `${r.id} (dòng ${r.line})`;
     if (seen.has(r.id)) errors.push(`${where}: mã trùng với dòng ${seen.get(r.id)} — Cách sửa: dùng mã tiếp theo chưa có`);
     seen.set(r.id, r.line);
+    // [2026-12-19 05:18 PM Johnny Chu - Chu Hoàng Anh] L-215 — dòng ÍT ô hơn tiêu đề hoặc có ô trống (dấu | trong mã chưa thoát, gộp hai cột vào một) ⇒ mất ô ⇒ lỗi khuôn;
+    //   trước đây chỉ test TE-AT-29 bắt. Dòng NHIỀU ô hơn tiêu đề (bảng D lẫn khuôn 6 / 7 cột) chưa chặn — nợ ghi ở L-215.
+    if (r.cells.length < r.head.length || r.cells.some((x) => !x)) errors.push(`${where}: ${r.cells.length} ô, bảng có ${r.head.length} cột${r.cells.some((x) => !x) ? ', có ô trống' : ''} — Cách sửa: mỗi cột một ô không trống; dấu | trong mã viết \\|`);
     const st = statusOf(r.trangThai);
     if (!st) errors.push(`${where}: trạng thái "${r.trangThai.slice(0, 30)}" — Cách sửa: mở đầu bằng mở · đường vòng · đã sửa · luật`);
     if (r.loai === null) { errors.push(`${where}: bảng thiếu cột "Loại"`); continue; }
