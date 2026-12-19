@@ -17,6 +17,10 @@ async function nenPg(u) {
     return { av: t.av, aa: t.aa, ck: Number(k.ck) };
   } finally { await c.end(); }
 }
+async function datSync(u, v) {
+  const c = new pg.Client({ connectionString: u }); await c.connect();
+  try { const ten = (await c.query('SELECT current_database() AS d')).rows[0].d; await c.query(v ? `ALTER DATABASE "${ten}" SET synchronous_commit = ${v}` : `ALTER DATABASE "${ten}" RESET synchronous_commit`); } finally { await c.end(); }
+}
 const hieu = (a, b) => ({ av: a.av - b.av, aa: a.aa - b.aa, ck: a.ck - b.ck });
 
 const B = nganSach('PS-01');
@@ -26,16 +30,15 @@ const c0 = new pg.Client({ connectionString: url }); await c0.connect();
 try { await c0.query(readFileSync(new URL('../golden/0001_golden.sql', import.meta.url), 'utf8')); } finally { await c0.end(); }
 
 const HO_SO = { rounds: B.rounds, concurrency: B.concurrency, seedRows: B.seed_rows, getEvery: 1, listEvery: 1 };
-// [2026-12-19 05:11 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 — lặp hồ sơ đã duyệt 5 lần: cùng mã, cùng máy ⇒ độ rộng giữa các lần là nhiễu (thử bỏ 2 câu SQL
-//   mỗi lần tạo không cho lợi đo được vì p95 cùng mã đã dao động 28,8–67,5 ms).
+// [2026-12-19 05:22 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 — DEEP 2c0334c0 lệch 37–81 ms giữa các seed khi tải máy ảo thấp ⇒ thử phân biệt: xen kẽ hồ sơ đã duyệt
+//   với cùng hồ sơ mà synchronous_commit = off (chỉ trong lượt đo này, ALTER DATABASE của CSDL thử). Nhiễu mất khi tắt ⇒ nguồn nhiễu là độ trễ ghi đĩa (fsync) của máy đo.
 const CAU_HINH = [
   ['hồ sơ đã duyệt · 1', {}],
+  ['synchronous_commit off · 1', { syncOff: true }],
   ['hồ sơ đã duyệt · 2', {}],
+  ['synchronous_commit off · 2', { syncOff: true }],
   ['hồ sơ đã duyệt · 3', {}],
-  ['hồ sơ đã duyệt · 4', {}],
-  ['hồ sơ đã duyệt · 5', {}],
-  ['1 luồng', { concurrency: 1 }],
-  ['2 luồng', { concurrency: 2 }],
+  ['synchronous_commit off · 3', { syncOff: true }],
 ];
 const f = (x) => (x == null ? '—' : x.toFixed(1).replace('.', ','));
 console.log(`PS-01 phân rã · ${B.rounds} lượt · Node ${process.version} · ${process.platform} · máy ${process.env.STAB_MACHINE ?? 'không khai'}\n`);
@@ -46,6 +49,7 @@ for (const [i, [ten, doi]] of CAU_HINH.entries()) {
   // [2026-12-19 05:11 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 — seed qua đường nhập (như verifier PS-01 sau ADR-0020) + đếm việc nền của Postgres trong lượt
   //   (autovacuum / autoanalyze trên bảng của lượt tạo, checkpoint) để biết nhiễu giữa các lượt cùng mã đến từ đâu.
   const tenant = await donViTai(url, `ps01d${i}`, h.seedRows, { quaNhap: h.seedRows > 0 });
+  await datSync(url, h.syncOff ? 'off' : null);
   const nen0 = await nenPg(url);
   if (h.analyze) { const c = new pg.Client({ connectionString: url }); await c.connect(); try { await c.query('ANALYZE golden_nhom_khach'); } finally { await c.end(); } }
   const r = chayTai({ tenant, rounds: h.rounds, warmup: 100, concurrency: h.concurrency, heapPoints: 1, seed: 20261218 + i, getEvery: h.getEvery, listEvery: h.listEvery, mutant: null, split: true });
