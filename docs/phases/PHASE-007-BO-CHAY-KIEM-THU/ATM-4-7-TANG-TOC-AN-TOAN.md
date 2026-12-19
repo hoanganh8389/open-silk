@@ -110,7 +110,7 @@ Protocol theo khuôn opensilk-benchmarks (2026-12-13): cùng máy, cùng commit,
 | Lát | Trạng thái | Bằng chứng |
 |---|---|---|
 | Rà soát + roadmap | xong | tài liệu này |
-| 4a | [ ] | |
+| 4a | [x] <!-- [2026-12-19 06:16 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a --> | `runner/impact.ts` + `plan --shadow-since REF --impact`; `test/runner-impact.test.mjs` 9/9. **AT-4a-1** (đo tĩnh, ngoại tuyến, cây hiện tại `a3bb6e42`, thay đổi = tệp nguồn của bản sửa, chưa chạy test): 5 ca #794 sót 0/5, mỗi tệp đỏ có chuỗi lý do (vd `src/db/client.ts ← test/l202-mat-ket-noi.test.mjs`); #622 [all] ⇒ FULL (`package.json`), không tính tệp toàn cục đề xuất 167/213. **AT-4a-2**: tệp toàn cục ⇒ `fallback: full` (test; đột biến bỏ luật ⇒ test đỏ). **AT-4a-3**: đột biến bỏ luật `broad` (import động / quét thư mục) ⇒ test đỏ; trên corpus, đột biến luật quét KHÔNG làm sót `kiem-tien` vì cạnh khác vẫn tới ⇒ bằng chứng là test đơn vị, không phải corpus. 40 PR gộp gần nhất: FULL 4 (tệp toàn cục), 36 còn lại đề xuất trung bình 47/213, tự tin 36/36 (xấp xỉ: vùng tính trên HEAD, không trên commit của từng PR). broad 32/213 · phân tích ~0,6–1 s · trung vị 97 tệp/test (lõi dính chặt: `env.ts` chạm 182 test). Script đo nằm ngoài repo; công cụ đo lặp lại được đi cùng 7b. Thẻ `@bizcity-impact scans` thêm ở 9 tệp lõi (chú thích, không đổi hành vi). Sót **thật** (chạy test) chưa đo — 7b |
 | 4b | [ ] | |
 | 4c | [ ] (tuỳ đo) | |
 | 5a · 5b | [ ] | |

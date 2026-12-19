@@ -2,6 +2,7 @@
 // [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-22 12:37 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B2a (ADR-0036, D039-2, D039-4, D039-6): Site Registry trong database điều khiển; tên miền → site (bộ đệm 30 giây); mở pool của site khi cần
 // [2026-11-22 10:26 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B4a (D039-19, R-SITE-2): kết nối bằng vai trò riêng của site (mật khẩu mã hoá AES-256-GCM bằng SITE_SECRET_KEY); xuất pool điều khiển cho Site Provisioner
+// [2026-12-19 06:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — thư mục tệp này quét (cho bộ phân tích ảnh hưởng test, không đổi hành vi): @bizcity-impact scans sql
 /**
  * SITE REGISTRY (ADR-0036; PHASE-039 B2a). Chỉ dùng khi SITE_MODE=multi.
  *

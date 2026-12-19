@@ -3,6 +3,7 @@
 // [2026-12-12 01:07 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — thêm nhãn lớp @bizcity-layer còn thiếu; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-11 11:39 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] S046-8 lát 3c-1 (open-ketoan PHASE-046 DOT-3C, Q046-21…24) — sao lưu dùng chung trên instance export / restore
+// [2026-12-19 06:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — thư mục tệp này quét (cho bộ phân tích ảnh hưởng test, không đổi hành vi): @bizcity-impact scans runtime
 /**
  * Sao lưu định kỳ của một app trên lõi — thay `sao-luu.sh` / `khoi-phuc-thu.sh` / `kiem-khoi-phuc.sh` riêng của từng app:
  *  - `createBackupAt`  xuất (instance export: dump + manifest) vào thư mục, tên theo giờ UTC, giữ `keep` bản mới nhất;

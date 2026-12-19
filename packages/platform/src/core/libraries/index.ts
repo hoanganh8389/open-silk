@@ -1,6 +1,7 @@
 // @bizcity-layer P bizcity.config
 // [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-07 10:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-45 (ADR-0032, BIZCITY-LIBRARY-v1 §10): bộ nạp thư viện dùng chung — đọc libraries/*/library.json một lần, bỏ thư viện băm lệch (đóng an toàn), tra theo id, mã luật riêng cho thư viện phát hiện
+// [2026-12-19 06:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — thư mục tệp này quét (cho bộ phân tích ảnh hưởng test, không đổi hành vi): @bizcity-impact scans libraries/
 /**
  * Máy chủ đọc thư viện từ tệp (không CSDL), giữ trong bộ nhớ theo version + contentHash. Image api chép thư mục `libraries/`.
  * Thư viện có contentHash lệch nội dung KHÔNG được phục vụ (ghi vào `libraryLoadErrors()`): dữ liệu tham chiếu sai im lặng
