@@ -80,7 +80,8 @@ export async function csdlMoi(logical) {
   const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
   await runMigrations(() => {}, { connectionString: url, sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }] });
   const c = new pg.Client({ connectionString: url }); await c.connect();
-  try { await c.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO oc_app; GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO oc_app'); } finally { await c.end(); }
+  // [2026-12-19 03:24 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R — thêm EXECUTE mọi hàm như RUNTIME_ROLE_GRANTS của bản thật (ADR-0013): 0027 thu EXECUTE của PUBLIC trên bizcity_refresh_stats.
+  try { await c.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO oc_app; GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO oc_app; GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO oc_app'); } finally { await c.end(); }
   return url;
 }
 

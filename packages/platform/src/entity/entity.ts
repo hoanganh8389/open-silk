@@ -30,6 +30,7 @@ import { notifyMentions } from './mentions.js';
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — bảng của module ở schema mod_<khoá>; SQL trên bảng đó chạy bằng vai mod_<khoá>_rw (ADR-0011 D4)
 import { asModuleRole, moduleRoles } from '../db/module-db.js';
 import type { Db } from '../db/client.js';
+import { refreshTableStats } from '../db/refresh-stats.js'; // [2026-12-19 03:21 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — 'ref': trường tham chiếu tới bản ghi của một thực thể khác (lưu id); ô chọn ở giao diện gọi đúng <to>.list (tải lười, phân trang, theo quyền)
 /**
@@ -671,6 +672,9 @@ export function defineEntity(input: EntityInput): EntityDef {
           await any(tx).insertInto('entity_activities').values(ids.map((x) => ({ tenant_id: tenantId, entity_type: input.key, entity_id: String(x.id), kind: 'create', body: '', data: JSON.stringify({ source: 'import' }), actor }))).execute();
           if (onBatch) await onBatch(i + part.length);
         }
+        // [2026-12-19 03:21 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01-R (ADR-0020) — ghi ≥ 1 000 dòng ⇒ làm mới thống kê bảng trong cùng giao dịch (SAVEPOINT; không bao giờ làm hỏng lần nhập).
+        //   Cả nhập ngay và nhập nền đều đi qua đây; ANALYZE trong giao dịch vẫn đếm các dòng vừa ghi, nên danh sách sau khi nhập không còn đọc + sắp cả đơn vị.
+        await refreshTableStats(tx as Db, table, good.length, { inTransaction: true });
       },
     };
     const imp = importer;
