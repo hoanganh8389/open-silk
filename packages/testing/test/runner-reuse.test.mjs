@@ -114,3 +114,68 @@ test('ATM-6b (AT-6b-1) mẻ có ca skip không bao giờ được dùng lại', 
   assert.equal(statusOf(r, again.id)['test/skip.test.mjs'], 'PASS', 'chạy thật');
   assert.equal(statusOf(r, again.id)['test/o.test.mjs'], 'REUSED_VERIFIED');
 });
+
+// [2026-12-19 08:58 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-6c — số đo đệm, kiểm chéo trúng sai, tắt dùng lại khi có trúng sai
+const metricsOf = (r, id) => Object.fromEntries(man(r, id).metrics.map((m) => [m.key, m.value]));
+
+test('ATM-6c số đo: eligible / hits / lý do trượt đếm được, thời gian worker tránh được, ghi trong aggregate và manifest', () => {
+  const r = repo();
+  const first = cli(r, ['run', '--reuse']);
+  assert.deepEqual(agg(r, first.id).reuse.misses, { no_source_digest: 1, no_earlier_run: 3 }, first.out);
+  const second = cli(r, ['run', '--reuse']);
+  const u = agg(r, second.id).reuse;
+  assert.deepEqual([u.check, u.batches, u.eligible, u.hits, u.misses], [false, 4, 3, 3, { no_source_digest: 1 }]);
+  const src = agg(r, first.id).batches.filter((b) => b.files[0].file !== 'test/dyn.test.mjs').reduce((n, b) => n + b.duration_ms, 0);
+  assert.equal(u.avoided_worker_ms, src, 'đúng tổng thời gian các mẻ nguồn');
+  const m = metricsOf(r, second.id);
+  assert.deepEqual([m.reuse_eligible, m.reuse_hits, m.avoided_worker_ms], [3, 3, src]);
+  assert.ok(m.reuse_lookup_ms > 0 && !('reuse_false_hits' in m), 'không kiểm chéo ⇒ không có số trúng sai (UNKNOWN, không phải 0)');
+});
+
+test('ATM-6c --reuse-check chạy thật mọi mẻ, so với nguồn: khớp ⇒ 0 trúng sai và lượt vẫn được full', () => {
+  const r = repo();
+  cli(r, ['run', '--fingerprint']);
+  const c = cli(r, ['run', '--reuse-check']);
+  assert.equal(c.code, 0, c.out);
+  assert.ok(agg(r, c.id).batches.every((b) => b.status === 'PASS' && !b.reused_from), 'không mẻ nào bị bỏ chạy');
+  const m = metricsOf(r, c.id);
+  assert.deepEqual([m.reuse_checked, m.reuse_false_hits], [3, 0]);
+  assert.equal(cli(r, ['inspect', '--run-id', c.id, '--require-full']).code, 0);
+});
+
+test('ATM-6c trúng sai (kết quả khác) ⇒ báo, tắt --reuse tới khi có lượt kiểm chéo sạch; vân tay đỏ vẫn không dùng lại', () => {
+  const r = repo();
+  cli(r, ['run', '--fingerprint']);
+  const bad = cli(r, ['run', '--reuse-check'], { ATM_FLAKY: '1' });
+  assert.equal(metricsOf(r, bad.id).reuse_false_hits, 1, bad.out);
+  assert.deepEqual(agg(r, bad.id).reuse.false_hits.map((f) => f.files), [['test/flaky.test.mjs']]);
+  const off = cli(r, ['run', '--reuse']);
+  assert.match(off.out, /reuse: OFF/);
+  assert.equal(agg(r, off.id).reuse.blocked_by, bad.id);
+  assert.ok(agg(r, off.id).batches.every((b) => !b.reused_from));
+  assert.equal(metricsOf(r, cli(r, ['run', '--reuse-check']).id).reuse_false_hits, 0);
+  const on = cli(r, ['run', '--reuse']);
+  assert.equal(statusOf(r, on.id)['test/a.test.mjs'], 'REUSED_VERIFIED');
+  assert.equal(statusOf(r, on.id)['test/flaky.test.mjs'], 'PASS');
+});
+
+test('ATM-6c trúng sai cả khi vẫn PASS nhưng số ca khác', () => {
+  const r = repo({ 'test/n.test.mjs': "import { test } from 'node:test';\ntest('1', () => {});\nif (process.env.ATM_MORE) test('2', () => {});\n" });
+  cli(r, ['run', '--fingerprint']);
+  const c = cli(r, ['run', '--reuse-check'], { ATM_MORE: '1' });
+  assert.equal(statusOf(r, c.id)['test/n.test.mjs'], 'PASS');
+  assert.equal(metricsOf(r, c.id).reuse_false_hits, 1, c.out);
+});
+
+test('ATM-6c commit đổi giữa lượt nguồn ⇒ vân tay chụp lúc đầu không còn đúng ⇒ không dùng lại từ lượt đó', () => {
+  const r = repo({ 'test/b.test.mjs': "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('x', () => { if (process.env.ATM_COMMIT) spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@test.invalid', 'commit', '-q', '--allow-empty', '-m', 'x']); });\n" });
+  const moved = cli(r, ['run', '--fingerprint'], { ATM_COMMIT: '1' });
+  assert.match(moved.out, /SOURCE_CHANGED/);
+  const again = cli(r, ['run', '--reuse']);
+  assert.match(again.out, /reuse: 0\/5 batch/, again.out);
+  assert.equal(agg(r, again.id).reuse.misses.outcome, 4);
+});
+
+test('ATM-6c --reuse và --reuse-check không đi cùng nhau', () => {
+  assert.equal(cli(repo(), ['run', '--reuse', '--reuse-check']).code, 2);
+});
