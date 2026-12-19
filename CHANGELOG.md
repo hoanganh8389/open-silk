@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 05:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4…7 -->
+- **Docs:** roadmap for Adaptive Test Memory ATM-4…7 (impact mapping, impact cache, evidence cache, safe selective testing) with acceptance criteria and a Lean review: impact edges are derived from code and Trust Silks, never kept in a new registry; reuse reads the existing evidence ledger; anything uncertain runs the full scope; release gates keep `--require-full`. Nothing is skipped yet.
+- **Environment note:** AT-01 and AT-31 pass again once `set-cookie-parser@4.1.1` is in the local pnpm store (offline install).
+
 <!-- [2026-12-19 05:42 PM Johnny Chu - Chu Hoàng Anh] L-216 -->
 - **Tests:** test run-logs no longer land in the repo (L-216, a repeat of L-07). `test/_csdl.mjs` points `DATA_DIR` at a per-process temp directory when a test file has not set one, `.gitignore` ignores `packages/*/data/`, and the three test `kiem-khai-bao` JSONL files that had been committed are removed from git. New test `l216-data-dir.test.mjs`.
 
