@@ -14,14 +14,16 @@ import { prioritizePlan, readTrustSilks } from './priority.js';
 import type { PlanShadow } from './plan-memory.js';
 import { changedFiles, shadowPlan, shadowSelect, type ShadowChange } from './shadow.js';
 import { areaDigest, diskScan, fileHasher, impactOf, impactRoots, reachOf, readBlobIds, readWorkspace } from './impact.js';
+import { shadowReport, type ShadowReport } from './shadow-report.js';
 import { runPlan, type RunOptions, type RunOutcome } from './run.js';
 import { findReuse, isHit, keyOf, reuseBlockedBy, reuseStats } from './reuse.js';
 
 const HELP = `bizcity-test — run an app's tests with a bounded pool, one database per batch and recorded evidence
 
   bizcity-test plan    [--config bizcity.test.json] [--prioritize] [--shadow-since REF [--impact]] [--json]
-  bizcity-test run     [--config …] [--workers N] [--prioritize] [--shadow-since REF] [--fingerprint] [--reuse | --reuse-check] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
+  bizcity-test run     [--config …] [--workers N] [--prioritize] [--shadow-since REF [--impact]] [--fingerprint] [--reuse | --reuse-check] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
   bizcity-test inspect --run-id RUN_ID [--require-full] [--config …]
+  bizcity-test shadow  [--json] [--config …]   what the recorded shadow runs say about the selection
   bizcity-test clean   --run-id RUN_ID [--config …]   drop databases a killed run left behind
 
 Database apps need TEST_DATABASE_URL (a test server). DATABASE_URL is never used.
@@ -30,6 +32,8 @@ Database apps need TEST_DATABASE_URL (a test server). DATABASE_URL is never used
   and the run reports the failing files the proposal would have deferred (shadow_missed).
 --impact (with --shadow-since) adds the impact area derived from the code (imports, path literals, @bizcity-impact tags);
   a lockfile / package.json / tsconfig / SQL / runner change proposes the full scope.
+shadow counts a run only when it ran every file, the proposal used --impact, was confident and did not fall back to full;
+  with no failing file the missed rate is UNKNOWN, not 0.
 --fingerprint records per batch the digest of its test files and of every repo file they reach (source_digest);
   a batch whose area is not fully known gets no source digest and can never be reused.
 --reuse (implies --fingerprint) does not run a batch whose fingerprint matches a verified passing child run on a clean
@@ -204,6 +208,18 @@ function printReuse(r: RunOutcome['reuse']): void {
   for (const f of r.false_hits.slice(0, 10)) console.log(`  FALSE HIT batch ${f.batch} ${f.files.join(', ')}: ${f.from} vs ${f.run_id}`);
 }
 
+// [2026-12-19 10:19 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7a — mỗi lượt một dòng, rồi tổng; tỉ lệ không có mẫu số ⇒ UNKNOWN
+function printShadowReport(r: ShadowReport, json: boolean | undefined): number {
+  if (json) { console.log(JSON.stringify(r, null, 2)); return 0; }
+  const pct = (n: number | null): string => (n === null ? 'UNKNOWN' : `${(n * 100).toFixed(1)} %`);
+  for (const x of r.runs) {
+    console.log(`${x.run_id} ${x.since_commit.slice(0, 8)}..${x.commit?.slice(0, 8) ?? '?'}${x.dirty ? ' dirty' : ''} ${x.use} · changed ${x.changed} · would run ${x.proposed}/${x.planned} · failing ${x.failed.length} · missed ${x.missed.length}`);
+    for (const m of x.missed) console.log(`  missed ${m.file} (retry: ${m.retry ?? 'none'})`);
+  }
+  console.log(`shadow: ${r.counted}/${r.runs.length} run(s) counted${r.unreadable ? `, ${r.unreadable} unreadable` : ''} over ${r.changes} clean change(s) · would run ${pct(r.proposed_share)} of the files · failing ${r.failing} · missed ${r.missed} (${r.missed_passed_on_retry} passed on retry) · missed rate ${pct(r.missed_rate)}`);
+  return 0;
+}
+
 async function run(values: Values): Promise<number> {
   const app = appOf(values);
   const plan = retryPlan(app, planOf(app, values.prioritize, values['shadow-since'], values.impact), values);
@@ -282,6 +298,7 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'plan') return printPlan(planOf(appOf(values), values.prioritize, values['shadow-since'], values.impact), values.json);
     if (command === 'run') return await run(values);
     if (command === 'inspect') return inspect(values);
+    if (command === 'shadow') return printShadowReport(shadowReport(appOf(values).root), values.json);
     if (command === 'clean') return await clean(values);
     console.error(`unknown command "${command}"`);
     return 2;
