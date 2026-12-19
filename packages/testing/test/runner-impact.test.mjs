@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { diskScan, impactOf, reachOf, scanText } from '../dist/runner/impact.js';
+import { diskScan, impactOf, impactRoots, reachOf, scanText } from '../dist/runner/impact.js';
 import { shadowSelect } from '../dist/runner/shadow.js';
 
 const BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'bizcity-test.mjs');
@@ -122,6 +122,33 @@ test('ATM-4a không tới được ⇒ unmapped, không tự tin; tới được
   const plain = shadowSelect(TESTS, [], '', change);
   assert.equal(plain.basis, 'trust-silk');
   assert.equal(plain.analyzer, undefined, 'không --impact ⇒ hình dạng cũ, không trường mới');
+});
+
+// [2026-12-19 07:12 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4b — cạnh Silk → verifier → import; tệp đề xuất nào cũng có lý do
+const SV = { id: 'trust.v', version: '0.1.0', commit: '', path: 'docs/silk/trust.v.silk.md', digest: 'v', refs: ['test/c.test.mjs', 'tools/v.mjs'], failures: 0 };
+const VERIFIER = { 'tools/v.mjs': "import '../src/deep.js';\n" };
+
+test('ATM-4b Silk nêu verifier: thay đổi tới verifier qua import ⇒ test của Silk, lý do Silk ⇐ chuỗi import', () => {
+  const dir = fixture(VERIFIER);
+  const roots = impactRoots(TESTS, SV.refs, dir);
+  assert.deepEqual(roots.slice(TESTS.length), ['tools/v.mjs'], 'verifier là gốc thêm, test không lặp');
+  const change = { since: 'main', commit: 'abc', files: ['src/deep.ts'] };
+  const s = shadowSelect(TESTS, [SV], '', { ...change, impact: impactOf(reachOf(dir, roots, diskScan(dir)), change.files) });
+  const c = s.impacted.find((i) => i.file === 'test/c.test.mjs');
+  assert.deepEqual(c?.reasons, ['trust.v@0.1.0 ⇐ import: src/deep.ts ← tools/v.mjs']);
+  assert.equal(s.broad, 2, 'chỉ đếm tệp test trong kế hoạch (dyn, scan), không đếm verifier');
+  // đối chứng: không có Silk thì test/c không bị kéo vào (nó không import deep)
+  const plain = shadowSelect(TESTS, [], '', { ...change, impact: impactOf(reachOf(dir, roots, diskScan(dir)), change.files) });
+  assert.ok(!plain.impacted.some((i) => i.file === 'test/c.test.mjs'));
+});
+
+test('ATM-4b (AT-4b) mọi tệp đề xuất có ít nhất một lý do, trong mọi tình huống', () => {
+  const dir = fixture(VERIFIER);
+  const roots = impactRoots(TESTS, SV.refs, dir);
+  for (const files of [['src/deep.ts'], ['src/c.ts'], ['package.json'], ['docs/readme.md'], ['test/c.test.mjs'], [SV.path], ['tools/v.mjs']]) {
+    const s = shadowSelect(TESTS, [SV], '', { since: 'main', commit: 'abc', files, impact: impactOf(reachOf(dir, roots, diskScan(dir)), files) });
+    for (const i of s.impacted) assert.ok(i.reasons.length > 0 && i.reasons.every((r) => r.length > 0), `${files}: ${i.file}`);
+  }
 });
 
 test('ATM-4a CLI: plan --shadow-since HEAD~1 --impact --json mang analyzer và lý do import; lượt không bị đổi', () => {
