@@ -7,6 +7,14 @@ import pg from 'pg';
 // [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — tên CSDL thử có hậu tố theo worktree: nhiều lane dùng chung một máy Postgres thử; tên cố định ⇒ DROP DATABASE … WITH (FORCE) của lane này cắt kết nối test của lane kia (tệp hỏng lúc nạp, chập chờn)
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+// [2026-12-19 05:35 PM Johnny Chu - Chu Hoàng Anh] L-216 (lặp L-07) — lõi ghi run-log vào DATA_DIR, mặc định ./data = thư mục đang chạy (packages/platform khi chạy test)
+//   ⇒ ba tệp data/nhat-ky/kiem-khai-bao/*.jsonl của test đã lọt vào git và làm cây làm việc bẩn giữa lượt. Tệp test chưa đặt DATA_DIR thì dùng thư mục tạm
+//   riêng của tiến trình (tệp test tự đặt sau đó vẫn thắng: run-log đọc biến lúc ghi).
+if (!process.env.DATA_DIR) process.env.DATA_DIR = mkdtempSync(path.join(tmpdir(), 'oc-test-data-'));
 
 export const base = process.env.TEST_DATABASE_URL;
 export const skip = !base && 'không có TEST_DATABASE_URL';
