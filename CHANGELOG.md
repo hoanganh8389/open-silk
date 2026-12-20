@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 09:23 PM Johnny Chu - Chu Hoàng Anh] L1-06 -->
+- **Platform (server-side field masking):** closes two leaks of a column the viewer may not see — the list totals row summed it, and search could probe it. Filtering or sorting by such a column is now refused with `FORBIDDEN` (the page cursor carried its value). New: `maskFields(value, rules, viewer)` in `core/field-mask` for documents with lines and hand-written routes, and `measurePermissions` on `defineReport` (a measure without permission is left out of columns, rows, totals and exports).
+
 <!-- [2026-12-20 08:40 PM Johnny Chu - Chu Hoàng Anh] L1-03 -->
 - **Platform (ADR-0021 D2 + D4):** a permission can declare `separation: 'not_creator'` (core or module manifest). On a stored document the engine then refuses its maker (`createdBy`, plus `alsoMadeBy`) with `AUTHZ-SEPARATION`; a missing maker is refused, API keys cannot be the second person, and no rule or role turns it off. New: `authorizeDocument` / `requireDocument` and `ctx.authz.require(permission, resource, purpose?)`, which run the engine even for tenant-wide permission holders. Nothing changes for permissions that do not declare separation or handlers that do not call the new API.
   - API snapshot: `ActionContext.authz` is a new required member. Only the core builds `ActionContext`; code that hand-builds a fake context (for example in tests) must add it.
