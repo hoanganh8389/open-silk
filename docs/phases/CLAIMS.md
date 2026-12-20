@@ -375,3 +375,4 @@
 | ADR | 0007 | I | lớp cache chung: lõi ghép phạm vi vào khoá, có trần, có số đo <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | viết, **đề xuất** — chờ Q-C-1…4 |
 <!-- [2026-12-13 03:35 AM Johnny Chu - Chu Hoàng Anh] RELEASE-0.8.0 — trả chỗ: đã phát hành v0.8.0 (#690, 22463505); nợ N-080-1…3 ở 55-DIEU-KIEN-0-8-0 -->
 <!-- [2026-12-13 03:35 AM Johnny Chu - Chu Hoàng Anh] UAR-06a-SNAPSHOT — trả chỗ: #687, có trong v0.8.0 -->
+<!-- [2026-12-20 10:16 PM Johnny Chu - Chu Hoàng Anh] L1-12 (#815) — trả chỗ: đã merge (#866), chưa có trong bản phát hành -->
