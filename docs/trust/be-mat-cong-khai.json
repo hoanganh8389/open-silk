@@ -284,6 +284,23 @@
       "date": "2026-12-19",
       "reason": "examples/personal-assets (BC-03 restore smoke, Q-STAB-4 A) dùng thêm fingerprintDatabase và compareFingerprints, đã có trong lõi: khai vào bề mặt được bảo vệ khi phát hành 0.9.7. Chỉ thêm hai tên; không ghi lại cả bề mặt (--ghi sẽ bỏ 23 mục).",
       "them": 2
+    },
+    {
+      "date": "2026-12-20",
+      "reason": "L1-03 (ADR-0021 D2 + D4, open-silk #863, chủ duyệt merge 2026-12-20): ActionContext thêm authz (bắt buộc; chỉ lõi dựng đối tượng), thêm mã lý do AUTHZ_SEPARATION, AuthzResourceContext thêm alsoMadeBy (tuỳ chọn). allowedScope / authorizeScoped / requireScope / AuthzAssignment chỉ đổi thứ tự in các vế union.",
+      "them": 0,
+      "doi": 8,
+      "doiVD": [
+        "contracts/index#registerErrorRemedies",
+        "platform/core/actions#ActionContext",
+        "platform/core/authz/scope#allowedScope",
+        "platform/core/authz/scope#authorizeScoped",
+        "platform/core/authz/scope#requireScope",
+        "platform/core/authz/types#AUTHZ_REASONS",
+        "platform/core/authz/types#AuthzAssignment",
+        "platform/core/authz/types#AuthzResourceContext"
+      ],
+      "mat": []
     }
   ],
   "entries": [
@@ -364,8 +381,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "(d: { roles?: Record<string, string>; remedies?: Partial<Record<ErrorCode | \"LEDGER_DIAGNOSTICS_FAILED\" | \"LEDGER_APPEND_ONLY\" | \"DB_UNIQUE_VIOLATION\" | \"DB_IN_USE\" | \"DB_REFERENCE_MISSING\" | \"VERSION_STALE\" | \"VERSION_CONTENT_MISMATCH\" | \"DOC_NOT_DRAFT\" | \"SETUP_NOT_EMPTY\" | \"SETUP_RUNNING\" | \"SAMPLE_TENANT\" | \"SAMPLE_EXISTS\" | \"DOC_CANCELLED\" | \"DOC_SOURCE_READONLY\" | \"AXIS_READ_ONLY\" | \"AXIS_TRANSFERRING\" | \"DOC_ALREADY_CONFIRMED\" | \"INTAKE_ITEM_CLOSED\" | \"LEDGER_ALREADY_REVERSED\" | \"LEDGER_NO_SOURCE_EVENT\" | \"LEDGER_HEADER_EDIT_FROM_APP\" | \"POSTING_RULE_MISSING\" | \"POSTING_CONFIG_MISSING\" | \"POSTING_REASON_KIND\" | \"AUTHZ_PERM_UNKNOWN\" | \"AUTHZ_PERM_REMOVED\" | \"AUTHZ_PERM_NOT_GRANTED_YET\" | \"AUTHZ_HIGH_RISK_DELEGATION\" | \"AUTHZ_DENIED_BY_RULE\" | \"AUTHZ_CONDITION\" | \"AUTHZ_NO_ALLOW\" | \"AUTHZ_NO_ASSIGNMENT\" | \"AUTHZ_SCOPE_NO_LOCATION\" | \"AUTHZ_SCOPE_NOT_USER\" | \"AUTHZ_SCOPE_TENANT\" | \"AUTHZ_USER_ONLY\" | \"AUTHZ_OWN_DOCUMENT_ONLY\" | \"AUTHZ_SELF_ASSIGN\" | \"AUTHZ_ROLE_EXCEEDS_GRANTOR\" | \"AUTHZ_LAST_OWNER\" | \"AUTH_INVALID_CREDENTIALS\" | \"AUTH_ACCOUNT_DISABLED\" | \"AUTH_TEMPORARILY_LOCKED\" | \"AUTH_THROTTLED\" | \"AUTH_SESSION_REVOKED\" | \"AUTH_REFRESH_REUSED\" | \"AUTH_TOKEN_INVALID\" | \"AUTH_PASSWORD_WEAK\" | \"AUTH_PASSWORD_CHANGE_REQUIRED\" | \"AUTH_STEP_UP_REQUIRED\" | \"AUTH_SIGNUP_DISABLED\" | \"USER_EMAIL_TAKEN\" | \"EMAIL_CHANNEL_MISSING\" | \"LIBRARY_BLOCKED\" | \"LIBRARY_DISABLED\" | \"LIBRARY_PROPOSAL_STATE\" | \"POLICY_VERSION_GAP\" | \"POLICY_VERSION_CLOSED\" | \"POLICY_RETIRED\" | \"POLICY_BACKDATED\" | \"POLICY_REVIEW_NOT_OPEN\" | \"POS_NOT_SUPPORTED_YET\" | \"POS_UNKNOWN_SKU\" | \"POS_TAX_NOT_DECLARED\" | \"POS_PRICE_CHANGED\" | \"POS_DISCOUNT_TOO_LARGE\" | \"POS_CASH_INSUFFICIENT\" | \"POS_NO_CASH_METHOD\" | \"POS_UNKNOWN_METHOD\" | \"POS_DUPLICATE_METHOD\" | \"POS_SPLIT_MISMATCH\" | \"POS_UNKNOWN_CUSTOMER\" | \"POS_BAD_PHONE\" | \"POS_MISSING_NAME\" | \"POS_UNKNOWN_BRANCH\" | \"POS_BRANCH_REQUIRED\" | \"POS_ORDER_ID_REUSED\" | \"POS_CODE_TAKEN\" | \"POS_RETURN_QTY\" | \"POS_RETURN_EXPIRED\" | \"POS_RETURN_OTHER_SHOP\" | \"POS_ORDER_NOT_RETURNABLE\" | \"POS_RETURN_REASON\" | \"POS_REFUND_METHOD\" | \"POS_GIFT_REQUIRED\" | \"POS_EXCHANGE_LOWER\" | \"POS_EXCHANGE_CUSTOMER\" | \"POS_CANCEL_COMPLETED\" | \"POS_RETURN_ID_REUSED\" | \"POS_SHIFT_ALREADY_OPEN\" | \"POS_SHIFT_CLOSED\" | \"POS_SHIFT_BLOCKED\" | \"POS_QR_EXPIRED\" | \"POS_PAYMENT_MISMATCH\" | \"POS_ORDER_CANCELLED\" | \"POS_SHIFT_REQUIRED\" | \"POS_GIFT_WITHOUT_POLICY\" | \"POS_STOCK_SHORT\" | \"POS_MANUAL_DISCOUNT\" | \"POS_NO_PRICE\" | \"PHIEU_BAN_STOCK_SHORT\" | \"KHO_STOCK_SHORT\" | \"PHIEU_BAN_ORDER_EXPIRED\" | \"PHIEU_BAN_NO_HOLD_WAREHOUSE\" | \"PHIEU_BAN_OVER_REMAINING\" | \"PHIEU_BAN_ORDER_STATE\" | \"POS_RETURN_TAX_INVOICE\" | \"POS_RETURN_LOYALTY_GIFT\" | \"POS_RETURN_NO_BAD_WAREHOUSE\" | \"POS_RETURN_CONDITION\" | \"POS_PROMO_QUOTA\" | \"PHIEU_BAN_PROMO_QUOTA\" | \"POS_PROMO_DRAFT_STATE\" | \"VOUCHER_NOT_FOUND\" | \"VOUCHER_NOT_OWNER\" | \"VOUCHER_USED\" | \"VOUCHER_REVOKED\" | \"VOUCHER_EXPIRED\" | \"VOUCHER_MIN_ORDER\" | \"VOUCHER_NOT_APPLICABLE\" | \"VOUCHER_NO_ROOM\" | \"VOUCHER_NEED_CUSTOMER\" | \"VOUCHER_UNAVAILABLE\" | \"VOUCHER_PAYMENT_METHOD\" | \"VOUCHER_CAMPAIGN_STATE\" | \"POS_GIFT_WAREHOUSE\" | \"POS_GIFT_STOCK_SHORT\" | \"POS_RETURN_APPROVAL_STATE\" | \"POS_RETURN_APPROVAL_MISMATCH\" | \"POS_SALE_SOURCE\" | \"POS_SALE_SOURCE_EXISTS\" | \"PHIEU_BAN_NO_SHIP_WAREHOUSE\" | \"PHIEU_BAN_NO_SHIP_FEE_ITEM\" | \"PHIEU_BAN_NO_COD_METHOD\" | \"PHIEU_BAN_SHIPMENT_STATE\" | \"PHIEU_BAN_COPY_SOURCE\" | \"POS_INVOICE_BUYER\" | \"BLOG_UNKNOWN\" | \"BLOG_NOT_LINKED\" | \"BLOG_REQUIRED\" | \"POS_LINK_CODE_INVALID\" | \"TENANT_ALREADY_LINKED\" | \"SECRETS_KEY_MISSING\" | \"SECRETS_KEY_INVALID\" | \"SECRETS_KEY_MISMATCH\" | \"SECRETS_KEY_CREATE\" | \"SECRETS_CORRUPT\" | \"SYNC_ENVELOPE_INVALID\" | \"SYNC_SCHEMA_UNSUPPORTED\" | \"SYNC_TOO_LARGE\" | \"SYNC_SIGNATURE_INVALID\" | \"SYNC_SIGNATURE_EXPIRED\" | \"SYNC_KEY_REVOKED\" | \"SYNC_PEER_NOT_ALLOWED\" | \"SYNC_TARGET_UNKNOWN\" | \"SYNC_CONTENT_MISMATCH\" | \"SYNC_BUSY\" | \"SYNC_NOT_RETRYABLE\" | \"SYNC_NOT_QUARANTINED\", Remedy>>; stopTheLineRole?: string; }): void",
-      "fp": "d4e3ccba8351"
+      "sig": "(d: { roles?: Record<string, string>; remedies?: Partial<Record<ErrorCode | \"LEDGER_DIAGNOSTICS_FAILED\" | \"LEDGER_APPEND_ONLY\" | \"DB_UNIQUE_VIOLATION\" | \"DB_IN_USE\" | \"DB_REFERENCE_MISSING\" | \"VERSION_STALE\" | \"VERSION_CONTENT_MISMATCH\" | \"DOC_NOT_DRAFT\" | \"SETUP_NOT_EMPTY\" | \"SETUP_RUNNING\" | \"SAMPLE_TENANT\" | \"SAMPLE_EXISTS\" | \"DOC_CANCELLED\" | \"DOC_SOURCE_READONLY\" | \"AXIS_READ_ONLY\" | \"AXIS_TRANSFERRING\" | \"DOC_ALREADY_CONFIRMED\" | \"INTAKE_ITEM_CLOSED\" | \"LEDGER_ALREADY_REVERSED\" | \"LEDGER_NO_SOURCE_EVENT\" | \"LEDGER_HEADER_EDIT_FROM_APP\" | \"POSTING_RULE_MISSING\" | \"POSTING_CONFIG_MISSING\" | \"POSTING_REASON_KIND\" | \"AUTHZ_PERM_UNKNOWN\" | \"AUTHZ_PERM_REMOVED\" | \"AUTHZ_PERM_NOT_GRANTED_YET\" | \"AUTHZ_HIGH_RISK_DELEGATION\" | \"AUTHZ_SEPARATION\" | \"AUTHZ_DENIED_BY_RULE\" | \"AUTHZ_CONDITION\" | \"AUTHZ_NO_ALLOW\" | \"AUTHZ_NO_ASSIGNMENT\" | \"AUTHZ_SCOPE_NO_LOCATION\" | \"AUTHZ_SCOPE_NOT_USER\" | \"AUTHZ_SCOPE_TENANT\" | \"AUTHZ_USER_ONLY\" | \"AUTHZ_OWN_DOCUMENT_ONLY\" | \"AUTHZ_SELF_ASSIGN\" | \"AUTHZ_ROLE_EXCEEDS_GRANTOR\" | \"AUTHZ_LAST_OWNER\" | \"AUTH_INVALID_CREDENTIALS\" | \"AUTH_ACCOUNT_DISABLED\" | \"AUTH_TEMPORARILY_LOCKED\" | \"AUTH_THROTTLED\" | \"AUTH_SESSION_REVOKED\" | \"AUTH_REFRESH_REUSED\" | \"AUTH_TOKEN_INVALID\" | \"AUTH_PASSWORD_WEAK\" | \"AUTH_PASSWORD_CHANGE_REQUIRED\" | \"AUTH_STEP_UP_REQUIRED\" | \"AUTH_SIGNUP_DISABLED\" | \"USER_EMAIL_TAKEN\" | \"EMAIL_CHANNEL_MISSING\" | \"LIBRARY_BLOCKED\" | \"LIBRARY_DISABLED\" | \"LIBRARY_PROPOSAL_STATE\" | \"POLICY_VERSION_GAP\" | \"POLICY_VERSION_CLOSED\" | \"POLICY_RETIRED\" | \"POLICY_BACKDATED\" | \"POLICY_REVIEW_NOT_OPEN\" | \"POS_NOT_SUPPORTED_YET\" | \"POS_UNKNOWN_SKU\" | \"POS_TAX_NOT_DECLARED\" | \"POS_PRICE_CHANGED\" | \"POS_DISCOUNT_TOO_LARGE\" | \"POS_CASH_INSUFFICIENT\" | \"POS_NO_CASH_METHOD\" | \"POS_UNKNOWN_METHOD\" | \"POS_DUPLICATE_METHOD\" | \"POS_SPLIT_MISMATCH\" | \"POS_UNKNOWN_CUSTOMER\" | \"POS_BAD_PHONE\" | \"POS_MISSING_NAME\" | \"POS_UNKNOWN_BRANCH\" | \"POS_BRANCH_REQUIRED\" | \"POS_ORDER_ID_REUSED\" | \"POS_CODE_TAKEN\" | \"POS_RETURN_QTY\" | \"POS_RETURN_EXPIRED\" | \"POS_RETURN_OTHER_SHOP\" | \"POS_ORDER_NOT_RETURNABLE\" | \"POS_RETURN_REASON\" | \"POS_REFUND_METHOD\" | \"POS_GIFT_REQUIRED\" | \"POS_EXCHANGE_LOWER\" | \"POS_EXCHANGE_CUSTOMER\" | \"POS_CANCEL_COMPLETED\" | \"POS_RETURN_ID_REUSED\" | \"POS_SHIFT_ALREADY_OPEN\" | \"POS_SHIFT_CLOSED\" | \"POS_SHIFT_BLOCKED\" | \"POS_QR_EXPIRED\" | \"POS_PAYMENT_MISMATCH\" | \"POS_ORDER_CANCELLED\" | \"POS_SHIFT_REQUIRED\" | \"POS_GIFT_WITHOUT_POLICY\" | \"POS_STOCK_SHORT\" | \"POS_MANUAL_DISCOUNT\" | \"POS_NO_PRICE\" | \"PHIEU_BAN_STOCK_SHORT\" | \"KHO_STOCK_SHORT\" | \"PHIEU_BAN_ORDER_EXPIRED\" | \"PHIEU_BAN_NO_HOLD_WAREHOUSE\" | \"PHIEU_BAN_OVER_REMAINING\" | \"PHIEU_BAN_ORDER_STATE\" | \"POS_RETURN_TAX_INVOICE\" | \"POS_RETURN_LOYALTY_GIFT\" | \"POS_RETURN_NO_BAD_WAREHOUSE\" | \"POS_RETURN_CONDITION\" | \"POS_PROMO_QUOTA\" | \"PHIEU_BAN_PROMO_QUOTA\" | \"POS_PROMO_DRAFT_STATE\" | \"VOUCHER_NOT_FOUND\" | \"VOUCHER_NOT_OWNER\" | \"VOUCHER_USED\" | \"VOUCHER_REVOKED\" | \"VOUCHER_EXPIRED\" | \"VOUCHER_MIN_ORDER\" | \"VOUCHER_NOT_APPLICABLE\" | \"VOUCHER_NO_ROOM\" | \"VOUCHER_NEED_CUSTOMER\" | \"VOUCHER_UNAVAILABLE\" | \"VOUCHER_PAYMENT_METHOD\" | \"VOUCHER_CAMPAIGN_STATE\" | \"POS_GIFT_WAREHOUSE\" | \"POS_GIFT_STOCK_SHORT\" | \"POS_RETURN_APPROVAL_STATE\" | \"POS_RETURN_APPROVAL_MISMATCH\" | \"POS_SALE_SOURCE\" | \"POS_SALE_SOURCE_EXISTS\" | \"PHIEU_BAN_NO_SHIP_WAREHOUSE\" | \"PHIEU_BAN_NO_SHIP_FEE_ITEM\" | \"PHIEU_BAN_NO_COD_METHOD\" | \"PHIEU_BAN_SHIPMENT_STATE\" | \"PHIEU_BAN_COPY_SOURCE\" | \"POS_INVOICE_BUYER\" | \"BLOG_UNKNOWN\" | \"BLOG_NOT_LINKED\" | \"BLOG_REQUIRED\" | \"POS_LINK_CODE_INVALID\" | \"TENANT_ALREADY_LINKED\" | \"SECRETS_KEY_MISSING\" | \"SECRETS_KEY_INVALID\" | \"SECRETS_KEY_MISMATCH\" | \"SECRETS_KEY_CREATE\" | \"SECRETS_CORRUPT\" | \"SYNC_ENVELOPE_INVALID\" | \"SYNC_SCHEMA_UNSUPPORTED\" | \"SYNC_TOO_LARGE\" | \"SYNC_SIGNATURE_INVALID\" | \"SYNC_SIGNATURE_EXPIRED\" | \"SYNC_KEY_REVOKED\" | \"SYNC_PEER_NOT_ALLOWED\" | \"SYNC_TARGET_UNKNOWN\" | \"SYNC_CONTENT_MISMATCH\" | \"SYNC_BUSY\" | \"SYNC_NOT_RETRYABLE\" | \"SYNC_NOT_QUARANTINED\", Remedy>>; stopTheLineRole?: string; }): void",
+      "fp": "95cc8e6b21fb"
     },
     {
       "key": "contracts/index#registerFindingsData",
@@ -496,8 +513,8 @@
         "open-cake",
         "open-ketoan"
       ],
-      "sig": "{ actions: { call<O = unknown>(id: string, input: unknown): Promise<O>; }; actor: { id: string; name: string; kind: \"user\" | \"apikey\"; }; afterCommit: (fn: () => void | Promise<void>) => void; branchScope: readonly string[]; can: (permission: `${string}:${string}`) => boolean; data: { tx: Transaction<Database>; module<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<T>; item<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<ItemResult<T>>; }; documents: { nextNumber(series: string, opts?: { date?: string; width?: number; }): Promise<string>; saveVersion(docRef: string, snapshot: unknown): Promise<number>; versions(docRef: string): Promise<DocumentVersion[]>; link(from: string, to: string, role: \"source\" | \"reverses\" | \"replaces\" | \"settles\" | \"attachesTo\" | \"ledger\" | \"applies\" | \"uses\" | \"adjusts\"): Promise<void>; links(docRef: string): Promise<DocumentLink[]>; attach(docRef: string, file: FileInput, meta?: { kind?: string; note?: string; }): Promise<AttachmentRef>; attachments(docRef: string): Promise<AttachmentRef[]>; sign(docRef: string, role: string): Promise<DocumentSignature>; signatures(docRef: string): Promise<DocumentSignature[]>; unsign(docRef: string, role: string): Promise<void>; create(type: string, input: DocumentHeaderInput): Promise<DocumentHeader>; get(docRef: string): Promise<DocumentHeader>; update(docRef: string, patch: DocumentHeaderInput): Promise<DocumentHeader>; transition(docRef: string, verb: string, input?: { reason?: string; }): Promise<DocumentHeader & { ledger: boolean; }>; note(docRef: string, body: string): Promise<void>; archive(docRef: string, reason: string): Promise<void>; restore(docRef: string): Promise<void>; activities(docRef: string): Promise<{ kind: \"system\" | \"create\" | \"transition\" | \"note\" | \"meta\" | \"archive\" | \"restore\"; from: string; to: string; reason: string; body: string; data: Record<string, unknown>; actor: string; at: string; }[]>; }; dryRun: boolean; events: { emit(type: string, data: Record<string, unknown>, opts: { subject: string; version?: number; dedupeKey?: string; }): Promise<string>; }; evidence: { note(key: string, value: unknown): void; }; http: ActionHttp; idempotencyKey?: string; legacyAuth: AuthContext; libraries: ActionLibraries; meta: ActionMeta; notify: { send(n: NotifyInput): Promise<string>; }; port: <T>(key: PortKey<T>) => T; requestId: string; secrets: SecretsApi; settings: { get<T = unknown>(key: string): Promise<T>; }; tenant: { id: string; }; trace: { step<T>(name: string, fn: () => Promise<T>): Promise<T>; }; userMeta: UserMetaApi }",
-      "fp": "93fbc08b161b"
+      "sig": "{ actions: { call<O = unknown>(id: string, input: unknown): Promise<O>; }; actor: { id: string; name: string; kind: \"user\" | \"apikey\"; }; afterCommit: (fn: () => void | Promise<void>) => void; authz: { require(permission: `${string}:${string}`, resource: AuthzResourceContext, purpose?: \"approve\" | \"operate\" | \"report\" | \"export\"): Promise<void>; }; branchScope: readonly string[]; can: (permission: `${string}:${string}`) => boolean; data: { tx: Transaction<Database>; module<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<T>; item<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<ItemResult<T>>; }; documents: { nextNumber(series: string, opts?: { date?: string; width?: number; }): Promise<string>; saveVersion(docRef: string, snapshot: unknown): Promise<number>; versions(docRef: string): Promise<DocumentVersion[]>; link(from: string, to: string, role: \"source\" | \"reverses\" | \"replaces\" | \"settles\" | \"attachesTo\" | \"ledger\" | \"applies\" | \"uses\" | \"adjusts\"): Promise<void>; links(docRef: string): Promise<DocumentLink[]>; attach(docRef: string, file: FileInput, meta?: { kind?: string; note?: string; }): Promise<AttachmentRef>; attachments(docRef: string): Promise<AttachmentRef[]>; sign(docRef: string, role: string): Promise<DocumentSignature>; signatures(docRef: string): Promise<DocumentSignature[]>; unsign(docRef: string, role: string): Promise<void>; create(type: string, input: DocumentHeaderInput): Promise<DocumentHeader>; get(docRef: string): Promise<DocumentHeader>; update(docRef: string, patch: DocumentHeaderInput): Promise<DocumentHeader>; transition(docRef: string, verb: string, input?: { reason?: string; }): Promise<DocumentHeader & { ledger: boolean; }>; note(docRef: string, body: string): Promise<void>; archive(docRef: string, reason: string): Promise<void>; restore(docRef: string): Promise<void>; activities(docRef: string): Promise<{ kind: \"system\" | \"create\" | \"transition\" | \"note\" | \"meta\" | \"archive\" | \"restore\"; from: string; to: string; reason: string; body: string; data: Record<string, unknown>; actor: string; at: string; }[]>; }; dryRun: boolean; events: { emit(type: string, data: Record<string, unknown>, opts: { subject: string; version?: number; dedupeKey?: string; }): Promise<string>; }; evidence: { note(key: string, value: unknown): void; }; http: ActionHttp; idempotencyKey?: string; legacyAuth: AuthContext; libraries: ActionLibraries; meta: ActionMeta; notify: { send(n: NotifyInput): Promise<string>; }; port: <T>(key: PortKey<T>) => T; requestId: string; secrets: SecretsApi; settings: { get<T = unknown>(key: string): Promise<T>; }; tenant: { id: string; }; trace: { step<T>(name: string, fn: () => Promise<T>): Promise<T>; }; userMeta: UserMetaApi }",
+      "fp": "a0416d41c37e"
     },
     {
       "key": "platform/core/actions#ActionHttp",
@@ -1232,16 +1249,16 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "(auth: AuthContext, permission: `${string}:${string}`, purpose?: \"approve\" | \"export\" | \"operate\" | \"report\", conn?: Db): Promise<AuthzScopeResult>",
-      "fp": "8505045c36b1"
+      "sig": "(auth: AuthContext, permission: `${string}:${string}`, purpose?: \"approve\" | \"operate\" | \"report\" | \"export\", conn?: Db): Promise<AuthzScopeResult>",
+      "fp": "63edd4485911"
     },
     {
       "key": "platform/core/authz/scope#authorizeScoped",
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "(auth: AuthContext, permission: `${string}:${string}`, resource: AuthzResourceContext, purpose?: \"approve\" | \"export\" | \"operate\" | \"report\", conn?: Db): Promise<ScopedDecision>",
-      "fp": "86e2956fd0d8"
+      "sig": "(auth: AuthContext, permission: `${string}:${string}`, resource: AuthzResourceContext, purpose?: \"approve\" | \"operate\" | \"report\" | \"export\", conn?: Db): Promise<ScopedDecision>",
+      "fp": "b32ca6f90804"
     },
     {
       "key": "platform/core/authz/scope#LanGanChiNhanh",
@@ -1264,8 +1281,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "(permission: `${string}:${string}`, resolve: ScopeResolver, opts?: { purpose?: \"approve\" | \"export\" | \"operate\" | \"report\"; }): (req: FastifyRequest<RouteGenericInterface, RawServerDefault, IncomingMessage, FastifySchema, FastifyTypeProviderDefault, unknown, FastifyBaseLogger, ResolveFastifyRequestType<FastifyTypeProviderDefault, FastifySchema, RouteGenericInterface>>, _reply: FastifyReply<RouteGenericInterface, RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, unknown, FastifySchema, FastifyTypeProviderDefault, unknown>) => Promise<void>",
-      "fp": "fb83848ee09e"
+      "sig": "(permission: `${string}:${string}`, resolve: ScopeResolver, opts?: { purpose?: \"approve\" | \"operate\" | \"report\" | \"export\"; }): (req: FastifyRequest<RouteGenericInterface, RawServerDefault, IncomingMessage, FastifySchema, FastifyTypeProviderDefault, unknown, FastifyBaseLogger, ResolveFastifyRequestType<FastifyTypeProviderDefault, FastifySchema, RouteGenericInterface>>, _reply: FastifyReply<RouteGenericInterface, RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, unknown, FastifySchema, FastifyTypeProviderDefault, unknown>) => Promise<void>",
+      "fp": "3440ec243c57"
     },
     {
       "key": "platform/core/authz/scope#restrictToScope",
@@ -1344,24 +1361,24 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "{ readonly ALLOW: \"AUTHZ-ALLOW\"; readonly UNKNOWN: \"AUTHZ-PERM-UNKNOWN\"; readonly NOT_GRANTED_YET: \"AUTHZ-PERM-NOT-GRANTED-YET\"; readonly REMOVED: \"AUTHZ-PERM-REMOVED\"; readonly NO_ASSIGNMENT: \"AUTHZ-NO-ASSIGNMENT\"; readonly NO_ALLOW: \"AUTHZ-NO-ALLOW\"; readonly DENIED_BY_RULE: \"AUTHZ-DENIED-BY-RULE\"; readonly CONDITION: \"AUTHZ-CONDITION\"; readonly HIGH_RISK_DELEGATION: \"AUTHZ-HIGH-RISK-DELEGATION\"; }",
-      "fp": "ea1ebe667b6b"
+      "sig": "{ readonly ALLOW: \"AUTHZ-ALLOW\"; readonly UNKNOWN: \"AUTHZ-PERM-UNKNOWN\"; readonly NOT_GRANTED_YET: \"AUTHZ-PERM-NOT-GRANTED-YET\"; readonly REMOVED: \"AUTHZ-PERM-REMOVED\"; readonly NO_ASSIGNMENT: \"AUTHZ-NO-ASSIGNMENT\"; readonly NO_ALLOW: \"AUTHZ-NO-ALLOW\"; readonly DENIED_BY_RULE: \"AUTHZ-DENIED-BY-RULE\"; readonly CONDITION: \"AUTHZ-CONDITION\"; readonly HIGH_RISK_DELEGATION: \"AUTHZ-HIGH-RISK-DELEGATION\"; readonly SEPARATION: \"AUTHZ-SEPARATION\"; }",
+      "fp": "aa7060f520f8"
     },
     {
       "key": "platform/core/authz/types#AuthzAssignment",
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "{ id: string; principalId: string; principalKind: \"user\" | \"apikey\" | \"agent\"; purposes: (\"approve\" | \"export\" | \"operate\" | \"report\")[]; revokedAt?: string; roleId: string; scopes: AuthzScope[]; validFrom?: string; validTo?: string }",
-      "fp": "cbcb75acac50"
+      "sig": "{ id: string; principalId: string; principalKind: \"user\" | \"apikey\" | \"agent\"; purposes: (\"approve\" | \"operate\" | \"report\" | \"export\")[]; revokedAt?: string; roleId: string; scopes: AuthzScope[]; validFrom?: string; validTo?: string }",
+      "fp": "6c393e875dd9"
     },
     {
       "key": "platform/core/authz/types#AuthzResourceContext",
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "{ amount?: number; branchId?: string; createdAt?: string; createdBy?: string; docDate?: string; id?: string; orgPath?: string; status?: string; type?: string; warehouseId?: string }",
-      "fp": "57b5869143d4"
+      "sig": "{ alsoMadeBy?: readonly string[]; amount?: number; branchId?: string; createdAt?: string; createdBy?: string; docDate?: string; id?: string; orgPath?: string; status?: string; type?: string; warehouseId?: string }",
+      "fp": "53b9c4cedcf3"
     },
     {
       "key": "platform/core/authz/types#AuthzRole",
