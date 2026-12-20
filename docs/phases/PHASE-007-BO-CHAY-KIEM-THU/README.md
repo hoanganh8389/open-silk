@@ -94,13 +94,7 @@ Rủi ro phải kiểm ở pilot:
 
 ## 6. Việc kế tiếp
 
-- [x] Chủ duyệt phase và phạm vi (ATR-00)
-- [x] ATR-01 planner + dry-run · [x] ATR-02 bể tiến trình, cách ly · [x] ATR-03 bằng chứng cha / con (phần open-silk)
-- [x] ATR-03 phần platform: luật + vector cross-run — [bizcity-platform#186](https://github.com/hoanganh8389/bizcity-platform/pull/186), chủ duyệt đổi chuẩn 13/12/2026
-- [x] ATR-04 pilot trên `opensilk-pilot` (chưa làm release candidate: cần chủ quyết phát hành open-silk)
-- [ ] ATR-05 adapter open-ketoan — 0.6.0 đã phát hành; còn chờ bản open-silk có `bizcity-test`, rồi theo R-FLOW của open-ketoan
-- [ ] ATM-4…7 tăng tốc an toàn (Impact Mapping, Impact Cache, Evidence Cache, Safe Selective Testing): [roadmap + phản biện Lean](ATM-4-7-TANG-TOC-AN-TOAN.md) <!-- [2026-12-19 05:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4…7 -->
-- [x] ATR-06 đo native / 1 / 2 / 4 · [x] ATR-07 hướng dẫn opt-in · [ ] ATR-08 (tuỳ kết quả) bộ lập mẻ theo lịch sử, `auto`
+Trạng thái từng lát ở [CHECKLIST.md](CHECKLIST.md), điểm và ca nghiệm thu ở [SCOREBOARD.md](SCOREBOARD.md). Phần tăng tốc an toàn: [roadmap ATM-4…7](ATM-4-7-TANG-TOC-AN-TOAN.md). <!-- [2026-12-20 09:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 -->
 
 ## 7. Các lượt kiểm trên container (13/12/2026)
 

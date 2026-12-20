@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 09:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 -->
+- **CLI:** `bizcity phase scoreboard PHASE-nnn [--evidence <ledger> | --report <vitest json>] [--write | --check]` generates the scoreboard of any phase from its checklist and real test results. It is the open-ketoan generator moved to the core, with the same `scoreboard.json` format, plus verified `bizcity-test` runs as a source. PHASE-007 is the first core phase to use it. `phase scoreboard PHASE-009 --cohort …` is unchanged.
+
 <!-- [2026-12-20 12:56 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b -->
 - **Docs:** shadow selection measured on five past fixes undone one at a time: the test that catches each regression was proposed in 5 of 5. Two Linux runs each missed one unrelated failing file (a clone without tags; a timing assertion, L-220), so the zero-missed bar is not met and full runs stay the rule (ATM-7b). **Fixed (test only):** the password-reset timing test compares medians instead of means, with the same 40 ms limit, so one slow call on a busy machine no longer fails it (L-220).
 
