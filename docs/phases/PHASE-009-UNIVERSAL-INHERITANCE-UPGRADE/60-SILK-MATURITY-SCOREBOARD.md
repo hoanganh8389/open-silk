@@ -6,55 +6,55 @@ Measured on 2026-12-20 at the commits named below. A level needs every gate befo
 
 | Metric | Value |
 |---|---|
-| Silks | 55 (23 Business, 32 Trust) |
-| Level below M1 | 55 |
+| Silks | 57 (25 Business, 32 Trust) |
+| Level below M1 | 57 |
 | Level M1 | 0 |
 | Level M2 | 0 |
 | Level M3 | 0 |
 | Level M4 | 0 |
 | Level M5 | 0 |
-| M1 mapping clean, before human review | 41/55 |
-| Rule verification coverage | 27/203 (13.3 %) |
-| Conformance coverage | 0/203 (0 %) |
+| M1 mapping clean, before human review | 41/57 |
+| Rule verification coverage | 27/227 (11.9 %) |
+| Conformance coverage | 0/227 (0 %) |
 | Evidence freshness | 86/86 (100 %) |
 | Verified reuse, of which cross-repo | 0, 0 |
 | Learning loop closure | UNKNOWN (no data) |
 
-## hoanganh8389/open-silk @ 51978b040
+## hoanganh8389/open-silk @ 3795e353c
 
 | Silk | Kind | Version | Level | M1 | M2 | M3 | M4 | M5 |
 |---|---|---|---|---|---|---|---|---|
-| [platform.i18n-locale-invariants](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/platform.i18n-locale-invariants.silk.md) | business | 0.1.0 | — | STALE | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.api-compatibility](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.api-compatibility.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.app-compatibility](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.app-compatibility.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.artifact-integrity](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.artifact-integrity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.authorization](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.authorization.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.concurrent-safety](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.concurrent-safety.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.connection-lifecycle](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.connection-lifecycle.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.data-durability](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.data-durability.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.data-invariants](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.data-invariants.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.effect-uniqueness](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.effect-uniqueness.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.event-compatibility](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.event-compatibility.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.evidence-integrity](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.evidence-integrity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.failure-learning](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.failure-learning.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.idempotency](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.idempotency.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.latency-budget](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.latency-budget.silk.md) | trust | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.memory-stability](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.memory-stability.silk.md) | trust | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.migration-idempotency](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.migration-idempotency.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.migration-integrity](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.migration-integrity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.migration-recovery](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.migration-recovery.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.permission-revocation](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.permission-revocation.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.query-efficiency](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.query-efficiency.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.queue-stability](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.queue-stability.silk.md) | trust | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.regression-protection](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.regression-protection.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.restart-continuity](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.restart-continuity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.restore-integrity](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.restore-integrity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.safe-repair](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.safe-repair.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.sync-recovery](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.sync-recovery.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.tenant-isolation](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.tenant-isolation.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.transaction-atomicity](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.transaction-atomicity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.verification-completeness](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.verification-completeness.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.worker-isolation](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/silk/trust.worker-isolation.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [platform.i18n-locale-invariants](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/platform.i18n-locale-invariants.silk.md) | business | 0.1.0 | — | STALE | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.api-compatibility](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.api-compatibility.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.app-compatibility](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.app-compatibility.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.artifact-integrity](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.artifact-integrity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.authorization](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.authorization.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.concurrent-safety](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.concurrent-safety.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.connection-lifecycle](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.connection-lifecycle.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.data-durability](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.data-durability.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.data-invariants](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.data-invariants.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.effect-uniqueness](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.effect-uniqueness.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.event-compatibility](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.event-compatibility.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.evidence-integrity](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.evidence-integrity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.failure-learning](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.failure-learning.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.idempotency](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.idempotency.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.latency-budget](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.latency-budget.silk.md) | trust | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.memory-stability](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.memory-stability.silk.md) | trust | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.migration-idempotency](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.migration-idempotency.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.migration-integrity](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.migration-integrity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.migration-recovery](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.migration-recovery.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.permission-revocation](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.permission-revocation.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.query-efficiency](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.query-efficiency.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.queue-stability](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.queue-stability.silk.md) | trust | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.regression-protection](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.regression-protection.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.restart-continuity](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.restart-continuity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.restore-integrity](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.restore-integrity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.safe-repair](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.safe-repair.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.sync-recovery](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.sync-recovery.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.tenant-isolation](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.tenant-isolation.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.transaction-atomicity](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.transaction-atomicity.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.verification-completeness](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.verification-completeness.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.worker-isolation](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/silk/trust.worker-isolation.silk.md) | trust | 0.1.0 | — | UNKNOWN | PASS | UNKNOWN | UNKNOWN | UNKNOWN |
 
 <details><summary><b>platform.i18n-locale-invariants</b> — below M1</summary>
 
@@ -67,13 +67,13 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [i18n.ts#defineMessages](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/src/core/i18n.ts)<br>[i18n.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/i18n.test.mjs) | review | UNKNOWN | UNKNOWN | none bound |
-| R02 | [i18n.ts](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/src/core/i18n.ts)<br>[i18n-core.ts#makeT](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/web-shell/src/i18n-core.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R03 | [i18n.tsx#I18nProvider](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/web-shell/src/i18n.tsx)<br>[i18n-shell.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/web-shell/test/i18n-shell.test.mjs) | review | UNKNOWN | UNKNOWN | none bound |
-| R04 | [i18n.ts#resolveLocale](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/src/core/i18n.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R05 | [i18n.ts#formatDecimal](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/src/core/i18n.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R06 | [format.ts#parseNum](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/web-shell/src/format.ts)<br>[form-kit.tsx#NumInput](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/web-shell/src/form-kit.tsx) | review | UNKNOWN | UNKNOWN | none bound |
-| R07 | [i18n.ts#LOCALE_KEY](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/src/core/i18n.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
+| R01 | [i18n.ts#defineMessages](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/src/core/i18n.ts)<br>[i18n.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/i18n.test.mjs) | review | UNKNOWN | UNKNOWN | none bound |
+| R02 | [i18n.ts](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/src/core/i18n.ts)<br>[i18n-core.ts#makeT](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/web-shell/src/i18n-core.ts) | review | UNKNOWN | UNKNOWN | none bound |
+| R03 | [i18n.tsx#I18nProvider](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/web-shell/src/i18n.tsx)<br>[i18n-shell.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/web-shell/test/i18n-shell.test.mjs) | review | UNKNOWN | UNKNOWN | none bound |
+| R04 | [i18n.ts#resolveLocale](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/src/core/i18n.ts) | review | UNKNOWN | UNKNOWN | none bound |
+| R05 | [i18n.ts#formatDecimal](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/src/core/i18n.ts) | review | UNKNOWN | UNKNOWN | none bound |
+| R06 | [format.ts#parseNum](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/web-shell/src/format.ts)<br>[form-kit.tsx#NumInput](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/web-shell/src/form-kit.tsx) | review | UNKNOWN | UNKNOWN | none bound |
+| R07 | [i18n.ts#LOCALE_KEY](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/src/core/i18n.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-14, 32bda938f)
 
@@ -91,7 +91,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#BC-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-bc01-public-surface.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-bc01-public-surface.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB BC-01 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB BC-01 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB BC-01 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
+| R01 | [stability-properties.json#BC-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-bc01-public-surface.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-bc01-public-surface.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB BC-01 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB BC-01 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB BC-01 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -109,7 +109,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#BC-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-bc03-app-smoke.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-bc03-app-smoke.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB BC-03 positive (`20261220T020639645Z-5cab8bd2154db06b`, local)<br>systematic PASS: STAB BC-03 systematic (`20261220T020639645Z-5cab8bd2154db06b`, local)<br>negative PASS: STAB BC-03 negative (`20261220T020639645Z-5cab8bd2154db06b`, local) |
+| R01 | [stability-properties.json#BC-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-bc03-app-smoke.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-bc03-app-smoke.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB BC-03 positive (`20261220T020639645Z-5cab8bd2154db06b`, local)<br>systematic PASS: STAB BC-03 systematic (`20261220T020639645Z-5cab8bd2154db06b`, local)<br>negative PASS: STAB BC-03 negative (`20261220T020639645Z-5cab8bd2154db06b`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -127,7 +127,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#RL-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-rl01-rl02-release.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/cli/test/stab-rl01-rl02-release.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RL-01 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB RL-01 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB RL-01 negative (`20261220T020302683Z-6aec67fc8c95e363`, local) |
+| R01 | [stability-properties.json#RL-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-rl01-rl02-release.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/cli/test/stab-rl01-rl02-release.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RL-01 positive (`20261220T021406636Z-ac9b5fa9f1a33bc9`, local)<br>systematic PASS: STAB RL-01 systematic (`20261220T021406636Z-ac9b5fa9f1a33bc9`, local)<br>negative PASS: STAB RL-01 negative (`20261220T021406636Z-ac9b5fa9f1a33bc9`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -145,7 +145,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#SI-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-si02-authorization.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-si02-authorization.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SI-02 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB SI-02 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB SI-02 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
+| R01 | [stability-properties.json#SI-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-si02-authorization.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-si02-authorization.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SI-02 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB SI-02 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB SI-02 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -163,7 +163,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#TS-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-ts02-concurrent-transition.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-ts02-concurrent-transition.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB TS-02 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB TS-02 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB TS-02 negative (`20261220T020302636Z-078941340b972d7c`, local) |
+| R01 | [stability-properties.json#TS-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-ts02-concurrent-transition.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-ts02-concurrent-transition.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB TS-02 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB TS-02 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB TS-02 negative (`20261220T020302636Z-078941340b972d7c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -181,7 +181,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#RS-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-rs02-connection-hygiene.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-rs02-connection-hygiene.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RS-02 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB RS-02 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB RS-02 negative (`20261220T020302636Z-078941340b972d7c`, local) |
+| R01 | [stability-properties.json#RS-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-rs02-connection-hygiene.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-rs02-connection-hygiene.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RS-02 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB RS-02 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB RS-02 negative (`20261220T020302636Z-078941340b972d7c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -199,7 +199,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#DI-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-crash-durability.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-crash-durability.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB DI-01 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB DI-01 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB DI-01 negative (`20261220T020302636Z-078941340b972d7c`, local) |
+| R01 | [stability-properties.json#DI-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-crash-durability.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-crash-durability.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB DI-01 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB DI-01 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB DI-01 negative (`20261220T020302636Z-078941340b972d7c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -217,7 +217,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#DI-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-di03-data-invariants.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-di03-data-invariants.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB DI-03 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB DI-03 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB DI-03 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
+| R01 | [stability-properties.json#DI-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-di03-data-invariants.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-di03-data-invariants.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB DI-03 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB DI-03 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB DI-03 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -235,7 +235,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#DI-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-di02-idempotency.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-di02-idempotency.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB DI-02 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB DI-02 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB DI-02 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
+| R01 | [stability-properties.json#DI-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-di02-idempotency.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-di02-idempotency.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB DI-02 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB DI-02 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB DI-02 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -253,7 +253,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#BC-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-sync-recovery-contract.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-sync-recovery-contract.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB BC-02 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB BC-02 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB BC-02 negative (`20261220T020302660Z-6554d3943df0d36c`, local)<br>limit PASS: STAB BC-02 known-gap (`20261220T020302660Z-6554d3943df0d36c`, local) |
+| R01 | [stability-properties.json#BC-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-sync-recovery-contract.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-sync-recovery-contract.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB BC-02 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB BC-02 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB BC-02 negative (`20261220T020302660Z-6554d3943df0d36c`, local)<br>limit PASS: STAB BC-02 known-gap (`20261220T020302660Z-6554d3943df0d36c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -271,7 +271,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#FP-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-fp02-evidence-integrity.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/testing/test/stab-fp02-evidence-integrity.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB FP-02 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB FP-02 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB FP-02 negative (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>limit PASS: STAB FP-02 known-limit (`20261220T020302683Z-6aec67fc8c95e363`, local) |
+| R01 | [stability-properties.json#FP-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-fp02-evidence-integrity.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/testing/test/stab-fp02-evidence-integrity.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB FP-02 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB FP-02 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB FP-02 negative (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>limit PASS: STAB FP-02 known-limit (`20261220T020302683Z-6aec67fc8c95e363`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -289,7 +289,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#FP-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-fp01-failure-ledger.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-fp01-failure-ledger.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB FP-01 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB FP-01 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB FP-01 negative (`20261220T020302683Z-6aec67fc8c95e363`, local) |
+| R01 | [stability-properties.json#FP-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-fp01-failure-ledger.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-fp01-failure-ledger.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB FP-01 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB FP-01 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB FP-01 negative (`20261220T020302683Z-6aec67fc8c95e363`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -307,7 +307,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#TS-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-ts-transaction.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-ts-transaction.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB TS-03 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB TS-03 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB TS-03 negative (`20261220T020302636Z-078941340b972d7c`, local) |
+| R01 | [stability-properties.json#TS-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-ts-transaction.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-ts-transaction.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB TS-03 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB TS-03 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB TS-03 negative (`20261220T020302636Z-078941340b972d7c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -325,7 +325,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#PS-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-ps01-latency-slo.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-ps01-latency-slo.test.mjs) | same | UNKNOWN | UNKNOWN | positive UNKNOWN: STAB PS-01 positive<br>systematic UNKNOWN: STAB PS-01 systematic<br>negative UNKNOWN: STAB PS-01 negative |
+| R01 | [stability-properties.json#PS-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-ps01-latency-slo.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-ps01-latency-slo.test.mjs) | same | UNKNOWN | UNKNOWN | positive UNKNOWN: STAB PS-01 positive<br>systematic UNKNOWN: STAB PS-01 systematic<br>negative UNKNOWN: STAB PS-01 negative |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -343,7 +343,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#RS-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-rs01-memory-budget.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-rs01-memory-budget.test.mjs) | same | UNKNOWN | UNKNOWN | positive UNKNOWN: STAB RS-01 positive<br>systematic UNKNOWN: STAB RS-01 systematic<br>negative UNKNOWN: STAB RS-01 negative |
+| R01 | [stability-properties.json#RS-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-rs01-memory-budget.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-rs01-memory-budget.test.mjs) | same | UNKNOWN | UNKNOWN | positive UNKNOWN: STAB RS-01 positive<br>systematic UNKNOWN: STAB RS-01 systematic<br>negative UNKNOWN: STAB RS-01 negative |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -361,7 +361,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#SM-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-sm02-sm03-migration-runner.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SM-02 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB SM-02 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB SM-02 negative (`20261220T020302660Z-6554d3943df0d36c`, local) |
+| R01 | [stability-properties.json#SM-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-sm02-sm03-migration-runner.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SM-02 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB SM-02 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB SM-02 negative (`20261220T020302660Z-6554d3943df0d36c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -379,7 +379,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#SM-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-sm01-migration-integrity.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-sm01-migration-integrity.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SM-01 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB SM-01 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB SM-01 negative (`20261220T020302660Z-6554d3943df0d36c`, local) |
+| R01 | [stability-properties.json#SM-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-sm01-migration-integrity.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-sm01-migration-integrity.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SM-01 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB SM-01 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB SM-01 negative (`20261220T020302660Z-6554d3943df0d36c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -397,7 +397,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#SM-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-sm02-sm03-migration-runner.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SM-03 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB SM-03 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB SM-03 negative (`20261220T020302660Z-6554d3943df0d36c`, local) |
+| R01 | [stability-properties.json#SM-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-sm02-sm03-migration-runner.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SM-03 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB SM-03 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB SM-03 negative (`20261220T020302660Z-6554d3943df0d36c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -415,7 +415,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#SI-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-si03-revocation.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-si03-revocation.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SI-03 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB SI-03 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB SI-03 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>limit PASS: STAB SI-03 known-limit (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
+| R01 | [stability-properties.json#SI-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-si03-revocation.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-si03-revocation.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SI-03 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB SI-03 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB SI-03 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>limit PASS: STAB SI-03 known-limit (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -433,7 +433,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#PS-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-ps02-query-budget.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-ps02-query-budget.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB PS-02 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB PS-02 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB PS-02 negative (`20261220T020302636Z-078941340b972d7c`, local) |
+| R01 | [stability-properties.json#PS-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-ps02-query-budget.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-ps02-query-budget.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB PS-02 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB PS-02 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB PS-02 negative (`20261220T020302636Z-078941340b972d7c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -451,7 +451,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#PS-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-ps03-queue-drain.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-ps03-queue-drain.test.mjs) | same | UNKNOWN | UNKNOWN | positive UNKNOWN: STAB PS-03 positive<br>systematic UNKNOWN: STAB PS-03 systematic<br>negative UNKNOWN: STAB PS-03 negative |
+| R01 | [stability-properties.json#PS-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-ps03-queue-drain.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-ps03-queue-drain.test.mjs) | same | UNKNOWN | UNKNOWN | positive UNKNOWN: STAB PS-03 positive<br>systematic UNKNOWN: STAB PS-03 systematic<br>negative UNKNOWN: STAB PS-03 negative |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -469,7 +469,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#RL-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-rl03-regression-gate.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/testing/test/stab-rl03-regression-gate.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RL-03 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB RL-03 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB RL-03 negative (`20261220T020302683Z-6aec67fc8c95e363`, local) |
+| R01 | [stability-properties.json#RL-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-rl03-regression-gate.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/testing/test/stab-rl03-regression-gate.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RL-03 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB RL-03 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB RL-03 negative (`20261220T020302683Z-6aec67fc8c95e363`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -487,7 +487,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#RC-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-crash-durability.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-crash-durability.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RC-02 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB RC-02 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB RC-02 negative (`20261220T020302636Z-078941340b972d7c`, local) |
+| R01 | [stability-properties.json#RC-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-crash-durability.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-crash-durability.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RC-02 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB RC-02 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB RC-02 negative (`20261220T020302636Z-078941340b972d7c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -505,7 +505,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#RC-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-rc01-restore.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-rc01-restore.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RC-01 positive (`20261220T020639645Z-5cab8bd2154db06b`, local)<br>systematic PASS: STAB RC-01 systematic (`20261220T020639645Z-5cab8bd2154db06b`, local)<br>negative PASS: STAB RC-01 negative (`20261220T020639645Z-5cab8bd2154db06b`, local) |
+| R01 | [stability-properties.json#RC-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-rc01-restore.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-rc01-restore.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RC-01 positive (`20261220T020639645Z-5cab8bd2154db06b`, local)<br>systematic PASS: STAB RC-01 systematic (`20261220T020639645Z-5cab8bd2154db06b`, local)<br>negative PASS: STAB RC-01 negative (`20261220T020639645Z-5cab8bd2154db06b`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -523,7 +523,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#FP-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-fp03-selffix-scope.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-fp03-selffix-scope.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB FP-03 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB FP-03 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB FP-03 negative (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>limit PASS: STAB FP-03 known-gap (`20261220T020302683Z-6aec67fc8c95e363`, local) |
+| R01 | [stability-properties.json#FP-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-fp03-selffix-scope.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-fp03-selffix-scope.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB FP-03 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB FP-03 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB FP-03 negative (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>limit PASS: STAB FP-03 known-gap (`20261220T020302683Z-6aec67fc8c95e363`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -541,7 +541,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#RC-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-sync-recovery-contract.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-sync-recovery-contract.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RC-03 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB RC-03 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB RC-03 negative (`20261220T020302660Z-6554d3943df0d36c`, local) |
+| R01 | [stability-properties.json#RC-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-sync-recovery-contract.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-sync-recovery-contract.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RC-03 positive (`20261220T020302660Z-6554d3943df0d36c`, local)<br>systematic PASS: STAB RC-03 systematic (`20261220T020302660Z-6554d3943df0d36c`, local)<br>negative PASS: STAB RC-03 negative (`20261220T020302660Z-6554d3943df0d36c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -559,7 +559,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#SI-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-si01-tenant-isolation.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-si01-tenant-isolation.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SI-01 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB SI-01 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB SI-01 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>limit PASS: STAB SI-01 known-gap (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
+| R01 | [stability-properties.json#SI-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-si01-tenant-isolation.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-si01-tenant-isolation.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB SI-01 positive (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>systematic PASS: STAB SI-01 systematic (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>negative PASS: STAB SI-01 negative (`20261220T020302624Z-5d60aa63ee4703f5`, local)<br>limit PASS: STAB SI-01 known-gap (`20261220T020302624Z-5d60aa63ee4703f5`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -577,7 +577,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#TS-01](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-ts-transaction.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-ts-transaction.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB TS-01 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB TS-01 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB TS-01 negative (`20261220T020302636Z-078941340b972d7c`, local) |
+| R01 | [stability-properties.json#TS-01](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-ts-transaction.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-ts-transaction.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB TS-01 positive (`20261220T020302636Z-078941340b972d7c`, local)<br>systematic PASS: STAB TS-01 systematic (`20261220T020302636Z-078941340b972d7c`, local)<br>negative PASS: STAB TS-01 negative (`20261220T020302636Z-078941340b972d7c`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -595,7 +595,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#RL-02](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-rl01-rl02-release.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/cli/test/stab-rl01-rl02-release.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RL-02 positive (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>systematic PASS: STAB RL-02 systematic (`20261220T020302683Z-6aec67fc8c95e363`, local)<br>negative PASS: STAB RL-02 negative (`20261220T020302683Z-6aec67fc8c95e363`, local) |
+| R01 | [stability-properties.json#RL-02](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-rl01-rl02-release.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/cli/test/stab-rl01-rl02-release.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RL-02 positive (`20261220T021406636Z-ac9b5fa9f1a33bc9`, local)<br>systematic PASS: STAB RL-02 systematic (`20261220T021406636Z-ac9b5fa9f1a33bc9`, local)<br>negative PASS: STAB RL-02 negative (`20261220T021406636Z-ac9b5fa9f1a33bc9`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -613,7 +613,7 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stability-properties.json#RS-03](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/docs/trust/stability-properties.json)<br>[stab-rs03-worker-isolation.test.mjs](https://github.com/hoanganh8389/open-silk/blob/51978b04032271d0b866aa1166983ce8d5a45f88/packages/platform/test/stab-rs03-worker-isolation.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RS-03 positive (`20261220T020437975Z-3ab113f21f110755`, local)<br>systematic PASS: STAB RS-03 systematic (`20261220T020437975Z-3ab113f21f110755`, local)<br>negative PASS: STAB RS-03 negative (`20261220T020437975Z-3ab113f21f110755`, local) |
+| R01 | [stability-properties.json#RS-03](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/docs/trust/stability-properties.json)<br>[stab-rs03-worker-isolation.test.mjs](https://github.com/hoanganh8389/open-silk/blob/3795e353caf0a9c380bfb763ff629138b6a6c8a9/packages/platform/test/stab-rs03-worker-isolation.test.mjs) | same | PASS | UNKNOWN | positive PASS: STAB RS-03 positive (`20261220T020437975Z-3ab113f21f110755`, local)<br>systematic PASS: STAB RS-03 systematic (`20261220T020437975Z-3ab113f21f110755`, local)<br>negative PASS: STAB RS-03 negative (`20261220T020437975Z-3ab113f21f110755`, local) |
 
 Versions: 0.1.0 (2026-12-16, 42f10231c)
 
@@ -621,32 +621,34 @@ Reuse: no receipt
 
 </details>
 
-## hoanganh8389/open-ketoan @ 2fe3ffb11
+## hoanganh8389/open-ketoan @ a2ad886e9
 
 | Silk | Kind | Version | Level | M1 | M2 | M3 | M4 | M5 |
 |---|---|---|---|---|---|---|---|---|
-| [accounting.debt-reconciliation](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/accounting.debt-reconciliation.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [accounting.document-adjustment](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/accounting.document-adjustment.silk.md) | business | 0.1.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [accounting.posting-traceability](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/accounting.posting-traceability.silk.md) | business | 0.2.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [accounting.shared-cost-allocation](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/accounting.shared-cost-allocation.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [catalog.combo-identity](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/catalog.combo-identity.silk.md) | business | 0.1.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
-| [catalog.item-identity](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/catalog.item-identity.silk.md) | business | 0.2.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [hr.payroll](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/hr.payroll.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [inventory.fefo-picking](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/inventory.fefo-picking.silk.md) | business | 0.3.1 | — | UNKNOWN | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
-| [inventory.fifo-costing](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/inventory.fifo-costing.silk.md) | business | 0.1.1 | — | STALE | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
-| [inventory.fifo-picking](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/inventory.fifo-picking.silk.md) | business | 0.2.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
-| [inventory.replenishment-transfer](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/inventory.replenishment-transfer.silk.md) | business | 0.1.0 | — | UNKNOWN | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
-| [inventory.short-receipt-return](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/inventory.short-receipt-return.silk.md) | business | 0.1.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
-| [inventory.stock-transfer](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/inventory.stock-transfer.silk.md) | business | 0.2.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
-| [inventory.transfer-request](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/inventory.transfer-request.silk.md) | business | 0.2.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [loyalty.sale-doc-points](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/loyalty.sale-doc-points.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [pricing.fixed-selling-price](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/pricing.fixed-selling-price.silk.md) | business | 0.3.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
-| [purchasing.purchase-policy](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/purchasing.purchase-policy.silk.md) | business | 0.1.0 | — | STALE | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
-| [sales.manual-sale-doc](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/sales.manual-sale-doc.silk.md) | business | 0.1.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [sales.no-invoice-lines](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/sales.no-invoice-lines.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [sales.pos-einvoice-hold-adjustment](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/sales.pos-einvoice-hold-adjustment.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [sales.pos-line-money](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/sales.pos-line-money.silk.md) | business | 0.1.1 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
-| [trust.action-authorization](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/silk/trust.action-authorization.silk.md) | trust | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [accounting.debt-reconciliation](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/accounting.debt-reconciliation.silk.md) | business | 0.2.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [accounting.document-adjustment](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/accounting.document-adjustment.silk.md) | business | 0.1.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [accounting.internal-unit-boundary](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/accounting.internal-unit-boundary.silk.md) | business | 0.1.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [accounting.posting-traceability](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/accounting.posting-traceability.silk.md) | business | 0.3.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [accounting.shared-cost-allocation](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/accounting.shared-cost-allocation.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [cash.internal-transfer](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/cash.internal-transfer.silk.md) | business | 0.1.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [catalog.combo-identity](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/catalog.combo-identity.silk.md) | business | 0.1.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [catalog.item-identity](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/catalog.item-identity.silk.md) | business | 0.2.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [hr.payroll](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/hr.payroll.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [inventory.fefo-picking](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/inventory.fefo-picking.silk.md) | business | 0.3.1 | — | UNKNOWN | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [inventory.fifo-costing](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/inventory.fifo-costing.silk.md) | business | 0.1.2 | — | UNKNOWN | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [inventory.fifo-picking](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/inventory.fifo-picking.silk.md) | business | 0.2.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [inventory.replenishment-transfer](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/inventory.replenishment-transfer.silk.md) | business | 0.1.1 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [inventory.short-receipt-return](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/inventory.short-receipt-return.silk.md) | business | 0.2.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [inventory.stock-transfer](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/inventory.stock-transfer.silk.md) | business | 0.3.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [inventory.transfer-request](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/inventory.transfer-request.silk.md) | business | 0.2.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [loyalty.sale-doc-points](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/loyalty.sale-doc-points.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [pricing.fixed-selling-price](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/pricing.fixed-selling-price.silk.md) | business | 0.3.0 | — | BLOCKED | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [purchasing.purchase-policy](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/purchasing.purchase-policy.silk.md) | business | 0.2.0 | — | UNKNOWN | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN |
+| [sales.manual-sale-doc](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/sales.manual-sale-doc.silk.md) | business | 0.1.0 | — | BLOCKED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [sales.no-invoice-lines](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/sales.no-invoice-lines.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [sales.pos-einvoice-hold-adjustment](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/sales.pos-einvoice-hold-adjustment.silk.md) | business | 0.1.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [sales.pos-line-money](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/sales.pos-line-money.silk.md) | business | 0.1.1 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| [trust.action-authorization](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/silk/trust.action-authorization.silk.md) | trust | 0.2.0 | — | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
 
 <details><summary><b>accounting.debt-reconciliation</b> — below M1</summary>
 
@@ -654,18 +656,20 @@ Reuse: no receipt
 
 To reach M1:
 
-- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+- BLOCKED `OPEN_CONFLICT`: documents and code still disagree → the business owner settles the conflict
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.2.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-LEDGER.md)<br>[ledger.service.ts#validateLines](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/ledger/ledger.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-LEDGER.md)<br>[debt.service.ts#syncDebtItems](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/debts/debt.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [debt.service.ts#allocate](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/debts/debt.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [debt.service.ts#autoAllocate](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/debts/debt.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [doi-chieu-cong-no.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/huong-dan/doi-chieu-cong-no.md)<br>[debt-confirmation.ts#debtConfirmation](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/ke-toan/reports/debt-confirmation.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [balance.diagnostics.ts](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/ledger/balance.diagnostics.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-LEDGER.md)<br>[ledger.service.ts#validateLines](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/ledger/ledger.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-LEDGER.md)<br>[debt.service.ts#syncDebtItems](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/debts/debt.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [debt.service.ts#allocate](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/debts/debt.service.ts)<br>[debt.service.ts#settleFromEvent](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/debts/debt.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [debt.service.ts#autoAllocate](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/debts/debt.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [doi-chieu-cong-no.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/huong-dan/doi-chieu-cong-no.md)<br>[debt-confirmation.ts#debtConfirmation](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/ke-toan/reports/debt-confirmation.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [balance.diagnostics.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/ledger/balance.diagnostics.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [0260_don_vi_cong_no_noi_bo.sql#bizcity_internal_pair_detail](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0260_don_vi_cong_no_noi_bo.sql)<br>[ledger.diagnostics.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/ledger/ledger.diagnostics.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
-Versions: 0.1.0 (2026-12-13, b28242024)
+Versions: 0.1.0 (2026-12-13, b28242024) → 0.2.0 (2026-12-20, 9c727715a)
 
 Reuse: no receipt
 
@@ -682,16 +686,41 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [service.ts#unapproveIn](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [service.ts#banSaoDieuChinh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [service.ts#apDieuChinh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [dieu-chinh.ts#daoChungTuKeToan](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/dieu-chinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [hoa-don-thay-the.ts#xuLyThayThe](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/hoa-don-thay-the.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [dat-hang.ts#conHieuLuc](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/mua-hang/domain/src/dat-hang.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R07 | [phieu-kho.ts#dieuChinhCua](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R08 | [dieu-chinh.ts#lichSuDieuChinh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/dieu-chinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [service.ts#unapproveIn](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [service.ts#banSaoDieuChinh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [service.ts#apDieuChinh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [dieu-chinh.ts#daoChungTuKeToan](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/dieu-chinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [hoa-don-thay-the.ts#xuLyThayThe](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/hoa-don-thay-the.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [dat-hang.ts#conHieuLuc](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/dat-hang.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [phieu-kho.ts#dieuChinhCua](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R08 | [dieu-chinh.ts#lichSuDieuChinh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/dieu-chinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-19, 73d582149)
+
+Reuse: no receipt
+
+</details>
+
+<details><summary><b>accounting.internal-unit-boundary</b> — below M1</summary>
+
+Ranh giới đơn vị công nợ nội bộ
+
+To reach M1:
+
+- BLOCKED `OPEN_CONFLICT`: documents and code still disagree → the business owner settles the conflict
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+
+| Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
+|---|---|---|---|---|---|
+| R01 | [internal-unit.ts#internalUnitPolicy](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/internal-unit.ts)<br>[internal-unit.ts#legacyDecision](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/internal-unit.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [0260_don_vi_cong_no_noi_bo.sql#bizcity_internal_pair_classify](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0260_don_vi_cong_no_noi_bo.sql) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [internal-unit.ts#transferUnitDecision](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/internal-unit.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [internal-unit.ts#assertUnitResolved](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/internal-unit.ts)<br>[inventory.diagnostics.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/inventory.diagnostics.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [internal-unit.ts#classifyInternalPairs](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/internal-unit.ts)<br>[inventory.diagnostics.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/inventory.diagnostics.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [22-P0-NGHIA-VU-VA-MA-TRAN.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/22-P0-NGHIA-VU-VA-MA-TRAN.md) | same | BLOCKED | UNKNOWN | none bound |
+| R07 | [22-P0-NGHIA-VU-VA-MA-TRAN.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/22-P0-NGHIA-VU-VA-MA-TRAN.md) | same | BLOCKED | UNKNOWN | none bound |
+
+Versions: 0.1.0 (2026-12-20, b67dd6e4b)
 
 Reuse: no receipt
 
@@ -704,19 +733,20 @@ Hạch toán một cửa và truy vết chứng từ
 To reach M1:
 
 - BLOCKED `OPEN_CONFLICT`: documents and code still disagree → the business owner settles the conflict
-- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.2.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.3.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-LEDGER.md)<br>[ledger.service.ts#reverse](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/ledger/ledger.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-LEDGER.md)<br>[document.service.ts#postDocumentIn](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/documents/document.service.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R03 | [ledger.service.ts#validateLines](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/ledger/ledger.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [account-resolver.ts](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/posting/account-resolver.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [RULE-DOCUMENT-CONTINUITY.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-DOCUMENT-CONTINUITY.md)<br>[0158_so_chung_tu_chung.sql#bizcity_doc_put](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/db/migrations/0158_so_chung_tu_chung.sql) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [BIZCITY-LINEAGE-v1.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/contracts/BIZCITY-LINEAGE-v1.md)<br>[lineage](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/lineage/) | same | UNKNOWN | UNKNOWN | none bound |
-| R07 | [0227_chung_tu_kiem_nhap_xuat.sql](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/db/migrations/0227_chung_tu_kiem_nhap_xuat.sql)<br>[phieu-kho.ts#chungTuKiemNhap](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-LEDGER.md)<br>[ledger.service.ts#reverse](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/ledger/ledger.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-LEDGER.md)<br>[document.service.ts#postDocumentIn](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/documents/document.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [ledger.service.ts#validateLines](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/ledger/ledger.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [account-resolver.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/account-resolver.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [RULE-DOCUMENT-CONTINUITY.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-DOCUMENT-CONTINUITY.md)<br>[0158_so_chung_tu_chung.sql#bizcity_doc_put](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0158_so_chung_tu_chung.sql) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [BIZCITY-LINEAGE-v1.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/contracts/BIZCITY-LINEAGE-v1.md)<br>[lineage](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/lineage/) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [0227_chung_tu_kiem_nhap_xuat.sql](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0227_chung_tu_kiem_nhap_xuat.sql)<br>[phieu-kho.ts#chungTuKiemNhap](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R08 | [0258_ghim_phien_ban_lien_ket.sql#bizcity_doc_link_pin_version](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0258_ghim_phien_ban_lien_ket.sql)<br>[ledger.diagnostics.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/ledger/ledger.diagnostics.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
-Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-15, a79ce03f9) → 0.2.0 (2026-12-18, 718594295)
+Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-15, a79ce03f9) → 0.2.0 (2026-12-18, 718594295) → 0.3.0 (2026-12-20, 9c727715a)
 
 Reuse: no receipt
 
@@ -732,16 +762,41 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [phan-bo-chi-phi.ts#chiPhiTheoDonVi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [phan-bo-tinh.ts#tinhPhanBo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/ke-toan/phan-bo-tinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [phan-bo-tinh.ts#chiaTheoTrongSo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/ke-toan/phan-bo-tinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [phan-bo-tinh.ts#tinhPhanBo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/ke-toan/phan-bo-tinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [phan-bo-chi-phi.ts#chiPhiChuaGanDonVi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [phan-bo-tinh.ts#bienDongVuotNguong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/ke-toan/phan-bo-tinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R07 | [phan-bo-chi-phi.ts#duyet](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R08 | [phan-bo-chi-phi.ts#ghiSo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [phan-bo-chi-phi.ts#chiPhiTheoDonVi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [phan-bo-tinh.ts#tinhPhanBo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/ke-toan/phan-bo-tinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [phan-bo-tinh.ts#chiaTheoTrongSo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/ke-toan/phan-bo-tinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [phan-bo-tinh.ts#tinhPhanBo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/ke-toan/phan-bo-tinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [phan-bo-chi-phi.ts#chiPhiChuaGanDonVi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [phan-bo-tinh.ts#bienDongVuotNguong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/ke-toan/phan-bo-tinh.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [phan-bo-chi-phi.ts#duyet](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R08 | [phan-bo-chi-phi.ts#ghiSo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-18, 8072fa6b6)
+
+Reuse: no receipt
+
+</details>
+
+<details><summary><b>cash.internal-transfer</b> — below M1</summary>
+
+Chuyển tiền giữa chi nhánh, xác nhận nhận tiền, thu hộ và trả hộ
+
+To reach M1:
+
+- BLOCKED `OPEN_CONFLICT`: documents and code still disagree → the business owner settles the conflict
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+
+| Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
+|---|---|---|---|---|---|
+| R01 | [cash.rule.ts#buildCashTransferParts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/rules/cash.rule.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [cash.rule.ts#buildCashTransferParts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/rules/cash.rule.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [cash.rule.ts#buildCashTransferParts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/rules/cash.rule.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [document.service.ts#confirmReceiptIn](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/documents/document.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [document.service.ts#unconfirmReceiptIn](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/documents/document.service.ts)<br>[document.service.ts#confirmReceiptsIn](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/documents/document.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [chuyen-tien-pham-vi-theo-phia.test.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/test/chuyen-tien-pham-vi-theo-phia.test.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [cash.rule.ts#buildPaymentParts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/rules/cash.rule.ts) | same | UNKNOWN | UNKNOWN | none bound |
+
+Versions: 0.1.0 (2026-12-20, 9c727715a)
 
 Reuse: no receipt
 
@@ -758,11 +813,11 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [RULE-COMBO.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-COMBO.md)<br>[ADR-0035-combo-identity-phan-kho-nguon-qua.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/adr/ADR-0035-combo-identity-phan-kho-nguon-qua.md) | same | BLOCKED | UNKNOWN | none bound |
-| R02 | [BIZCITY-COMBO-v1.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/contracts/BIZCITY-COMBO-v1.md) | same | BLOCKED | UNKNOWN | none bound |
-| R03 | [RULE-COMBO.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-COMBO.md) | same | BLOCKED | UNKNOWN | none bound |
-| R04 | [RULE-COMBO.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-COMBO.md) | same | BLOCKED | UNKNOWN | none bound |
-| R05 | [RULE-COMBO.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-COMBO.md) | same | BLOCKED | UNKNOWN | none bound |
+| R01 | [RULE-COMBO.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-COMBO.md)<br>[ADR-0035-combo-identity-phan-kho-nguon-qua.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/adr/ADR-0035-combo-identity-phan-kho-nguon-qua.md) | same | BLOCKED | UNKNOWN | none bound |
+| R02 | [BIZCITY-COMBO-v1.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/contracts/BIZCITY-COMBO-v1.md) | same | BLOCKED | UNKNOWN | none bound |
+| R03 | [RULE-COMBO.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-COMBO.md) | same | BLOCKED | UNKNOWN | none bound |
+| R04 | [RULE-COMBO.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-COMBO.md) | same | BLOCKED | UNKNOWN | none bound |
+| R05 | [RULE-COMBO.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-COMBO.md) | same | BLOCKED | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-13, b28242024)
 
@@ -781,12 +836,12 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [RULE-ITEM.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-ITEM.md)<br>[0065_mat_hang_dinh_danh.sql#items_guard](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/db/migrations/0065_mat_hang_dinh_danh.sql) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [ADR-0017-dinh-danh-hang-hoa-bat-bien.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/adr/ADR-0017-dinh-danh-hang-hoa-bat-bien.md)<br>[0065_mat_hang_dinh_danh.sql#item_codes_guard](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/db/migrations/0065_mat_hang_dinh_danh.sql) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [item.actions.ts](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/item.actions.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [document.service.ts#resolveLineItems](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/documents/document.service.ts)<br>[item-resolver.ts](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/masterdata/item-resolver.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R05 | [10-dinh-danh-mat-hang.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/10-dinh-danh-mat-hang.md)<br>[draft-items.ts#createDraftItemsFromLines](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/intake/draft-items.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [kiem-ke.ts#traMa](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/kiem-ke.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [RULE-ITEM.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-ITEM.md)<br>[0065_mat_hang_dinh_danh.sql#items_guard](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0065_mat_hang_dinh_danh.sql) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [ADR-0017-dinh-danh-hang-hoa-bat-bien.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/adr/ADR-0017-dinh-danh-hang-hoa-bat-bien.md)<br>[0065_mat_hang_dinh_danh.sql#item_codes_guard](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0065_mat_hang_dinh_danh.sql) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [item.actions.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/item.actions.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [document.service.ts#resolveLineItems](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/documents/document.service.ts)<br>[item-resolver.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/masterdata/item-resolver.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [10-dinh-danh-mat-hang.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/10-dinh-danh-mat-hang.md)<br>[draft-items.ts#createDraftItemsFromLines](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/intake/draft-items.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [kiem-ke.ts#traMa](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/kiem-ke.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-13, a70d4212b) → 0.1.2 (2026-12-15, a79ce03f9) → 0.2.0 (2026-12-18, 718594295)
 
@@ -804,23 +859,23 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [lenh-chi.ts#checkLines](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/lenh-chi.ts)<br>[chi-luong.ts#dueOf](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/chi-luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [chi-luong.ts#chiTamUng](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/chi-luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [luong.ts#buildPayParams](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [chi-luong.ts#advance](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/chi-luong.ts)<br>[tam-ung.ts#advanceCap](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/tam-ung.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [so-tai-khoan.ts#duyetDoiStk](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/so-tai-khoan.ts)<br>[tam-ung.ts#bankHoldBlocks](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/tam-ung.ts)<br>[doi-stk.workflow.yaml](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/documents/doi-stk.workflow.yaml) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [lenh-chi.ts#duyetLenhChi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/lenh-chi.ts)<br>[lenh-chi.ts#daChuyenLenhChi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/lenh-chi.ts)<br>[lenh-chi.workflow.yaml](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/documents/lenh-chi.workflow.yaml) | same | UNKNOWN | UNKNOWN | none bound |
-| R07 | [bao-hiem.ts#nopBhDonVi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/bao-hiem.ts)<br>[bao-hiem.ts#luuDonVi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/bao-hiem.ts)<br>[bao-hiem.ts#deadlineState](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/bao-hiem.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R08 | [bao-hiem.ts#d02Changes](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/bao-hiem.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R09 | [in-luong.ts#bang02LDTL](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/web/in-luong.ts)<br>[in-luong.ts#phieuLuong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/web/in-luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R10 | [to-khai.ts#declare05KK](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/to-khai.ts)<br>[to-khai.ts#check05KK](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/to-khai.ts)<br>[to-khai.ts#nopToKhai](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/to-khai.ts)<br>[to-khai.ts#assertNotDeclared](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/to-khai.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R11 | [dm04.ts#dm04Body](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/web/dm04.ts)<br>[dm04.ts#chuaCoHoSo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/web/dm04.ts)<br>[NhanVienForm.tsx#syncDm04](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/web/screens/NhanVienForm.tsx) | same | UNKNOWN | UNKNOWN | none bound |
-| R12 | [nhap-excel.ts#nhapNhanVien](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/nhap-excel.ts)<br>[nhap-excel.ts#nhapNguoiPhuThuoc](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/nhap-excel.ts)<br>[nhap-excel.ts#nhapHopDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/nhap-excel.ts)<br>[nhap-excel.ts#nhapNgayCong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/nhap-excel.ts)<br>[nhap-excel.ts#nhapHoSo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/web/nhap-excel.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R13 | [bao-cao.ts#bangTrichBh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/bao-cao.ts)<br>[bao-cao.ts#classifyDependents](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/bao-cao.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R14 | [nhac-han.ts#payDateOf](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/nhac-han.ts)<br>[nhac-han.ts#remindLevel](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/nhac-han.ts)<br>[viec-can-lam.ts#collectTodo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/viec-can-lam.ts)<br>[nhac-han-daily.ts](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/subscribers/nhac-han-daily.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R15 | [viec-can-lam.ts#luuVung](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/viec-can-lam.ts)<br>[vung-luong.ts#resolveZone](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/vung-luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R16 | [truy-linh.ts#checkAdjustments](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/truy-linh.ts)<br>[truy-linh.ts#backInsurance](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/domain/truy-linh.ts)<br>[truy-linh.ts#prepareAdjustments](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/truy-linh.ts)<br>[truy-linh.ts#backInsD02](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/truy-linh.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R17 | [lenh-chi.ts#traVeLenhChi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/lenh-chi.ts)<br>[chi-luong.ts#huyPhieuChi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/chi-luong.ts)<br>[luong-treo.ts#dsLuongTreo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/luong-treo.ts)<br>[viec-can-lam.ts#collectTodo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/nhan-su/api/viec-can-lam.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [lenh-chi.ts#checkLines](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/lenh-chi.ts)<br>[chi-luong.ts#dueOf](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/chi-luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [chi-luong.ts#chiTamUng](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/chi-luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [luong.ts#buildPayParams](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [chi-luong.ts#advance](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/chi-luong.ts)<br>[tam-ung.ts#advanceCap](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/tam-ung.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [so-tai-khoan.ts#duyetDoiStk](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/so-tai-khoan.ts)<br>[tam-ung.ts#bankHoldBlocks](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/tam-ung.ts)<br>[doi-stk.workflow.yaml](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/documents/doi-stk.workflow.yaml) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [lenh-chi.ts#duyetLenhChi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/lenh-chi.ts)<br>[lenh-chi.ts#daChuyenLenhChi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/lenh-chi.ts)<br>[lenh-chi.workflow.yaml](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/documents/lenh-chi.workflow.yaml) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [bao-hiem.ts#nopBhDonVi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/bao-hiem.ts)<br>[bao-hiem.ts#luuDonVi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/bao-hiem.ts)<br>[bao-hiem.ts#deadlineState](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/bao-hiem.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R08 | [bao-hiem.ts#d02Changes](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/bao-hiem.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R09 | [in-luong.ts#bang02LDTL](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/web/in-luong.ts)<br>[in-luong.ts#phieuLuong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/web/in-luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R10 | [to-khai.ts#declare05KK](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/to-khai.ts)<br>[to-khai.ts#check05KK](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/to-khai.ts)<br>[to-khai.ts#nopToKhai](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/to-khai.ts)<br>[to-khai.ts#assertNotDeclared](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/to-khai.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R11 | [dm04.ts#dm04Body](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/web/dm04.ts)<br>[dm04.ts#chuaCoHoSo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/web/dm04.ts)<br>[NhanVienForm.tsx#syncDm04](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/web/screens/NhanVienForm.tsx) | same | UNKNOWN | UNKNOWN | none bound |
+| R12 | [nhap-excel.ts#nhapNhanVien](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/nhap-excel.ts)<br>[nhap-excel.ts#nhapNguoiPhuThuoc](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/nhap-excel.ts)<br>[nhap-excel.ts#nhapHopDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/nhap-excel.ts)<br>[nhap-excel.ts#nhapNgayCong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/nhap-excel.ts)<br>[nhap-excel.ts#nhapHoSo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/web/nhap-excel.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R13 | [bao-cao.ts#bangTrichBh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/bao-cao.ts)<br>[bao-cao.ts#classifyDependents](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/bao-cao.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R14 | [nhac-han.ts#payDateOf](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/nhac-han.ts)<br>[nhac-han.ts#remindLevel](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/nhac-han.ts)<br>[viec-can-lam.ts#collectTodo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/viec-can-lam.ts)<br>[nhac-han-daily.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/subscribers/nhac-han-daily.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R15 | [viec-can-lam.ts#luuVung](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/viec-can-lam.ts)<br>[vung-luong.ts#resolveZone](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/vung-luong.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R16 | [truy-linh.ts#checkAdjustments](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/truy-linh.ts)<br>[truy-linh.ts#backInsurance](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/domain/truy-linh.ts)<br>[truy-linh.ts#prepareAdjustments](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/truy-linh.ts)<br>[truy-linh.ts#backInsD02](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/truy-linh.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R17 | [lenh-chi.ts#traVeLenhChi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/lenh-chi.ts)<br>[chi-luong.ts#huyPhieuChi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/chi-luong.ts)<br>[luong-treo.ts#dsLuongTreo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/luong-treo.ts)<br>[viec-can-lam.ts#collectTodo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/nhan-su/api/viec-can-lam.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-16, 0fd815874)
 
@@ -838,12 +893,12 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [16-lo-hang.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/16-lo-hang.md)<br>[lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [lot.service.ts#allocateLots](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [engine.ts#fefoCheck](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/mua-hang/domain/src/engine.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R04 | [NT-BH-064-khuyen-mai-theo-lo-han-dung.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/ban-hang/NT-BH-064-khuyen-mai-theo-lo-han-dung.md) | same | BLOCKED | UNKNOWN | none bound |
-| R05 | [lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/inventory/lot.service.ts)<br>[NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/ban-hang/NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/ban-hang/NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md)<br>[30-FIFO-FEFO-VAN-HANH-KHO.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/30-FIFO-FEFO-VAN-HANH-KHO.md) | same | BLOCKED | UNKNOWN | none bound |
+| R01 | [16-lo-hang.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/16-lo-hang.md)<br>[lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [lot.service.ts#allocateLots](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [engine.ts#fefoCheck](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/engine.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [NT-BH-064-khuyen-mai-theo-lo-han-dung.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/ban-hang/NT-BH-064-khuyen-mai-theo-lo-han-dung.md) | same | BLOCKED | UNKNOWN | none bound |
+| R05 | [lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/lot.service.ts)<br>[NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/ban-hang/NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/ban-hang/NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md)<br>[30-FIFO-FEFO-VAN-HANH-KHO.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/30-FIFO-FEFO-VAN-HANH-KHO.md) | same | BLOCKED | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-13, a70d4212b) → 0.2.0 (2026-12-14, 2d08e736c) → 0.3.0 (2026-12-15, 3ea0d180d) → 0.3.1 (2026-12-16, 983cd5006)
 
@@ -857,17 +912,16 @@ Giá vốn FIFO
 
 To reach M1:
 
-- STALE `SOURCE_CHANGED`: the sources of R01, R04 changed since the pin → read these rules again, then pin the Silk again
-- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.1 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.2 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [ADR-0021-accounting-continuity-lien-tuc-ke-toan.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/adr/ADR-0021-accounting-continuity-lien-tuc-ke-toan.md)<br>[RULE-INVENTORY.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-INVENTORY.md)<br>[costing.service.ts](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/inventory/costing.service.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R02 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-LEDGER.md)<br>[ledger.service.ts#overwriteCostPairs](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/ledger/ledger.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [costing-formula.ts#COST_FORMULAS](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/accounting-contracts/src/costing-formula.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [RULE-INVENTORY.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-INVENTORY.md)<br>[40-MASTER-CHECKLIST.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/40-MASTER-CHECKLIST.md) | review | BLOCKED | UNKNOWN | none bound |
+| R01 | [ADR-0021-accounting-continuity-lien-tuc-ke-toan.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/adr/ADR-0021-accounting-continuity-lien-tuc-ke-toan.md)<br>[RULE-INVENTORY.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-INVENTORY.md)<br>[costing.service.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/costing.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [RULE-LEDGER.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-LEDGER.md)<br>[ledger.service.ts#overwriteCostPairs](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/ledger/ledger.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [costing-formula.ts#COST_FORMULAS](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/accounting-contracts/src/costing-formula.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [RULE-INVENTORY.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-INVENTORY.md)<br>[40-MASTER-CHECKLIST.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/40-MASTER-CHECKLIST.md) | same | BLOCKED | UNKNOWN | none bound |
 
-Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-14, c85a64e0b)
+Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-14, c85a64e0b) → 0.1.2 (2026-12-20, 9c727715a)
 
 Reuse: no receipt
 
@@ -884,12 +938,12 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [16-lo-hang.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/16-lo-hang.md)<br>[lot.service.ts#allocateLots](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/inventory/lot.service.ts)<br>[lots.service.ts#suggestLots](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/lots/lots.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [lot.service.ts#allocateLots](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/packages/kernel/src/modules/inventory/lot.service.ts)<br>[NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/ban-hang/NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [30-FIFO-FEFO-VAN-HANH-KHO.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/30-FIFO-FEFO-VAN-HANH-KHO.md) | same | BLOCKED | UNKNOWN | none bound |
+| R01 | [16-lo-hang.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/16-lo-hang.md)<br>[lot.service.ts#allocateLots](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/lot.service.ts)<br>[lots.service.ts#suggestLots](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/lots/lots.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [lot.service.ts#allocateLots](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/lot.service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [lot.service.ts#availableLots](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/lot.service.ts)<br>[NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/ban-hang/NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [30-FIFO-FEFO-VAN-HANH-KHO.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/30-FIFO-FEFO-VAN-HANH-KHO.md) | same | BLOCKED | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-13, a70d4212b) → 0.2.0 (2026-12-15, a79ce03f9)
 
@@ -903,17 +957,18 @@ Phân tích chuyển kho theo tồn max (KHO13)
 
 To reach M1:
 
-- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+- BLOCKED `OPEN_CONFLICT`: documents and code still disagree → the business owner settles the conflict
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.1 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [phan-tich-chuyen-kho.ts#phanTichChuyenKho](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/phan-tich-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [phan-tich-chuyen-kho.ts#phanTichChuyenKho](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/phan-tich-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [phan-tich-chuyen-kho.ts#mucThieu](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/phan-tich-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [phan-tich-chuyen-kho.ts#luuLich](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/mua-hang/phan-tich-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [kho-phan-tich-chuyen-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/huong-dan/kho-phan-tich-chuyen-kho.md) | same | BLOCKED | UNKNOWN | none bound |
+| R01 | [phan-tich-chuyen-kho.ts#phanTichChuyenKho](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/phan-tich-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [phan-tich-chuyen-kho.ts#phanTichChuyenKho](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/phan-tich-chuyen-kho.ts)<br>[ton-max.ts#inTransitRows](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/ton-max.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [phan-tich-chuyen-kho.ts#mucThieu](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/phan-tich-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [phan-tich-chuyen-kho.ts#luuLich](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/phan-tich-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [kho-phan-tich-chuyen-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/huong-dan/kho-phan-tich-chuyen-kho.md) | same | BLOCKED | UNKNOWN | none bound |
 
-Versions: 0.1.0 (2026-12-18, cfe8d63ac)
+Versions: 0.1.0 (2026-12-18, cfe8d63ac) → 0.1.1 (2026-12-20, 9c727715a)
 
 Reuse: no receipt
 
@@ -921,23 +976,26 @@ Reuse: no receipt
 
 <details><summary><b>inventory.short-receipt-return</b> — below M1</summary>
 
-Nhận thiếu và chuyển trả
+Nhận thiếu nhiều lần, trả hàng đã nhận và biên bản chênh lệch
 
 To reach M1:
 
-- STALE `SOURCE_CHANGED`: the sources of R01, R02, R03, R04 changed since the pin → read these rules again, then pin the Silk again
 - BLOCKED `OPEN_CONFLICT`: documents and code still disagree → the business owner settles the conflict
-- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.2.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [NT-KHO-014-tra-phan-nhan-thieu.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/kho/NT-KHO-014-tra-phan-nhan-thieu.md)<br>[phieu-chuyen-kho.ts#receiveTransfer](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#lapPhieuTra](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R02 | [phieu-chuyen-kho.ts#lapPhieuTra](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R03 | [phieu-chuyen-kho.ts#receiveTransfer](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R04 | [phieu-chuyen-kho.ts#huyPhieuTraNhap](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#unreceiveTransfer](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R05 | [NT-KHO-015-van-hanh-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/kho/NT-KHO-015-van-hanh-kho.md) | same | BLOCKED | UNKNOWN | none bound |
+| R01 | [ADR-0040-document-framework-lean.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/adr/ADR-0040-document-framework-lean.md)<br>[phieu-chuyen-kho.ts#receiveTransfer](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#ghiLan](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [phieu-chuyen-kho.ts#postNhan](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#lapPhieuTra](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [phieu-chuyen-kho.ts#receiveTransfer](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#soDaXuLy](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [phieu-chuyen-kho.ts#unreceiveTransfer](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#huyPhieuTraNhap](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [NT-KHO-015-van-hanh-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/kho/NT-KHO-015-van-hanh-kho.md)<br>[17-THIET-KE-W3-W4.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/17-THIET-KE-W3-W4.md) | same | BLOCKED | UNKNOWN | none bound |
+| R06 | [phieu-chuyen-kho.ts#returnTransfer](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [phieu-chuyen-kho.ts#settleTransfer](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#postOutTheoBienBan](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R08 | [quyen-chi-nhanh.ts#LENH_BEN_NHAN](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/access/quyen-chi-nhanh.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R09 | [phieu-chuyen-kho.ts#dsLan](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[0256_chuyen_kho_nhan_nhieu_lan.sql](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0256_chuyen_kho_nhan_nhieu_lan.sql) | same | UNKNOWN | UNKNOWN | none bound |
 
-Versions: 0.1.0 (2026-12-13, b28242024)
+Versions: 0.1.0 (2026-12-13, b28242024) → 0.2.0 (2026-12-20, 9c727715a)
 
 Reuse: no receipt
 
@@ -949,20 +1007,22 @@ Chuyển kho (KHO01)
 
 To reach M1:
 
-- STALE `SOURCE_CHANGED`: the sources of R01, R05 changed since the pin → read these rules again, then pin the Silk again
 - BLOCKED `OPEN_CONFLICT`: documents and code still disagree → the business owner settles the conflict
-- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.2.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.3.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [17-chuyen-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/17-chuyen-kho.md)<br>[phieu-chuyen-kho.ts#postOut](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#postIn](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R02 | [phieu-chuyen-kho.ts#validate](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R03 | [NT-KHO-003-chan-xuat-am.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/kho/NT-KHO-003-chan-xuat-am.md)<br>[phieu-chuyen-kho.ts#chanXuatAm](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R04 | [phieu-chuyen-kho.ts#tachZTransfer](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#chuaTachZ](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[NT-BH-124-xuat-vat-tren-dong.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/ban-hang/NT-BH-124-xuat-vat-tren-dong.md) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R05 | [16-lo-hang.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/16-lo-hang.md)<br>[phieu-chuyen-kho.ts#postIn](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R06 | [RULE-INVENTORY.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/rules/RULE-INVENTORY.md) | same | BLOCKED | UNKNOWN | none bound |
+| R01 | [17-chuyen-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/17-chuyen-kho.md)<br>[stock.rule.ts#buildTransferParts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/posting/rules/stock.rule.ts)<br>[phieu-chuyen-kho.ts#postOut](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#postNhan](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [phieu-chuyen-kho.ts#validate](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [NT-KHO-003-chan-xuat-am.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/kho/NT-KHO-003-chan-xuat-am.md)<br>[phieu-chuyen-kho.ts#chanXuatAm](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [phieu-chuyen-kho.ts#tachZTransfer](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[phieu-chuyen-kho.ts#chuaTachZ](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[NT-BH-124-xuat-vat-tren-dong.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/ban-hang/NT-BH-124-xuat-vat-tren-dong.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [16-lo-hang.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/16-lo-hang.md)<br>[phieu-chuyen-kho.ts#postNhan](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [RULE-INVENTORY.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/rules/RULE-INVENTORY.md) | same | BLOCKED | UNKNOWN | none bound |
+| R07 | [quyen-chi-nhanh.ts#LENH_BEN_NHAN](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/access/quyen-chi-nhanh.ts)<br>[82-B-LITE-CHUOI-PHAN-QUYEN.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R08 | [costing.service.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/costing.service.ts)<br>[inventory.diagnostics.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/packages/kernel/src/modules/inventory/inventory.diagnostics.ts)<br>[17-THIET-KE-W3-W4.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/17-THIET-KE-W3-W4.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R09 | [phieu-chuyen-kho.ts#canDuyetXuat](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/phieu-chuyen-kho.ts)<br>[man-hinh-kho.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/kho/man-hinh-kho.ts)<br>[82-B-LITE-CHUOI-PHAN-QUYEN.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md) | same | UNKNOWN | UNKNOWN | none bound |
 
-Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-13, a70d4212b) → 0.2.0 (2026-12-15, a79ce03f9)
+Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-13, a70d4212b) → 0.2.0 (2026-12-15, a79ce03f9) → 0.3.0 (2026-12-20, 9c727715a)
 
 Reuse: no receipt
 
@@ -979,15 +1039,15 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [NT-BH-080-chi-nhanh-nhan-theo-co-cau.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/ban-hang/NT-BH-080-chi-nhanh-nhan-theo-co-cau.md)<br>[rules.ts#receiveCandidates](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/domain/rules.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [NT-BH-056-de-nghi-dieu-chuyen.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/ban-hang/NT-BH-056-de-nghi-dieu-chuyen.md)<br>[rules.ts#checkLines](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/domain/rules.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [rules.ts#canChange](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/domain/rules.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md)<br>[service.ts#duyetDeNghi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [NT-BH-107-duyet-de-nghi-shop-nhan.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/ban-hang/NT-BH-107-duyet-de-nghi-shop-nhan.md)<br>[phieu-approve-nhan.ts](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/actions/phieu-approve-nhan.ts)<br>[phieu-reject-nhan.ts](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/actions/phieu-reject-nhan.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md)<br>[service.ts#reject](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R07 | [NT-BH-093-ton-kho-chua-phan-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/ban-hang/NT-BH-093-ton-kho-chua-phan-kho.md)<br>[rules.ts#stripSenderStock](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/domain/rules.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R08 | [service.ts#kiemLo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R09 | [service.ts#kiemLo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/service.ts)<br>[service.ts#loHang](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/de-nghi-dieu-chuyen/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [NT-BH-080-chi-nhanh-nhan-theo-co-cau.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/ban-hang/NT-BH-080-chi-nhanh-nhan-theo-co-cau.md)<br>[rules.ts#receiveCandidates](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/domain/rules.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [NT-BH-056-de-nghi-dieu-chuyen.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/ban-hang/NT-BH-056-de-nghi-dieu-chuyen.md)<br>[rules.ts#checkLines](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/domain/rules.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [rules.ts#canChange](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/domain/rules.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md)<br>[service.ts#duyetDeNghi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [NT-BH-107-duyet-de-nghi-shop-nhan.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/ban-hang/NT-BH-107-duyet-de-nghi-shop-nhan.md)<br>[phieu-approve-nhan.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/actions/phieu-approve-nhan.ts)<br>[phieu-reject-nhan.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/actions/phieu-reject-nhan.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md)<br>[service.ts#reject](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [NT-BH-093-ton-kho-chua-phan-kho.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/ban-hang/NT-BH-093-ton-kho-chua-phan-kho.md)<br>[rules.ts#stripSenderStock](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/domain/rules.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R08 | [service.ts#kiemLo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R09 | [service.ts#kiemLo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/service.ts)<br>[service.ts#loHang](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/de-nghi-dieu-chuyen/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-13, b28242024) → 0.1.1 (2026-12-13, a70d4212b) → 0.2.0 (2026-12-19, aa4a85036)
 
@@ -1005,12 +1065,12 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [phieu-ban-doc.ts#onRecorded](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/loyalty/api/subscribers/phieu-ban-doc.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [diem.ts#quaDiemThieu](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/diem.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [diem.ts#apVoucherDiem](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/diem.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [diem.ts#goVoucherDiem](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/diem.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [diem.ts#diemNetTra](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/diem.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [doc.ts#computeDoc](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/domain/doc.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [phieu-ban-doc.ts#onRecorded](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/loyalty/api/subscribers/phieu-ban-doc.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [diem.ts#quaDiemThieu](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/diem.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [diem.ts#apVoucherDiem](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/diem.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [diem.ts#goVoucherDiem](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/diem.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [diem.ts#diemNetTra](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/diem.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [doc.ts#computeDoc](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/domain/doc.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-19, 887dc4e6b)
 
@@ -1029,26 +1089,26 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [gia-ty-le-lai.ts#giaCoDinh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-025-gia-ban-co-dinh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [NT-DM-025-gia-ban-co-dinh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md) | same | BLOCKED | UNKNOWN | none bound |
-| R03 | [gia-ty-le-lai.ts#giaCoDinh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R07 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R08 | [NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | BLOCKED | UNKNOWN | none bound |
-| R09 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-025-gia-ban-co-dinh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R10 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R11 | [gia-ty-le-lai.ts#giaMuaNccCaoNhat](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[gia-ty-le-lai.ts#giaVonApGia](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R12 | [gia-ty-le-lai.ts#bangGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[gia-ty-le-lai.ts#bangGiaTuDongChiNhanh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[0251_gia_tu_dong_theo_chi_nhanh.sql](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/db/migrations/0251_gia_tu_dong_theo_chi_nhanh.sql)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R13 | [NT-DM-025-gia-ban-co-dinh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | BLOCKED | UNKNOWN | none bound |
-| R14 | [gia-ty-le-lai.ts#tenNguon](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R15 | [gia-ty-le-lai.ts#datPhamViGia](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[gia-ty-le-lai.ts#docPhamViGia](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R16 | [gia-ty-le-lai.ts#chiNhanhCuaDonVi](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R17 | [gia-ty-le-lai.ts#giaGocChiNhanh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R18 | [gia-ty-le-lai.ts#giaGocChiNhanh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R19 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
-| R20 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[KetQuaGiaTuDong.tsx](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/web/src/features/catalog/KetQuaGiaTuDong.tsx) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [gia-ty-le-lai.ts#giaCoDinh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-025-gia-ban-co-dinh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [NT-DM-025-gia-ban-co-dinh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md) | same | BLOCKED | UNKNOWN | none bound |
+| R03 | [gia-ty-le-lai.ts#giaCoDinh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R08 | [NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | BLOCKED | UNKNOWN | none bound |
+| R09 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-025-gia-ban-co-dinh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R10 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R11 | [gia-ty-le-lai.ts#giaMuaNccCaoNhat](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[gia-ty-le-lai.ts#giaVonApGia](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R12 | [gia-ty-le-lai.ts#bangGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[gia-ty-le-lai.ts#bangGiaTuDongChiNhanh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[0251_gia_tu_dong_theo_chi_nhanh.sql](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0251_gia_tu_dong_theo_chi_nhanh.sql)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R13 | [NT-DM-025-gia-ban-co-dinh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | BLOCKED | UNKNOWN | none bound |
+| R14 | [gia-ty-le-lai.ts#tenNguon](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-027-gia-ban-theo-gia-mua-ncc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R15 | [gia-ty-le-lai.ts#datPhamViGia](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[gia-ty-le-lai.ts#docPhamViGia](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R16 | [gia-ty-le-lai.ts#chiNhanhCuaDonVi](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R17 | [gia-ty-le-lai.ts#giaGocChiNhanh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R18 | [gia-ty-le-lai.ts#giaGocChiNhanh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R19 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R20 | [gia-ty-le-lai.ts#capNhatGiaTuDong](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/modules/catalog/gia-ty-le-lai.ts)<br>[KetQuaGiaTuDong.tsx](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/web/src/features/catalog/KetQuaGiaTuDong.tsx) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-14, 3f2af1159) → 0.1.1 (2026-12-14, 7e118bea7) → 0.2.0 (2026-12-15, 3ea0d180d) → 0.2.1 (2026-12-15, c1db08554) → 0.3.0 (2026-12-16, 53a8cf160)
 
@@ -1062,23 +1122,23 @@ Chính sách mua hàng có và ngoài hợp đồng (MH04)
 
 To reach M1:
 
-- STALE `SOURCE_CHANGED`: the sources of R02, R08 changed since the pin → read these rules again, then pin the Silk again
-- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.2.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md)<br>[0249_vong_doi_chinh_sach_mua.sql](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/db/migrations/0249_vong_doi_chinh_sach_mua.sql) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [engine.ts#policyApplies](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/mua-hang/domain/src/engine.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R03 | [58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md) | same | BLOCKED | UNKNOWN | none bound |
-| R04 | [58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md) | same | BLOCKED | UNKNOWN | none bound |
-| R05 | [engine.ts#contractAppliesDoc](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/mua-hang/domain/src/engine.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R06 | [engine.ts#contractAppliesDoc](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/mua-hang/domain/src/engine.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R07 | [engine.ts#soUuTien](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/mua-hang/domain/src/engine.ts)<br>[engine.ts#findPolicy](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/mua-hang/domain/src/engine.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R08 | [engine.ts#policyApplies](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/mua-hang/domain/src/engine.ts) | review | UNKNOWN | UNKNOWN | none bound |
-| R09 | [58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md) | same | BLOCKED | UNKNOWN | none bound |
-| R10 | [58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md) | same | BLOCKED | UNKNOWN | none bound |
+| R01 | [58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md)<br>[0249_vong_doi_chinh_sach_mua.sql](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0249_vong_doi_chinh_sach_mua.sql) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [engine.ts#chuaDuyet](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/engine.ts)<br>[engine.ts#policyApplies](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/engine.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [store.ts#doiTrangThaiChinhSach](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/src/phan-he/mua-hang/store.ts)<br>[0253_trinh_duyet_chinh_sach_mua.sql](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/db/migrations/0253_trinh_duyet_chinh_sach_mua.sql)<br>[58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md) | same | BLOCKED | UNKNOWN | none bound |
+| R05 | [engine.ts#contractAppliesDoc](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/engine.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [engine.ts#contractAppliesDoc](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/engine.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [engine.ts#soUuTien](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/engine.ts)<br>[engine.ts#findPolicy](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/engine.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R08 | [engine.ts#policyApplies](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/engine.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R09 | [58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md) | same | BLOCKED | UNKNOWN | none bound |
+| R10 | [58-chinh-sach-mua-hang-danh-muc.md](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/docs/nghiep-vu/58-chinh-sach-mua-hang-danh-muc.md) | same | BLOCKED | UNKNOWN | none bound |
+| R11 | [thuong-mai.ts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/mua-hang/domain/src/thuong-mai.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
-Versions: 0.1.0 (2026-12-15, 3ea0d180d)
+Versions: 0.1.0 (2026-12-15, 3ea0d180d) → 0.2.0 (2026-12-20, 9c727715a)
 
 Reuse: no receipt
 
@@ -1095,13 +1155,13 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [service.ts#nhanVienMacDinh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [doc.ts#computeDoc](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/domain/doc.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [nguoi-mua.ts#nguoiMuaProblem](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/domain/nguoi-mua.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [ship-thu-ho.ts#nopShipThuHo](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/ship-thu-ho.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [hoa-don.ts#lyDoChuaPhatHanh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/hoa-don.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R06 | [hoa-don.ts#ghiKetQuaPhatHanh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/hoa-don.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R07 | [hoa-don.ts#chanHoaDon](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/phieu-ban/api/hoa-don.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [service.ts#nhanVienMacDinh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [doc.ts#computeDoc](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/domain/doc.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [nguoi-mua.ts#nguoiMuaProblem](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/domain/nguoi-mua.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [ship-thu-ho.ts#nopShipThuHo](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/ship-thu-ho.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [hoa-don.ts#lyDoChuaPhatHanh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/hoa-don.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R06 | [hoa-don.ts#ghiKetQuaPhatHanh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/hoa-don.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R07 | [hoa-don.ts#chanHoaDon](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/phieu-ban/api/hoa-don.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-19, 887dc4e6b)
 
@@ -1119,11 +1179,11 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [order.ts#dongLenHoaDon](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/domain/order.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [gift-check.ts#retagZ](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/domain/gift-check.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [gift-check.ts#ganKhongVatHang](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/domain/gift-check.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [order-service.ts#chinhSachKhongVatOf](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/order-service.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R05 | [order.ts#gopThueVaoDoanhThu](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/domain/order.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [order.ts#dongLenHoaDon](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/domain/order.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [gift-check.ts#retagZ](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/domain/gift-check.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [gift-check.ts#ganKhongVatHang](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/domain/gift-check.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [order-service.ts#chinhSachKhongVatOf](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/order-service.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R05 | [order.ts#gopThueVaoDoanhThu](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/domain/order.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-19, 887dc4e6b)
 
@@ -1141,9 +1201,9 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [einvoice-hold.ts#chungTuDieuChinh](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/domain/einvoice-hold.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [einvoice-holds.ts#editHold](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/einvoice-holds.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [einvoice-holds.ts#buyerFromCounter](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/einvoice-holds.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [einvoice-hold.ts#chungTuDieuChinh](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/domain/einvoice-hold.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [einvoice-holds.ts#editHold](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/einvoice-holds.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [einvoice-holds.ts#buyerFromCounter](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/einvoice-holds.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-19, 887dc4e6b)
 
@@ -1161,10 +1221,10 @@ To reach M1:
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [order.ts#lineMoney](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/domain/order.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R02 | [order.ts#computeOrder](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/domain/order.ts) | untouched | UNKNOWN | UNKNOWN | none bound |
-| R03 | [returns.ts#refundFor](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/domain/returns.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [returns.ts#splitRefund](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/modules/pos/api/domain/returns.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [order.ts#lineMoney](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/domain/order.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [order.ts#computeOrder](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/domain/order.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [returns.ts#refundFor](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/domain/returns.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [returns.ts#splitRefund](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/modules/pos/api/domain/returns.ts) | same | UNKNOWN | UNKNOWN | none bound |
 
 Versions: 0.1.0 (2026-12-16, 748c99dd3) → 0.1.1 (2026-12-16, 53a8cf160)
 
@@ -1178,16 +1238,16 @@ Action của open-ketoan thiếu quyền thì bị từ chối, không đổi d�
 
 To reach M1:
 
-- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.1.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
+- UNKNOWN `SCOPE_NOT_REVIEWED`: no person has reviewed the scope of version 0.2.0 → a reviewer adds a silk-review line to docs/silk/REVIEW.md
 
 | Rule | Source | Source state | Verified | Observed | Cases, checks and runs |
 |---|---|---|---|---|---|
-| R01 | [stab-inherit-si02.test.ts#rowCounts](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/test/stab-inherit-si02.test.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R02 | [stab-inherit-si02.test.ts#hidden](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/test/stab-inherit-si02.test.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R03 | [stab-inherit-si02.test.ts#APP_EXTRA_GATES](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/apps/api/test/stab-inherit-si02.test.ts) | same | UNKNOWN | UNKNOWN | none bound |
-| R04 | [stab-inherit.mjs#fake-regression](https://github.com/hoanganh8389/open-ketoan/blob/2fe3ffb11a69f84691783918337a0120eabb0e5a/tools/stab-inherit.mjs) | same | UNKNOWN | UNKNOWN | none bound |
+| R01 | [stab-inherit-si02.test.ts#rowCounts](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/test/stab-inherit-si02.test.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R02 | [stab-inherit-si02.test.ts#hidden](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/test/stab-inherit-si02.test.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R03 | [stab-inherit-si02.test.ts#APP_EXTRA_GATES](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/apps/api/test/stab-inherit-si02.test.ts) | same | UNKNOWN | UNKNOWN | none bound |
+| R04 | [stab-inherit.mjs#fake-regression](https://github.com/hoanganh8389/open-ketoan/blob/a2ad886e97db3810aed2e33767e98dd9d75b630e/tools/stab-inherit.mjs) | same | UNKNOWN | UNKNOWN | none bound |
 
-Versions: 0.1.0 (2026-12-17, 9f1a1982c)
+Versions: 0.1.0 (2026-12-17, 9f1a1982c) → 0.2.0 (2026-12-20, 9c727715a)
 
 Reuse: no receipt
 

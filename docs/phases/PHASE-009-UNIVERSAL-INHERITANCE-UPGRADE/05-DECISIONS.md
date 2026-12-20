@@ -42,7 +42,7 @@ Implementation decisions taken under the owner's delegation of 2026-12-15 ("tự
 
 | ID | Question | State |
 |---|---|---|
-| Q009-19 | M5 thresholds: how many closed loops, and how long after the task must the cases run again? | **Proposed, waiting for the owner:** 2 loops, 7 days, at least one loop that is not NO-OP. The tool prints them as `proposed`. |
+| Q009-19 | M5 thresholds: how many closed loops, and how long after the task must the cases run again? | **Decided by the owner on 2026-12-20:** 2 closed loops, follow-up after at least 3 days (the proposal was 7). At least one loop must not be NO-OP. <!-- [2026-12-20 09:27 AM Johnny Chu - Chu Hoàng Anh] Q009-19 --> |
 | Q009-20 | Who reviews the scope of a Silk (the human part of M1)? | **Waiting for the owner.** Proposed: the owner for Trust properties (the `review` field in the catalog), the module owner for Business Silks (a `silk-review` line in `docs/silk/REVIEW.md`). Agents never write it. |
 | Q009-21 | Where does a Trust Silk name its runtime check (M3)? | **Waiting for lane I.** Proposed: an optional `observers` list next to `verifiers` in `docs/trust/stability-properties.json`. The tool already reads it. |
 
