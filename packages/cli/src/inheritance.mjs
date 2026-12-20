@@ -81,6 +81,11 @@ export const OPERATIONS = Object.freeze({
   // [2026-12-19 07:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-9 — EVOLVE bằng lệnh (bizcity-platform #299): thêm Rnn sau dòng cuối, nâng minor, ghi commit / updated / contributors / History / Credits;
   //   nguồn mỗi quy tắc phải có ở HEAD, kiểm hỏng thì trả tệp cũ; có --task thì thêm biên nhận docs/silk/intake/<task>.evolve.<id>.json. Không mạng, không commit.
   'silk.evolve': op('platform_tooling', SILK, ['evolve', '--repo', '<app>'], { options: ['--id', '--kind', '--origin', '--task'], multiOptions: ['--rule', '--contributor', '--from'], writes: true }),
+  // [2026-12-20 12:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-10 — mức trưởng thành M1–M5 tính từ bằng chứng (bizcity-platform #302): chỉ đọc. --with owner/repo=<dir> và --evidence [owner/repo=]<sổ> lặp được;
+  //   silk.maturity in JSON (làm biên nhận cho phase scoreboard), silk.maturity.report in Markdown mở được tới từng lượt; silk.bind nối quy tắc với ca test / phép kiểm CÓ THẬT ở HEAD.
+  'silk.maturity': op('platform_tooling', SILK, ['maturity', '--repo', '<app>', '--json'], { options: ['--silk', '--library'], multiOptions: ['--with', '--evidence'], timeoutMs: 900_000 }),
+  'silk.maturity.report': op('platform_tooling', SILK, ['maturity', '--repo', '<app>', '--md'], { options: ['--silk', '--library'], multiOptions: ['--with', '--evidence'], timeoutMs: 900_000, document: true }),
+  'silk.bind': op('platform_tooling', SILK, ['bind', '--repo', '<app>'], { options: ['--id', '--rule', '--role', '--case'], writes: true }),
   'intake.gate': op('platform_tooling', SILK, ['intake-gate', '--cohort', '<file>', '--evidence', '<file>'], { exits: { 1: 'FAIL' } }),
 });
 
