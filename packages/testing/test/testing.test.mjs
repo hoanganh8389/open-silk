@@ -15,8 +15,9 @@ const handles = [];
 after(async () => { for (const h of handles) await h.close().catch(() => {}); });
 
 test('testDbName: hậu tố theo thư mục, ổn định; TEST_DB_SUFFIX ghi đè; tên lạ bị từ chối', () => {
-  assert.equal(T.testDbName('abc', 'D:/x'), T.testDbName('abc', 'd:/X'));
-  assert.notEqual(T.testDbName('abc', 'D:/x'), T.testDbName('abc', 'D:/y'));
+  // [2026-12-20 09:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-007 — env rỗng tường minh: bizcity-test tự đặt TEST_DB_SUFFIX nên đọc process.env thì ca này luôn đỏ dưới chính bộ chạy
+  assert.equal(T.testDbName('abc', 'D:/x', {}), T.testDbName('abc', 'd:/X', {}));
+  assert.notEqual(T.testDbName('abc', 'D:/x', {}), T.testDbName('abc', 'D:/y', {}));
   assert.equal(T.testDbName('abc', 'D:/x', { TEST_DB_SUFFIX: 'k1' }), 'abc_k1');
   assert.equal(T.testDbName('abc', 'D:/x', { TEST_DB_SUFFIX: '' }), 'abc');
   assert.throws(() => T.testDbName('Bad-Name'), /lowercase/);

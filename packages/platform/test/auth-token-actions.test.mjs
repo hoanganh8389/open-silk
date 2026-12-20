@@ -50,6 +50,8 @@ const shape = (r) => { const b = r.json(); if (b.error) delete b.error.requestId
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 const linkToken = (m) => /#\/dang-nhap\/[a-z-]+\?token=([A-Za-z0-9_-]{43})$/.exec(m.link)?.[1];
 const mailsTo = (email) => mailer.mails.filter((m) => m.to === email);
+// [2026-12-20 09:06 AM Johnny Chu - Chu Hoàng Anh] L-221 — forgot làm phần theo tài khoản sau khi trả lời: chờ tới khi thấy, quá 5 giây thì để phép kiểm nói lý do
+const until = async (f) => { for (let i = 0; i < 250 && !(await f()); i += 1) await new Promise((k) => setTimeout(k, 20)); };
 const forgot = (tenantCode, email, ip) => call('POST', '/api/v1/auth/password/forgot', { body: { tenantCode, email }, ip });
 const setSetting = async (tenantId, key, value) => {
   const v = (await q('SELECT coalesce(max(version), 0) + 1 AS v FROM setting_values WHERE tenant_id = $1 AND key = $2', [tenantId, key])).rows[0].v;
@@ -120,7 +122,8 @@ test('quên mật khẩu: email có / không có / đã khoá / của đơn vị
   const noTenant = shape(await forgot('khong-co-don-vi', 'nv@a.vn'));
   assert.deepEqual(has, { status: 200, body: { ok: true, data: { accepted: true }, meta: {} } });
   for (const r of [none, locked, otherTenant, noTenant]) assert.deepEqual(r, has);
-  await new Promise((ok) => setTimeout(ok, 30)); // thư gửi sau commit, không chờ
+  await until(() => mailer.mails.length > before0);
+  await new Promise((ok) => setTimeout(ok, 100)); // thừa thì giờ cho thư thứ hai (không được có)
   assert.equal(mailer.mails.length, before0 + 1, 'chỉ một thư (email có)');
   const m = mailsTo('nv@a.vn').at(-1);
   assert.equal(m.kind, 'password_reset');
@@ -141,6 +144,27 @@ test('quên mật khẩu: email có / không có / đã khoá / của đơn vị
 // [2026-12-20 12:56 AM Johnny Chu - Chu Hoàng Anh] L-220 — trung vị thay trung bình: một lần gọi bị máy bận làm chậm không được quyết định kết quả; ngưỡng giữ 40 ms
 const trungVi = (xs) => { const s = [...xs].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const chenh = (co, khong) => Math.abs(trungVi(co) - trungVi(khong));
+// [2026-12-20 09:06 AM Johnny Chu - Chu Hoàng Anh] L-221 — tất định, không đo giờ: bộ gửi thư bị CHẶN mà câu trả lời vẫn về ⇒ câu trả lời không chờ việc nào chỉ xảy ra khi email có tài khoản
+test('L-221: quên mật khẩu trả lời trước mọi việc phụ thuộc tài khoản; thả ra thì vẫn phát đúng một mã, có bằng chứng và thư', { skip }, async () => {
+  const count = async (sqlText) => Number((await q(sqlText)).rows[0].count);
+  const TOKENS = "SELECT count(*) FROM user_tokens WHERE user_id = 2 AND kind = 'password_reset'";
+  const EVIDENCE = "SELECT count(*) FROM audit_logs WHERE action = 'core.auth.password.forgot' AND actor = 'user:2'";
+  const [t0, e0, m0] = [await count(TOKENS), await count(EVIDENCE), mailsTo('ql@a.vn').length];
+  let release; const gate = new Promise((k) => { release = k; });
+  let asked = false;
+  A.registerMailer({ configured: async (...a) => { asked = true; await gate; return mailer.configured(...a); }, send: (...a) => mailer.send(...a) });
+  try {
+    const r = await Promise.race([forgot('dv-a', 'ql@a.vn'), new Promise((k) => setTimeout(() => k(null), 5000))]);
+    assert.ok(r, 'câu trả lời chờ bộ gửi thư ⇒ lộ email có tài khoản');
+    assert.deepEqual(r.json().data, { accepted: true });
+    await until(() => asked);
+    assert.equal(asked, true, 'phép thử không rỗng: nhánh email có tài khoản đã chạy tới bộ gửi thư');
+    assert.equal(await count(TOKENS), t0);
+  } finally { release(); A.registerMailer(mailer); }
+  await until(() => mailsTo('ql@a.vn').length > m0);
+  assert.deepEqual([mailsTo('ql@a.vn').length - m0, await count(TOKENS) - t0, await count(EVIDENCE) - e0], [1, 1, 1]);
+});
+
 test('L-220: phép so thời gian bỏ qua MỘT lần chậm do máy, vẫn bắt chênh đều giữa hai phía', () => {
   const nen = [100, 104, 98, 102];
   assert.ok(chenh([100, 104, 98, 270], nen) < 40, 'một lần chậm 170 ms (trung bình cũ chênh 42 ms)');
@@ -202,8 +226,9 @@ test('đặt lại: mật khẩu yếu không tiêu mã; đặt được ⇒ thu
 });
 
 test('phát lại huỷ mã cũ (một mã còn sống mỗi người + loại); hết hạn / sai loại / sai hình ⇒ cùng một câu AUTH_TOKEN_INVALID', { skip }, async () => {
+  const n0 = mailsTo('t2@a.vn').length;
   await forgot('dv-a', 't2@a.vn'); // t2: lần 3 trong giờ
-  await new Promise((ok) => setTimeout(ok, 20));
+  await until(() => mailsTo('t2@a.vn').length > n0);
   const old = linkToken(mailsTo('t2@a.vn').at(-2) ?? mailsTo('t2@a.vn').at(-1));
   const cur = linkToken(mailsTo('t2@a.vn').at(-1));
   assert.notEqual(old, cur, 'mã mới');
@@ -295,6 +320,7 @@ test('chưa có bộ gửi email: mời ⇒ 400 EMAIL_CHANNEL_MISSING (không t�
     const before0 = Number((await q("SELECT count(*) FROM user_tokens WHERE user_id = 2")).rows[0].count);
     const f = await forgot('dv-a', 'ql@a.vn');
     assert.deepEqual(f.json().data, { accepted: true });
+    await new Promise((ok) => setTimeout(ok, 150));
     assert.equal(Number((await q("SELECT count(*) FROM user_tokens WHERE user_id = 2")).rows[0].count), before0, 'không phát mã khi không gửi được');
   } finally { A.registerMailer(mailer); }
 });
@@ -349,12 +375,34 @@ test('tự đăng ký request: tạo người chờ duyệt + báo quản trị;
   const dup = await reg('chu@a.vn');
   assert.deepEqual(shape(dup), shape(r));
   assert.equal(Number((await q("SELECT count(*) FROM users WHERE tenant_id = $1 AND email = 'chu@a.vn'", [tA])).rows[0].count), 1);
+  await until(async () => (await q("SELECT 1 FROM users WHERE email = 'xin@a.vn'")).rows.length);
   const u = (await q("SELECT is_active, signup_pending, role, password_set_at IS NOT NULL AS pw FROM users WHERE email = 'xin@a.vn'")).rows[0];
   assert.deepEqual(u, { is_active: false, signup_pending: true, role: 'viewer', pw: true });
   const n = (await q("SELECT audience_permission, title FROM notifications WHERE source = 'core' AND tenant_id = $1", [tA])).rows;
   assert.ok(n.some((x) => x.audience_permission === 'users:write'), 'báo người có users:write');
   assert.equal(errOf(await login('dv-a', 'xin@a.vn', NEW.dkReq)).reason, 'AUTH_ACCOUNT_DISABLED');
   assert.equal(errOf(await reg('yeu@a.vn', 'yeu@a.vn')).reason, 'AUTH_PASSWORD_WEAK');
+});
+
+// [2026-12-20 10:58 AM Johnny Chu - Chu Hoàng Anh] L-223 — tất định như L-221: khoá bảng users khỏi ghi mà câu trả lời vẫn về ⇒ câu trả lời không chờ việc chỉ xảy ra với email mới
+test('L-223: tự đăng ký trả lời trước khi tra / tạo người; mở khoá thì tạo đúng một người, có bằng chứng; email đã có không sinh gì', { skip }, async () => {
+  await setSetting(tA, 'bizcity.auth.self_signup', 'request');
+  const reg = (email) => call('POST', '/api/v1/auth/register', { body: { tenantCode: 'dv-a', email, fullName: 'Người bị chặn', password: NEW.dkReq } });
+  const people = async () => Number((await q("SELECT count(*) FROM users WHERE email = 'chan@a.vn'")).rows[0].count);
+  const proofs = async () => Number((await q("SELECT count(*) FROM audit_logs WHERE action = 'core.auth.register'")).rows[0].count);
+  const e0 = await proofs();
+  await q('BEGIN'); await q('LOCK TABLE users IN EXCLUSIVE MODE');
+  try {
+    const r = await Promise.race([reg('chan@a.vn'), new Promise((k) => setTimeout(() => k(null), 5000))]);
+    assert.ok(r, 'câu trả lời chờ tạo người ⇒ lộ email chưa có tài khoản');
+    assert.deepEqual(r.json().data, { accepted: true });
+    assert.equal(await people(), 0);
+  } finally { await q('COMMIT'); }
+  await until(async () => await proofs() > e0);
+  assert.deepEqual([await people(), await proofs() - e0], [1, 1]);
+  assert.equal((await reg('chan@a.vn')).statusCode, 200);
+  await new Promise((k) => setTimeout(k, 200));
+  assert.deepEqual([await people(), await proofs() - e0], [1, 1]);
 });
 
 test('tự đăng ký open: vai rủi ro / quản trị ⇒ coi như tắt; vai an toàn ⇒ thư xác nhận 24 giờ; chưa xác nhận không đăng nhập được; xác nhận ⇒ đăng nhập; tên miền ngoài danh sách ⇒ cùng câu, không tạo', { skip }, async () => {
@@ -371,7 +419,7 @@ test('tự đăng ký open: vai rủi ro / quản trị ⇒ coi như tắt; vai 
   const out = await reg('ngoai@khac.vn');
   assert.deepEqual(shape(out), shape(r));
   assert.equal(Number((await q("SELECT count(*) FROM users WHERE email = 'ngoai@khac.vn'")).rows[0].count), 0);
-  await new Promise((ok) => setTimeout(ok, 30));
+  await until(() => mailsTo('mo1@a.vn').length);
   const m = mailsTo('mo1@a.vn').at(-1);
   assert.equal(m.kind, 'signup_verify');
   assert.match(m.link, /#\/dang-nhap\/xac-nhan\?token=/);

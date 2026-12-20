@@ -18,7 +18,7 @@ Khác với [`docs/scoreboard/`](../scoreboard/SCOREBOARD.md): bảng đó chấ
 
 ## 2. Chấm điểm
 
-- **Lát:** đọc ký hiệu của `CHECKLIST.md`: ☑ = 1 · ◐ = 0,5 · ☐ / ⊘ = 0.
+- **Lát:** ký hiệu **đầu tiên** trong cột "Trạng thái" / "Status" của `CHECKLIST.md`: ☑ = 1 · ◐ = 0,5 · ☐ / ⊘ = 0 · ⏸ không tính. Bộ ký hiệu của open-ketoan (✅ 🟡 ☐ ⛔ ⏸) đọc được như nhau. <!-- [2026-12-20 09:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 -->
 - **Ca nghiệm thu:** `ĐẠT` · `ĐỎ` · `CHƯA CHẠY`. `CHƯA CHẠY`, `SKIP`, "đã build", "đọc mã thấy đúng" **không bao giờ** là đạt (cùng ý `MISSING` / `UNKNOWN` của Silk Completion Gate).
 - **Điểm phase** = 40% lát + 60% ca nghiệm thu, thang 0–100. Phase xong chỉ khi mọi lát ☑ **và** mọi ca `ĐẠT`.
 
@@ -27,9 +27,20 @@ Khác với [`docs/scoreboard/`](../scoreboard/SCOREBOARD.md): bảng đó chấ
 1. `scoreboard.json` trong thư mục phase **chỉ giữ ánh xạ** (`contract: "bizcity_phase_scoreboard@1"`): ca nghiệm thu → test (tệp, tên) hoặc tệp bằng chứng, nhóm ca, lát chứa ca; và nếu có, tiêu chí phương án. **Không** giữ trạng thái: trạng thái lát ở `CHECKLIST.md`, kết quả ca ở báo cáo test / Evidence Ledger (`npx bizcity-evidence run --kind acceptance`, ADR-0016).
 2. `SCOREBOARD.md` của phase **sinh bằng lệnh**, không sửa tay; lịch sử ở `scoreboard-lich-su.jsonl`.
 3. PR đổi `CHECKLIST.md` hoặc chạy lại ca nghiệm thu thì sinh lại scoreboard trong **cùng PR**.
-4. Lệnh sinh là **công cụ chung** (open-ketoan cũng dùng, R-FLOW-11 ở repo đó) ⇒ theo R-CORE-10 / Core Admission: đề xuất ở lõi, không mỗi app một bản. Tới khi có lệnh lõi, phase dùng bản mẫu: đã chạy ngoài repo trên đợt khảo sát phân quyền chuỗi của open-ketoan (18/12/2026). Kết quả: 6 ca đạt, 5 ca đỏ, 17 chưa chạy; bảng đổi đúng khi log test đổi, và `--check` thoát 1 khi bảng cũ hơn dữ liệu.
+4. **Lệnh lõi** (chủ 2026-12-20: làm ở lõi) <!-- [2026-12-20 09:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 -->:
+
+   ```bash
+   bizcity phase scoreboard PHASE-007                                   # chỉ in tóm tắt
+   bizcity phase scoreboard PHASE-007 --evidence <sổ bizcity-test> --write
+   bizcity phase scoreboard PHASE-007 --report <vitest json> --write
+   bizcity phase scoreboard PHASE-007 --check                           # thoát 1 khi bảng cũ hơn dữ liệu
+   ```
+
+   Từ sổ bằng chứng chỉ nhận lượt `bizcity-test` ở commit sạch, bằng chứng còn nguyên; ca có `test.ten` phải thấy đúng tên ca trong log. Phase có `40-MASTER-CHECKLIST.md` thì ghi `50-SCOREBOARD.md`. Chưa đọc lượt `bizcity-evidence run --kind acceptance`: ca loại đó khai `bang_chung: { tep, luc }`. Không có `--cohort` thì là bảng này; có `--cohort` là bảng chỉ số PHASE-009.
+
+   Bộ dựng bảng lấy từ open-ketoan (S014-17 / S014-18); chạy trên PHASE-028 thật cho cùng điểm, lát và kết quả ca. Bản mẫu trước đó: đã chạy ngoài repo trên đợt khảo sát phân quyền chuỗi của open-ketoan (18/12/2026). Kết quả: 6 ca đạt, 5 ca đỏ, 17 chưa chạy; bảng đổi đúng khi log test đổi, và `--check` thoát 1 khi bảng cũ hơn dữ liệu.
 
 ## 4. Kiểm
 
 - Duyệt PR: người duyệt hỏi "scoreboard của phase đã sinh lại chưa, ca nào còn đỏ?".
-- Chưa có phép kiểm tự động. Dự kiến `--check` của lệnh sinh chạy trong bộ kiểm khung cho mọi phase có `scoreboard.json`.
+- `packages/cli/test/phase-board.test.mjs` chạy `--check` cho mọi phase trong repo này có `scoreboard.json`: bảng cũ hơn dữ liệu ⇒ test đỏ. <!-- [2026-12-20 09:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 -->
