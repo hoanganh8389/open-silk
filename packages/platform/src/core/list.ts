@@ -285,23 +285,26 @@ export const listEngine = {
       if (off.size) wheres.push(sql<boolean>`${sql.ref(def.scope.modules)} NOT IN (${sql.join([...off])})`);
     }
     const filters = query.filters ?? [];
+    // [2026-12-20 09:19 PM Johnny Chu - Chu Hoàng Anh] L1-06 — cột che không được dùng để suy ra giá trị: không lọc, không sắp xếp (con trỏ mang giá trị khoá), không tìm, không cộng
+    const masked = viewer ? def.columns.filter((c) => c.permission && !viewer.can(c.permission)).map((c) => c.field) : [];
+    for (const f of [...filters, ...(query.sort ?? [])]) if (masked.includes(f.field)) throw Errors.forbidden(`Chưa có quyền xem cột "${f.field}" nên không lọc / sắp xếp theo cột này được`);
     for (const d of def.defaultWhere ?? []) if (!filters.some((f) => f.field === d.unlessField)) wheres.push(sql<boolean>`${sql.raw(d.sql)}`);
     for (const f of filters) wheres.push(cond(def, f));
-    const searchCols = def.columns.filter((c) => c.search);
+    const searchCols = def.columns.filter((c) => c.search && !masked.includes(c.field));
     if (query.q?.trim() && searchCols.length) {
       const like = '%' + likeEscape(query.q.trim()) + '%';
       wheres.push(sql<boolean>`(${sql.join(searchCols.map((c) => sql<boolean>`(${sql.raw(c.sql)}) ILIKE ${like}`), sql` OR `)})`);
     }
     const base = sql.join(wheres, sql` AND `);
 
-    const sorts = (query.sort?.length ? query.sort : def.defaultSort).map((s) => {
+    const sorts = (query.sort?.length ? query.sort : def.defaultSort.filter((s) => !masked.includes(s.field))).map((s) => {
       const c = def.columns.find((x) => x.field === s.field);
       if (!c?.sort) throw Errors.validation(`Không sắp xếp theo cột "${s.field}"`, { field: 'sort' });
       return { c, dir: s.dir };
     });
     const idSql = def.idSql ?? 'id';
     // Khoá phụ cố định (id) để thứ tự toàn phần; hướng theo khoá đầu.
-    const keys = [...sorts.map((s) => ({ field: s.c.field, expr: s.c.sql, dir: s.dir })), { field: '__id', expr: idSql, dir: sorts[0]!.dir }];
+    const keys = [...sorts.map((s) => ({ field: s.c.field, expr: s.c.sql, dir: s.dir })), { field: '__id', expr: idSql, dir: sorts[0]?.dir ?? 'desc' }];
     const sig = keys.map((k) => `${k.field}:${k.dir}`).join(',');
     let keyset: RawBuilder<boolean> | null = null;
     if (query.cursor) {
@@ -336,14 +339,13 @@ export const listEngine = {
     const meta: ListPageResult['meta'] = { nextCursor, query: parseListQuery(formatListQuery({ ...query, cursor: undefined, ...(limit > 200 ? { limit: undefined } : {}) })) };
     if (query.count === 'exact') meta.total = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM ${sql.raw(def.from)} WHERE ${base}`.execute(tx)).rows[0]!.n);
     if (query.sums) {
-      const sumCols = def.columns.filter((c) => c.sum && (!c.sumOnlyWith || filters.some((f) => f.field === c.sumOnlyWith && f.op === 'eq')));
+      const sumCols = def.columns.filter((c) => c.sum && !masked.includes(c.field) && (!c.sumOnlyWith || filters.some((f) => f.field === c.sumOnlyWith && f.op === 'eq')));
       if (sumCols.length) {
         // [2026-11-29 10:08 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — tổng vẫn cộng bằng numeric; bỏ bước đổi cuối sang ::float8 (làm tròn âm thầm khi tổng vượt ~15 chữ số có nghĩa), đổi sang số JSON có kiểm: vượt ⇒ báo
         const r = (await sql<Record<string, string | null>>`SELECT ${sql.join(sumCols.map((c) => sql.raw(`(sum(${c.sql}))::numeric::text AS "${c.field}"`)))} FROM ${sql.raw(def.from)} WHERE ${base}`.execute(tx)).rows[0]!;
         meta.sums = Object.fromEntries(sumCols.map((c) => [c.field, numOut(r[c.field], c) ?? 0]));
       }
     }
-    const masked = viewer ? def.columns.filter((c) => c.permission && !viewer.can(c.permission)).map((c) => c.field) : [];
     if (masked.length) meta.masked = masked;
     // [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — mỗi dòng mang `id` (chuỗi, cùng khoá dùng cho con trỏ) để màn mở được chi tiết (lane I đo ở app mẫu: bấm dòng không mở được, mọi thực thể).
     // Danh sách tự khai cột `id` thì giữ cột đó. Xuất (export) chỉ ghi cột đã khai — hợp đồng bizcity_list_export@1 không đổi.

@@ -7,6 +7,8 @@
 - **Contracts:** new `bankStatementLineSchema` / `BankStatementLine` for one imported bank statement line (`bankCode` + `txnRef` identify it). The core stores nothing; import and matching belong to the app.
 <!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] L1-02 -->
 - **Platform (ADR-0021 D1):** role assignments by the hour. `core.roles.assign` accepts optional `validFromAt` / `validUntil` (core migration 0028); the grant ends at that instant, also for a warm permission cache. An expired assignment no longer blocks granting it again: it is revoked and a new one is written. Additive (K1).
+<!-- [2026-12-20 09:23 PM Johnny Chu - Chu Hoàng Anh] L1-06 -->
+- **Platform (server-side field masking):** closes two leaks of a column the viewer may not see — the list totals row summed it, and search could probe it. Filtering or sorting by such a column is now refused with `FORBIDDEN` (the page cursor carried its value). New: `maskFields(value, rules, viewer)` in `core/field-mask` for documents with lines and hand-written routes, and `measurePermissions` on `defineReport` (a measure without permission is left out of columns, rows, totals and exports).
 <!-- [2026-12-20 09:21 PM Johnny Chu - Chu Hoàng Anh] L1-12 (#815) -->
 - **Contracts:** ledger intake lines (goods and stock) accept optional `originalLineRef: { docKey, lineKey }`, the line of an earlier document that this line returns or adjusts (#815). The schema only checks the shape; whether that line exists is the app's intake check. Additive (K1).
 
