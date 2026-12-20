@@ -2,7 +2,7 @@
 
 <!-- [2026-12-20 07:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0021 (lane 1, L1-01) — Δ1, Δ2, Δ3 đối chiếu mã tại cefe4c4f; đề xuất, chờ chủ duyệt -->
 
-**Status:** Proposed. It becomes Accepted when the owner merges it and answers Q-21-1 and Q-21-2.
+**Status:** Accepted. The owner agreed to Q-21-1 and Q-21-2 and asked for the merge on 2026-12-20. <!-- [2026-12-20 07:59 PM Johnny Chu - Chu Hoàng Anh] ADR-0021 — chủ đồng ý Q-21-1, Q-21-2 -->
 **Lane:** lane 1 (shared foundation). The work was assigned to lane R in [LANES §6](../phases/LANES.md) on 2026-12-19 and moved to lane 1 by open-ketoan's lane split of 2026-12-20 (L1-01).
 **Related:** ADR-0027 (authorization engine, open-ketoan), open-ketoan `docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md` (B-lite, approved 2026-12-18), business requirements FR28, FR29, FR31, FR32 and cases L1-C01…C04. Δ4 (`entity_tasks` assigned to a seat) is not part of this ADR.
 
@@ -81,9 +81,9 @@ Without D4, D2 and D3 have no effect for tenant-wide holders (§1.1).
 | 3 | L1-04 | D3 | L1-C03: limit 50 million approves 50 million, refuses 60 million and names the limit |
 | 4 | L1-05 | D5 | L1-C04: a signed document still shows the assignment and steps used after the signer moves job |
 
-## 6. Owner decisions
+## 6. Owner decisions (both agreed 2026-12-20) <!-- [2026-12-20 07:59 PM Johnny Chu - Chu Hoàng Anh] ADR-0021 — chủ đồng ý Q-21-1, Q-21-2 -->
 
-| ID | Question | Recommendation |
+| ID | Question | Decision |
 |---|---|---|
 | Q-21-1 | Declare separation on the permission (D2) instead of the draft's rule condition? | Yes: a role editor cannot switch it off by accident |
 | Q-21-2 | May a person whose primary role grants approval stay without a limit? | Yes. To cap someone, give the approval through an assignment, not the primary role |
