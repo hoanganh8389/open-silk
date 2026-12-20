@@ -12,6 +12,7 @@ import { Errors } from '../core/errors.js';
 import { sendNotification } from '../core/notify.js';
 import { getEntity, logActivity } from './entity.js';
 import { activeUsers, refLink } from './mentions.js';
+import { resolveSeat, seatHolders, seatOfRow, seatsHeld, type SeatColumns } from './task-seat.js';
 export { activeUsers, mentionsIn, notifyMentions, refLink } from './mentions.js';
 
 const any = (tx: unknown) => tx as Kysely<any>;
@@ -37,11 +38,15 @@ async function logOn(tx: unknown, tenantId: string, t: RefTarget, actor: string,
   await any(tx).insertInto('document_activities').values({ tenant_id: tenantId, doc_ref: `${t.key}:${t.id}`, kind: 'system', body: '', data: JSON.stringify(data), actor }).execute();
 }
 
-const Task = z.object({ id: z.string(), ref: z.string(), title: z.string(), assignee: z.string(), due: z.string().nullable(), status: z.string(), createdBy: z.string(), overdue: z.boolean() });
+// [2026-12-20 11:20 PM Johnny Chu - Chu Hoàng Anh] L1-07 (ADR-0022) — việc giao cho một người (assignee) HOẶC một ghế (seat = vai trò @ phạm vi); hạn theo giờ (dueAt)
+const Seat = z.object({ role: z.string().min(1).max(60), scope: z.object({ type: z.enum(['tenant', 'branch', 'warehouse', 'org_unit']), id: z.string().regex(/^\d{1,18}$/).optional() }) });
+const Task = z.object({ id: z.string(), ref: z.string(), title: z.string(), assignee: z.string().nullable(), seat: Seat.nullable(), due: z.string().nullable(), dueAt: z.string().nullable(), status: z.string(), createdBy: z.string(), overdue: z.boolean() });
 const toTask = (r: Record<string, unknown>) => {
   const due = r.due_date ? new Date(r.due_date as string).toISOString().slice(0, 10) : null;
-  return { id: String(r.id), ref: String(r.ref), title: String(r.title), assignee: String(r.assignee_user_id), due, status: String(r.status), createdBy: String(r.created_by),
-    overdue: r.status === 'open' && !!due && due < new Date().toISOString().slice(0, 10) };
+  const dueAt = r.due_at ? new Date(r.due_at as string).toISOString() : null;
+  return { id: String(r.id), ref: String(r.ref), title: String(r.title), assignee: r.assignee_user_id != null ? String(r.assignee_user_id) : null, seat: seatOfRow(r), due, dueAt,
+    status: String(r.status), createdBy: String(r.created_by),
+    overdue: r.status === 'open' && (dueAt ? new Date(dueAt).getTime() < Date.now() : !!due && due < new Date().toISOString().slice(0, 10)) };
 };
 
 /**
@@ -50,25 +55,33 @@ const toTask = (r: Record<string, unknown>) => {
  */
 export const taskCreateAction = defineAction({
   id: 'core.task.create', title: 'Giao việc', permission: 'documents:read', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-  input: z.object({ ref: z.string(), title: z.string().trim().min(1).max(200), assignee: z.string().regex(/^\d{1,18}$/, 'assignee là users.id'), due: z.string().date().optional() }),
+  input: z.object({ ref: z.string(), title: z.string().trim().min(1).max(200), assignee: z.string().regex(/^\d{1,18}$/, 'assignee là users.id').optional(), seat: Seat.optional(),
+    due: z.string().date().optional(), dueAt: z.string().datetime({ offset: true }).optional() }),
   output: Task, expose: { http: { method: 'POST', path: '/api/v1/tasks' }, mcp: true },
-  async handler(ctx, { ref, title, assignee, due }) {
+  async handler(ctx, { ref, title, assignee, seat, due, dueAt }) {
     const t = await target(ctx.data.tx, ctx.tenant.id, ref);
     if (!ctx.can(t.permission)) throw Errors.forbidden(`Chưa có quyền giao việc trên ${t.label}`);
+    if (!assignee === !seat) throw Errors.validation('Giao cho đúng một trong hai: một người (assignee) hoặc một ghế (seat)', { field: 'assignee' });
     // [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — người được giao phải là người dùng đang hoạt động của đơn vị (lỗi rõ, không văng khoá ngoại)
-    if (!(await activeUsers(ctx.data.tx, ctx.tenant.id, [assignee])).has(assignee)) throw Errors.validation(`Không có người dùng ${assignee} đang hoạt động trong đơn vị`, { field: 'assignee' });
+    if (assignee && !(await activeUsers(ctx.data.tx, ctx.tenant.id, [assignee])).has(assignee)) throw Errors.validation(`Không có người dùng ${assignee} đang hoạt động trong đơn vị`, { field: 'assignee' });
+    const at = seat ? await resolveSeat(ctx.data.tx, ctx.tenant.id, seat) : null;
+    // Hạn ngày suy từ hạn giờ (giờ Việt Nam) để xếp thứ tự và hiển thị như cũ.
+    const day = due ?? (dueAt ? new Date(new Date(dueAt).getTime() + 7 * 3_600_000).toISOString().slice(0, 10) : null);
     const r = await any(ctx.data.tx).insertInto('entity_tasks')
-      .values({ tenant_id: ctx.tenant.id, ref, title, assignee_user_id: assignee, due_date: due ?? null, created_by: ctx.actor.id }).returningAll().executeTakeFirstOrThrow();
-    await logOn(ctx.data.tx, ctx.tenant.id, t, ctx.actor.id, { event: 'task.created', task: String(r.id), title, assignee, due: due ?? null });
-    await sendNotification(ctx.data.tx as never, ctx.tenant.id, 'core.task', {
-      to: { userId: assignee }, title: `Việc mới: ${title}`, body: `${t.label}${due ? ` · hạn ${due}` : ''}`, link: refLink(ref), dedupeKey: `task:${r.id}:assigned`,
-    });
+      .values({ tenant_id: ctx.tenant.id, ref, title, assignee_user_id: assignee ?? null, ...(at?.columns ?? {}), due_date: day, due_at: dueAt ?? null, created_by: ctx.actor.id })
+      .returningAll().executeTakeFirstOrThrow();
+    await logOn(ctx.data.tx, ctx.tenant.id, t, ctx.actor.id, { event: 'task.created', task: String(r.id), title, assignee: at?.label ?? assignee, ...(seat ? { seat } : {}), due: day });
+    for (const userId of at ? await seatHolders(ctx.data.tx, ctx.tenant.id, at.columns) : [assignee!]) {
+      await sendNotification(ctx.data.tx as never, ctx.tenant.id, 'core.task', {
+        to: { userId }, title: `Việc mới: ${title}`, body: `${t.label}${day ? ` · hạn ${day}` : ''}`, link: refLink(ref), dedupeKey: `task:${r.id}:assigned:${userId}`,
+      });
+    }
     return toTask(r);
   },
 });
 
 /**
- * `core.task.complete` — xong / huỷ; chỉ người được giao hoặc người giao.
+ * `core.task.complete` — xong / huỷ; chỉ người được giao (hoặc đang giữ ghế được giao) và người giao.
  * @bizcity-role DOC
  */
 export const taskCompleteAction = defineAction({
@@ -77,7 +90,9 @@ export const taskCompleteAction = defineAction({
   async handler(ctx, { id, cancel }) {
     const cur = await any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).forUpdate().executeTakeFirst();
     if (!cur) throw Errors.notFound(`việc ${id}`);
-    if (ctx.actor.id !== `user:${cur.assignee_user_id}` && ctx.actor.id !== cur.created_by) throw Errors.forbidden('Chỉ người được giao hoặc người giao mới đóng việc');
+    const me = /^user:(\d+)$/.exec(ctx.actor.id)?.[1];
+    const mine = cur.seat_scope_type ? !!me && (await seatsHeld(ctx.data.tx, ctx.tenant.id, me, [cur as SeatColumns])).length > 0 : ctx.actor.id === `user:${cur.assignee_user_id}`;
+    if (!mine && ctx.actor.id !== cur.created_by) throw Errors.forbidden('Chỉ người được giao hoặc người giao mới đóng việc');
     if (cur.status !== 'open') throw Errors.conflict('Việc đã đóng');
     const r = await any(ctx.data.tx).updateTable('entity_tasks').set({ status: cancel ? 'cancelled' : 'done', done_by: ctx.actor.id, done_at: sql`now()` })
       .where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
@@ -98,8 +113,13 @@ export const myTasksAction = defineAction({
   async handler(ctx, { status }) {
     const me = /^user:(\d+)$/.exec(ctx.actor.id)?.[1];
     if (!me) return { tasks: [] };
-    const rows = await any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('assignee_user_id', '=', me).where('status', '=', status)
-      .orderBy(sql`due_date IS NULL`).orderBy('due_date').orderBy('id').limit(200).execute();
+    // Việc của người này, cộng việc của những ghế người này ĐANG giữ (tính lúc đọc: đổi người giữ ghế thì việc đi theo ghế).
+    const base = () => any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('status', '=', status)
+      .orderBy(sql`due_date IS NULL`).orderBy('due_date').orderBy('id');
+    const own = await base().where('assignee_user_id', '=', me).limit(200).execute();
+    const seated = await seatsHeld(ctx.data.tx, ctx.tenant.id, me, (await base().where('seat_scope_type', 'is not', null).limit(1000).execute()) as unknown as (SeatColumns & Record<string, unknown>)[]);
+    const rank = (r: Record<string, unknown>) => `${r.due_date ? new Date(r.due_date as string).toISOString().slice(0, 10) : '9999'}:${String(r.id).padStart(19, '0')}`;
+    const rows = [...own, ...seated].sort((x, y) => rank(x).localeCompare(rank(y))).slice(0, 200);
     const tasks = rows.map(toTask);
     return { tasks: [...tasks.filter((t) => t.overdue), ...tasks.filter((t) => !t.overdue)] };
   },

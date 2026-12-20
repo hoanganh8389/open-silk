@@ -177,6 +177,13 @@
       "reversible": true,
       "sha256": "eb260570a47e312d6b02843b5ab43b221c6e05bc5db0714002cafa27773cbb9d",
       "down": "down/0029_platform_han_muc_lan_gan.sql"
+    },
+    {
+      "file": "0030_platform_viec_cho_ngoi.sql",
+      "since": "0.9.9",
+      "reversible": true,
+      "sha256": "a19854f1f355c6a7d49d804c5595c228e57a29b08a9da3d3248462abe636fa49",
+      "down": "down/0030_platform_viec_cho_ngoi.sql"
     }
   ]
 }
