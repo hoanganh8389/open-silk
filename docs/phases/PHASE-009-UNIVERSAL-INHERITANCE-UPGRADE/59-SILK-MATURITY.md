@@ -17,7 +17,7 @@ Mục tiêu: đo mỗi Silk trưởng thành tới đâu thay vì đếm số Si
 | M2 Verified | xong | 27 Trust Silk có ca dương, ca âm đạt trong sổ bằng chứng | Business Silk chưa nối ca test trên `main` |
 | M3 Observable | xong | Chỉ một quy tắc trong bản thử cục bộ (công nợ R06) | Trust Silk cần chỗ khai phép kiểm trong catalog (lane I) |
 | M4 Transferable | xong, mới thử bằng dữ liệu giả lập | Chưa có | Việc thật có biên nhận `intake.start` trước khi viết mã |
-| M5 Adaptive | xong, mới thử bằng dữ liệu giả lập | Chưa có | Hai vòng việc thật và ít nhất 7 ngày theo dõi |
+| M5 Adaptive | xong, mới thử bằng dữ liệu giả lập | Chưa có | Hai vòng việc thật và ít nhất 3 ngày theo dõi (Q009-19) <!-- [2026-12-20 09:27 AM Johnny Chu - Chu Hoàng Anh] Q009-19 --> |
 
 ## 2. Trước và sau (cùng công cụ, cùng bốn repo)
 
@@ -32,6 +32,7 @@ Mục tiêu: đo mỗi Silk trưởng thành tới đâu thay vì đếm số Si
 | Dùng lại đã kiểm chứng | 0 | 0 |
 | Vòng học đã khép | chưa có dữ liệu | chưa có dữ liệu |
 
+- Đo lại cùng ngày <!-- [2026-12-20 09:27 AM Johnny Chu - Chu Hoàng Anh] Q009-19 -->: open-ketoan thêm 2 Silk nên mẫu số thành 57 Silk và 227 quy tắc; số đạt không đổi (27 quy tắc, 11,9 %). Bảng 60 theo lần đo này.
 - Phần máy kiểm M1 tăng 30 vì `docs/silk/index.json` của open-silk đã cũ, nay sinh lại.
 - Mức vẫn là 0 vì mức cộng dồn từ M1, và M1 cần người rà. Agent không tự ghi phần rà này.
 - Ba Trust Silk chưa có M2: `trust.latency-budget`, `trust.memory-stability`, `trust.queue-stability`. Chúng cần máy chuẩn linux nên không chạy ở lượt này.

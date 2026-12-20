@@ -15,7 +15,8 @@
  *
  * Mã: 32 byte base64url, CHỈ lưu băm (tokenHash), tra bằng băm, dùng một lần (UPDATE … WHERE used_at IS NULL — chỉ một lời gọi thắng), mã mới huỷ mã còn sống
  * cùng (user, kind) — chỉ mục duy nhất một phần của 0022 giữ "một mã còn sống". Mọi trường hợp hỏng ⇒ AUTH_TOKEN_INVALID (oneTimeTokenDecision).
- * Không lộ tài khoản (R-USER-25): forgot / register trả cùng một câu cho email có và không có; thư gửi SAU commit, không chờ (thời gian như nhau).
+ * Không lộ tài khoản (R-USER-25): forgot / register trả cùng một câu cho email có và không có; thư gửi SAU commit, không chờ.
+ * forgot: tìm người, phát mã và bằng chứng cũng chạy sau khi trả lời (L-221) — app / test đọc mã ngay sau lời gọi phải chờ thư.
  * Bộ hãm (§14.2): forgot.email 3 / (đơn vị, email) / giờ · register.ip 10 / IP / giờ · token.ip 30 / IP / 15 phút.
  * Bí mật (R-USER-30): mật khẩu / mã là đầu vào bí mật (secretInput); không vào log, bằng chứng, sự kiện; liên kết thư đặt mã sau `#`.
  * Cài đặt đơn vị `bizcity.auth.*` (R-USER-27, chỉ siết): self_signup, self_signup_role, self_signup_domains, invite_ttl_hours, password_min_length.
@@ -245,6 +246,29 @@ export const InviteInspectSchema = z.object({ tenantName: z.string().min(1).max(
 
 /* ── core.auth.password.forgot ── */
 
+interface ResetJob { ctx: ActionContext; input: unknown; email: string; tenant: { id: string; name: string }; mailer: Mailer | null }
+/** Tìm người, phát mã, ghi bằng chứng trong một giao dịch riêng; trả thư cần gửi, hoặc null khi không có gì để gửi. */
+async function prepareReset(tx: Db, { ctx, input, email, tenant, mailer }: ResetJob): Promise<TransactionalMail | null> {
+  await enterTenant(tx, tenant.id);
+  const user = await tx.selectFrom('users').select(['id', 'email', 'full_name']).where('tenant_id', '=', tenant.id).where(sql<string>`lower(btrim(email))`, '=', email)
+    .where('is_active', '=', true).where('signup_pending', '=', false).orderBy('id').executeTakeFirst();
+  if (!user) return null;
+  if (!mailer || !(await mailer.configured(tx, tenant.id))) {
+    process.emitWarning(`Quên mật khẩu ở đơn vị ${tenant.id}: chưa có bộ gửi email (EMAIL_CHANNEL_MISSING) — không gửi được thư`);
+    return null;
+  }
+  const ttl = P.AUTH_POLICY.tokenTtlSeconds.password_reset;
+  const userId = String(user.id);
+  const tok = await issueToken(tx, tenant.id, userId, 'password_reset', 'public', ttl);
+  if (!tok) return null; // lời gọi song song đã phát mã (và gửi thư)
+  await evidencePublic(tx, ctx, 'core.auth.password.forgot', input, { tenantId: tenant.id, userId, objectType: 'user-token', objectId: tok.id, after: { kind: 'password_reset', expiresAt: new Date(tok.expiresSec * 1000).toISOString() } });
+  return buildMail(tx, 'password_reset', { tenantId: tenant.id, tenantName: tenant.name, userId, email: user.email, name: user.full_name }, tok.id, tok.raw, ttl);
+}
+async function sendReset(job: ResetJob): Promise<void> {
+  const mail = await db.transaction().execute((tx) => prepareReset(tx as unknown as Db, job));
+  if (mail) await job.mailer!.send(db, mail);
+}
+
 /**
  * Public action `core.auth.password.forgot`: email a one-time 30-minute reset link if the address belongs to an active user; always returns the same answer and is rate-limited.
  * @bizcity-role GRD
@@ -269,20 +293,10 @@ export const authPasswordForgotAction = defineAction({
     const tenant = await resolveTenant(tx, input.tenantCode, ctx.http?.host);
     await enforceThrottle('forgot.email', [tenant?.id ?? `code:${input.tenantCode ?? ''}`, email], now);
     if (!tenant) return { accepted: true as const };
-    await enterTenant(tx, tenant.id);
-    const user = await tx.selectFrom('users').select(['id', 'email', 'full_name']).where('tenant_id', '=', tenant.id).where(sql<string>`lower(btrim(email))`, '=', email)
-      .where('is_active', '=', true).where('signup_pending', '=', false).orderBy('id').executeTakeFirst();
-    if (!user) return { accepted: true as const };
-    const mailer = currentMailer();
-    if (!mailer || !(await mailer.configured(tx, tenant.id))) {
-      process.emitWarning(`Quên mật khẩu ở đơn vị ${tenant.id}: chưa có bộ gửi email (EMAIL_CHANNEL_MISSING) — không gửi được thư`);
-      return { accepted: true as const };
-    }
-    const ttl = P.AUTH_POLICY.tokenTtlSeconds.password_reset;
-    const tok = await issueToken(tx, tenant.id, String(user.id), 'password_reset', 'public', ttl);
-    if (!tok) return { accepted: true as const }; // lời gọi song song đã phát mã (và gửi thư)
-    sendLater(ctx, mailer, await buildMail(tx, 'password_reset', { tenantId: tenant.id, tenantName: tenant.name, userId: String(user.id), email: user.email, name: user.full_name }, tok.id, tok.raw, ttl));
-    await evidencePublic(tx, ctx, 'core.auth.password.forgot', input, { tenantId: tenant.id, userId: String(user.id), objectType: 'user-token', objectId: tok.id, after: { kind: 'password_reset', expiresAt: new Date(tok.expiresSec * 1000).toISOString() } });
+    // [2026-12-20 09:06 AM Johnny Chu - Chu Hoàng Anh] L-221 — mọi việc phụ thuộc "email có tài khoản hay không" chạy SAU khi trả lời ⇒ thời gian trả lời không phụ thuộc email.
+    //   Bộ gửi thư chốt ngay tại lời gọi (đăng ký lại sau đó không đổi lời gọi này). Hỏng ⇒ chỉ cảnh báo, không email / mã: người dùng xin lại.
+    const job: ResetJob = { ctx, input, email, tenant, mailer: currentMailer() };
+    ctx.afterCommit(() => { void sendReset(job).catch((err: unknown) => process.emitWarning(`Quên mật khẩu ở đơn vị ${tenant.id} lỗi: ${(err as Error).message}`)); });
     return { accepted: true as const };
   },
 });
