@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+## [0.9.8] — 2026-12-20
+
+<!-- [2026-12-19 11:09 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.8 -->
+Additive over 0.9.7: apps on 0.9.x move their pins straight up. Signed like 0.9.7 (`release-manifest.json.sig`). The Platform tooling pin moves from `d4570b76` to `0338dee5`. Carries the optional `sourceRef.version` in the ledger intake schema (#843), `silk.evolve` in the CLI, and the Adaptive Test Memory work in the runner (`--impact`, `--select`, `shadow`, `--fingerprint`, `--reuse`, `--reuse-check`); nothing in the runner is on by default.
+<!-- [2026-12-20 12:59 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.8 — gộp ATM-7a, ATM-7c, L-160; sửa câu về ghim Platform -->
+<!-- [2026-12-20 11:27 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.8 — gộp #850–#856 -->
+Two security fixes change timing only: password reset requests and self sign-up answer before the account work finishes, so a test that reads the token or the new user right after the call must wait for it.
+
 <!-- [2026-12-20 11:02 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b -->
 - **Runner:** `run --batch N --retry-of <run>` now works on a run made with `--shadow-since`, without repeating those flags. The retry keeps the proposal of the original run. It was refused before, with a message that blamed `--prioritize`.
 <!-- [2026-12-20 11:00 AM Johnny Chu - Chu Hoàng Anh] L-223 -->
@@ -15,6 +23,7 @@
 <!-- [2026-12-20 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-10 -->
 - **CLI:** `bizcity tool run silk.maturity` computes a maturity level (M1 Mapped to M5 Adaptive) for every Silk from evidence: Silk checks, the Evidence Ledger and intake receipts. `silk.maturity.report` prints it as Markdown, and `silk.bind` links a rule to an existing test case or check. `bizcity phase scoreboard` has six new rows read from `silk.maturity` receipts. UNKNOWN, stale or skipped evidence never counts as a pass. M5 needs two closed loops with a follow-up after at least 3 days (Q009-19). The Platform pin moves to bizcity-platform #304. <!-- [2026-12-20 09:27 AM Johnny Chu - Chu Hoàng Anh] Q009-19 -->
 - **CLI:** value flags of every allowlisted `tool run` operation now reach the tool; a test covers the whole list.
+
 <!-- [2026-12-20 12:56 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b -->
 - **Docs:** shadow selection measured on five past fixes undone one at a time: the test that catches each regression was proposed in 5 of 5. Two Linux runs each missed one unrelated failing file (a clone without tags; a timing assertion, L-220), so the zero-missed bar is not met and full runs stay the rule (ATM-7b). **Fixed (test only):** the password-reset timing test compares medians instead of means, with the same 40 ms limit, so one slow call on a busy machine no longer fails it (L-220).
 
