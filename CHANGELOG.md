@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 09:09 AM Johnny Chu - Chu Hoàng Anh] L-221 -->
+- **Security (platform):** `core.auth.password.forgot` now answers before any work that depends on the account: the user lookup, token, evidence and mail run after the response in their own transaction. The answer itself is unchanged. An app or test that reads the token right after the call must wait for the mail (L-221).
+
 <!-- [2026-12-20 12:56 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b -->
 - **Docs:** shadow selection measured on five past fixes undone one at a time: the test that catches each regression was proposed in 5 of 5. Two Linux runs each missed one unrelated failing file (a clone without tags; a timing assertion, L-220), so the zero-missed bar is not met and full runs stay the rule (ATM-7b). **Fixed (test only):** the password-reset timing test compares medians instead of means, with the same 40 ms limit, so one slow call on a busy machine no longer fails it (L-220).
 
