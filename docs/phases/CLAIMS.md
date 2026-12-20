@@ -16,10 +16,6 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
-<<<<<<< HEAD
-| R (lane 1 open-ketoan) | L1-12 (#815) `originalLineRef` tuỳ chọn ở dòng khuôn nạp (dòng hàng và dòng kho), chỉ hợp đồng <!-- [2026-12-20 09:20 PM Johnny Chu - Chu Hoàng Anh] L1-12 (#815) — giữ chỗ --> | `packages/contracts/src/documents.ts`, `packages/platform/test/l1-12-dong-goc.test.mjs` (mới), `docs/scoreboard/api-surface.json`, `CHANGELOG.md` | `feat/l1-12-original-line-ref` | đang làm | 2026-12-20 |
-=======
->>>>>>> origin/main
 | R (lane 1 open-ketoan) | L1-11 (#849) `cash_transfer.internalPurpose` (funding / settlement), chỉ hợp đồng <!-- [2026-12-20 08:25 PM Johnny Chu - Chu Hoàng Anh] L1-11 (#849) --> | `packages/contracts/src/documents.ts`, test mới, `docs/scoreboard/api-surface.json`, `CHANGELOG.md` | `feat/l1-11-muc-dich-chuyen-tien` | mở PR | 2026-12-20 |
 | R (lane 1 open-ketoan) | L1-02 = ADR-0021 D1: lần gán theo giờ phút (`valid_from_at`, `valid_until`), đệm quyền hết đúng giờ, gán lại sau khi hết hạn. Giữ migration lõi 0028 <!-- [2026-12-20 08:05 PM Johnny Chu - Chu Hoàng Anh] L1-02 — giữ chỗ --> | `packages/platform/db/migrations/0028_*` (mới), `packages/platform/src/core/{authz/store.ts,authz/scope.ts,security/role-assignments.ts,role-actions.ts,users-admin-actions.ts}`, `packages/platform/src/db/types.ts`, test mới, `docs/scoreboard/api-surface.json` nếu đổi, `CHANGELOG.md` | `feat/l1-02-uy-quyen-theo-gio` | đang làm | 2026-12-20 |
 | R (lane 1 open-ketoan) | L1-01 ADR-0021 phân quyền chuỗi: Δ1 uỷ quyền theo giờ, Δ2 tách nhiệm, hạn mức theo phân công, Δ3 bằng chứng thẩm quyền; chỉ tài liệu. Giữ số ADR-0021 <!-- [2026-12-20 07:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0021 — giữ số --> | `docs/adr/ADR-0021-*` (mới), `docs/adr/README.md`, `docs/phases/CLAIMS.md` | `docs/adr-0021-phan-quyen-chuoi` · #860 | xong (#860) | 2026-12-20 |
