@@ -60,6 +60,9 @@ export interface ReportDef<P extends z.ZodObject = z.ZodObject> {
   /** Cột số và cách gộp. `sum` / `min` / `max` nhận số nguyên hoặc chuỗi thập phân; `count` đếm dòng. */
   measures: Record<string, MeasureDef>;
   labels?: Record<string, string>;
+  // [2026-12-20 09:19 PM Johnny Chu - Chu Hoàng Anh] L1-06 — số đo người xem không có quyền thì không tính, không hiện, không vào tệp
+  /** Permission needed to see a measure; without it the measure is left out of columns, rows, totals and exports. */
+  measurePermissions?: Record<string, Permission>;
   /** Nhấp một ô chiều ⇒ màn danh sách nguồn đã lọc sẵn. */
   drill?: Record<string, (row: ReportRow) => { screen: string; filter: Record<string, unknown> } | null>;
   /** Trần số dòng nguồn (mặc định 100 000) — quá thì báo lỗi rõ thay vì làm treo máy. */
@@ -186,6 +189,7 @@ export function defineReport<P extends z.ZodObject>(def: ReportDef<P>): { run: A
     if (typeof md !== 'string' && !COL_RE.test(md.of)) bad.push(`số đo ${m}: of "${md.of}" sai khuôn`);
   }
   for (const d of Object.keys(def.drill ?? {})) if (!def.dimensions.includes(d)) bad.push(`drill "${d}" không phải chiều`);
+  for (const m of Object.keys(def.measurePermissions ?? {})) if (!Object.hasOwn(def.measures, m)) bad.push(`measurePermissions "${m}" không phải số đo`);
   if (bad.length) throw new Error(`defineReport ${def.key}: ${bad.join('; ')}`);
   if (reports.has(def.key) && reports.get(def.key) !== def) throw new Error(`Báo cáo ${def.key} khai hai lần`);
   reports.set(def.key, def as unknown as ReportDef);
@@ -201,16 +205,17 @@ export function defineReport<P extends z.ZodObject>(def: ReportDef<P>): { run: A
     const src = await def.source({ tx: ctx.data.tx as Db, tenantId: ctx.tenant.id, branchScope: ctx.branchScope }, params as z.infer<P>);
     if (src.length > max) throw Errors.validation(`Báo cáo ${def.label} có ${src.length} dòng nguồn, quá ${max}: thu hẹp tham số`, { field: 'params' });
     let agg: ReturnType<typeof aggregate>;
-    try { agg = aggregate(src, groupBy, def.measures); }
+    const measures = Object.fromEntries(Object.entries(def.measures).filter(([m]) => { const need = def.measurePermissions?.[m]; return !need || ctx.can(need); })); // [2026-12-20 09:19 PM Johnny Chu - Chu Hoàng Anh] L1-06
+    try { agg = aggregate(src, groupBy, measures); }
     catch (e) { throw Errors.validation(`Báo cáo ${def.label}: ${(e as Error).message}`); }
     const queryHash = `sha256:${createHash('sha256').update(JSON.stringify({ key: def.key, params, groupBy })).digest('hex').slice(0, 32)}`;
     const runId = randomUUID();
     // lineage: mỗi lần chạy một dòng nhật ký (không chép số liệu) — tệp xuất mang mã lần chạy
     await writeAudit(ctx.data.tx as Db, { tenantId: ctx.tenant.id, actor: ctx.actor.id, action: 'report.run', objectType: 'report', objectId: def.key,
       after: { runId, params, groupBy, rowCount: agg.rows.length, sourceRows: src.length, queryHash } });
-    return { groupBy, params, agg, queryHash, runId, sourceRows: src.length };
+    return { groupBy, params, agg, queryHash, runId, sourceRows: src.length, shown: new Set([...def.dimensions, ...Object.keys(measures)]) };
   }
-  const columns = () => cols.map((c) => ({ field: c, label: def.labels?.[c] ?? c, kind: def.dimensions.includes(c) ? 'dimension' as const : 'measure' as const }));
+  const columns = (shown: ReadonlySet<string>) => cols.filter((c) => shown.has(c)).map((c) => ({ field: c, label: def.labels?.[c] ?? c, kind: def.dimensions.includes(c) ? 'dimension' as const : 'measure' as const }));
   const run = defineAction({
     id: `${def.key}.run`, title: `Báo cáo: ${def.label}`, permission: def.permission, effect: 'read', idempotency: 'natural',
     input: Input as unknown as z.ZodObject,
@@ -225,7 +230,7 @@ export function defineReport<P extends z.ZodObject>(def: ReportDef<P>): { run: A
         return Object.keys(drill).length ? { ...row, __drill: drill } : row;
       });
       return { report: def.key, runId: r.runId, queryHash: r.queryHash, at: new Date().toISOString(), groupBy: r.groupBy, params: r.params as Record<string, unknown>,
-        columns: columns().filter((c) => c.kind === 'measure' || r.groupBy.includes(c.field)), rows, totals: r.agg.totals, sourceRows: r.sourceRows };
+        columns: columns(r.shown).filter((c) => c.kind === 'measure' || r.groupBy.includes(c.field)), rows, totals: r.agg.totals, sourceRows: r.sourceRows };
     },
   });
   // [2026-12-03 12:20 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 — xuất ba dạng: csv (mặc định, như cũ) · xlsx (ô số thật, base64) · html (trang in A4 ⇒ trình duyệt "Lưu PDF")
@@ -238,7 +243,7 @@ export function defineReport<P extends z.ZodObject>(def: ReportDef<P>): { run: A
     async handler(ctx, input) {
       const { format, ...rest } = input as { format: ReportExportFormat } & Record<string, unknown>;
       const r = await compute(ctx, rest);
-      const cs = columns().filter((c) => c.kind === 'measure' || r.groupBy.includes(c.field));
+      const cs = columns(r.shown).filter((c) => c.kind === 'measure' || r.groupBy.includes(c.field));
       const totalRow = cs.map((c, i) => (i === 0 && c.kind === 'dimension' ? 'Tổng' : c.kind === 'measure' ? r.agg.totals[c.field] : ''));
       ctx.evidence.note('runId', r.runId); ctx.evidence.note('queryHash', r.queryHash); ctx.evidence.note('rows', r.agg.rows.length); ctx.evidence.note('format', format);
       const stem = `${def.key}-${r.runId.slice(0, 8)}`;
