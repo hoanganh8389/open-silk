@@ -19,6 +19,7 @@ import { authorize, scopeOf } from './engine.js';
 import { buildCatalog, codePermissions, type CatalogEntry } from './catalog.js';
 import { loadAuthzSnapshot } from './store.js';
 import { masterdataFor } from '../masterdata-port.js';
+import { assignmentInWindow } from '../security/assignment-window.js';
 import type { AuthzDecision, AuthzPurpose, AuthzResourceContext, AuthzScopeResult } from './types.js';
 
 /**
@@ -149,8 +150,7 @@ export async function lanGanTheoChiNhanh(conn: Db, tenantId: string, userId?: st
       FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
      WHERE a.tenant_id = ${tenantId} ${userId ? sql`AND a.user_id = ${userId}` : sql``}
        AND a.revoked_at IS NULL AND a.scope_type IN ('branch', 'warehouse', 'org_unit')
-       AND a.valid_from <= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
-       AND (a.valid_to IS NULL OR a.valid_to >= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+       AND ${assignmentInWindow}
        AND (a.tenant_role_id IS NULL OR r.is_active)`.execute(conn);
   if (!rows.length) return [];
   const md = masterdataFor(conn, tenantId, 'core.authz.scope');

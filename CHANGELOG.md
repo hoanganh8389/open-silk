@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] L1-02 -->
+- **Platform (ADR-0021 D1):** role assignments by the hour. `core.roles.assign` accepts optional `validFromAt` / `validUntil` (core migration 0028); the grant ends at that instant, also for a warm permission cache. An expired assignment no longer blocks granting it again: it is revoked and a new one is written. Additive (K1).
+
 ## [0.9.8] — 2026-12-20
 
 <!-- [2026-12-19 11:09 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.8 -->

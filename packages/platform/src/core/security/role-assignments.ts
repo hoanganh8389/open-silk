@@ -15,6 +15,7 @@ import type { Role } from '../roles.js';
 import { db, type Db } from '../../db/client.js';
 // [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 — đệm vai trò bổ sung dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; giữ hai chế độ cũ (cùng authz_version + cùng ngày / 15 s)
 import { defineCache } from '../../cache/cache.js';
+import { assignmentInWindow, assignmentNotEnded } from './assignment-window.js';
 
 const CACHE_MS = 15_000;
 
@@ -43,7 +44,8 @@ const byVersion = defineCache<ExtraAuthz>({ name: 'core.authz.extra-roles', scop
 const byTime = defineCache<ExtraAuthz>({ name: 'core.authz.extra-roles-ttl', scope: 'site', ttlMs: CACHE_MS, max: 10_000,
   invalidatedBy: ['hết hạn 15 giây', 'forgetRoles / forgetAllRoles'] });
 
-const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
+// [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — mốc giờ kế tiếp làm đổi quyền của mục đệm (đồng hồ CSDL quy về đồng hồ tiến trình); đọc tới mốc ⇒ bỏ mục, nạp lại.
+const staleAt = new WeakMap<ExtraAuthz, number>();
 
 /**
  * Vai trò bổ sung và vai trò của đơn vị còn hiệu lực hôm nay (giờ Việt Nam), phạm vi cả đơn vị, mục đích operate.
@@ -52,8 +54,14 @@ const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
  */
 export async function extraAuthz(userId: string, conn: Db = db, authzVersion?: number): Promise<ExtraAuthz> {
   // [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 — đệm vai trò bổ sung dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; giữ hai chế độ cũ (cùng authz_version + cùng ngày / 15 s)
-  if (authzVersion !== undefined) return byVersion.get(userId, { version: `${authzVersion}@${new Date().toDateString()}` }, () => loadExtraAuthz(userId, conn));
-  return byTime.get(userId, {}, () => loadExtraAuthz(userId, conn));
+  const load = () => loadExtraAuthz(userId, conn);
+  const cache = authzVersion === undefined ? byTime : byVersion;
+  const read = () => cache.get(userId, authzVersion === undefined ? {} : { version: `${authzVersion}@${new Date().toDateString()}` }, load);
+  const value = await read();
+  const until = staleAt.get(value);
+  if (until === undefined || Date.now() < until) return value;
+  cache.forget(userId);
+  return read();
 }
 
 // [2026-12-05 03:25 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3 — xuất để core.roles.assign / revoke đọc quyền hiện tại của người được gán, thẳng CSDL, không đệm (R-USER-34)
@@ -62,12 +70,15 @@ export async function extraAuthz(userId: string, conn: Db = db, authzVersion?: n
  * @bizcity-role GRD DAT
  */
 export async function loadExtraAuthz(userId: string, conn: Db): Promise<ExtraAuthz> {
-  const { rows } = await sql<{ role: Role | null; tenant_role_id: string | null; base_role: Role | null }>`
-    SELECT a.role, a.tenant_role_id::text, r.base_role
+  // [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — đọc cả lần gán chưa tới giờ để biết mốc đổi kế tiếp.
+  const { rows: all } = await sql<{ role: Role | null; tenant_role_id: string | null; base_role: Role | null; live: boolean; next_ms: string | null }>`
+    SELECT a.role, a.tenant_role_id::text, r.base_role, ${assignmentInWindow} AS live,
+           ceil(extract(epoch FROM (least(CASE WHEN a.valid_from_at > now() THEN a.valid_from_at END, a.valid_until) - now())) * 1000)::text AS next_ms
       FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
      WHERE a.user_id = ${userId} AND a.revoked_at IS NULL AND a.scope_type = 'tenant' AND a.purpose = 'operate'
-       AND a.valid_from <= ${TODAY_VN} AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN})
+       AND ${assignmentNotEnded}
        AND (a.tenant_role_id IS NULL OR r.is_active)`.execute(conn);
+  const rows = all.filter((r) => r.live);
   const ids = [...new Set(rows.map((r) => r.tenant_role_id).filter((x): x is string => !!x))];
   const rules = ids.length
     ? (await sql<{ permission: string; effect: 'allow' | 'deny' }>`
@@ -79,6 +90,8 @@ export async function loadExtraAuthz(userId: string, conn: Db): Promise<ExtraAut
     allow: [...new Set(rules.filter((r) => r.effect === 'allow').map((r) => r.permission))],
     deny: [...new Set(rules.filter((r) => r.effect === 'deny').map((r) => r.permission))],
   };
+  const next = Math.min(...all.filter((r) => r.next_ms !== null).map((r) => Number(r.next_ms)));
+  if (Number.isFinite(next)) staleAt.set(value, Date.now() + next);
   return value;
 }
 

@@ -31,6 +31,7 @@
  * theo (đơn vị, object_id, created_at) — cùng giao dịch nên cùng now(). Không bảng mới.
  */
 import { sql } from 'kysely';
+import { assignmentInWindow, assignmentNotEnded } from './security/assignment-window.js';
 import { z } from 'zod';
 import { ERROR_CODES, type ErrorReason } from '@bizcity/contracts';
 import type { Db } from '../db/client.js';
@@ -80,7 +81,6 @@ function assertHolds(auth: AuthContext, permissions: Iterable<string>, what: str
 export const TENANT_ROLE_CODE_RE = /^r-[a-z0-9][a-z0-9-]{0,37}$/;
 /** Khoá vai nhận ở đường dẫn: khoá vai hệ thống, `r-<slug>`, hoặc mã vai riêng cũ của app (open-ketoan, trước 1.2.0). */
 const ROLE_KEY_PARAM = z.string().regex(/^[a-z][a-z0-9_-]{1,59}$/).describe('Khoá vai: vai hệ thống (vd manager) hoặc vai riêng của đơn vị (r-<slug>)');
-const TODAY_VN = sql<string>`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
 const todayVn = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 
 interface TenantRoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; base_role: string | null; is_active: boolean; version: number; created_by: string; created_at: Date }
@@ -196,6 +196,7 @@ const AssignmentOut = z.object({
   scope: z.object({ type: z.enum(['tenant', 'branch', 'warehouse', 'org_unit']), id: z.string().optional() }).strict(),
   purpose: z.enum(['operate', 'approve', 'report', 'export']), validFrom: z.string(), validTo: z.string().nullable(), reason: z.string(),
   grantedBy: z.string(), grantedAt: z.string(), revokedBy: z.string().nullable(), revokedAt: z.string().nullable(), revokeReason: z.string().nullable(),
+  validFromAt: z.string().optional(), validUntil: z.string().optional(),
   active: z.boolean(), created: z.boolean().optional(), alreadyRevoked: z.boolean().optional(),
 }).strict();
 /**
@@ -210,15 +211,18 @@ const isoN = (d: Date | string | null): string | null => (d == null ? null : iso
 interface AssignmentRow {
   id: string; user_id: string; role: string | null; tenant_role_id: string | null; code: string | null; scope_type: RoleScopeType; scope_id: string | null; purpose: RoleAssignment['purpose'];
   valid_from: string; valid_to: string | null; reason: string; granted_by: string; granted_at: Date; revoked_by: string | null; revoked_at: Date | null; revoke_reason: string | null; active: boolean;
+  valid_from_at: Date | null; valid_until: Date | null;
 }
 const ASSIGNMENT_COLS = sql`a.id::text, a.user_id::text, a.role, a.tenant_role_id::text, tr.code, a.scope_type, a.scope_id::text, a.purpose, a.valid_from::text, a.valid_to::text,
   a.reason, a.granted_by, a.granted_at, a.revoked_by, a.revoked_at, a.revoke_reason,
-  (a.revoked_at IS NULL AND a.valid_from <= ${TODAY_VN} AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN})) AS active`;
+  a.valid_from_at, a.valid_until,
+  (a.revoked_at IS NULL AND ${assignmentInWindow}) AS active`;
 const assignmentOut = (r: AssignmentRow): RoleAssignment => ({
   id: r.id, userId: r.user_id, role: r.role ?? r.code ?? '', roleType: r.role ? 'system' : 'tenant',
   scope: r.scope_type === 'tenant' ? { type: 'tenant' } : { type: r.scope_type, id: r.scope_id ?? '' }, purpose: r.purpose,
   validFrom: r.valid_from, validTo: r.valid_to, reason: r.reason, grantedBy: r.granted_by, grantedAt: iso(r.granted_at),
   revokedBy: r.revoked_by, revokedAt: isoN(r.revoked_at), revokeReason: r.revoke_reason, active: r.active,
+  ...(r.valid_from_at ? { validFromAt: iso(r.valid_from_at) } : {}), ...(r.valid_until ? { validUntil: iso(r.valid_until) } : {}),
 });
 async function loadAssignment(tx: Db, tenantId: string, id: string, lock = false): Promise<AssignmentRow | undefined> {
   const q = lock
@@ -232,7 +236,7 @@ async function holderCounts(tx: Db, tenantId: string): Promise<Map<string, { hol
   const { rows } = await sql<{ key: string; holders: number; assignments: number }>`
     WITH a AS (
       SELECT coalesce(a.role, tr.code) AS key, a.user_id FROM user_role_assignments a LEFT JOIN tenant_roles tr ON tr.id = a.tenant_role_id
-       WHERE a.tenant_id = ${tenantId} AND a.revoked_at IS NULL AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN})
+       WHERE a.tenant_id = ${tenantId} AND a.revoked_at IS NULL AND ${assignmentNotEnded}
     ), h AS (
       SELECT key, user_id FROM a UNION SELECT role, id FROM users WHERE tenant_id = ${tenantId} AND is_active
     )
@@ -582,6 +586,9 @@ export const rolesAssignAction = defineAction({
     purpose: PURPOSE.optional(),
     validFrom: DATE.optional().describe('Mặc định hôm nay (giờ Việt Nam)'),
     validTo: DATE.optional(),
+    // [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — giờ phút (ISO 8601 có múi giờ); không đi cùng ngày cùng đầu mút.
+    validFromAt: z.string().datetime({ offset: true }).optional().describe('Bắt đầu đúng giờ phút — không gửi kèm validFrom'),
+    validUntil: z.string().datetime({ offset: true }).optional().describe('Hết hiệu lực đúng giờ phút (17:00 thì 17:00 đã hết) — không gửi kèm validTo'),
     reason: Reason,
     confirmPassword: z.string().max(1024).optional().describe('Mật khẩu của người gán — chỉ cần khi vai có quyền rủi ro cao và phiên chưa xác thực lại trong 10 phút'),
   }),
@@ -603,29 +610,42 @@ export const rolesAssignAction = defineAction({
     if (scopeType !== 'tenant' && !scopeId) throw Errors.validation(`Phạm vi ${scopeType} cần id`, { field: 'scope.id' });
     if (scopeId && scopeCheck && !(await scopeCheck(tx, tenantId, scopeType as Exclude<RoleScopeType, 'tenant'>, scopeId))) throw Errors.notFound(`${scopeType} ${scopeId} của đơn vị`);
     const purpose = input.purpose ?? 'operate';
-    const from = input.validFrom ?? todayVn();
-    if (input.validTo && input.validTo < from) throw Errors.validation('validTo phải từ validFrom (mặc định hôm nay) trở đi', { field: 'validTo' });
+    // [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — cột ngày suy từ giờ phút (cửa sổ ngoài, giờ Việt Nam).
+    if (input.validFromAt && input.validFrom) throw Errors.validation('Chỉ gửi validFrom hoặc validFromAt', { field: 'validFromAt' });
+    if (input.validUntil && input.validTo) throw Errors.validation('Chỉ gửi validTo hoặc validUntil', { field: 'validUntil' });
+    const fromAt = input.validFromAt ? new Date(input.validFromAt) : null;
+    const until = input.validUntil ? new Date(input.validUntil) : null;
+    if (until && until.getTime() <= Math.max(Date.now(), fromAt?.getTime() ?? 0)) throw Errors.validation('validUntil phải sau bây giờ và sau validFromAt', { field: 'validUntil' });
+    const vnDay = (d: Date): string => new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+    const from = fromAt ? vnDay(fromAt) : input.validFrom ?? todayVn();
+    const to = until ? vnDay(new Date(until.getTime() - 1)) : input.validTo ?? null;
+    if (to && to < from) throw Errors.validation('Ngày hết hiệu lực phải từ ngày bắt đầu (mặc định hôm nay) trở đi', { field: until ? 'validUntil' : 'validTo' });
     // Chống leo thang: người gán giữ mọi quyền vai cấp, và mọi quyền người được gán đang có (R-USER-34).
     const g = await grantsOf(tx, tenantId, r);
     assertHolds(me, g.grants, `Vai ${r.key}`);
     assertHolds(me, await userPermissions(tx, target.role, target.id), 'Người được gán');
     const roleCol = r.type === 'system' ? r.key : null;
     const tenantRoleId = r.type === 'tenant' ? r.row.id : null;
-    const open = (await sql<{ id: string }>`SELECT id::text FROM user_role_assignments
-      WHERE tenant_id = ${tenantId} AND user_id = ${target.id} AND role IS NOT DISTINCT FROM ${roleCol} AND tenant_role_id IS NOT DISTINCT FROM ${tenantRoleId}::bigint
-        AND scope_type = ${scopeType} AND scope_id IS NOT DISTINCT FROM ${scopeId}::bigint AND purpose = ${purpose} AND revoked_at IS NULL`.execute(tx)).rows[0];
-    if (open) {
+    const open = (await sql<{ id: string; ended: boolean }>`SELECT a.id::text, NOT ${assignmentNotEnded} AS ended FROM user_role_assignments a
+      WHERE a.tenant_id = ${tenantId} AND a.user_id = ${target.id} AND a.role IS NOT DISTINCT FROM ${roleCol} AND a.tenant_role_id IS NOT DISTINCT FROM ${tenantRoleId}::bigint
+        AND a.scope_type = ${scopeType} AND a.scope_id IS NOT DISTINCT FROM ${scopeId}::bigint AND a.purpose = ${purpose} AND a.revoked_at IS NULL FOR UPDATE`.execute(tx)).rows[0];
+    if (open && !open.ended) {
       ctx.evidence.note('existing', open.id);
       return { ...assignmentOut((await loadAssignment(tx, tenantId, open.id))!), created: false };
     }
     if (r.type === 'system' && target.role === r.key && scopeType === 'tenant' && purpose === 'operate') throw Errors.conflict(`${r.key} đã là vai chính của người này`, { field: 'role' });
     if ([...g.grants].some(isHighPermission)) await stepUp(tx, me, input.confirmPassword);
-    const row = await sql<{ id: string }>`INSERT INTO user_role_assignments (tenant_id, user_id, role, tenant_role_id, scope_type, scope_id, purpose, valid_from, valid_to, reason, granted_by)
-      VALUES (${tenantId}, ${target.id}, ${roleCol}, ${tenantRoleId}::bigint, ${scopeType}, ${scopeId}::bigint, ${purpose}, ${from}::date, ${input.validTo ?? null}::date, ${input.reason}, ${me.actor})
+    // [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — dòng đã hết hạn không được chặn lần gán mới: thu hồi nó (chỉ mục user_role_assignments_open_uq) rồi thêm dòng.
+    if (open) {
+      await sql`UPDATE user_role_assignments SET revoked_by = ${me.actor}, revoked_at = now(), revoke_reason = 'Hết hạn, gán lại' WHERE tenant_id = ${tenantId} AND id = ${open.id}`.execute(tx);
+      ctx.evidence.note('expiredRevoked', open.id);
+    }
+    const row = await sql<{ id: string }>`INSERT INTO user_role_assignments (tenant_id, user_id, role, tenant_role_id, scope_type, scope_id, purpose, valid_from, valid_to, reason, granted_by, valid_from_at, valid_until)
+      VALUES (${tenantId}, ${target.id}, ${roleCol}, ${tenantRoleId}::bigint, ${scopeType}, ${scopeId}::bigint, ${purpose}, ${from}::date, ${to}::date, ${input.reason}, ${me.actor}, ${fromAt}, ${until})
       RETURNING id::text`.execute(tx);
     const id = row.rows[0]!.id;
     forgetRoles(target.id, ctx);
-    await ctx.events.emit('core.role.assigned', { assignmentId: id, userId: target.id, role: r.key, scope: { type: scopeType, ...(scopeId ? { id: scopeId } : {}) }, purpose, validFrom: from, validTo: input.validTo ?? null }, { subject: `user:${target.id}` });
+    await ctx.events.emit('core.role.assigned', { assignmentId: id, userId: target.id, role: r.key, scope: { type: scopeType, ...(scopeId ? { id: scopeId } : {}) }, purpose, validFrom: from, validTo: to, ...(fromAt ? { validFromAt: fromAt.toISOString() } : {}), ...(until ? { validUntil: until.toISOString() } : {}) }, { subject: `user:${target.id}` });
     return { ...assignmentOut((await loadAssignment(tx, tenantId, id))!), created: true };
   },
 });
@@ -638,7 +658,7 @@ async function otherAdminsExist(tx: Db, tenantId: string, exceptAssignment: stri
   const r = await sql<{ n: number }>`SELECT count(*)::int AS n FROM users u WHERE u.tenant_id = ${tenantId} AND u.is_active AND (
       u.role = ANY(${admins}::text[]) OR EXISTS (SELECT 1 FROM user_role_assignments a WHERE a.tenant_id = u.tenant_id AND a.user_id = u.id AND a.id <> ${exceptAssignment}::bigint
         AND a.revoked_at IS NULL AND a.role = ANY(${admins}::text[]) AND a.scope_type = 'tenant' AND a.purpose = 'operate'
-        AND a.valid_from <= ${TODAY_VN} AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN})))`.execute(tx);
+        AND ${assignmentInWindow}))`.execute(tx);
   return Number(r.rows[0]?.n ?? 0) > 0;
 }
 
@@ -783,7 +803,9 @@ export const rolesHistoryAction = defineAction({
              h.valid_from, h.valid_to, h.permission, h.effect, h.reason, h.receipt
         FROM (
           SELECT 'a' || a.id || '-g' AS hid, a.granted_at AS at, 'assigned' AS kind, 'user_role_assignments' AS source, a.granted_by AS actor, a.user_id::text AS user_id,
-                 coalesce(a.role, tr.code) AS role, NULL::text AS prev_role, a.scope_type, a.scope_id::text AS scope_id, a.purpose, a.valid_from::text AS valid_from, a.valid_to::text AS valid_to,
+                 coalesce(a.role, tr.code) AS role, NULL::text AS prev_role, a.scope_type, a.scope_id::text AS scope_id, a.purpose,
+                 coalesce(to_char(a.valid_from_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), a.valid_from::text || 'T00:00:00Z') AS valid_from,
+                 coalesce(to_char(a.valid_until AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), a.valid_to::text || 'T00:00:00Z') AS valid_to,
                  NULL::text AS permission, NULL::text AS effect, a.reason, ${ev(sql`a.id::text`, ['core.roles.assign'], sql`a.granted_at`)} AS receipt
             FROM user_role_assignments a LEFT JOIN tenant_roles tr ON tr.id = a.tenant_role_id WHERE a.tenant_id = ${t}
           UNION ALL
@@ -826,7 +848,7 @@ export const rolesHistoryAction = defineAction({
         ...(r.user_id ? { userId: r.user_id } : {}), ...(r.role ? { role: r.role } : {}), ...(r.prev_role ? { previousRole: r.prev_role } : {}),
         ...(r.scope_type ? { scope: r.scope_type === 'tenant' ? { type: 'tenant' as const } : { type: r.scope_type, id: r.scope_id ?? '' } } : {}),
         ...(r.purpose ? { purpose: r.purpose } : {}),
-        ...(r.valid_from ? { validFrom: `${r.valid_from}T00:00:00Z` } : {}), ...(r.valid_to ? { validTo: `${r.valid_to}T00:00:00Z` } : {}),
+        ...(r.valid_from ? { validFrom: r.valid_from } : {}), ...(r.valid_to ? { validTo: r.valid_to } : {}),
         ...(r.permission ? { permission: r.permission } : {}), ...(r.effect ? { effect: r.effect } : {}),
         ...(reason ? { reason } : {}), ...(r.receipt ? { receipt: r.receipt.slice(0, 200) } : {}),
       };

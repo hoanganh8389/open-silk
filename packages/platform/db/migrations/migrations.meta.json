@@ -163,6 +163,13 @@
       "reversible": true,
       "sha256": "a83dc93f1b7d55e4e26e0c37fc155c0f80cf0a8cc8e7e6ec6439d684a98975d4",
       "down": "down/0027_platform_lam_moi_thong_ke.sql"
+    },
+    {
+      "file": "0028_platform_lan_gan_theo_gio.sql",
+      "since": "0.9.9",
+      "reversible": true,
+      "sha256": "4ae9d38af26fe693fa14b9e8a2467d73eb693ea33eedd9f9209b22106bba865e",
+      "down": "down/0028_platform_lan_gan_theo_gio.sql"
     }
   ]
 }
