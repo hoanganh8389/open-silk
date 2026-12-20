@@ -350,6 +350,9 @@ export const cashTransferDocumentSchema = z.object({
   /** Lý do thu phía nhận; trống hoặc lý do không ghi sổ = lý do mặc định của chuyển tiền. */
   toReasonCode: z.string().trim().max(32).optional(),
   status: z.enum(['sent', 'received']).default('received'),
+  // [2026-12-20 08:25 PM Johnny Chu - Chu Hoàng Anh] L1-11 (#849) — nghiệp vụ nội bộ: cấp vốn hay trả nợ; không tự điền mặc định
+  /** Giữa hai đơn vị hạch toán khác nhau: `funding` = cấp tiền (mở công nợ nội bộ), `settlement` = trả nợ nội bộ đang có. Bỏ trống = `funding`. Chỉ nói sự việc; tài khoản do quy tắc định khoản. */
+  internalPurpose: z.enum(['funding', 'settlement']).optional(),
   totals: z.object({ total: money.positive() }),
 });
 
