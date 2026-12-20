@@ -2,7 +2,7 @@
 //   thiếu / sai Loại, mức phòng vượt bằng chứng, "mở" mà P > 0, dòng "đã sửa" MỚI chưa có test; "mở — …" (chữ có dấu) đọc đúng (L-132); mức trưởng thành + chuỗi lặp.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -463,4 +463,70 @@ test('L-215: dòng ít ô hơn tiêu đề hoặc có ô trống ⇒ lỗi khuô
   const thua = '| L-04 | KG · P2 | thấy | vì | sửa | thêm | `a.test.mjs` | đã sửa |\n';
   assert.ok(T.check(T.parse(HEAD + thua)).errors.some((e) => /L-04 .*8 ô, bảng có 7 cột/.test(e)));
   assert.equal(run(HEAD + gop).status, 1);
+});
+
+test('FL: TypeScript and spec references survive parsing, indexing, lookup and A09', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'fl-ts-'));
+  for (const ext of ['test.ts', 'test.tsx', 'spec.ts', 'spec.mjs', 'test.mjs']) {
+    const name = 'store-day.' + ext;
+    writeFileSync(path.join(root, name), '');
+    const resolve = T.resolverFor(T.indexTests(root));
+    const rows = T.parse(HEAD + row('L-01', 'HD · P2', name + ' open-ketoan', 'đã sửa'));
+    const [rec] = T.knowledge(rows, { resolve });
+    assert.equal(T.evidenceLevel(name), 2);
+    assert.equal(rec.testRefs[0].status, 'found');
+    assert.ok(rec.tests.includes(name));
+    assert.equal(T.appCoverage(rows, 'open-ketoan', n => resolve(n).length === 1).bad.length, 0);
+    assert.notEqual(rec.learningState, 'verified');
+  }
+});
+
+test('FL: duplicate names across repositories need a qualified path, backups do not count', () => {
+  const resolve = T.resolverFor(new Map([['qr.test.ts', ['a/qr.test.ts', 'b/qr.test.ts']]]));
+  const inspect = ref => T.knowledge(T.parse(HEAD + row('L-01', 'HD · P2', ref, 'đã sửa')), { resolve })[0];
+  assert.equal(inspect('qr.test.ts').testRefs[0].status, 'ambiguous');
+  assert.equal(inspect('a/qr.test.ts').testRefs[0].status, 'found');
+  assert.equal(inspect('qr.test.ts.bak').testRefs.length, 0);
+  assert.equal(T.evidenceLevel('qr.test.ts.bak'), 1);
+});
+
+// [2026-12-20 09:34 PM Johnny Chu - Chu Hoàng Anh] FL-GROW — tăng trưởng hằng ngày tính lại từ git: so theo TẬP mã, chạy lại không nhân đôi, chưa đo được thì nói chưa đo được.
+test('FL-GROW: ảnh chụp theo ngày giờ Việt Nam, biến động theo tập mã, lịch sử chỉ thêm và không nhân đôi', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'fl-grow-'));
+  const git = (date, ...a) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } }); assert.equal(r.status, 0, r.stderr); };
+  mkdirSync(path.join(dir, 'docs/silk'), { recursive: true });
+  const day = (date, rows, silks) => {
+    writeFileSync(path.join(dir, 'docs/LOI-DA-GAP.md'), HEAD + rows);
+    writeFileSync(path.join(dir, 'docs/silk/index.json'), JSON.stringify({ items: silks.map(([id, kind]) => ({ id, ...(kind ? { kind } : {}), path: `docs/silk/${id}.silk.md` })) }));
+    for (const [id, , body] of silks) writeFileSync(path.join(dir, `docs/silk/${id}.silk.md`), body ?? '# x\n');
+    git(date, 'add', '-A'); git(date, 'commit', '-qm', date);
+  };
+  git('2026-12-01T00:00:00Z', 'init', '-q');
+  writeFileSync(path.join(dir, 'a.test.mjs'), '');
+  day('2026-12-01T10:00:00+07:00', row('L-01', 'HD · P2', 'a.test.mjs', 'đã sửa') + row('L-02', 'HD · P0', 'nhớ', 'mở') + row('L-03', 'QT · P0', 'nhớ', 'mở'), [['a.b', null]]);
+  // 23:30 UTC ngày 01 = 06:30 ngày 02 giờ Việt Nam ⇒ thuộc ngày 02
+  day('2026-12-01T23:30:00Z', row('L-01', 'HD · P0', 'nhớ', 'mở') + row('L-02', 'HD · P1', 'nhớ', 'đã sửa') + row('L-04', 'SO · P0', 'nhớ', 'mở'),
+    [['a.b', null, '## Lỗi đã biết\n\n- open-silk:L-02 · R01\n'], ['trust.x', 'trust']]);
+
+  const one = T.growthSnapshot(dir, 'HEAD', '2026-12-01');
+  assert.equal(one.metrics.ledger.ids, 3);
+  assert.deepEqual(one.delta, { status: 'not_measured', reason: 'không có commit ở ngày trước' });
+  const two = T.growthSnapshot(dir, 'HEAD', '2026-12-02');
+  assert.notEqual(two.commit, one.commit);
+  assert.deepEqual(two.delta.added, ['L-04']);
+  assert.deepEqual(two.delta.removed, ['L-03']);
+  assert.deepEqual(two.delta.closed, ['L-02']);
+  assert.deepEqual(two.delta.reopened, ['L-01']);
+  assert.equal(two.delta.net, 0);
+  assert.deepEqual(two.delta.silksAdded, ['trust.x']);
+  assert.deepEqual(two.metrics.silk, { total: 2, business: 1, trust: 1 });
+  assert.deepEqual(two.metrics.linkage, { linkedCases: 1, eligibleCases: 1 });
+  assert.equal(two.metrics.inheritance.status, 'not_measured');
+  assert.equal(T.growthSnapshot(dir, 'HEAD', '2026-11-30').status, 'not_measured');
+
+  const file = path.join(dir, 'history.jsonl');
+  assert.equal(T.appendHistory(file, [one, two]), 2);
+  assert.equal(T.appendHistory(file, [one, two]), 0, 'cùng ngày + commit + bản máy đo ⇒ không nhân đôi');
+  assert.equal(T.appendHistory(file, [{ ...two, engine: 'khác' }]), 1, 'đổi máy đo ⇒ thêm bản hiệu chỉnh, giữ bản cũ');
+  assert.equal(readFileSync(file, 'utf8').trim().split('\n').length, 3);
 });
