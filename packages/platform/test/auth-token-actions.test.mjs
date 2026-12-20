@@ -375,12 +375,34 @@ test('tự đăng ký request: tạo người chờ duyệt + báo quản trị;
   const dup = await reg('chu@a.vn');
   assert.deepEqual(shape(dup), shape(r));
   assert.equal(Number((await q("SELECT count(*) FROM users WHERE tenant_id = $1 AND email = 'chu@a.vn'", [tA])).rows[0].count), 1);
+  await until(async () => (await q("SELECT 1 FROM users WHERE email = 'xin@a.vn'")).rows.length);
   const u = (await q("SELECT is_active, signup_pending, role, password_set_at IS NOT NULL AS pw FROM users WHERE email = 'xin@a.vn'")).rows[0];
   assert.deepEqual(u, { is_active: false, signup_pending: true, role: 'viewer', pw: true });
   const n = (await q("SELECT audience_permission, title FROM notifications WHERE source = 'core' AND tenant_id = $1", [tA])).rows;
   assert.ok(n.some((x) => x.audience_permission === 'users:write'), 'báo người có users:write');
   assert.equal(errOf(await login('dv-a', 'xin@a.vn', NEW.dkReq)).reason, 'AUTH_ACCOUNT_DISABLED');
   assert.equal(errOf(await reg('yeu@a.vn', 'yeu@a.vn')).reason, 'AUTH_PASSWORD_WEAK');
+});
+
+// [2026-12-20 10:58 AM Johnny Chu - Chu Hoàng Anh] L-223 — tất định như L-221: khoá bảng users khỏi ghi mà câu trả lời vẫn về ⇒ câu trả lời không chờ việc chỉ xảy ra với email mới
+test('L-223: tự đăng ký trả lời trước khi tra / tạo người; mở khoá thì tạo đúng một người, có bằng chứng; email đã có không sinh gì', { skip }, async () => {
+  await setSetting(tA, 'bizcity.auth.self_signup', 'request');
+  const reg = (email) => call('POST', '/api/v1/auth/register', { body: { tenantCode: 'dv-a', email, fullName: 'Người bị chặn', password: NEW.dkReq } });
+  const people = async () => Number((await q("SELECT count(*) FROM users WHERE email = 'chan@a.vn'")).rows[0].count);
+  const proofs = async () => Number((await q("SELECT count(*) FROM audit_logs WHERE action = 'core.auth.register'")).rows[0].count);
+  const e0 = await proofs();
+  await q('BEGIN'); await q('LOCK TABLE users IN EXCLUSIVE MODE');
+  try {
+    const r = await Promise.race([reg('chan@a.vn'), new Promise((k) => setTimeout(() => k(null), 5000))]);
+    assert.ok(r, 'câu trả lời chờ tạo người ⇒ lộ email chưa có tài khoản');
+    assert.deepEqual(r.json().data, { accepted: true });
+    assert.equal(await people(), 0);
+  } finally { await q('COMMIT'); }
+  await until(async () => await proofs() > e0);
+  assert.deepEqual([await people(), await proofs() - e0], [1, 1]);
+  assert.equal((await reg('chan@a.vn')).statusCode, 200);
+  await new Promise((k) => setTimeout(k, 200));
+  assert.deepEqual([await people(), await proofs() - e0], [1, 1]);
 });
 
 test('tự đăng ký open: vai rủi ro / quản trị ⇒ coi như tắt; vai an toàn ⇒ thư xác nhận 24 giờ; chưa xác nhận không đăng nhập được; xác nhận ⇒ đăng nhập; tên miền ngoài danh sách ⇒ cùng câu, không tạo', { skip }, async () => {
@@ -397,7 +419,7 @@ test('tự đăng ký open: vai rủi ro / quản trị ⇒ coi như tắt; vai 
   const out = await reg('ngoai@khac.vn');
   assert.deepEqual(shape(out), shape(r));
   assert.equal(Number((await q("SELECT count(*) FROM users WHERE email = 'ngoai@khac.vn'")).rows[0].count), 0);
-  await new Promise((ok) => setTimeout(ok, 30));
+  await until(() => mailsTo('mo1@a.vn').length);
   const m = mailsTo('mo1@a.vn').at(-1);
   assert.equal(m.kind, 'signup_verify');
   assert.match(m.link, /#\/dang-nhap\/xac-nhan\?token=/);
