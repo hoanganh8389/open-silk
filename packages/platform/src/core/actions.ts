@@ -45,6 +45,8 @@ import { metrics } from './metrics.js';
 import { currentRequest } from './request-context.js';
 import { withSpan } from './tracing.js';
 import { documents } from './documents.js';
+import { requireDocument } from './authz/scope.js';
+import type { AuthzPurpose, AuthzResourceContext } from './authz/types.js';
 import { documentSpine, type DocumentHeader, type DocumentHeaderInput } from './document-spine.js';
 import { workflowActor } from './workflow.js';
 import { resolvePort, type PortCall, type PortKey } from './ports.js';
@@ -110,6 +112,12 @@ export interface ActionContext {
   readonly dryRun: boolean;
   /** Người gọi có quyền này không (quyền phụ trong handler, vd duyệt cấp 2). */
   can(permission: Permission): boolean;
+  // [2026-12-20 08:40 PM Johnny Chu - Chu Hoàng Anh] L1-03 (ADR-0021 D4) — kiểm trên chứng từ, kể cả người có quyền toàn đơn vị
+  /**
+   * Check the permission against one stored document (rule conditions and separation of duty). Throws `FORBIDDEN` with the reason code.
+   * The resource must be read from the stored record, never from the input.
+   */
+  authz: { require(permission: Permission, resource: AuthzResourceContext, purpose?: AuthzPurpose): Promise<void> };
   // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4 (§14): phạm vi chi nhánh của người gọi cho action liệt kê / theo mã của module
   /**
    * Mã chi nhánh người gọi được làm việc (bật giới hạn theo chi nhánh, có lần gán tại chi nhánh / kho / vùng). `null` = mọi chi nhánh.
@@ -657,6 +665,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
         ...(key ? { idempotencyKey: key } : {}), // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — khoá của lời gọi cho khoá con theo dòng
         dryRun,
         can: (p) => !!auth?.permissions.has(p),
+        authz: { require: async (p, resource, purpose) => { if (!auth) throw Errors.unauthorized(); await requireDocument(auth, p, resource, purpose, trx); } }, // [2026-12-20 08:40 PM Johnny Chu - Chu Hoàng Anh] L1-03
         branchScope: auth?.branchScope ?? null, // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4: phạm vi chi nhánh do lớp phân quyền đặt
         data: {
           tx: trx,

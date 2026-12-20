@@ -90,6 +90,7 @@ export type Permission = CorePermission | ModulePermission;
 export interface ModulePermissionDef {
   key: string; label: string; roles?: string[]; risk?: 'low' | 'high';
   resource?: string; operation?: string; sensitive?: 'field' | 'pii'; scopeKinds?: ('branch' | 'warehouse' | 'org_unit')[]; aliases?: string[];
+  separation?: 'not_creator';
 }
 const modulePermissions = new Map<string, ModulePermissionDef & { module: string }>();
 const MODULE_PERM_RE = /^([a-z][a-z0-9-]*):[a-z][a-z0-9-]*$/;

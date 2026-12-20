@@ -19,6 +19,8 @@ import { authorize, scopeOf } from './engine.js';
 import { buildCatalog, codePermissions, type CatalogEntry } from './catalog.js';
 import { loadAuthzSnapshot } from './store.js';
 import { masterdataFor } from '../masterdata-port.js';
+import { apiKeyLegacy } from './legacy.js';
+import { AUTHZ_REASONS } from './types.js';
 import type { AuthzDecision, AuthzPurpose, AuthzResourceContext, AuthzScopeResult } from './types.js';
 
 /**
@@ -70,6 +72,42 @@ export async function authorizeScoped(auth: AuthContext, permission: Permission,
     authzVersion: snap.authzVersion, catalog: await catalog(), assignments: snap.assignments, roles: snap.roles,
   });
   return { allowed: decision.allowed, via: decision.allowed ? 'scope' : 'none', reasonCode: decision.reasonCode, decision };
+}
+
+// [2026-12-20 08:35 PM Johnny Chu - Chu Hoàng Anh] L1-03 (ADR-0021 D2 / D4) — kiểm trên CHỨNG TỪ: luôn chạy bộ tính, kể cả người có quyền toàn đơn vị (authorizeScoped thì cho qua ngay)
+/**
+ * Decide whether the caller may perform `permission` on one stored document. Unlike `authorizeScoped` it always runs the engine, so rule
+ * conditions and separation of duty apply to tenant-wide holders too. The resource must be read from the stored record, never from the request body.
+ * API keys and externally granted sessions (no `roles`) never get more than `auth.permissions`.
+ * @bizcity-role GRD
+ */
+export async function authorizeDocument(auth: AuthContext, permission: Permission, resource: AuthzResourceContext, purpose: AuthzPurpose = 'operate', conn: Db = db): Promise<ScopedDecision> {
+  const userId = userIdOf(auth);
+  const granted = !userId || !auth.roles;
+  if (granted && !auth.permissions.has(permission)) return { allowed: false, via: 'none', reasonCode: userId ? AUTHZ_REASONS.NO_ALLOW : SCOPE_REASONS.NOT_USER };
+  // Không có vị trí thì bộ tính coi mọi phạm vi đều chứa — người chỉ có quyền ở một chi nhánh không được lợi từ đó.
+  if (!located(resource) && !auth.permissions.has(permission)) return { allowed: false, via: 'none', reasonCode: SCOPE_REASONS.NO_LOCATION };
+  const principal = { kind: userId ? 'user' as const : 'apikey' as const, id: userId ?? auth.actor.slice(auth.actor.indexOf(':') + 1) };
+  let roles, assignments, authzVersion = 0;
+  if (granted) {
+    const g = apiKeyLegacy(principal.id, auth.permissions);
+    roles = new Map([[g.role.id, g.role]]);
+    assignments = [{ ...g.assignment, principalKind: principal.kind }];
+  } else {
+    ({ roles, assignments, authzVersion } = await loadAuthzSnapshot(conn, auth.tenantId, principal.id));
+  }
+  const decision = authorize({ principal, permission, purpose, resource, now: new Date(), authzVersion, catalog: await catalog(), assignments, roles });
+  return { allowed: decision.allowed, via: decision.allowed ? 'scope' : 'none', reasonCode: decision.reasonCode, decision };
+}
+
+/**
+ * `authorizeDocument` that throws `FORBIDDEN` with the reason code when refused.
+ * @bizcity-role GRD
+ */
+export async function requireDocument(auth: AuthContext, permission: Permission, resource: AuthzResourceContext, purpose: AuthzPurpose = 'operate', conn: Db = db): Promise<ScopedDecision> {
+  const d = await authorizeDocument(auth, permission, resource, purpose, conn);
+  if (!d.allowed) throw Errors.forbidden(`Không có quyền ${permission} trên chứng từ này (${d.reasonCode})`);
+  return d;
 }
 
 /**
