@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 09:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 -->
+- **CLI:** `bizcity phase scoreboard PHASE-nnn [--evidence <ledger> | --report <vitest json>] [--write | --check]` generates the scoreboard of any phase from its checklist and real test results. It is the open-ketoan generator moved to the core, with the same `scoreboard.json` format, plus verified `bizcity-test` runs as a source. PHASE-007 is the first core phase to use it. `phase scoreboard PHASE-009 --cohort …` is unchanged.
 <!-- [2026-12-20 09:09 AM Johnny Chu - Chu Hoàng Anh] L-221 -->
 - **Security (platform):** `core.auth.password.forgot` now answers before any work that depends on the account: the user lookup, token, evidence and mail run after the response in their own transaction. The answer itself is unchanged. An app or test that reads the token right after the call must wait for the mail (L-221).
 

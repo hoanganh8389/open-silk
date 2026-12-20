@@ -309,7 +309,18 @@ bizcity phase close-check PHASE-009 --cohort docs/…/native-intake-cohort.json 
 - **UIU-05b**: the pinned Platform scorer (`bizcity tool run intake.gate <cohort> <ledger>`) must say PASS on the frozen cohort; its digest must match its content and the cohort.
 - Anything missing, edited or mismatched ⇒ NOT ELIGIBLE (exit 1). The cohort and the ledger must be inside the checkout. Eligible means "ready for the owner's decision": the command closes, tags and publishes nothing.
 
-### PHASE-009 metrics — `phase scoreboard` (UIU-09a) <!-- [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a -->
+### Scoreboard of a phase — `phase scoreboard` <!-- [2026-12-20 09:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 -->
+
+```bash
+bizcity phase scoreboard PHASE-007 [--evidence <bizcity-test ledger> | --report <vitest json>] [--write | --check] [--dir <repository>]
+```
+
+- **Score:** 40 % checklist steps + 60 % acceptance cases. A case that never ran counts as 0; the score shows 100 only when every step is done and every case passes.
+- **Inputs:** the phase's `CHECKLIST.md` (or `40-MASTER-CHECKLIST.md`) and `scoreboard.json`, which only maps cases to tests or evidence files. Results come from a Vitest JSON report, or from `bizcity-test` runs at a clean commit whose evidence verifies; other runs are listed as not used, with the reason. Reading a ledger needs `@bizcity/testing` in the repository.
+- **Output:** `SCOREBOARD.md` (`50-SCOREBOARD.md` next to a `40-MASTER-CHECKLIST.md`) and one line in `scoreboard-lich-su.jsonl` when a number changed. Never edit them by hand. `--check` exits 1 when the board is older than its data.
+- The rule: [SCOREBOARD-PHASE.md](../../docs/phases/SCOREBOARD-PHASE.md). With `--cohort` the command prints the PHASE-009 metrics below instead.
+
+### PHASE-009 metrics — `phase scoreboard --cohort` (UIU-09a) <!-- [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a -->
 
 ```bash
 bizcity phase scoreboard PHASE-009 --cohort docs/…/native-intake-cohort.json --evidence .bizcity/evidence [--out scoreboard.json]

@@ -28,6 +28,7 @@ import { renderTool, runOperation, toolList } from './toolchain.mjs';
 import { parseApp, provenanceOf, releaseCheck, renderRelease } from './release-gate.mjs';
 import { phaseClosure, renderClosure } from './phase-close.mjs';
 import { phaseScoreboard, renderScoreboard } from './phase-scoreboard.mjs';
+import { BoardError, phaseBoard, renderBoard } from './phase-board-cmd.mjs';
 import { applyReceipt, applyReceipts, ledgerRegression, planReceipts, toolReceipt, toolReceipts } from './phase-receipts.mjs';
 // [2026-12-17 09:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b — `migrate meta`: since / reversible / sha256 theo tệp, đọc tĩnh
 import { checkMigrationMeta, CORE_MIGRATION_DIRS, latestRelease, migrationRange, renderMigrationMeta, stableTags, writeMigrationMeta } from './migration-meta.mjs';
@@ -53,6 +54,8 @@ const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module e
 const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind', '--apps', '--cohort', '--evidence', '--release-report', '--receipt', '--tool-receipt', '--app-ledger', '--apply-receipt', '--from', '--since',
   // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cờ có giá trị của tool run intake.start / intake.report
   // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — cờ của tool run silk.new (--rule lặp được)
+  // [2026-12-20 09:14 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD — phase scoreboard --report <vitest json>
+  '--report',
   '--title', '--intent', '--rule', '--keywords', '--related', '--distinct-from', '--language', '--repo-name', '--origin',
   '--task', '--target', '--query', '--decision', '--ids', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--profile', '--agent',
   // [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — silk.shadow --business-path (trước đây parser coi là công tắc ⇒ luôn bị từ chối)
@@ -160,6 +163,11 @@ Release (PHASE-009 UIU-07, S005-UC-1 — producer side, in an open-silk checkout
                                            may the phase close? Only when the release check report of this core commit and profile is
                                            ĐẠT 7/7 AND UIU-05b (pinned intake.gate on the frozen cohort) is PASS. A missing, edited or
                                            mismatched report is never PASS. Read-only: closes, tags and publishes nothing; exit 1 unless eligible.
+  phase scoreboard PHASE-nnn [--report <vitest json> | --evidence <ledger>] [--write | --check] [--dir <repository>]
+                                           the scoreboard of one phase (docs/phases/SCOREBOARD-PHASE.md): 40% checklist steps + 60% acceptance
+                                           cases mapped in the phase's scoreboard.json. Results come only from a Vitest JSON report or verified
+                                           bizcity-test runs at a clean commit; a case never run counts as 0. --write regenerates the board and
+                                           appends to its history when a number changed; --check exits 1 when the board is older than its data.
   phase scoreboard PHASE-009 --cohort <file> --evidence <ledger> [--plan <file>]… [--tool-receipt <file>]… [--app-ledger <dir>]… [--apply-receipt <file>]… [--release-report <file>] [--core <dir>] [--out <file>]
                                            PHASE-009 metrics generated from receipts (README §12, addendum §7): intake numbers only from a
                                            trustworthy gate result; pin drift, managed instruction drift and coverage from one "upgrade plan
@@ -583,7 +591,15 @@ function phaseCloseCmd(pos, flags, env, cwd) {
 
 // [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a — bảng chỉ số máy sinh; báo cáo, thoát 0 (cổng đóng phase vẫn là close-check)
 const SCOREBOARD_USAGE = 'bizcity phase scoreboard PHASE-009 --cohort <frozen cohort.json> --evidence <ledger folder with runs/> [--plan <upgrade plan.json>]… [--tool-receipt <silk.check receipt.json>]… [--app-ledger <app>/.bizcity/evidence]… [--apply-receipt <upgrade apply receipt.json>]… [--release-report <file>] [--core <open-silk>] [--platform <dir>] [--out <file>]';
+// [2026-12-20 09:13 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 — --cohort là bảng chỉ số PHASE-009 (biên nhận); không có --cohort ⇒ bảng điểm chung của mọi phase (scoreboard.json + checklist + kết quả test)
+async function phaseBoardCmd(pos, flags, cwd) {
+  try { return await phaseBoard(pos, flags, cwd); } catch (e) {
+    if (e instanceof BoardError) throw new CliError(e.code, e.message, { remedy: e.remedy, exit: e.usage ? EXIT.USAGE : EXIT.FAILED });
+    throw e;
+  }
+}
 function phaseScoreboardCmd(pos, flags, env, cwd) {
+  if (flags.cohort === undefined) return phaseBoardCmd(pos, flags, cwd);
   // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — --plan lặp được: một biên nhận `upgrade plan --out` cho mỗi app
   const plans = planReceipts([].concat(flags.plan ?? []).map((f) => ({ file: f, plan: readJsonOrNull(path.resolve(cwd, f)) })));
   const tools = toolReceipts([].concat(flags['tool-receipt'] ?? []).map((f) => ({ file: f, receipt: readJsonOrNull(path.resolve(cwd, f)) })));
@@ -628,7 +644,7 @@ const RENDER = {
   'release check': (data) => renderRelease(data),
   'migrate meta': (data) => renderMigrationMeta(data),
   'phase close-check': (data) => renderClosure(data),
-  'phase scoreboard': (data) => renderScoreboard(data),
+  'phase scoreboard': (data) => (data.schema ? renderScoreboard(data) : renderBoard(data)),
   'tool run': (data) => renderTool(data),
   'module new': (data) => [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n'),
   'module check': (data) => [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n'),
