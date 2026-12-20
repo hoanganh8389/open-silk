@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 -->
+- **Platform (ADR-0021 D5):** every decision made through `authorizeDocument` / `ctx.authz.require` inside a write action is stored in that action's evidence (`audit_logs.after_data.authz`), on success and on refusal: the assignment used at that moment (role, scope, validity, limit) and the engine's steps. New `explainDocument` answers "why can / cannot" without writing; asking about another user needs `users:write`.
+
 <!-- [2026-12-20 09:42 PM Johnny Chu - Chu Hoàng Anh] L1-13 -->
 - **Contracts:** `cash_transfer` accepts an optional `shiftCode` (1–64 characters): the sales shift the money was handed over from. Documents without it are unchanged.
 - **Contracts:** new `bankStatementLineSchema` / `BankStatementLine` for one imported bank statement line (`bankCode` + `txnRef` identify it). The core stores nothing; import and matching belong to the app.
