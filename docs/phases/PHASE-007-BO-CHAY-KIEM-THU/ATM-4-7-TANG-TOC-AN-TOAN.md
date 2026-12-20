@@ -133,4 +133,4 @@ Trạng thái từng lát ở [CHECKLIST.md](CHECKLIST.md), điểm và ca nghi�
 |---|---|---|---|---|---|---|
 | 1 | PR #853 (L-221), Windows, 5 worker | 56 / 214 | 3 | 2 | 1 | Không đỏ nào do thay đổi này: 2 tệp sập native (L-160), 1 ca đo thời gian (L-222). Tệp sót `sync-inbound` là một trong hai tệp sập, chạy riêng xanh. Lượt này **không** tính vào chuỗi sót = 0; chuỗi vẫn ở 0 / 20. |
 
-Việc phát hiện thêm: `--retry-of` từ chối chạy lại mẻ của một lượt có `--shadow-since --impact` dù chạy bóng không đổi số mẻ; thông báo lại nói do `--prioritize`. Chưa sửa.
+Việc phát hiện thêm: `--retry-of` từ chối chạy lại mẻ của một lượt có `--shadow-since --impact` dù chạy bóng không đổi số mẻ; thông báo lại nói do `--prioritize`. Đã sửa <!-- [2026-12-20 11:02 AM Johnny Chu - Chu Hoàng Anh] ATM-7b -->: lượt chạy lại mang đề xuất của lượt gốc.

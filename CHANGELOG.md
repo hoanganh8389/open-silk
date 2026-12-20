@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 11:02 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b -->
+- **Runner:** `run --batch N --retry-of <run>` now works on a run made with `--shadow-since`, without repeating those flags. The retry keeps the proposal of the original run. It was refused before, with a message that blamed `--prioritize`.
+
 <!-- [2026-12-20 09:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 -->
 - **CLI:** `bizcity phase scoreboard PHASE-nnn [--evidence <ledger> | --report <vitest json>] [--write | --check]` generates the scoreboard of any phase from its checklist and real test results. It is the open-ketoan generator moved to the core, with the same `scoreboard.json` format, plus verified `bizcity-test` runs as a source. PHASE-007 is the first core phase to use it. `phase scoreboard PHASE-009 --cohort …` is unchanged.
 <!-- [2026-12-20 09:09 AM Johnny Chu - Chu Hoàng Anh] L-221 -->

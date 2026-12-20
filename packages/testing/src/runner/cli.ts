@@ -127,9 +127,10 @@ function printPlan(plan: TestPlan, json: boolean | undefined): number {
   return 0;
 }
 
-// [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — cùng thứ tự (Silk xếp) và cùng đề xuất bóng
-function sameOrder(before: TestPlan, plan: TestPlan): boolean {
-  return before.priority?.digest === plan.priority?.digest && before.shadow?.digest === plan.shadow?.digest;
+// [2026-12-20 10:56 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b — đề xuất bóng không đổi số mẻ nên không chặn chạy lại; lượt chạy lại mang đúng đề xuất của lượt gốc (không tính lại: ref như origin/main có thể đã tiến)
+function withShadowOf(before: TestPlan, plan: TestPlan): TestPlan {
+  const { shadow: _own, ...bare } = plan;
+  return before.shadow ? { ...bare, shadow: before.shadow } : bare;
 }
 
 // chạy lại mẻ: chỉ khi cùng commit và cùng nội dung test với lượt gốc — không ghép kết quả khác nguồn
@@ -139,11 +140,11 @@ function retryPlan(app: App, plan: TestPlan, values: Values): TestPlan {
   if (!retryOf) throw new Error('--batch needs --retry-of <run_id>');
   const before = JSON.parse(readFileSync(path.join(runDir(app.root, retryOf), 'artifacts', 'plan.json'), 'utf8')) as TestPlan;
   // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — số mẻ chỉ khớp khi cùng thứ tự: lượt gốc xếp ưu tiên khác ⇒ từ chối
-  if (!sameOrder(before, plan)) throw new Error(`run ${retryOf} was planned with a different test order (--prioritize or Trust Silks changed); start a full run instead`);
+  if (before.priority?.digest !== plan.priority?.digest) throw new Error(`run ${retryOf} was planned with a different test order (--prioritize or Trust Silks changed); start a full run instead`);
   if (before.source.commit !== plan.source.commit || before.test_digest !== plan.test_digest || before.config_digest !== plan.config_digest) {
     throw new Error(`run ${retryOf} was made from another commit, test files or config; start a full run instead`);
   }
-  return selectBatches(plan, values.batch.map(Number), app.appDir);
+  return selectBatches(withShadowOf(before, plan), values.batch.map(Number), app.appDir);
 }
 
 function printShadowOutcome(s: RunOutcome['shadow'], plan: TestPlan): void {
