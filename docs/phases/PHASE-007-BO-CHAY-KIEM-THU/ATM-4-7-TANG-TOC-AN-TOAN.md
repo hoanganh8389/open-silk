@@ -131,6 +131,8 @@ Trạng thái từng lát ở [CHECKLIST.md](CHECKLIST.md), điểm và ca nghi�
 
 | # | Thay đổi | Đề xuất chạy | Tệp đỏ | Bắt được | Sót | Đọc kết quả |
 |---|---|---|---|---|---|---|
-| 1 | PR #853 (L-221), Windows, 5 worker | 56 / 214 | 3 | 2 | 1 | Không đỏ nào do thay đổi này: 2 tệp sập native (L-160), 1 ca đo thời gian (L-222). Tệp sót `sync-inbound` là một trong hai tệp sập, chạy riêng xanh. Lượt này **không** tính vào chuỗi sót = 0; chuỗi vẫn ở 0 / 20. |
+| 1 | PR #853 (L-221), Windows, 5 worker | 56 / 214 | 3 | 2 | 1 | Không đỏ nào do thay đổi này: 2 tệp sập native (L-160), 1 ca đo thời gian (L-222). Tệp sót `sync-inbound` là một trong hai tệp sập, chạy riêng xanh. Lượt này **không** tính vào chuỗi sót = 0; chuỗi lúc đó 0 / 20. |
+| 2 | PR #855 (L-223), Linux, 5 worker, `20261220T040533528Z-b416435517fac2ec` <!-- [2026-12-20 11:18 AM Johnny Chu - Chu Hoàng Anh] ATM-7b --> | 56 / 214 | 0 | 0 | 0 | **Tính: chuỗi 1 / 20.** 1084 ca đạt, 19 ca bỏ qua (lượt là BLOCKED, không phải PASS). Không có tệp đỏ nên tỉ lệ sót vẫn UNKNOWN. |
+| 3 | Sửa `--retry-of` (mã bộ chạy), Linux, 5 worker, `20261220T041254534Z-0f729378472edc2f` | 214 / 214 | 0 | 0 | 0 | Không tính: thay đổi chạm bộ chạy nên đề xuất chạy đủ (`fallback_full`). Chuỗi vẫn 1 / 20. |
 
 Việc phát hiện thêm: `--retry-of` từ chối chạy lại mẻ của một lượt có `--shadow-since --impact` dù chạy bóng không đổi số mẻ; thông báo lại nói do `--prioritize`. Đã sửa <!-- [2026-12-20 11:02 AM Johnny Chu - Chu Hoàng Anh] ATM-7b -->: lượt chạy lại mang đề xuất của lượt gốc.
