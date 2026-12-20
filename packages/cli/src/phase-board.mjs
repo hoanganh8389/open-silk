@@ -37,14 +37,17 @@ const cellsOf = (line) => line.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split
 const isRule = (line) => /^\s*\|[\s|:-]+\|?\s*$/.test(line);
 const statusColumn = (cells) => cells.findIndex((c) => /^(trạng thái|status)$/i.test(bare(c)));
 
+const shorten = (s) => (s.length > 110 ? `${s.slice(0, 107)}…` : s);
+/** Nội dung lát = ô dài nhất, trừ ô mã và ô trạng thái. */
+const longest = (cells, col) => bare(cells.slice(1).filter((_, i) => i + 1 !== col).sort((a, b) => b.length - a.length)[0] ?? '');
+
 function stepOf(cells, col) {
   const id = /^[A-Z][A-Z0-9]*(?:-[0-9A-Za-z.]+)+$/.exec(bare(cells[0] ?? ''))?.[0];
   if (!id) return null;
   const cell = bare(cells[col >= 0 ? col : cells.length - 1] ?? '');
   const mark = MARK_RE.exec(cell)?.[0];
   if (!mark && col < 0) return null; // bảng không có cột trạng thái và không có ký hiệu ⇒ không phải bảng lát
-  const text = bare(cells.slice(1).filter((_, i) => i + 1 !== col).sort((a, b) => b.length - a.length)[0] ?? '');
-  return { id, viec: text.length > 110 ? `${text.slice(0, 107)}…` : text, kyHieu: mark ?? '☐', s: mark ? MARKS.get(mark) : 0 };
+  return { id, viec: shorten(longest(cells, col)), kyHieu: mark ?? '☐', s: mark ? MARKS.get(mark) : 0 };
 }
 /** Các lát trong checklist: ô đầu là mã (`S007-1`, `UIU-00`), trạng thái là ký hiệu ĐẦU TIÊN của cột "Trạng thái" / "Status" (không có tiêu đề ⇒ ô cuối). */
 export function readSteps(checklist) {
@@ -139,27 +142,30 @@ function overview(m, steps, cases) {
   ])];
 }
 
+const caseRow = (c) => [c.id, esc(c.ten), c.nhom ?? '—', c.viec ?? '—', LABEL[c.kq], c.bc || (c.test?.file ? `\`${c.test.file}\`` : '—'), c.luc || '—'];
+const historyRow = (h) => [h.luc, h.lan_chay_test ?? '—', h.diem, `${h.ca.dat} / ${h.ca.do} / ${h.ca.chua}`];
+/** Kết quả của một ca: bằng chứng tay → lượt chạy mới → lần trước (chỉ ca có test) → chưa chạy. */
+const resultOf = (c, { fresh, before, hasFile }) => byHand(c, hasFile) ?? fresh[c.id] ?? (c.test?.file ? before[c.id] : null) ?? NEVER;
+
 /**
  * Dựng bảng. `history`: các dòng scoreboard-lich-su.jsonl; `fresh`: kết quả mới theo id; `hasFile(tep)`: tệp bằng chứng có thật không.
  * Ca không có kết quả mới thì giữ kết quả lần trước; chưa từng có ⇒ CHƯA CHẠY (tính 0).
  */
 export function buildBoard({ phase, D, checklist, history = [], fresh = {}, ranAt = null, hasFile, now }) {
   const steps = readSteps(checklist);
-  const before = history.at(-1)?.ket_qua ?? {};
-  const cases = D.ca.map((c) => ({ ...c, ...(byHand(c, hasFile) ?? fresh[c.id] ?? (c.test?.file ? before[c.id] : null) ?? NEVER) }));
-  const m = measure(steps, cases);
-  const state = { lan_chay_test: ranAt ?? history.at(-1)?.lan_chay_test ?? null, diem: shown(m), ca: m.ca, ket_qua: Object.fromEntries(cases.map((c) => [c.id, { kq: c.kq, bc: c.bc, luc: c.luc }])) };
   const { luc: _at, ...last } = history.at(-1) ?? {};
+  const cases = D.ca.map((c) => ({ ...c, ...resultOf(c, { fresh, before: last.ket_qua ?? {}, hasFile }) }));
+  const m = measure(steps, cases);
+  const state = { lan_chay_test: ranAt ?? last.lan_chay_test ?? null, diem: shown(m), ca: m.ca, ket_qua: Object.fromEntries(cases.map((c) => [c.id, { kq: c.kq, bc: c.bc, luc: c.luc }])) };
   const line = JSON.stringify(last) === JSON.stringify(state) ? null : { luc: now, ...state };
   const md = [`# ${phase} — Scoreboard`, '',
     `<!-- Tệp SINH TỰ ĐỘNG: bizcity phase scoreboard ${phase} --write (docs/phases/SCOREBOARD-PHASE.md). Không sửa tay: sửa scoreboard.json / checklist rồi chạy lại. -->`, '',
     'Điểm = 40% lát (xong = 1 · đang làm = 0,5 · chưa / bị chặn = 0 · hoãn không tính) + 60% ca nghiệm thu (CHƯA CHẠY tính 0).', '',
     ...overview(m, steps, cases),
     '## Lát (theo checklist)', '', ...table(['Mã', 'Nội dung', 'Trạng thái'], steps.map((b) => [b.id, esc(b.viec.replaceAll('\\|', '|')), b.kyHieu])),
-    '## Ca nghiệm thu', '', ...table(['Ca', 'Nội dung', 'Nhóm', 'Lát', 'Kết quả', 'Bằng chứng', 'Lúc chạy'],
-      cases.map((c) => [c.id, esc(c.ten), c.nhom ?? '—', c.viec ?? '—', LABEL[c.kq], c.bc || (c.test?.file ? `\`${c.test.file}\`` : '—'), c.luc || '—'])),
+    '## Ca nghiệm thu', '', ...table(['Ca', 'Nội dung', 'Nhóm', 'Lát', 'Kết quả', 'Bằng chứng', 'Lúc chạy'], cases.map(caseRow)),
     ...optionsPart(D.phuong_an),
-    '## Lịch sử', '', ...table(['Lúc sinh', 'Test chạy lúc', 'Điểm', 'Ca đạt / đỏ / chưa'], (line ? [...history, line] : history).slice(-10).map((h) => [h.luc, h.lan_chay_test ?? '—', h.diem, `${h.ca.dat} / ${h.ca.do} / ${h.ca.chua}`])),
+    '## Lịch sử', '', ...table(['Lúc sinh', 'Test chạy lúc', 'Điểm', 'Ca đạt / đỏ / chưa'], (line ? [...history, line] : history).slice(-10).map(historyRow)),
   ].join('\n');
   return { md, line, summary: { phase, score: shown(m), done: m.done, cases: m.ca, steps: { done: m.counted.filter((b) => b.s === 1).length, total: m.counted.length } } };
 }

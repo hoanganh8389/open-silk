@@ -134,7 +134,7 @@ function project() {
 }
 const tested = (p) => { const r = spawnSync(process.execPath, [RUNNER, 'run', '--config', path.join(p.root, 'bizcity.test.json'), '--root', p.ledger], { encoding: 'utf8', env: env() }); return /run_id (\S+)/.exec(r.stdout)[1]; };
 /** CLI tìm @bizcity/testing từ repo của phase: cây giả mượn bản của repo này. */
-const withLib = (p) => { mkdirSync(path.join(p.root, 'node_modules', '@bizcity', 'testing'), { recursive: true }); const real = path.join(HERE, '..', '..', 'testing'); writeFileSync(path.join(p.root, 'node_modules', '@bizcity', 'testing', 'package.json'), JSON.stringify({ name: '@bizcity/testing', type: 'module', exports: { './evidence': './e.js' } })); writeFileSync(path.join(p.root, 'node_modules', '@bizcity', 'testing', 'e.js'), `export * from ${JSON.stringify(`file:///${path.join(real, 'dist', 'evidence', 'index.js').replaceAll('\\', '/')}`)};\n`); };
+const withLib = (p) => { mkdirSync(path.join(p.root, 'node_modules', '@bizcity', 'testing'), { recursive: true }); const real = path.join(HERE, '..', '..', 'testing'); writeFileSync(path.join(p.root, 'node_modules', '@bizcity', 'testing', 'package.json'), JSON.stringify({ name: '@bizcity/testing', type: 'module', exports: { './evidence': { types: './e.d.ts', import: './e.js' } } })); writeFileSync(path.join(p.root, 'node_modules', '@bizcity', 'testing', 'e.js'), `export * from ${JSON.stringify(`file:///${path.join(real, 'dist', 'evidence', 'index.js').replaceAll('\\', '/')}`)};\n`); };
 
 test('Evidence Ledger: kết quả theo tệp và theo tên ca; ca bỏ qua / không thấy tên ⇒ CHƯA CHẠY; bằng chứng có run_id @ commit', () => {
   const p = project(); const id = tested(p); withLib(p);
