@@ -170,6 +170,13 @@
       "reversible": true,
       "sha256": "4ae9d38af26fe693fa14b9e8a2467d73eb693ea33eedd9f9209b22106bba865e",
       "down": "down/0028_platform_lan_gan_theo_gio.sql"
+    },
+    {
+      "file": "0029_platform_han_muc_lan_gan.sql",
+      "since": "0.9.9",
+      "reversible": true,
+      "sha256": "eb260570a47e312d6b02843b5ab43b221c6e05bc5db0714002cafa27773cbb9d",
+      "down": "down/0029_platform_han_muc_lan_gan.sql"
     }
   ]
 }

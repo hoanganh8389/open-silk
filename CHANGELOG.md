@@ -5,6 +5,9 @@
 <!-- [2026-12-20 09:42 PM Johnny Chu - Chu Hoàng Anh] L1-13 -->
 - **Contracts:** `cash_transfer` accepts an optional `shiftCode` (1–64 characters): the sales shift the money was handed over from. Documents without it are unchanged.
 - **Contracts:** new `bankStatementLineSchema` / `BankStatementLine` for one imported bank statement line (`bankCode` + `txnRef` identify it). The core stores nothing; import and matching belong to the app.
+<!-- [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 -->
+- **Platform (ADR-0021 D3):** a role assignment can carry `amountMax` (`core.roles.assign`, core migration 0029). It caps permissions whose operation is `approve`, on document checks that run the engine; the effective limit is the smaller of the rule's and the assignment's, any live assignment that passes still allows, a document without an amount is refused while a limit applies, and the refusal names the largest limit held. Assigning again with a different limit is a conflict (revoke first). Someone whose own approval is capped cannot grant a higher or unlimited one, through an assignment, a primary role (create, invite, change) or a tenant role rule. Assignments without a limit behave as before.
+
 <!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] L1-02 -->
 - **Platform (ADR-0021 D1):** role assignments by the hour. `core.roles.assign` accepts optional `validFromAt` / `validUntil` (core migration 0028); the grant ends at that instant, also for a warm permission cache. An expired assignment no longer blocks granting it again: it is revoked and a new one is written. Additive (K1).
 <!-- [2026-12-20 09:23 PM Johnny Chu - Chu Hoàng Anh] L1-06 -->

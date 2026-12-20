@@ -234,6 +234,9 @@ export interface AuthzAssignment {
   validFrom?: string | null;
   validTo?: string | null;
   revokedAt?: string | null;
+  // [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 (ADR-0021 D3) — hạn mức của riêng lần gán, chỉ cho quyền `approve`
+  /** Largest document amount this assignment may approve; applies only to permissions whose operation is `approve`. */
+  amountMax?: number | null;
 }
 
 /**
