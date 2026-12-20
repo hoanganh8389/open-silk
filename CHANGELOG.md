@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 08:25 PM Johnny Chu - Chu Hoàng Anh] L1-11 (#849) -->
+- **Contracts:** `cash_transfer` accepts optional `internalPurpose` (`funding` | `settlement`). Omitted means `funding`, as before (#849). Additive (K1).
+
 ## [0.9.8] — 2026-12-20
 
 <!-- [2026-12-19 11:09 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.8 -->
