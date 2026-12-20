@@ -24,7 +24,7 @@
 | ATM-6b | `run --reuse` | ☑ | |
 | ATM-6c | Số đo dùng lại, `--reuse-check` | ☑ | |
 | ATM-7a | `bizcity-test shadow` | ☑ | #845 |
-| ATM-7b | Đo sót trên lỗi cũ và ≥ 20 thay đổi thật | ◐ | lỗi cũ đã đo (#848); còn ≥ 20 thay đổi thật liên tiếp |
+| ATM-7b | Đo sót trên lỗi cũ và ≥ 20 thay đổi thật | ◐ | lỗi cũ đã đo (#848); chuỗi thay đổi thật: 1 / 20 |
 | ATM-7c | `run --select` + pilot | ◐ | mã xong (#846); pilot chờ ATR-05 |
 | ATM-7d | Cho phép bỏ qua test thật | ☐ | chủ 2026-12-20: **chưa duyệt**, đợi đủ 20 thay đổi thật |
 | ATM-SB | Scoreboard phase sinh bằng lệnh lõi | ☑ | chủ 2026-12-20: làm ở lõi; `bizcity phase scoreboard` |

@@ -114,9 +114,15 @@ test('ATM-2 chạy thật: lượt vẫn chạy đủ, cùng kết quả; đề 
   assert.deepEqual(plan.shadow.impacted, [{ file: 'test/a.test.mjs', reasons: ['changed', 'trust.a@0.1.0 (src/a.mjs, test/a.test.mjs)'] }]);
   assert.equal(plan.shadow.confident, true);
   for (const id of [plain.id, shadow.id]) assert.equal(verifyRun(r.root, id).ok, true, id);
-  // chạy lại một mẻ của lượt có đề xuất mà không cùng đề xuất ⇒ từ chối
-  const retry = cli(r, ['run', '--batch', '1', '--retry-of', shadow.id]);
-  assert.equal(retry.code, 2, retry.out);
+  // [2026-12-20 10:56 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b — chạy lại một mẻ: không cần nhắc lại cờ, ref viết khác cũng được; lượt chạy lại mang đề xuất của lượt gốc
+  for (const flags of [[], ['--shadow-since', 'HEAD^']]) {
+    const retry = cli(r, ['run', ...flags, '--batch', '1', '--retry-of', shadow.id]);
+    assert.equal(retry.code, 1, retry.out);
+    const again = read(retry.id, 'artifacts', 'plan.json');
+    assert.deepEqual([again.scope, again.batches.length, again.shadow], ['partial', 1, plan.shadow]);
+  }
+  const bare = cli(r, ['run', '--shadow-since', 'HEAD~1', '--batch', '1', '--retry-of', plain.id]);
+  assert.equal(read(bare.id, 'artifacts', 'plan.json').shadow, undefined, 'lượt gốc không có đề xuất ⇒ lượt chạy lại cũng không');
   const p = cli(r, ['plan', '--shadow-since', 'HEAD~1']);
   assert.match(p.out, /shadow since HEAD~1 \([0-9a-f]{12}\): 2 changed file\(s\) · would run 1 · would defer 2/);
   assert.equal(readTrustSilks(r.dir).length, 2);

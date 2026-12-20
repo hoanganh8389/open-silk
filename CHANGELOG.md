@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 11:02 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b -->
+- **Runner:** `run --batch N --retry-of <run>` now works on a run made with `--shadow-since`, without repeating those flags. The retry keeps the proposal of the original run. It was refused before, with a message that blamed `--prioritize`.
 <!-- [2026-12-20 11:00 AM Johnny Chu - Chu Hoàng Anh] L-223 -->
 - **Security (platform):** `core.auth.register` (self sign-up, off by default) now answers before any work that depends on the account, like `core.auth.password.forgot`. The new user, the audit entry, the notification and the mail follow in their own transaction, so they may appear a moment after the response. (L-223)
 
