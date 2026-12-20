@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 09:09 AM Johnny Chu - Chu Hoàng Anh] L-221 -->
+- **Security (platform):** `core.auth.password.forgot` now answers before any work that depends on the account: the user lookup, token, evidence and mail run after the response in their own transaction. The answer itself is unchanged. An app or test that reads the token right after the call must wait for the mail (L-221).
+
 <!-- [2026-12-20 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-10 -->
 - **CLI:** `bizcity tool run silk.maturity` computes a maturity level (M1 Mapped to M5 Adaptive) for every Silk from evidence: Silk checks, the Evidence Ledger and intake receipts. `silk.maturity.report` prints it as Markdown, and `silk.bind` links a rule to an existing test case or check. `bizcity phase scoreboard` has six new rows read from `silk.maturity` receipts. UNKNOWN, stale or skipped evidence never counts as a pass. M5 needs two closed loops with a follow-up after at least 3 days (Q009-19). The Platform pin moves to bizcity-platform #304. <!-- [2026-12-20 09:27 AM Johnny Chu - Chu Hoàng Anh] Q009-19 -->
 - **CLI:** value flags of every allowlisted `tool run` operation now reach the tool; a test covers the whole list.
