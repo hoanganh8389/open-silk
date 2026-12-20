@@ -250,6 +250,7 @@
  "missing": [],
  "surface": {
   "@bizcity/contracts": {
+   "BankStatementLine": {"kind":"type","sig":"002e44d7e4d277c1"},
    "addCatalogHintExamples": {"kind":"function","sig":"129f49c102875c18","params":["!26bfc4fa307bec99"]},
    "addCatalogHints": {"kind":"function","sig":"129f49c102875c18","params":["!95148c57f8bf5a0f"]},
    "addLegalBases": {"kind":"function","sig":"129f49c102875c18","params":["!1ba56d2fa99c2803","!1cedf4d0929742ed"]},
@@ -270,6 +271,7 @@
    "AuthorityView": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"epoch":"!12886f9d00055adf","ownerInstance":"!473287f8298dba71","state":"!68af69686e94bf8d"}},
    "AXIS_KEY_RE": {"kind":"const","sig":"eefd1c8d7e793bf3"},
    "BASE_CURRENCY": {"kind":"const","sig":"b2189ad434808315"},
+   "bankStatementLineSchema": {"kind":"const","sig":"5b0e952f795a4b0b"},
    "baseOf": {"kind":"const","sig":"59149172af60293e","params":["!03b6e7739c31293a"]},
    "basisOf": {"kind":"function","sig":"ba21f1f56e0b0657","params":["!473287f8298dba71"]},
    "BINDING_PATH_RE": {"kind":"const","sig":"eefd1c8d7e793bf3"},

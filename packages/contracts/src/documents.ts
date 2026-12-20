@@ -366,6 +366,30 @@ export const cashTransferDocumentSchema = z.object({
   totals: z.object({ total: money.positive() }),
 });
 
+// [2026-12-20 09:47 PM Johnny Chu - Chu Hoàng Anh] L1-13 — một dòng sao kê (nhập bằng tệp, Q-05); ghép bill là việc của app (BL-18 / S048-23)
+/**
+ * One line of a bank statement, as imported from a file. A line is identified by `bankCode` + `txnRef`: the importing app refuses the same pair twice.
+ * @bizcity-role CTR DOC
+ */
+export const bankStatementLineSchema = z.strictObject({
+  /** The company's bank account the statement belongs to. */
+  bankCode: z.string().trim().min(1).max(32),
+  /** The bank's own transaction code. */
+  txnRef: z.string().trim().min(1).max(64),
+  bookedOn: isoDate,
+  direction: z.enum(['in', 'out']),
+  /** Always positive; `direction` carries the sign. */
+  amount: money.positive(),
+  description: z.string().trim().max(1000).optional(),
+  counterpartyName: z.string().trim().max(200).optional(),
+  counterpartyAccount: z.string().trim().max(64).optional(),
+});
+/**
+ * A parsed `bankStatementLineSchema`.
+ * @bizcity-role CTR DOC
+ */
+export type BankStatementLine = z.infer<typeof bankStatementLineSchema>;
+
 /**
  * Một khoản phân bổ của phiếu thu / trả tiền: trả cho công nợ nào, của chi nhánh nào.
  * @bizcity-role CTR DOC
