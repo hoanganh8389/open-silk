@@ -61,10 +61,12 @@ const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--ap
   // [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — silk.shadow --business-path (trước đây parser coi là công tắc ⇒ luôn bị từ chối)
   '--business-path',
   // [2026-12-18 10:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — silk.gate --pr-body, intake.start --assets (0.9.6: parser bỏ giá trị ⇒ "unexpected argument")
-  '--pr-body', '--assets']);
+  '--pr-body', '--assets',
+  // [2026-12-20 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-10 — silk.maturity / silk.bind; test uiu10 giữ cho mọi cờ có giá trị của OPERATIONS đều có ở đây
+  '--silk', '--library', '--with', '--role', '--case']);
 const MULTI_FLAGS = new Set(['--param', '--rule', '--plan', '--tool-receipt', '--app-ledger', '--apply-receipt', '--business-path']);
 // [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — một giá trị là chuỗi (intake.report --contributor, migrate meta --from); lặp lại ⇒ danh sách (silk.new ghi công nhiều người, nhiều nguồn)
-const LIST_WHEN_REPEATED = new Set(['--contributor', '--from']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
+const LIST_WHEN_REPEATED = new Set(['--contributor', '--from', '--with', '--evidence']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
 
