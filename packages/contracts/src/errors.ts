@@ -143,6 +143,7 @@ export const ERROR_REASONS = {
   AUTHZ_PERM_REMOVED: 'Quyền đã bỏ',
   AUTHZ_PERM_NOT_GRANTED_YET: 'Quyền chưa được duyệt cấp',
   AUTHZ_HIGH_RISK_DELEGATION: 'Quyền rủi ro cao: khoá API / trợ lý không làm thay được',
+  AUTHZ_SEPARATION: 'Người lập không tự duyệt chứng từ của mình',
   AUTHZ_DENIED_BY_RULE: 'Luật quyền cấm thao tác này',
   AUTHZ_CONDITION: 'Điều kiện của luật quyền không đạt',
   AUTHZ_NO_ALLOW: 'Không luật nào cho phép',

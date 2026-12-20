@@ -134,6 +134,9 @@ export interface AuthzPermissionDef {
   scopeKinds?: Exclude<AuthzScopeKind, 'all'>[];
   /** Phút xác thực lại; mặc định 5 khi risk = high. */
   stepUp?: number;
+  // [2026-12-20 08:35 PM Johnny Chu - Chu Hoàng Anh] L1-03 (ADR-0021 D2 / D4) — tách nhiệm là thuộc tính của QUYỀN: luật vai không nới được
+  /** Separation of duty: `not_creator` refuses the maker of the document, whatever rules or roles allow. */
+  separation?: 'not_creator';
   aliases?: string[];
   /** Gợi ý preset (bizcity_module@1 `roles`) — KHÔNG tự cấp (AUTHZ-03). */
   suggestedRoles?: string[];
@@ -245,6 +248,8 @@ export interface AuthzResourceContext {
   /** Đường dẫn đơn vị (nối bằng \) của đơn vị chứa tài nguyên. */
   orgPath?: string | null;
   createdBy?: string | null;
+  /** Other people who made the document (for example the last editor), as `user:<id>`; refused like the creator when the permission declares separation. */
+  alsoMadeBy?: readonly string[] | null;
   createdAt?: string | null;
   docDate?: string | null;
   status?: string | null;
@@ -265,6 +270,7 @@ export const AUTHZ_REASONS = {
   DENIED_BY_RULE: 'AUTHZ-DENIED-BY-RULE',
   CONDITION: 'AUTHZ-CONDITION',
   HIGH_RISK_DELEGATION: 'AUTHZ-HIGH-RISK-DELEGATION',
+  SEPARATION: 'AUTHZ-SEPARATION',
 } as const;
 /**
  * One of the reason code values in `AUTHZ_REASONS`, used to build the user-facing denial message.
