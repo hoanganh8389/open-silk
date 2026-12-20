@@ -30,6 +30,7 @@
  * Bằng chứng: runtime ghi một dòng audit_logs cho mỗi lời gọi ghi (objectType role / role-assignment, objectId = khoá vai / id dòng gán) ⇒ lịch sử nối biên nhận
  * theo (đơn vị, object_id, created_at) — cùng giao dịch nên cùng now(). Không bảng mới.
  */
+import { assertApprovalCap } from './security/approval-cap.js';
 import { sql } from 'kysely';
 import { assignmentInWindow, assignmentNotEnded } from './security/assignment-window.js';
 import { z } from 'zod';
@@ -81,6 +82,7 @@ function assertHolds(auth: AuthContext, permissions: Iterable<string>, what: str
 export const TENANT_ROLE_CODE_RE = /^r-[a-z0-9][a-z0-9-]{0,37}$/;
 /** Khoá vai nhận ở đường dẫn: khoá vai hệ thống, `r-<slug>`, hoặc mã vai riêng cũ của app (open-ketoan, trước 1.2.0). */
 const ROLE_KEY_PARAM = z.string().regex(/^[a-z][a-z0-9_-]{1,59}$/).describe('Khoá vai: vai hệ thống (vd manager) hoặc vai riêng của đơn vị (r-<slug>)');
+const userOf = (actor: string): string => actor.slice(actor.indexOf(':') + 1);
 const todayVn = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 
 interface TenantRoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; base_role: string | null; is_active: boolean; version: number; created_by: string; created_at: Date }
@@ -276,6 +278,8 @@ function checkBaseRole(auth: AuthContext, baseRole: string): void {
 }
 
 async function insertRules(tx: Db, tenantId: string, roleId: string, actor: string, rules: readonly z.infer<typeof RuleIn>[]): Promise<string[]> {
+  // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp: luật Cho không mang hạn mức ⇒ cấp không giới hạn
+  await assertApprovalCap(tx, tenantId, userOf(actor), rules.filter((r) => r.effect === 'allow').map((r) => r.permission), null, 'Luật Cho');
   const ids: string[] = [];
   for (const r of rules) {
     const dup = await sql<{ id: string }>`SELECT id::text FROM tenant_role_rules WHERE tenant_role_id = ${roleId} AND permission = ${r.permission} AND effect = ${r.effect} AND removed_at IS NULL`.execute(tx);
@@ -436,6 +440,7 @@ export const rolesCreateAction = defineAction({
     if (isKnownRole(input.code)) throw Errors.conflict(`Mã ${input.code} trùng vai hệ thống`, { field: 'code' });
     if (input.kind === 'restriction' && input.baseRole) throw Errors.validation('Vai loại restriction chỉ để Cấm — không có vai gốc', { field: 'baseRole' });
     if (input.baseRole) checkBaseRole(me, input.baseRole);
+    if (input.baseRole) await assertApprovalCap(tx, tenantId, me.userId, rolePermissions(input.baseRole), null, `Vai gốc ${input.baseRole}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
     for (const r of input.rules ?? []) checkRule(me, input.kind, r);
     if (await findTenantRole(tx, tenantId, input.code)) throw Errors.conflict(`Mã vai ${input.code} đã có trong đơn vị`, { reason: 'DB_UNIQUE_VIOLATION', field: 'code' });
     const row = await sql<{ id: string }>`INSERT INTO tenant_roles (tenant_id, code, label, kind, base_role, created_by)
@@ -493,6 +498,7 @@ export const rolesUpdateAction = defineAction({
       if (rule.removed_at) throw Errors.conflict(`Luật ${rm.ruleId} đã gỡ`, { ruleId: rm.ruleId });
       // Gỡ Cho = thu bớt; gỡ Cấm = mở lại quyền ⇒ người gỡ phải tự có các quyền mẫu Cấm đang chặn (không dùng gỡ Cấm để cấp cái mình không có).
       if (rule.effect === 'deny') assertHolds(me, knownPermissions().filter((p) => matchPattern(rule.permission, p)), `Gỡ luật Cấm ${rule.permission}`);
+      if (rule.effect === 'deny') await assertApprovalCap(tx, tenantId, me.userId, knownPermissions().filter((p) => matchPattern(rule.permission, p)), null, `Gỡ luật Cấm ${rule.permission}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
       await sql`UPDATE tenant_role_rules SET removed_by = ${me.actor}, removed_at = now(), remove_reason = ${rm.reason} WHERE tenant_id = ${tenantId} AND id = ${rm.ruleId}`.execute(tx);
       removed.push(rm.ruleId);
     }
@@ -558,6 +564,7 @@ export const rolesRestoreAction = defineAction({
     if (!role.is_active) {
       const g = await grantsOf(tx, tenantId, { type: 'tenant', key: role.code, row: role });
       assertHolds(me, g.grants, `Vai ${role.code}`);
+      await assertApprovalCap(tx, tenantId, me.userId, g.grants, null, `Vai ${role.code}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
       await sql`UPDATE tenant_roles SET is_active = true, version = version + 1, updated_by = ${me.actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${role.id}`.execute(tx);
       forgetAllRoles(ctx);
       await ctx.events.emit('core.role.changed', { key: role.code, change: 'restored', version: Number(role.version) + 1 }, { subject: `role:${role.code}` });
@@ -629,6 +636,7 @@ export const rolesAssignAction = defineAction({
     const g = await grantsOf(tx, tenantId, r);
     assertHolds(me, g.grants, `Vai ${r.key}`);
     assertHolds(me, await userPermissions(tx, target.role, target.id), 'Người được gán');
+    await assertApprovalCap(tx, tenantId, me.userId, g.grants, input.amountMax ?? null, `Vai ${r.key}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
     const roleCol = r.type === 'system' ? r.key : null;
     const tenantRoleId = r.type === 'tenant' ? r.row.id : null;
     const open = (await sql<{ id: string; ended: boolean; amount_max: string | null }>`SELECT a.id::text, a.amount_max::text, NOT ${assignmentNotEnded} AS ended FROM user_role_assignments a

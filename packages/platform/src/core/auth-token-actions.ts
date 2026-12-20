@@ -21,6 +21,7 @@
  * Bí mật (R-USER-30): mật khẩu / mã là đầu vào bí mật (secretInput); không vào log, bằng chứng, sự kiện; liên kết thư đặt mã sau `#`.
  * Cài đặt đơn vị `bizcity.auth.*` (R-USER-27, chỉ siết): self_signup, self_signup_role, self_signup_domains, invite_ttl_hours, password_min_length.
  */
+import { assertApprovalCap } from './security/approval-cap.js';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { ERROR_CODES } from '@bizcity/contracts';
@@ -552,6 +553,7 @@ export const usersInviteAction = defineAction({
     if (!isKnownRole(input.role)) throw Errors.validation(`Vai "${input.role}" không có trong sổ vai`);
     const over = [...rolePermissions(input.role)].filter((p) => !ctx.can(p));
     if (over.length) throw new AppError(ERROR_CODES.FORBIDDEN, 'Không mời được với vai có quyền bạn không có', 403, { reason: 'AUTHZ_ROLE_EXCEEDS_GRANTOR', permissions: over.slice(0, 20) });
+    await assertApprovalCap(ctx.data.tx as unknown as Db, ctx.tenant.id, ctx.actor.id.slice(ctx.actor.id.indexOf(':') + 1), rolePermissions(input.role), null, `Vai ${input.role}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
     const mailer = currentMailer();
     if (!mailer || !(await mailer.configured(tx, tenantId))) throw emailChannelMissing();
     const taken = await emailTaken(tx, tenantId, email);

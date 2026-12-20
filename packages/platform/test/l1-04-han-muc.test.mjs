@@ -10,6 +10,7 @@ const url = await csdlMoi('oc_t_l1_04');
 const Fastify = (await import('fastify')).default;
 const { validatorCompiler, serializerCompiler } = await import('fastify-type-provider-zod');
 const R = await import('../dist/core/role-actions.js');
+const U = await import('../dist/core/users-admin-actions.js');
 const { AUTH_ACTIONS } = await import('../dist/core/auth-actions.js');
 const { authPlugin, registerModulePermissions } = await import('../dist/core/auth.js');
 const { registerRoles } = await import('../dist/core/roles.js');
@@ -46,13 +47,13 @@ before(async () => {
   for (const [id, email, role] of [[1, 'an@a.vn', 'owner'], [2, 'binh@a.vn', 'nhan_vien']]) {
     await q('INSERT INTO users (id, tenant_id, email, full_name, password_hash, role, password_set_at) VALUES ($1, $2, $3, $4, $5, $6, now())', [id, tA, email, `Người ${id}`, hash, role]);
   }
-  registerRoles('duyet', [{ key: ROLE, label: 'Duyệt', permissions: ['phieu:duyet', 'phieu:sua'] }]);
+  registerRoles('duyet', [{ key: ROLE, label: 'Duyệt', permissions: ['phieu:duyet', 'phieu:sua'] }, { key: 'truong_ca', label: 'Trưởng ca', permissions: ['users:write', 'documents:read', 'phieu:duyet', 'phieu:sua'] }]);
   app = Fastify();
   app.setValidatorCompiler(validatorCompiler); app.setSerializerCompiler(serializerCompiler);
   registerRequestContext(app);
   registerErrorHandler(app);
   await app.register(authPlugin);
-  mountActions(app, [...AUTH_ACTIONS, R.rolesAssignAction, R.rolesRevokeAction]);
+  mountActions(app, [...AUTH_ACTIONS, R.rolesAssignAction, R.rolesRevokeAction, R.rolesCreateAction, U.usersUpdateAction]);
   app.get('/api/v1/toi', async (req) => { auth.last = req.auth; return { ok: true }; });
   await app.ready();
   for (const [who, email] of [['an', 'an@a.vn'], ['binh', 'binh@a.vn']]) {
@@ -92,4 +93,28 @@ test('một lần gán khác còn hiệu lực đủ lớn thì vẫn được; 
 
 test('số không dương bị từ chối', { skip }, async () => {
   for (const amountMax of [0, -1, 'nhieu']) assert.equal((await assign(2, { amountMax, purpose: 'report' })).statusCode, 400, String(amountMax));
+});
+
+// [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 (chủ chốt 2026-12-20) — người bị giới hạn không cấp được hạn mức lớn hơn của mình, qua mọi đường
+test('người cấp bị giới hạn 10 triệu: cấp tới 10 triệu; hơn hoặc không giới hạn ⇒ 403, kể cả qua vai chính và luật vai riêng; chủ đơn vị cấp tự do', { skip }, async () => {
+  const hash = await hashPassword(PW);
+  for (const [id, email] of [[3, 'chi@a.vn'], [4, 'dung@a.vn']]) {
+    await q('INSERT INTO users (id, tenant_id, email, full_name, password_hash, role, password_set_at) VALUES ($1, $2, $3, $4, $5, $6, now())', [id, tA, email, `Người ${id}`, hash, 'nhan_vien']);
+  }
+  assert.equal((await assign(3, { role: 'truong_ca', amountMax: 10_000_000 })).statusCode, 201);
+  const r = await app.inject({ method: 'POST', url: '/api/v1/auth/login', remoteAddress: '198.51.100.99', payload: { tenantCode: 'dv-a', email: 'chi@a.vn', password: PW, refreshTransport: 'body' } });
+  const chi = r.json().data.accessToken;
+  const as = (method, url, payload) => app.inject({ method, url, remoteAddress: '203.0.113.10', payload, headers: { authorization: `Bearer ${chi}`, 'idempotency-key': `idem-l104c-${(seq += 1)}-x` } });
+  const give = (body) => as('POST', '/api/v1/users/4/roles', { role: ROLE, reason: 'Duyệt thay', confirmPassword: PW, ...body });
+  for (const body of [{}, { amountMax: 10_000_001 }]) {
+    const no = await give(body);
+    assert.equal(no.statusCode, 403, no.body);
+    assert.match(no.body, /10000000/);
+  }
+  assert.equal((await give({ amountMax: 10_000_000 })).statusCode, 201);
+  const chinh = await as('PATCH', '/api/v1/users/4', { role: ROLE, confirmPassword: PW });
+  assert.equal(chinh.statusCode, 403, chinh.body);
+  const vai = await as('POST', '/api/v1/roles', { code: 'r-duyet-moi', label: 'Vai duyệt mới', kind: 'job', rules: [{ permission: 'phieu:duyet', effect: 'allow' }], reason: 'Thử cấp vòng', confirmPassword: PW });
+  assert.equal(vai.statusCode, 403, vai.body);
+  assert.match(vai.body, /10000000/);
 });

@@ -40,6 +40,7 @@ import { deactivationBlocks } from './hooks.js';
 import { defineListAction, type ListRow } from './list.js';
 import { currentMailer } from './mailer.js';
 import { ADMIN_ROLES, isKnownRole, ROLE_KEY_RE } from './roles.js';
+import { assertApprovalCap } from './security/approval-cap.js';
 import * as P from './security/auth-policy.js';
 import { assignmentInWindow } from './security/assignment-window.js';
 import { hashPassword } from './security/password.js';
@@ -371,6 +372,7 @@ export const usersCreateAction = defineAction({
     const email = P.normEmail(input.email);
     if (!/^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) throw Errors.validation('Email không hợp lệ', { field: 'email' });
     assertCanGrantRole(ctx, input.role);
+    await assertApprovalCap(tx, tenantId, me.userId, rolePermissions(input.role), null, `Vai ${input.role}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
     const taken = await emailTaken(tx, tenantId, email);
     if (taken) throw taken;
     await requireStepUp(tx, me, input.confirmPassword);
@@ -412,6 +414,7 @@ export const usersUpdateAction = defineAction({
     if (me.userId !== u.id) await assertCanManage(ctx, tx, u);
     if (changeRole) {
       assertCanGrantRole(ctx, input.role!);
+      await assertApprovalCap(tx, ctx.tenant.id, me.userId, rolePermissions(input.role!), null, `Vai ${input.role}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
       if (!ADMIN_ROLES.has(input.role!)) await assertNotLastAdmin(tx, ctx.tenant.id, u);
     }
     await tx.updateTable('users').set({ ...(input.fullName !== undefined ? { full_name: input.fullName } : {}), ...(changeRole ? { role: input.role! } : {}) }).where('id', '=', u.id).execute();

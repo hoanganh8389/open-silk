@@ -1036,6 +1036,7 @@
    "SeenRow": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"meaning_hash":"!473287f8298dba71","permission_key":"!473287f8298dba71","status":"!95df1fe8a1fafa74"}}
   },
   "@bizcity/platform/core/authz/engine": {
+   "approvalLimit": {"kind":"function","sig":"31a34aebfaf3d5d3","params":["!07970696c3870ffd"]},
    "authorize": {"kind":"function","sig":"86c17a1ca9f4e9a9","params":["!8e67d5f96e7aa5a7"]},
    "AuthorizeInput": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"assignments":"!fbc9a77eaadf07ed","authzVersion":"!12886f9d00055adf","catalog":"!1b1f2d30e038572d","decisionId":"?473287f8298dba71","now":"!99c40ab405926cb5","permission":"!473287f8298dba71","principal":"!cdcf5f0180ac06de","purpose":"?c40faa3144b0e420","resource":"?74d99c745a003dfa","roles":"!1a44d5cf88978dcd"}},
    "AuthzExplained": {"kind":"type","sig":"326cdf17e25532a5"},

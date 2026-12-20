@@ -115,6 +115,28 @@ function assignmentLive(a: AuthzAssignment, p: AuthzPrincipal, purpose: AuthzPur
   return a.purposes.includes(purpose);
 }
 
+// [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
+/**
+ * Largest amount this principal may approve with `permission`, over all live assignments: `null` = no limit, `undefined` = no allowing rule.
+ * @bizcity-role GRD
+ */
+export function approvalLimit(input: Pick<AuthorizeInput, 'principal' | 'permission' | 'now' | 'authzVersion' | 'catalog' | 'assignments' | 'roles'>): number | null | undefined {
+  const entry = input.catalog.get(input.permission);
+  if (!entry) return undefined;
+  let largest: number | undefined;
+  for (const a of input.assignments) {
+    if (!assignmentLive(a, input.principal, 'operate', input.now) && !assignmentLive(a, input.principal, 'approve', input.now)) continue;
+    const role = input.roles.get(a.roleId);
+    if (!role?.isActive) continue;
+    for (const rule of role.rules.filter((r) => r.effect === 'allow' && ruleCovers(r, entry))) {
+      const limits = [{ ...(entry.defaults ?? {}), ...(rule.conditions ?? {}) }.amount_max, entry.operation === 'approve' ? a.amountMax : null].filter((x): x is number => x != null);
+      if (!limits.length) return null;
+      largest = Math.max(largest ?? 0, Math.min(...limits));
+    }
+  }
+  return largest;
+}
+
 // ── điều kiện ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Việt Nam không có giờ mùa hè: ngày địa phương = UTC+7. "Trong ngày" tính theo giờ lập phiếu (Phụ lục F §15). */
 const VN_OFFSET_MS = 7 * 3600_000;
