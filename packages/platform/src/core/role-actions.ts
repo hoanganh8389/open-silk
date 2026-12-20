@@ -30,10 +30,11 @@
  * Bằng chứng: runtime ghi một dòng audit_logs cho mỗi lời gọi ghi (objectType role / role-assignment, objectId = khoá vai / id dòng gán) ⇒ lịch sử nối biên nhận
  * theo (đơn vị, object_id, created_at) — cùng giao dịch nên cùng now(). Không bảng mới.
  */
+import { assertApprovalCap } from './security/approval-cap.js';
 import { sql } from 'kysely';
 import { assignmentInWindow, assignmentNotEnded } from './security/assignment-window.js';
 import { z } from 'zod';
-import { ERROR_CODES, type ErrorReason } from '@bizcity/contracts';
+import { ERROR_CODES, type ErrorReason, decimalFromDb } from '@bizcity/contracts';
 import type { Db } from '../db/client.js';
 import { defineAction, type ActionContext, type AnyActionDef } from './actions.js';
 import { effectivePermissionsWithTenantRoles, isHighRiskPermission, isKnownPermission, listModulePermissions, PERMISSIONS, rolePermissions, withImplied, type AuthContext, type Permission } from './auth.js';
@@ -81,6 +82,7 @@ function assertHolds(auth: AuthContext, permissions: Iterable<string>, what: str
 export const TENANT_ROLE_CODE_RE = /^r-[a-z0-9][a-z0-9-]{0,37}$/;
 /** Khoá vai nhận ở đường dẫn: khoá vai hệ thống, `r-<slug>`, hoặc mã vai riêng cũ của app (open-ketoan, trước 1.2.0). */
 const ROLE_KEY_PARAM = z.string().regex(/^[a-z][a-z0-9_-]{1,59}$/).describe('Khoá vai: vai hệ thống (vd manager) hoặc vai riêng của đơn vị (r-<slug>)');
+const userOf = (actor: string): string => actor.slice(actor.indexOf(':') + 1);
 const todayVn = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 
 interface TenantRoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; base_role: string | null; is_active: boolean; version: number; created_by: string; created_at: Date }
@@ -197,6 +199,7 @@ const AssignmentOut = z.object({
   purpose: z.enum(['operate', 'approve', 'report', 'export']), validFrom: z.string(), validTo: z.string().nullable(), reason: z.string(),
   grantedBy: z.string(), grantedAt: z.string(), revokedBy: z.string().nullable(), revokedAt: z.string().nullable(), revokeReason: z.string().nullable(),
   validFromAt: z.string().optional(), validUntil: z.string().optional(),
+  amountMax: z.number().optional(),
   active: z.boolean(), created: z.boolean().optional(), alreadyRevoked: z.boolean().optional(),
 }).strict();
 /**
@@ -212,10 +215,11 @@ interface AssignmentRow {
   id: string; user_id: string; role: string | null; tenant_role_id: string | null; code: string | null; scope_type: RoleScopeType; scope_id: string | null; purpose: RoleAssignment['purpose'];
   valid_from: string; valid_to: string | null; reason: string; granted_by: string; granted_at: Date; revoked_by: string | null; revoked_at: Date | null; revoke_reason: string | null; active: boolean;
   valid_from_at: Date | null; valid_until: Date | null;
+  amount_max: string | null;
 }
 const ASSIGNMENT_COLS = sql`a.id::text, a.user_id::text, a.role, a.tenant_role_id::text, tr.code, a.scope_type, a.scope_id::text, a.purpose, a.valid_from::text, a.valid_to::text,
   a.reason, a.granted_by, a.granted_at, a.revoked_by, a.revoked_at, a.revoke_reason,
-  a.valid_from_at, a.valid_until,
+  a.valid_from_at, a.valid_until, a.amount_max::text,
   (a.revoked_at IS NULL AND ${assignmentInWindow}) AS active`;
 const assignmentOut = (r: AssignmentRow): RoleAssignment => ({
   id: r.id, userId: r.user_id, role: r.role ?? r.code ?? '', roleType: r.role ? 'system' : 'tenant',
@@ -223,6 +227,7 @@ const assignmentOut = (r: AssignmentRow): RoleAssignment => ({
   validFrom: r.valid_from, validTo: r.valid_to, reason: r.reason, grantedBy: r.granted_by, grantedAt: iso(r.granted_at),
   revokedBy: r.revoked_by, revokedAt: isoN(r.revoked_at), revokeReason: r.revoke_reason, active: r.active,
   ...(r.valid_from_at ? { validFromAt: iso(r.valid_from_at) } : {}), ...(r.valid_until ? { validUntil: iso(r.valid_until) } : {}),
+  ...(r.amount_max != null ? { amountMax: decimalFromDb(r.amount_max)! } : {}), // [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 (ADR-0021 D3)
 });
 async function loadAssignment(tx: Db, tenantId: string, id: string, lock = false): Promise<AssignmentRow | undefined> {
   const q = lock
@@ -273,6 +278,8 @@ function checkBaseRole(auth: AuthContext, baseRole: string): void {
 }
 
 async function insertRules(tx: Db, tenantId: string, roleId: string, actor: string, rules: readonly z.infer<typeof RuleIn>[]): Promise<string[]> {
+  // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp: luật Cho không mang hạn mức ⇒ cấp không giới hạn
+  await assertApprovalCap(tx, tenantId, userOf(actor), rules.filter((r) => r.effect === 'allow').map((r) => r.permission), null, 'Luật Cho');
   const ids: string[] = [];
   for (const r of rules) {
     const dup = await sql<{ id: string }>`SELECT id::text FROM tenant_role_rules WHERE tenant_role_id = ${roleId} AND permission = ${r.permission} AND effect = ${r.effect} AND removed_at IS NULL`.execute(tx);
@@ -433,6 +440,7 @@ export const rolesCreateAction = defineAction({
     if (isKnownRole(input.code)) throw Errors.conflict(`Mã ${input.code} trùng vai hệ thống`, { field: 'code' });
     if (input.kind === 'restriction' && input.baseRole) throw Errors.validation('Vai loại restriction chỉ để Cấm — không có vai gốc', { field: 'baseRole' });
     if (input.baseRole) checkBaseRole(me, input.baseRole);
+    if (input.baseRole) await assertApprovalCap(tx, tenantId, me.userId, rolePermissions(input.baseRole), null, `Vai gốc ${input.baseRole}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
     for (const r of input.rules ?? []) checkRule(me, input.kind, r);
     if (await findTenantRole(tx, tenantId, input.code)) throw Errors.conflict(`Mã vai ${input.code} đã có trong đơn vị`, { reason: 'DB_UNIQUE_VIOLATION', field: 'code' });
     const row = await sql<{ id: string }>`INSERT INTO tenant_roles (tenant_id, code, label, kind, base_role, created_by)
@@ -490,6 +498,7 @@ export const rolesUpdateAction = defineAction({
       if (rule.removed_at) throw Errors.conflict(`Luật ${rm.ruleId} đã gỡ`, { ruleId: rm.ruleId });
       // Gỡ Cho = thu bớt; gỡ Cấm = mở lại quyền ⇒ người gỡ phải tự có các quyền mẫu Cấm đang chặn (không dùng gỡ Cấm để cấp cái mình không có).
       if (rule.effect === 'deny') assertHolds(me, knownPermissions().filter((p) => matchPattern(rule.permission, p)), `Gỡ luật Cấm ${rule.permission}`);
+      if (rule.effect === 'deny') await assertApprovalCap(tx, tenantId, me.userId, knownPermissions().filter((p) => matchPattern(rule.permission, p)), null, `Gỡ luật Cấm ${rule.permission}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
       await sql`UPDATE tenant_role_rules SET removed_by = ${me.actor}, removed_at = now(), remove_reason = ${rm.reason} WHERE tenant_id = ${tenantId} AND id = ${rm.ruleId}`.execute(tx);
       removed.push(rm.ruleId);
     }
@@ -555,6 +564,7 @@ export const rolesRestoreAction = defineAction({
     if (!role.is_active) {
       const g = await grantsOf(tx, tenantId, { type: 'tenant', key: role.code, row: role });
       assertHolds(me, g.grants, `Vai ${role.code}`);
+      await assertApprovalCap(tx, tenantId, me.userId, g.grants, null, `Vai ${role.code}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
       await sql`UPDATE tenant_roles SET is_active = true, version = version + 1, updated_by = ${me.actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${role.id}`.execute(tx);
       forgetAllRoles(ctx);
       await ctx.events.emit('core.role.changed', { key: role.code, change: 'restored', version: Number(role.version) + 1 }, { subject: `role:${role.code}` });
@@ -589,6 +599,8 @@ export const rolesAssignAction = defineAction({
     // [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — giờ phút (ISO 8601 có múi giờ); không đi cùng ngày cùng đầu mút.
     validFromAt: z.string().datetime({ offset: true }).optional().describe('Bắt đầu đúng giờ phút — không gửi kèm validFrom'),
     validUntil: z.string().datetime({ offset: true }).optional().describe('Hết hiệu lực đúng giờ phút (17:00 thì 17:00 đã hết) — không gửi kèm validTo'),
+    // [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 (ADR-0021 D3)
+    amountMax: z.number().positive().max(1e15).optional().describe('Hạn mức duyệt của lần gán này (chỉ quyền duyệt chứng từ); bỏ trống = không giới hạn thêm'),
     reason: Reason,
     confirmPassword: z.string().max(1024).optional().describe('Mật khẩu của người gán — chỉ cần khi vai có quyền rủi ro cao và phiên chưa xác thực lại trong 10 phút'),
   }),
@@ -624,12 +636,15 @@ export const rolesAssignAction = defineAction({
     const g = await grantsOf(tx, tenantId, r);
     assertHolds(me, g.grants, `Vai ${r.key}`);
     assertHolds(me, await userPermissions(tx, target.role, target.id), 'Người được gán');
+    await assertApprovalCap(tx, tenantId, me.userId, g.grants, input.amountMax ?? null, `Vai ${r.key}`); // [2026-12-20 10:01 PM Johnny Chu - Chu Hoàng Anh] L1-04 — trần hạn mức của người cấp
     const roleCol = r.type === 'system' ? r.key : null;
     const tenantRoleId = r.type === 'tenant' ? r.row.id : null;
-    const open = (await sql<{ id: string; ended: boolean }>`SELECT a.id::text, NOT ${assignmentNotEnded} AS ended FROM user_role_assignments a
+    const open = (await sql<{ id: string; ended: boolean; amount_max: string | null }>`SELECT a.id::text, a.amount_max::text, NOT ${assignmentNotEnded} AS ended FROM user_role_assignments a
       WHERE a.tenant_id = ${tenantId} AND a.user_id = ${target.id} AND a.role IS NOT DISTINCT FROM ${roleCol} AND a.tenant_role_id IS NOT DISTINCT FROM ${tenantRoleId}::bigint
         AND a.scope_type = ${scopeType} AND a.scope_id IS NOT DISTINCT FROM ${scopeId}::bigint AND a.purpose = ${purpose} AND a.revoked_at IS NULL FOR UPDATE`.execute(tx)).rows[0];
     if (open && !open.ended) {
+      // [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 (ADR-0021 D3) — không im lặng giữ hạn mức cũ khi người gán gửi số khác
+      if ((decimalFromDb(open.amount_max) ?? null) !== (input.amountMax ?? null)) throw Errors.conflict('Đang có lần gán này với hạn mức khác — thu hồi rồi gán lại', { field: 'amountMax' });
       ctx.evidence.note('existing', open.id);
       return { ...assignmentOut((await loadAssignment(tx, tenantId, open.id))!), created: false };
     }
@@ -640,8 +655,8 @@ export const rolesAssignAction = defineAction({
       await sql`UPDATE user_role_assignments SET revoked_by = ${me.actor}, revoked_at = now(), revoke_reason = 'Hết hạn, gán lại' WHERE tenant_id = ${tenantId} AND id = ${open.id}`.execute(tx);
       ctx.evidence.note('expiredRevoked', open.id);
     }
-    const row = await sql<{ id: string }>`INSERT INTO user_role_assignments (tenant_id, user_id, role, tenant_role_id, scope_type, scope_id, purpose, valid_from, valid_to, reason, granted_by, valid_from_at, valid_until)
-      VALUES (${tenantId}, ${target.id}, ${roleCol}, ${tenantRoleId}::bigint, ${scopeType}, ${scopeId}::bigint, ${purpose}, ${from}::date, ${to}::date, ${input.reason}, ${me.actor}, ${fromAt}, ${until})
+    const row = await sql<{ id: string }>`INSERT INTO user_role_assignments (tenant_id, user_id, role, tenant_role_id, scope_type, scope_id, purpose, valid_from, valid_to, reason, granted_by, valid_from_at, valid_until, amount_max)
+      VALUES (${tenantId}, ${target.id}, ${roleCol}, ${tenantRoleId}::bigint, ${scopeType}, ${scopeId}::bigint, ${purpose}, ${from}::date, ${to}::date, ${input.reason}, ${me.actor}, ${fromAt}, ${until}, ${input.amountMax ?? null})
       RETURNING id::text`.execute(tx);
     const id = row.rows[0]!.id;
     forgetRoles(target.id, ctx);

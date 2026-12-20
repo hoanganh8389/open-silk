@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 -->
+- **Platform (ADR-0021 D3):** a role assignment can carry `amountMax` (`core.roles.assign`, core migration 0029). It caps permissions whose operation is `approve`, on document checks that run the engine; the effective limit is the smaller of the rule's and the assignment's, any live assignment that passes still allows, a document without an amount is refused while a limit applies, and the refusal names the largest limit held. Assigning again with a different limit is a conflict (revoke first). Someone whose own approval is capped cannot grant a higher or unlimited one, through an assignment, a primary role (create, invite, change) or a tenant role rule. Assignments without a limit behave as before.
 <!-- [2026-12-20 09:23 PM Johnny Chu - Chu Hoàng Anh] L1-06 -->
 - **Platform (server-side field masking):** closes two leaks of a column the viewer may not see — the list totals row summed it, and search could probe it. Filtering or sorting by such a column is now refused with `FORBIDDEN` (the page cursor carried its value). New: `maskFields(value, rules, viewer)` in `core/field-mask` for documents with lines and hand-written routes, and `measurePermissions` on `defineReport` (a measure without permission is left out of columns, rows, totals and exports).
 <!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] L1-02 -->
