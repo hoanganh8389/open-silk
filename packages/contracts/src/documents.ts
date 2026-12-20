@@ -135,6 +135,9 @@ export const documentLineSchema = z.object({
  */
 export type DocumentLine = z.infer<typeof documentLineSchema>;
 
+// [2026-12-20 11:26 PM Johnny Chu - Chu Hoàng Anh] BL-03 (open-ketoan) — mã lần thu do bên nhận tiền cấp; lõi chỉ kiểm khuôn, luật một-lần là của app
+const collectionIdSchema = z.string().trim().min(1).max(64).optional();
+
 /**
  * Một khoản thanh toán đi kèm chứng từ.
  * @bizcity-role CTR DOC
@@ -144,6 +147,8 @@ export const documentPaymentSchema = z.object({
   amount: money,
   reference: z.string().trim().max(255).optional(),
   paidAt: isoDate.optional(),
+  /** Identifies this one receipt (or refund) of money, issued by whoever takes it. A later document reporting the same money repeats the code. The core does not check uniqueness. */
+  collectionId: collectionIdSchema,
 });
 /**
  * A payment recorded on a document, as parsed by `documentPaymentSchema`.
@@ -430,7 +435,12 @@ const paymentDocument = {
  * = docKey của phiếu bán (phiếu chi trả khách: docKey phiếu hoàn) — công nợ tự đối trừ đúng hoá đơn đó.
  * @bizcity-role CTR DOC
  */
-export const customerPaymentDocumentSchema = z.object({ ...paymentDocument, docType: z.literal('customer_payment') });
+export const customerPaymentDocumentSchema = z.object({
+  ...paymentDocument,
+  docType: z.literal('customer_payment'),
+  /** Identifies the money this document records, the same code as `payments[].collectionId` on the sale it belongs to. The core does not check uniqueness. */
+  collectionId: collectionIdSchema,
+});
 /**
  * Trả tiền nhà cung cấp. `partner` là nhà cung cấp; `branchCode` là nơi chi tiền.
  * @bizcity-role CTR DOC
