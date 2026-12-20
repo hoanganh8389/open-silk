@@ -360,6 +360,9 @@ export const cashTransferDocumentSchema = z.object({
   // [2026-12-20 08:25 PM Johnny Chu - Chu Hoàng Anh] L1-11 (#849) — nghiệp vụ nội bộ: cấp vốn hay trả nợ; không tự điền mặc định
   /** Giữa hai đơn vị hạch toán khác nhau: `funding` = cấp tiền (mở công nợ nội bộ), `settlement` = trả nợ nội bộ đang có. Bỏ trống = `funding`. Chỉ nói sự việc; tài khoản do quy tắc định khoản. */
   internalPurpose: z.enum(['funding', 'settlement']).optional(),
+  // [2026-12-20 09:42 PM Johnny Chu - Chu Hoàng Anh] L1-13 — mã ca bán do app bán hàng (open-pos) gửi; lõi chỉ giữ, việc đối chiếu ca là của app
+  /** Sales shift this money was handed over from, as the sending POS names it. Omit when there is no shift. The core stores it and does not check it. */
+  shiftCode: z.string().trim().min(1).max(64).optional(),
   totals: z.object({ total: money.positive() }),
 });
 
