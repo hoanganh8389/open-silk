@@ -107,7 +107,11 @@ export async function authorizeDocument(auth: AuthContext, permission: Permissio
  */
 export async function requireDocument(auth: AuthContext, permission: Permission, resource: AuthzResourceContext, purpose: AuthzPurpose = 'operate', conn: Db = db): Promise<ScopedDecision> {
   const d = await authorizeDocument(auth, permission, resource, purpose, conn);
-  if (!d.allowed) throw Errors.forbidden(`Không có quyền ${permission} trên chứng từ này (${d.reasonCode})`);
+  // [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 (ADR-0021 D3) — nêu điều kiện trượt (vd hạn mức) để màn nói được
+  if (!d.allowed) {
+    const f = d.decision?.failed;
+    throw Errors.forbidden(`Không có quyền ${permission} trên chứng từ này (${d.reasonCode}${f ? `: ${f.condition} ${JSON.stringify(f.need)}` : ''})`);
+  }
   return d;
 }
 

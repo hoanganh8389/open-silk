@@ -312,6 +312,18 @@
         "platform/core/role-actions#rolesRevokeAction"
       ],
       "mat": []
+    },
+    {
+      "date": "2026-12-20",
+      "reason": "L1-04 (ADR-0021 D3): AuthzAssignment thêm amountMax; core.roles.assign / revoke nhận và trả amountMax — đều tuỳ chọn, không phá lời gọi cũ.",
+      "them": 0,
+      "doi": 3,
+      "doiVD": [
+        "platform/core/authz/types#AuthzAssignment",
+        "platform/core/role-actions#rolesAssignAction",
+        "platform/core/role-actions#rolesRevokeAction"
+      ],
+      "mat": []
     }
   ],
   "entries": [
@@ -1380,8 +1392,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "{ id: string; principalId: string; principalKind: \"user\" | \"apikey\" | \"agent\"; purposes: (\"approve\" | \"operate\" | \"report\" | \"export\")[]; revokedAt?: string; roleId: string; scopes: AuthzScope[]; validFrom?: string; validTo?: string }",
-      "fp": "6c393e875dd9"
+      "sig": "{ amountMax?: number; id: string; principalId: string; principalKind: \"user\" | \"apikey\" | \"agent\"; purposes: (\"approve\" | \"operate\" | \"report\" | \"export\")[]; revokedAt?: string; roleId: string; scopes: AuthzScope[]; validFrom?: string; validTo?: string }",
+      "fp": "91aec097f917"
     },
     {
       "key": "platform/core/authz/types#AuthzResourceContext",
@@ -2869,8 +2881,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "ActionDef<ZodObject<{ id: ZodString; role: ZodString; scope: ZodOptional<ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; branch: \"branch\"; org_unit: \"org_unit\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>>; purpose: ZodOptional<ZodEnum<{ report: \"report\"; approve: \"approve\"; export: \"export\"; operate: \"operate\"; }>>; validFrom: ZodOptional<ZodString>; validTo: ZodOptional<ZodString>; validFromAt: ZodOptional<ZodString>; validUntil: ZodOptional<ZodString>; reason: ZodString; confirmPassword: ZodOptional<ZodString>; }, $strip>, ZodObject<{ id: ZodString; userId: ZodString; role: ZodString; roleType: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; branch: \"branch\"; org_unit: \"org_unit\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strict>; purpose: ZodEnum<{ report: \"report\"; approve: \"approve\"; export: \"export\"; operate: \"operate\"; }>; validFrom: ZodString; validTo: ZodNullable<ZodString>; reason: ZodString; grantedBy: ZodString; grantedAt: ZodString; revokedBy: ZodNullable<ZodString>; revokedAt: ZodNullable<ZodString>; revokeReason: ZodNullable<ZodString>; validFromAt: ZodOptional<ZodString>; validUntil: ZodOptional<ZodString>; active: ZodBoolean; created: ZodOptional<ZodBoolean>; alreadyRevoked: ZodOptional<ZodBoolean>; }, $strict>>",
-      "fp": "eda12814f952"
+      "sig": "ActionDef<ZodObject<{ id: ZodString; role: ZodString; scope: ZodOptional<ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; branch: \"branch\"; org_unit: \"org_unit\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>>; purpose: ZodOptional<ZodEnum<{ report: \"report\"; approve: \"approve\"; export: \"export\"; operate: \"operate\"; }>>; validFrom: ZodOptional<ZodString>; validTo: ZodOptional<ZodString>; validFromAt: ZodOptional<ZodString>; validUntil: ZodOptional<ZodString>; amountMax: ZodOptional<ZodNumber>; reason: ZodString; confirmPassword: ZodOptional<ZodString>; }, $strip>, ZodObject<{ id: ZodString; userId: ZodString; role: ZodString; roleType: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; branch: \"branch\"; org_unit: \"org_unit\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strict>; purpose: ZodEnum<{ report: \"report\"; approve: \"approve\"; export: \"export\"; operate: \"operate\"; }>; validFrom: ZodString; validTo: ZodNullable<ZodString>; reason: ZodString; grantedBy: ZodString; grantedAt: ZodString; revokedBy: ZodNullable<ZodString>; revokedAt: ZodNullable<ZodString>; revokeReason: ZodNullable<ZodString>; validFromAt: ZodOptional<ZodString>; validUntil: ZodOptional<ZodString>; amountMax: ZodOptional<ZodNumber>; active: ZodBoolean; created: ZodOptional<ZodBoolean>; alreadyRevoked: ZodOptional<ZodBoolean>; }, $strict>>",
+      "fp": "cce2847adaf2"
     },
     {
       "key": "platform/core/role-actions#rolesCreateAction",
@@ -2909,8 +2921,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "ActionDef<ZodObject<{ id: ZodString; assignmentId: ZodString; reason: ZodString; }, $strip>, ZodObject<{ id: ZodString; userId: ZodString; role: ZodString; roleType: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; branch: \"branch\"; org_unit: \"org_unit\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strict>; purpose: ZodEnum<{ report: \"report\"; approve: \"approve\"; export: \"export\"; operate: \"operate\"; }>; validFrom: ZodString; validTo: ZodNullable<ZodString>; reason: ZodString; grantedBy: ZodString; grantedAt: ZodString; revokedBy: ZodNullable<ZodString>; revokedAt: ZodNullable<ZodString>; revokeReason: ZodNullable<ZodString>; validFromAt: ZodOptional<ZodString>; validUntil: ZodOptional<ZodString>; active: ZodBoolean; created: ZodOptional<ZodBoolean>; alreadyRevoked: ZodOptional<ZodBoolean>; }, $strict>>",
-      "fp": "dad8e696b4ce"
+      "sig": "ActionDef<ZodObject<{ id: ZodString; assignmentId: ZodString; reason: ZodString; }, $strip>, ZodObject<{ id: ZodString; userId: ZodString; role: ZodString; roleType: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; branch: \"branch\"; org_unit: \"org_unit\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strict>; purpose: ZodEnum<{ report: \"report\"; approve: \"approve\"; export: \"export\"; operate: \"operate\"; }>; validFrom: ZodString; validTo: ZodNullable<ZodString>; reason: ZodString; grantedBy: ZodString; grantedAt: ZodString; revokedBy: ZodNullable<ZodString>; revokedAt: ZodNullable<ZodString>; revokeReason: ZodNullable<ZodString>; validFromAt: ZodOptional<ZodString>; validUntil: ZodOptional<ZodString>; amountMax: ZodOptional<ZodNumber>; active: ZodBoolean; created: ZodOptional<ZodBoolean>; alreadyRevoked: ZodOptional<ZodBoolean>; }, $strict>>",
+      "fp": "377e1d1f98f4"
     },
     {
       "key": "platform/core/role-actions#rolesUpdateAction",

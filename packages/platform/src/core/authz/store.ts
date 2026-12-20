@@ -9,6 +9,7 @@
  * Đợt này CHƯA nối vào đường yêu cầu (bước 4): auth.ts vẫn tính quyền như W1. Hàm chuyển đổi tách riêng, thuần, test không cần CSDL.
  * Không xuất qua index.ts để bộ tính thuần không kéo theo kết nối CSDL.
  */
+import { decimalFromDb } from '@bizcity/contracts';
 import { sql } from 'kysely';
 import type { Role } from '../roles.js';
 import type { Db } from '../../db/client.js';
@@ -43,6 +44,8 @@ export interface RoleAssignmentRow {
   purpose: AuthzPurpose; valid_from: string; valid_to: string | null; revoked_at: Date | string | null;
   // [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — giờ phút thu hẹp cửa sổ ngày.
   valid_from_at?: Date | string | null; valid_until?: Date | string | null;
+  // [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 (ADR-0021 D3)
+  amount_max?: string | number | null;
   /** org_unit: đường dẫn đơn vị gán (branches.unit_path nối bằng \, 0174) — so cây con với tài nguyên mang orgPath. */
   org_path?: string | null;
   /** org_unit: id các chi nhánh thuộc nút và cây con lúc nạp — tài nguyên chỉ mang branchId (cửa nạp) vẫn khớp được. */
@@ -93,6 +96,7 @@ export function roleAssignmentToAuthz(userId: string, row: RoleAssignmentRow): A
     scopes, purposes: [row.purpose],
     validFrom: instant(vnDayStart(row.valid_from), row.valid_from_at, Math.max), validTo: instant(row.valid_to ? vnDayStart(row.valid_to, 1) : null, row.valid_until, Math.min),
     revokedAt: row.revoked_at ? new Date(row.revoked_at).toISOString() : null,
+    ...(row.amount_max != null ? { amountMax: decimalFromDb(row.amount_max)! } : {}),
   };
 }
 
@@ -111,7 +115,7 @@ export async function loadAuthzSnapshot(conn: Db, tenantId: string, userId: stri
     sql<{ v: string }>`SELECT authz_version::text AS v FROM tenants WHERE id = ${tenantId}`.execute(conn),
     sql<{ role: Role }>`SELECT role FROM users WHERE tenant_id = ${tenantId} AND id = ${userId}`.execute(conn),
     sql<RoleAssignmentRow>`
-      SELECT id::text, role, tenant_role_id::text, scope_type, scope_id::text, purpose, valid_from::text, valid_to::text, valid_from_at, valid_until, revoked_at
+      SELECT id::text, role, tenant_role_id::text, scope_type, scope_id::text, purpose, valid_from::text, valid_to::text, valid_from_at, valid_until, amount_max::text, revoked_at
         FROM user_role_assignments WHERE tenant_id = ${tenantId} AND user_id = ${userId} AND revoked_at IS NULL`.execute(conn),
   ]);
   const roles = systemRoles();

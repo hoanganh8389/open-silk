@@ -200,8 +200,11 @@ export function explain(input: AuthorizeInput): AuthzExplained {
   }
 
   let firstFail: CondFail | null = null;
+  let largest: CondFail | null = null; // [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 (ADR-0021 D3) — báo hạn mức LỚN NHẤT người gọi đang có
   for (const h of hits.filter((x) => x.rule.effect === 'allow')) {
     const cond: AuthzConditions = { ...(entry.defaults ?? {}), ...(h.rule.conditions ?? {}) };
+    // [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 (ADR-0021 D3) — hạn mức hiệu lực = số nhỏ hơn giữa luật và lần gán (chỉ quyền duyệt)
+    if (entry.operation === 'approve' && h.a.amountMax != null) cond.amount_max = cond.amount_max == null ? h.a.amountMax : Math.min(cond.amount_max, h.a.amountMax);
     const fail = checkConditions(cond, resource, principal, now);
     if (!fail) {
       // [2026-12-20 08:35 PM Johnny Chu - Chu Hoàng Anh] L1-03 (ADR-0021 D2 / D4) — sau khi luật cho phép; thiếu mã người lập ⇒ đóng
@@ -220,7 +223,9 @@ export function explain(input: AuthorizeInput): AuthzExplained {
     }
     trace.push({ ok: false, step: 'condition', detail: `luật Cho ${h.rule.pattern} (${h.role.code}) trượt điều kiện ${fail.condition}: cần ${JSON.stringify(fail.need)}, có ${JSON.stringify(fail.have)}` });
     firstFail ??= fail;
+    if (fail.condition === 'amount_max' && (!largest || (fail.need as number) > (largest.need as number))) largest = fail;
   }
+  if (firstFail?.condition === 'amount_max' && largest) firstFail = largest;
   if (firstFail) return done(false, AUTHZ_REASONS.CONDITION, { failed: firstFail });
   if (onlyUnreviewed) {
     trace.push({ ok: false, step: 'allow', detail: 'chỉ có luật mẫu * khớp, nhưng quyền rủi ro cao hoặc chưa duyệt cần cấp đích danh' });
