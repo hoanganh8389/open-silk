@@ -4,6 +4,14 @@
 
 <!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] L1-02 -->
 - **Platform (ADR-0021 D1):** role assignments by the hour. `core.roles.assign` accepts optional `validFromAt` / `validUntil` (core migration 0028); the grant ends at that instant, also for a warm permission cache. An expired assignment no longer blocks granting it again: it is revoked and a new one is written. Additive (K1).
+<!-- [2026-12-20 09:21 PM Johnny Chu - Chu Hoàng Anh] L1-12 (#815) -->
+- **Contracts:** ledger intake lines (goods and stock) accept optional `originalLineRef: { docKey, lineKey }`, the line of an earlier document that this line returns or adjusts (#815). The schema only checks the shape; whether that line exists is the app's intake check. Additive (K1).
+
+<!-- [2026-12-20 08:40 PM Johnny Chu - Chu Hoàng Anh] L1-03 -->
+- **Platform (ADR-0021 D2 + D4):** a permission can declare `separation: 'not_creator'` (core or module manifest). On a stored document the engine then refuses its maker (`createdBy`, plus `alsoMadeBy`) with `AUTHZ-SEPARATION`; a missing maker is refused, API keys cannot be the second person, and no rule or role turns it off. New: `authorizeDocument` / `requireDocument` and `ctx.authz.require(permission, resource, purpose?)`, which run the engine even for tenant-wide permission holders. Nothing changes for permissions that do not declare separation or handlers that do not call the new API.
+  - API snapshot: `ActionContext.authz` is a new required member. Only the core builds `ActionContext`; code that hand-builds a fake context (for example in tests) must add it.
+<!-- [2026-12-20 08:25 PM Johnny Chu - Chu Hoàng Anh] L1-11 (#849) -->
+- **Contracts:** `cash_transfer` accepts optional `internalPurpose` (`funding` | `settlement`). Omitted means `funding`, as before (#849). Additive (K1).
 
 ## [0.9.8] — 2026-12-20
 

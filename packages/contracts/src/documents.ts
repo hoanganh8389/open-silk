@@ -88,6 +88,9 @@ export type PolicyRef = z.infer<typeof policyRefSchema>;
  * Schema of one goods or service line of a document: source line key, item code or item id, name, unit, quantity, price, discount and tax.
  * @bizcity-role CTR DOC
  */
+// [2026-12-20 09:21 PM Johnny Chu - Chu Hoàng Anh] L1-12 (#815) — dòng gốc mà một dòng trả / điều chỉnh đảo lại; việc khoá / dòng đó có thật do cửa nạp của app kiểm.
+const originalLineRefSchema = z.object({ docKey: z.string().trim().min(1).max(160), lineKey: z.string().trim().min(1).max(64) });
+
 export const documentLineSchema = z.object({
   lineKey: z.string().trim().min(1).max(64).describe('Khoá dòng ở hệ thống nguồn'),
   sku: z.string().trim().max(64).default(''),
@@ -121,6 +124,8 @@ export const documentLineSchema = z.object({
   note: z.string().trim().max(500).optional(),
   // [2026-11-07 11:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2a (S031-8, bizcity_ledger_intake@1 1.6.0 §3.1): dòng này sinh ra từ chính sách nào (vd dòng quà tặng); key có trong policyRefs của phiếu — Kernel kiểm ở L4 (IN-POL-001), không kiểm ở zod vì union phân biệt cần ZodObject
   policyRef: z.object({ key: policyKey, version: z.number().int().min(1), line: z.string().trim().max(32).optional() }).optional(),
+  /** Line of an earlier document that this line returns or adjusts. Optional: without it nothing changes. */
+  originalLineRef: originalLineRefSchema.optional(),
   /** Giá vốn của dòng nếu nguồn đã có. Để trống thì ghi giá vốn sau. */
   cost: money.optional(),
 });
@@ -283,6 +288,8 @@ export const stockLineSchema = z.object({
   lotNo: z.string().trim().max(64).optional(),
   /** Hạn dùng của lô (cùng số lô xác định lô). */
   expDate: isoDate.optional(),
+  /** Line of an earlier document that this line sends back or adjusts (for example a returned shortage of a transfer). */
+  originalLineRef: originalLineRefSchema.optional(),
 });
 /**
  * A stock movement line, as parsed by `stockLineSchema`.
@@ -350,6 +357,9 @@ export const cashTransferDocumentSchema = z.object({
   /** Lý do thu phía nhận; trống hoặc lý do không ghi sổ = lý do mặc định của chuyển tiền. */
   toReasonCode: z.string().trim().max(32).optional(),
   status: z.enum(['sent', 'received']).default('received'),
+  // [2026-12-20 08:25 PM Johnny Chu - Chu Hoàng Anh] L1-11 (#849) — nghiệp vụ nội bộ: cấp vốn hay trả nợ; không tự điền mặc định
+  /** Giữa hai đơn vị hạch toán khác nhau: `funding` = cấp tiền (mở công nợ nội bộ), `settlement` = trả nợ nội bộ đang có. Bỏ trống = `funding`. Chỉ nói sự việc; tài khoản do quy tắc định khoản. */
+  internalPurpose: z.enum(['funding', 'settlement']).optional(),
   totals: z.object({ total: money.positive() }),
 });
 

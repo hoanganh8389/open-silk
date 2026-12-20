@@ -204,6 +204,16 @@ export function explain(input: AuthorizeInput): AuthzExplained {
     const cond: AuthzConditions = { ...(entry.defaults ?? {}), ...(h.rule.conditions ?? {}) };
     const fail = checkConditions(cond, resource, principal, now);
     if (!fail) {
+      // [2026-12-20 08:35 PM Johnny Chu - Chu Hoàng Anh] L1-03 (ADR-0021 D2 / D4) — sau khi luật cho phép; thiếu mã người lập ⇒ đóng
+      if (entry.separation === 'not_creator' && resource) {
+        const me = `${principal.kind}:${principal.id}`;
+        const why = principal.kind !== 'user' ? 'khoá API / trợ lý không làm người thứ hai'
+          : !resource.createdBy ? 'thiếu mã người lập' : resource.createdBy === me || resource.alsoMadeBy?.includes(me) ? 'người lập không tự duyệt' : null;
+        if (why) {
+          trace.push({ ok: false, step: 'separation', detail: why });
+          return done(false, AUTHZ_REASONS.SEPARATION, { matched: [match(h)] });
+        }
+      }
       trace.push({ ok: true, step: 'allow', detail: `luật Cho ${h.rule.pattern} của vai trò ${h.role.code}` });
       const stepUp = cond.step_up_minutes ?? (entry.risk === 'high' ? entry.stepUp ?? DEFAULT_STEP_UP_MINUTES : undefined);
       return done(true, AUTHZ_REASONS.ALLOW, { matched: [match(h)], ...(stepUp ? { stepUpMinutes: stepUp } : {}) });
