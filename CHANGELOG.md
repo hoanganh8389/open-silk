@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 11:00 AM Johnny Chu - Chu Hoàng Anh] L-223 -->
+- **Security (platform):** `core.auth.register` (self sign-up, off by default) now answers before any work that depends on the account, like `core.auth.password.forgot`. The new user, the audit entry, the notification and the mail follow in their own transaction, so they may appear a moment after the response. (L-223)
+
 <!-- [2026-12-20 09:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-SCOREBOARD Q-ATM-2 -->
 - **CLI:** `bizcity phase scoreboard PHASE-nnn [--evidence <ledger> | --report <vitest json>] [--write | --check]` generates the scoreboard of any phase from its checklist and real test results. It is the open-ketoan generator moved to the core, with the same `scoreboard.json` format, plus verified `bizcity-test` runs as a source. PHASE-007 is the first core phase to use it. `phase scoreboard PHASE-009 --cohort …` is unchanged.
 <!-- [2026-12-20 09:09 AM Johnny Chu - Chu Hoàng Anh] L-221 -->
