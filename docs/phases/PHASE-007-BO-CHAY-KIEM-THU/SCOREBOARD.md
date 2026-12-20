@@ -8,12 +8,12 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Điểm | **78 / 100** |
-| Lát | 15 xong · 3 đang làm · 4 chưa / 22 |
-| Ca nghiệm thu | 24 đạt · 1 đỏ · 5 chưa chạy / 30 |
+| Điểm | **82 / 100** |
+| Lát | 16 xong · 3 đang làm · 3 chưa / 22 |
+| Ca nghiệm thu | 25 đạt · 1 đỏ · 4 chưa chạy / 30 |
 | Lỗi đã chứng minh, chưa sửa | AT-7b-1 |
 | Ca nền hồi quy | không |
-| Việc tiếp | ATR-05 chờ bản open-silk có `bizcity-test`, rồi theo R-FLOW của open-ketoan |
+| Việc tiếp | ATR-08 Bộ lập mẻ theo lịch sử, `auto` (tuỳ kết quả) |
 
 ## Lát (theo checklist)
 
@@ -24,7 +24,7 @@
 | ATR-02 | Bể tiến trình, cách ly | ☑ |
 | ATR-03 | #692, [bizcity-platform#186](https://github.com/hoanganh8389/bizcity-platform/pull/186) | ☑ |
 | ATR-04 | Pilot trên opensilk-pilot | ☑ |
-| ATR-05 | chờ bản open-silk có `bizcity-test`, rồi theo R-FLOW của open-ketoan | ☐ |
+| ATR-05 | open-ketoan #2196: 1 luồng cùng kết quả 4.439 / 4.439 ca; 2 luồng lệch 2 ca do test của open-ketoan — [biên… | ☑ |
 | ATR-06 | Đo native / 1 / 2 / 4 worker | ☑ |
 | ATR-07 | [hướng dẫn](../../guides/ADAPTIVE-TEST-RUNNER.md) | ☑ |
 | ATR-08 | Bộ lập mẻ theo lịch sử, `auto` (tuỳ kết quả) | ☐ |
@@ -38,7 +38,7 @@
 | ATM-6c | Số đo dùng lại, `--reuse-check` | ☑ |
 | ATM-7a | `bizcity-test shadow` | ☑ |
 | ATM-7b | lỗi cũ đã đo (#848); chuỗi thay đổi thật: 1 / 20 | ◐ |
-| ATM-7c | mã xong (#846); pilot chờ ATR-05 | ◐ |
+| ATM-7c | mã xong (#846); pilot chờ bản phát hành có `--select` (ATR-05 đã xong) | ◐ |
 | ATM-7d | chủ 2026-12-20: **chưa duyệt**, đợi đủ 20 thay đổi thật | ☐ |
 | ATM-SB | chủ 2026-12-20: làm ở lõi; `bizcity phase scoreboard` | ☑ |
 
@@ -61,7 +61,7 @@
 | ATR-AT-13 | Pilot: chạy gốc = 1 = 2 worker, inspect --require-full đạt | nghiep-vu | ATR-04 | ĐẠT | docs/phases/PHASE-007-BO-CHAY-KIEM-THU/README.md | 2026-12-13 10:04 PM |
 | ATR-AT-14 | Đo tốc độ có protocol, số mẫu, lượt đỏ | nghiep-vu | ATR-06 | ĐẠT | docs/phases/PHASE-007-BO-CHAY-KIEM-THU/README.md | 2026-12-13 10:04 PM |
 | ATR-AT-15 | Người ngoài dùng được theo hướng dẫn | nghiep-vu | ATR-07 | CHƯA CHẠY | — | — |
-| ATR-AT-16 | open-ketoan chạy được bằng bizcity-test, cùng kết quả với lệnh gốc | nghiep-vu | ATR-05 | CHƯA CHẠY | — | — |
+| ATR-AT-16 | open-ketoan chạy được bằng bizcity-test, cùng kết quả với lệnh gốc | nghiep-vu | ATR-05 | ĐẠT | docs/phases/PHASE-007-BO-CHAY-KIEM-THU/ATR-05-OPEN-KETOAN.md | 2026-12-20 03:11 PM |
 | AT-4a-2 | Tệp toàn cục đổi ⇒ chạy đủ | an-toan | ATM-4a | ĐẠT | 20261220T021724438Z-5054f3053f09d7cc @ 3085a550: 1 test | 2026-12-20 09:17 AM |
 | AT-4a-3 | Test không biết hết vùng ⇒ luôn chạy | an-toan | ATM-4a | ĐẠT | 20261220T021724438Z-5054f3053f09d7cc @ 3085a550: 1 test | 2026-12-20 09:17 AM |
 | AT-4b | Mọi tệp đề xuất có lý do | nghiep-vu | ATM-4b | ĐẠT | 20261220T021724438Z-5054f3053f09d7cc @ 3085a550: 1 test | 2026-12-20 09:17 AM |
@@ -82,3 +82,4 @@
 | Lúc sinh | Test chạy lúc | Điểm | Ca đạt / đỏ / chưa |
 |---|---|---|---|
 | 2026-12-20 09:25 AM | 2026-12-20 09:17 AM | 78 | 24 / 1 / 5 |
+| 2026-12-20 03:11 PM | 2026-12-20 09:17 AM | 82 | 25 / 1 / 4 |

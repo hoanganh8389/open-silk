@@ -18,7 +18,7 @@
     {"id":"ATR-AT-13","ten":"Pilot: chạy gốc = 1 = 2 worker, inspect --require-full đạt","nhom":"nghiep-vu","viec":"ATR-04","bang_chung":{"tep":"docs/phases/PHASE-007-BO-CHAY-KIEM-THU/README.md","luc":"2026-12-13 10:04 PM"}},
     {"id":"ATR-AT-14","ten":"Đo tốc độ có protocol, số mẫu, lượt đỏ","nhom":"nghiep-vu","viec":"ATR-06","bang_chung":{"tep":"docs/phases/PHASE-007-BO-CHAY-KIEM-THU/README.md","luc":"2026-12-13 10:04 PM"}},
     {"id":"ATR-AT-15","ten":"Người ngoài dùng được theo hướng dẫn","nhom":"nghiep-vu","viec":"ATR-07"},
-    {"id":"ATR-AT-16","ten":"open-ketoan chạy được bằng bizcity-test, cùng kết quả với lệnh gốc","nhom":"nghiep-vu","viec":"ATR-05"},
+    {"id":"ATR-AT-16","ten":"open-ketoan chạy được bằng bizcity-test, cùng kết quả với lệnh gốc","nhom":"nghiep-vu","viec":"ATR-05","bang_chung":{"tep":"docs/phases/PHASE-007-BO-CHAY-KIEM-THU/ATR-05-OPEN-KETOAN.md","luc":"2026-12-20 03:11 PM","ket_qua":"DAT"}},
     {"id":"AT-4a-2","ten":"Tệp toàn cục đổi ⇒ chạy đủ","nhom":"an-toan","viec":"ATM-4a","test":{"file":"test/runner-impact.test.mjs","ten":"(AT-4a-2)"}},
     {"id":"AT-4a-3","ten":"Test không biết hết vùng ⇒ luôn chạy","nhom":"an-toan","viec":"ATM-4a","test":{"file":"test/runner-impact.test.mjs","ten":"(AT-4a-3)"}},
     {"id":"AT-4b","ten":"Mọi tệp đề xuất có lý do","nhom":"nghiep-vu","viec":"ATM-4b","test":{"file":"test/runner-impact.test.mjs","ten":"(AT-4b)"}},
