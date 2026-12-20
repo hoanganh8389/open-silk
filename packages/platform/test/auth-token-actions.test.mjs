@@ -138,11 +138,21 @@ test('quên mật khẩu: email có / không có / đã khoá / của đơn vị
   assert.ok(!JSON.stringify((await q('SELECT * FROM user_tokens')).rows).includes(raw), 'không lưu mã thô');
 });
 
-test('quên mật khẩu — cùng lớp thời gian: email có (phát mã, gửi sau commit) và email không có chênh trung bình < 40 ms', { skip }, async () => {
+// [2026-12-20 12:56 AM Johnny Chu - Chu Hoàng Anh] L-220 — trung vị thay trung bình: một lần gọi bị máy bận làm chậm không được quyết định kết quả; ngưỡng giữ 40 ms
+const trungVi = (xs) => { const s = [...xs].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const chenh = (co, khong) => Math.abs(trungVi(co) - trungVi(khong));
+test('L-220: phép so thời gian bỏ qua MỘT lần chậm do máy, vẫn bắt chênh đều giữa hai phía', () => {
+  const nen = [100, 104, 98, 102];
+  assert.ok(chenh([100, 104, 98, 270], nen) < 40, 'một lần chậm 170 ms (trung bình cũ chênh 42 ms)');
+  assert.ok(chenh(nen.map((x) => x + 45), nen) >= 40, 'email có luôn chậm hơn 45 ms ⇒ phải đỏ');
+  assert.ok(chenh(nen, nen.map((x) => x + 45)) >= 40, 'chiều ngược lại cũng phải đỏ');
+});
+
+test('quên mật khẩu — cùng lớp thời gian: email có (phát mã, gửi sau commit) và email không có chênh trung vị < 40 ms', { skip }, async () => {
   const t = async (email) => { const s = process.hrtime.bigint(); await forgot('dv-a', email); return Number(process.hrtime.bigint() - s) / 1e6; };
-  let a = 0; let b = 0;
-  for (const e of ['t1@a.vn', 't2@a.vn']) for (let i = 0; i < 2; i += 1) { a += await t(e); b += await t(`khong-${e}`); }
-  assert.ok(Math.abs(a - b) / 4 < 40, `chênh ${(a - b) / 4} ms`);
+  const co = []; const khong = [];
+  for (const e of ['t1@a.vn', 't2@a.vn']) for (let i = 0; i < 2; i += 1) { co.push(await t(e)); khong.push(await t(`khong-${e}`)); }
+  assert.ok(chenh(co, khong) < 40, `chênh ${chenh(co, khong)} ms · có ${co.map(Math.round)} · không ${khong.map(Math.round)}`);
 });
 
 test('bộ hãm forgot.email: lần thứ 4 / giờ ⇒ 429 AUTH_THROTTLED + Retry-After, như nhau cho email có và không có', { skip }, async () => {
