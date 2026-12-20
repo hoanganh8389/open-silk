@@ -13,6 +13,7 @@
  * Chuỗi băm (chain_seq, prev_hash, hash) và lớp chỉ thêm do trigger CSDL lo (migration 0036): không ai sửa, xoá được dòng đã ghi.
  * trace_id (migration 0047, ADR-0010): mã trace của yêu cầu — nối bằng chứng với trace / log; quan sát, không thuộc chuỗi băm.
  */
+import type { AuthzRecord } from './authz/types.js';
 import type { Db } from '../db/client.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { currentRequest } from './request-context.js';
@@ -28,7 +29,12 @@ export interface AuditNote { action: string; objectType: string; objectId?: stri
  * Per-action async-local scope that collects audit notes written during a write action so they land in the evidence record instead of extra `audit_logs` rows.
  * @bizcity-role CTR TRS
  */
-export interface ActionScope { audit: AuditNote[] }
+export interface ActionScope {
+  audit: AuditNote[];
+  // [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 (ADR-0021 D5)
+  /** Decisions taken on stored documents during this action; written to the evidence as `after_data.authz`. */
+  authz?: AuthzRecord[];
+}
 const scopeStorage = new AsyncLocalStorage<ActionScope>();
 /**
  * Return the `ActionScope` of the action currently running in this async context, or `undefined` outside an action.

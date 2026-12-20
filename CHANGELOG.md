@@ -4,6 +4,22 @@
 
 <!-- [2026-12-20 11:31 PM Johnny Chu - Chu Hoàng Anh] L1-07 -->
 - **Platform (ADR-0022):** a task can be given to a seat — a role at a scope — instead of one person (`core.task.create` `seat`, core migration 0030). Whoever holds that role there now sees it in "My tasks" and can close it; `dueAt` sets an hourly due time. Task output `assignee` is now nullable.
+<!-- [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 -->
+- **Platform (ADR-0021 D5):** every decision made through `authorizeDocument` / `ctx.authz.require` inside a write action is stored in that action's evidence (`audit_logs.after_data.authz`), on success and on refusal: the assignment used at that moment (role, scope, validity, limit) and the engine's steps. New `explainDocument` answers "why can / cannot" without writing; asking about another user needs `users:write`.
+
+<!-- [2026-12-20 09:42 PM Johnny Chu - Chu Hoàng Anh] L1-13 -->
+- **Contracts:** `cash_transfer` accepts an optional `shiftCode` (1–64 characters): the sales shift the money was handed over from. Documents without it are unchanged.
+- **Contracts:** new `bankStatementLineSchema` / `BankStatementLine` for one imported bank statement line (`bankCode` + `txnRef` identify it). The core stores nothing; import and matching belong to the app.
+<!-- [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 -->
+- **Platform (ADR-0021 D3):** a role assignment can carry `amountMax` (`core.roles.assign`, core migration 0029). It caps permissions whose operation is `approve`, on document checks that run the engine; the effective limit is the smaller of the rule's and the assignment's, any live assignment that passes still allows, a document without an amount is refused while a limit applies, and the refusal names the largest limit held. Assigning again with a different limit is a conflict (revoke first). Someone whose own approval is capped cannot grant a higher or unlimited one, through an assignment, a primary role (create, invite, change) or a tenant role rule. Assignments without a limit behave as before.
+
+<!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] L1-02 -->
+- **Platform (ADR-0021 D1):** role assignments by the hour. `core.roles.assign` accepts optional `validFromAt` / `validUntil` (core migration 0028); the grant ends at that instant, also for a warm permission cache. An expired assignment no longer blocks granting it again: it is revoked and a new one is written. Additive (K1).
+<!-- [2026-12-20 09:23 PM Johnny Chu - Chu Hoàng Anh] L1-06 -->
+- **Platform (server-side field masking):** closes two leaks of a column the viewer may not see — the list totals row summed it, and search could probe it. Filtering or sorting by such a column is now refused with `FORBIDDEN` (the page cursor carried its value). New: `maskFields(value, rules, viewer)` in `core/field-mask` for documents with lines and hand-written routes, and `measurePermissions` on `defineReport` (a measure without permission is left out of columns, rows, totals and exports).
+<!-- [2026-12-20 11:26 PM Johnny Chu - Chu Hoàng Anh] BL-03 -->
+- **Contracts:** `payments[]` and `customer_payment` accept an optional `collectionId` (1–64 characters) naming one receipt or refund of money, so an app can tell that two documents report the same money. The core only checks the shape. Documents without it are unchanged. Additive (K1).
+
 <!-- [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 -->
 - **Platform (ADR-0021 D3):** a role assignment can carry `amountMax` (`core.roles.assign`, core migration 0029). It caps permissions whose operation is `approve`, on document checks that run the engine; the effective limit is the smaller of the rule's and the assignment's, any live assignment that passes still allows, a document without an amount is refused while a limit applies, and the refusal names the largest limit held. Assigning again with a different limit is a conflict (revoke first). Someone whose own approval is capped cannot grant a higher or unlimited one, through an assignment, a primary role (create, invite, change) or a tenant role rule. Assignments without a limit behave as before.
 <!-- [2026-12-20 09:23 PM Johnny Chu - Chu Hoàng Anh] L1-06 -->

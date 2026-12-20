@@ -439,6 +439,13 @@ export function sameTx<T>(trx: ActionTx, fn: (trx: ActionTx) => Promise<T>): Pro
   return fn(trx);
 }
 
+// [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 (ADR-0021 D5) — quyết định thẩm quyền trên chứng từ đi cùng bằng chứng; quá lớn (chạy lô) thì bỏ bước chi tiết
+function withAuthz<T extends object>(after: T, scope: ActionScope): T {
+  if (!scope.authz?.length) return after;
+  const big = Buffer.byteLength(JSON.stringify(scope.authz), 'utf8') > EVIDENCE_INPUT_MAX;
+  return { ...after, authz: big ? scope.authz.map(({ trace: _t, ...r }) => r) : scope.authz };
+}
+
 /** notes của bằng chứng kèm nhật ký nghiệp vụ gom được (ACTION §4.4); lớn hơn EVIDENCE_INPUT_MAX thì chỉ giữ cỡ. */
 function withAuditNotes(notes: Record<string, unknown>, scope: ActionScope): Record<string, unknown> | undefined {
   const out = { ...notes };
@@ -765,7 +772,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
       const result = { data: output, status, meta: { ...responseMeta, ...meta } as ActionResult['meta'] };
       if (evidenceOn) {
         const objectId = def.evidence?.objectId?.(input, output) ?? (output as { id?: unknown } | null)?.id;
-        result.meta = { ...responseMeta, ...meta, receipt: await writeEvidence(trx, evidence(objectId, { ok: true }, (() => { const n = withAuditNotes(notes, scope); return n ? { input, notes: n } : { input }; })())) };
+        result.meta = { ...responseMeta, ...meta, receipt: await writeEvidence(trx, evidence(objectId, { ok: true }, withAuthz((() => { const n = withAuditNotes(notes, scope); return n ? { input, notes: n } : { input }; })(), scope))) };
       }
       if (key) {
         await trx.updateTable('action_requests').set({ response: JSON.stringify(redactSecrets(output ?? null)), status_code: status })
@@ -787,7 +794,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
     // Thất bại trong handler: giao dịch đã huỷ → ghi bằng chứng "result_ok = false" ở giao dịch riêng. Ghi lỗi thì vẫn ném lỗi gốc.
     if (inHandler && evidenceOn) {
       const code = err instanceof AppError ? err.code : err instanceof z.ZodError ? ERROR_CODES.VALIDATION : ERROR_CODES.INTERNAL;
-      await db.transaction().execute((trx) => writeEvidence(trx, evidence((input as { id?: unknown }).id, { ok: false, code }, { input, message: (err as Error).message })))
+      await db.transaction().execute((trx) => writeEvidence(trx, evidence((input as { id?: unknown }).id, { ok: false, code }, withAuthz({ input, message: (err as Error).message }, scope))))
         .catch(() => undefined);
     }
     throw err;
