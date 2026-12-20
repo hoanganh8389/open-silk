@@ -41,6 +41,8 @@ export interface TenantRuleRow { id: string; tenant_role_id: string; permission:
 export interface RoleAssignmentRow {
   id: string; role: Role | null; tenant_role_id: string | null; scope_type: 'tenant' | 'branch' | 'warehouse' | 'org_unit'; scope_id: string | null;
   purpose: AuthzPurpose; valid_from: string; valid_to: string | null; revoked_at: Date | string | null;
+  // [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — giờ phút thu hẹp cửa sổ ngày.
+  valid_from_at?: Date | string | null; valid_until?: Date | string | null;
   /** org_unit: đường dẫn đơn vị gán (branches.unit_path nối bằng \, 0174) — so cây con với tài nguyên mang orgPath. */
   org_path?: string | null;
   /** org_unit: id các chi nhánh thuộc nút và cây con lúc nạp — tài nguyên chỉ mang branchId (cửa nạp) vẫn khớp được. */
@@ -67,6 +69,13 @@ export function tenantRoleToAuthz(row: TenantRoleRow, rules: readonly TenantRule
 /** Ngày (giờ Việt Nam) → mốc bắt đầu ngày đó; valid_to gồm cả ngày cuối nên hết hiệu lực từ 00:00 ngày kế tiếp. */
 const vnDayStart = (d: string, plusDays = 0): string => new Date(new Date(`${d}T00:00:00+07:00`).getTime() + plusDays * 86_400_000).toISOString();
 
+// [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — mốc muộn hơn của (đầu ngày, valid_from_at); mốc sớm hơn của (hết ngày, valid_until).
+const instant = (day: string | null, at: Date | string | null | undefined, pick: (a: number, b: number) => number): string | null => {
+  if (at == null) return day;
+  const t = new Date(at).getTime();
+  return new Date(day === null ? t : pick(new Date(day).getTime(), t)).toISOString();
+};
+
 /**
  * Một dòng user_role_assignments → AuthzAssignment (phạm vi tenant = all; một mục đích mỗi dòng).
  * @bizcity-role GRD
@@ -82,7 +91,7 @@ export function roleAssignmentToAuthz(userId: string, row: RoleAssignmentRow): A
     id: `ura:${row.id}`, principalKind: 'user', principalId: String(userId),
     roleId: row.role ? `${SYSTEM_ROLE_PREFIX}${row.role}` : `${TENANT_ROLE_PREFIX}${row.tenant_role_id}`,
     scopes, purposes: [row.purpose],
-    validFrom: vnDayStart(row.valid_from), validTo: row.valid_to ? vnDayStart(row.valid_to, 1) : null,
+    validFrom: instant(vnDayStart(row.valid_from), row.valid_from_at, Math.max), validTo: instant(row.valid_to ? vnDayStart(row.valid_to, 1) : null, row.valid_until, Math.min),
     revokedAt: row.revoked_at ? new Date(row.revoked_at).toISOString() : null,
   };
 }
@@ -102,7 +111,7 @@ export async function loadAuthzSnapshot(conn: Db, tenantId: string, userId: stri
     sql<{ v: string }>`SELECT authz_version::text AS v FROM tenants WHERE id = ${tenantId}`.execute(conn),
     sql<{ role: Role }>`SELECT role FROM users WHERE tenant_id = ${tenantId} AND id = ${userId}`.execute(conn),
     sql<RoleAssignmentRow>`
-      SELECT id::text, role, tenant_role_id::text, scope_type, scope_id::text, purpose, valid_from::text, valid_to::text, revoked_at
+      SELECT id::text, role, tenant_role_id::text, scope_type, scope_id::text, purpose, valid_from::text, valid_to::text, valid_from_at, valid_until, revoked_at
         FROM user_role_assignments WHERE tenant_id = ${tenantId} AND user_id = ${userId} AND revoked_at IS NULL`.execute(conn),
   ]);
   const roles = systemRoles();

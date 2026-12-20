@@ -41,6 +41,7 @@ import { defineListAction, type ListRow } from './list.js';
 import { currentMailer } from './mailer.js';
 import { ADMIN_ROLES, isKnownRole, ROLE_KEY_RE } from './roles.js';
 import * as P from './security/auth-policy.js';
+import { assignmentInWindow } from './security/assignment-window.js';
 import { hashPassword } from './security/password.js';
 import { extraAuthz } from './security/role-assignments.js';
 import { bumpSession, forgetSession } from './security/session-state.js';
@@ -109,7 +110,6 @@ function assertCanGrantRole(ctx: ActionContext, role: string): void {
   const missing = missingOf(ctx, rolePermissions(role));
   if (missing.length) throw forbid('AUTHZ_ROLE_EXCEEDS_GRANTOR', 'Không cấp được vai có quyền bạn không có', { permissions: missing.slice(0, 20) });
 }
-const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
 /** Người quản trị đang hoạt động của đơn vị: vai chính hoặc lần gán còn hiệu lực thuộc ADMIN_ROLES, đã có mật khẩu dùng được. */
 async function activeAdminIds(tx: Db, tenantId: string): Promise<string[]> {
   const keys = [...ADMIN_ROLES];
@@ -119,7 +119,7 @@ async function activeAdminIds(tx: Db, tenantId: string): Promise<string[]> {
      WHERE u.tenant_id = ${tenantId}::bigint AND u.is_active AND u.password_set_at IS NOT NULL
        AND (u.role = ANY(${keys}::text[]) OR EXISTS (
          SELECT 1 FROM user_role_assignments a WHERE a.user_id = u.id AND a.revoked_at IS NULL AND a.scope_type = 'tenant' AND a.purpose = 'operate'
-            AND a.role = ANY(${keys}::text[]) AND a.valid_from <= ${TODAY_VN} AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN})))
+            AND a.role = ANY(${keys}::text[]) AND ${assignmentInWindow}))
      LIMIT 1000`.execute(tx);
   return r.rows.map((x) => x.id);
 }
@@ -156,6 +156,7 @@ async function tenantNameOf(tx: Db, tenantId: string): Promise<string> {
 
 /* ── lần gán vai và phiên (dùng cho list.decorate và get) ── */
 
+// [2026-12-20 08:12 PM Johnny Chu - Chu Hoàng Anh] L1-02 (ADR-0021 D1) — hai truy vấn dùng điều kiện chung assignmentInWindow.
 const AssignmentView = z.object({
   id: z.string(), kind: z.enum(['system', 'tenant']), role: z.string(), label: z.string(), scopeType: z.string(), scopeId: z.string().nullable(), purpose: z.string(),
   validFrom: z.string(), validTo: z.string().nullable(),
@@ -167,7 +168,7 @@ async function loadAssignments(tx: Db, userIds: string[]): Promise<Map<string, A
   const { rows } = await sql<{ id: string; user_id: string; role: string | null; code: string | null; label: string | null; scope_type: string; scope_id: string | null; purpose: string; valid_from: string; valid_to: string | null }>`
     SELECT a.id::text, a.user_id::text, a.role, r.code, r.label, a.scope_type, a.scope_id::text, a.purpose, a.valid_from::text, a.valid_to::text
       FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
-     WHERE a.user_id = ANY(${userIds}::bigint[]) AND a.revoked_at IS NULL AND a.valid_from <= ${TODAY_VN} AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN})
+     WHERE a.user_id = ANY(${userIds}::bigint[]) AND a.revoked_at IS NULL AND ${assignmentInWindow}
      ORDER BY a.id`.execute(tx);
   for (const r of rows) {
     const key = r.role ?? r.code ?? '';
