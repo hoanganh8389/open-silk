@@ -197,6 +197,19 @@ The missed rate is missed failing files over failing files. With no failing file
 
 Measured on three consecutive real platform pull requests replayed on the current core: 3 of 3 runs counted, 54.6 % of the files proposed, 2 failing files, 1 missed. The missed file died without output and passed 4/4 when retried at the same commit; a native Node crash on Windows (L-160) is suspected, not proven. Two failing files are too few to judge safety.
 
+<!-- [2026-12-20 12:56 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7b -->
+Five past fixes were then undone one at a time, each with a full run (213 files). In all five, the test that catches the regression was in the proposal:
+
+| Fix undone | Proposed | Failing files | Missed |
+|---|---|---|---|
+| #622 | 167 | 1 | 0 |
+| L-206 | 169 | 2 (one unrelated, passed on retry) | 0 |
+| L-202 | 196 | 1 | 0 |
+| L-200 | 167 | 1 | 0 |
+| #678 (Linux, two runs) | 49 | 2 in each run | 1 in each run |
+
+The two files missed on Linux are unrelated to the undone fix: a clone without git tags in the first run, and a 40 ms timing assertion on a busy machine in the second (L-220). They still count as missed. The proposal therefore does not yet meet the bar of zero missed files, and at least 20 consecutive real changes are still to be measured. No test may be skipped on it.
+
 <!-- [2026-12-19 11:56 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-7c -->
 ### Run only the proposed files (opt-in)
 
