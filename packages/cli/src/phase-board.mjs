@@ -41,9 +41,10 @@ const shorten = (s) => (s.length > 110 ? `${s.slice(0, 107)}…` : s);
 /** Nội dung lát = ô dài nhất, trừ ô mã và ô trạng thái. */
 const longest = (cells, col) => bare(cells.slice(1).filter((_, i) => i + 1 !== col).sort((a, b) => b.length - a.length)[0] ?? '');
 
+const STEP_ID = /^[A-Z][A-Z0-9]*(?:-[0-9A-Za-z.]+)+$/;
 function stepOf(cells, col) {
-  const id = /^[A-Z][A-Z0-9]*(?:-[0-9A-Za-z.]+)+$/.exec(bare(cells[0] ?? ''))?.[0];
-  if (!id) return null;
+  const id = bare(cells[0] ?? '');
+  if (!STEP_ID.test(id)) return null;
   const cell = bare(cells[col >= 0 ? col : cells.length - 1] ?? '');
   const mark = MARK_RE.exec(cell)?.[0];
   if (!mark && col < 0) return null; // bảng không có cột trạng thái và không có ký hiệu ⇒ không phải bảng lát
