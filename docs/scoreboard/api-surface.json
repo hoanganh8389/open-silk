@@ -1116,7 +1116,7 @@
   "@bizcity/platform/core/authz/store": {
    "AuthzSnapshot": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"assignments":"!ca4b6a86ec4fabdf","authzVersion":"!12886f9d00055adf","roles":"!5e330e30452d51dd"}},
    "loadAuthzSnapshot": {"kind":"function","sig":"f291d8b711f2d4fb","params":["!0a276e36c919a771","!473287f8298dba71","!473287f8298dba71"]},
-   "RoleAssignmentRow": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"id":"!473287f8298dba71","org_branch_ids":"?95fd5e34e312d864","org_path":"?5eeb3f060ece16de","purpose":"!c40faa3144b0e420","revoked_at":"!bec3a1d3d02bb5e0","role":"!86c288ef402158f8","scope_id":"!5eeb3f060ece16de","scope_type":"!7d65dce9e7b97f50","tenant_role_id":"!5eeb3f060ece16de","valid_from":"!473287f8298dba71","valid_to":"!5eeb3f060ece16de"}},
+   "RoleAssignmentRow": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"id":"!473287f8298dba71","org_branch_ids":"?95fd5e34e312d864","org_path":"?5eeb3f060ece16de","purpose":"!c40faa3144b0e420","revoked_at":"!bec3a1d3d02bb5e0","role":"!86c288ef402158f8","scope_id":"!5eeb3f060ece16de","scope_type":"!7d65dce9e7b97f50","tenant_role_id":"!5eeb3f060ece16de","valid_from":"!473287f8298dba71","valid_from_at":"?bec3a1d3d02bb5e0","valid_to":"!5eeb3f060ece16de","valid_until":"?bec3a1d3d02bb5e0"}},
    "roleAssignmentToAuthz": {"kind":"function","sig":"866b1ebca03ae051","params":["!473287f8298dba71","!e77982c569d533b5"]},
    "TENANT_ROLE_PREFIX": {"kind":"const","sig":"7a35dc1ee2848d3e"},
    "TenantRoleRow": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"base_role":"!86c288ef402158f8","code":"!473287f8298dba71","id":"!473287f8298dba71","is_active":"!bf84d3d60e93cc95","kind":"!7708efdb1a012894","label":"!473287f8298dba71"}},
@@ -1671,7 +1671,7 @@
    "RoleHistoryItem": {"kind":"type","sig":"2ccc29bab50b40ce"},
    "roleHistoryItemSchema": {"kind":"function","sig":"47da4aa02bc2c47d","params":["?bf84d3d60e93cc95"]},
    "rolesArchiveAction": {"kind":"const","sig":"b4e72ecc74457ac2"},
-   "rolesAssignAction": {"kind":"const","sig":"c7220bf43ee564f2"},
+   "rolesAssignAction": {"kind":"const","sig":"6744532afa3c05dc"},
    "RoleScopeCheck": {"kind":"type","sig":"a83d6594b268a855"},
    "RoleScopeType": {"kind":"type","sig":"219896c0f6b1e2b6"},
    "rolesCreateAction": {"kind":"const","sig":"31a132268377712e"},
@@ -1681,7 +1681,7 @@
    "rolesMatrixAction": {"kind":"const","sig":"4293dd2ae7c4e56e"},
    "rolesPermissionsAction": {"kind":"const","sig":"3cb73bb607661786"},
    "rolesRestoreAction": {"kind":"const","sig":"b4e72ecc74457ac2"},
-   "rolesRevokeAction": {"kind":"const","sig":"3690633e86d3263c"},
+   "rolesRevokeAction": {"kind":"const","sig":"d0e10c46b1452d25"},
    "RoleSummary": {"kind":"type","sig":"9e47bab48d971e61"},
    "rolesUpdateAction": {"kind":"const","sig":"6691ca9d43690a89"},
    "TENANT_ROLE_CODE_RE": {"kind":"const","sig":"eefd1c8d7e793bf3"}
