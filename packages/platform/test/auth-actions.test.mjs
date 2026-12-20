@@ -113,6 +113,14 @@ test('đơn vị (Q-U-2): bản cài 2 đơn vị mà không gửi mã ⇒ cùng
   assert.equal(errOf(wrongTenantPw).reason, 'AUTH_INVALID_CREDENTIALS');
 });
 
+/** Trung vị của số cặp chẵn: trung bình hai giá trị giữa. */
+const middle = (xs) => { const s = [...xs].sort((x, y) => x - y); const m = s.length / 2; return (s[m - 1] + s[m]) / 2; };
+test('L-222: so thời gian đăng nhập bỏ qua MỘT cặp lệch do máy, vẫn bắt chênh đều', () => {
+  assert.ok(middle([1, 0.05, 1.1, 0.9]) > 0.4);
+  assert.ok(middle([1, 30, 1.1, 0.9]) < 2.5);
+  assert.ok(middle([0.25, 0.2, 0.3, 0.25]) < 0.4, 'bỏ scrypt ở email lạ (≈ 0,25) vẫn phải đỏ');
+});
+
 test('không lộ tài khoản: sai mật khẩu, email không có, chưa đặt mật khẩu ⇒ cùng mã + câu + hình; email lạ vẫn chạy scrypt', { skip }, async () => {
   const shape = (r) => { const b = r.json(); delete b.error.requestId; return { status: r.statusCode, body: b }; };
   const wrong = shape(await login('an@a.vn', 'sai-mat-khau-1'));
@@ -123,9 +131,11 @@ test('không lộ tài khoản: sai mật khẩu, email không có, chưa đặt
   assert.equal(wrong.status, 401);
   // thời gian: cùng đường scrypt (4 cặp xen kẽ, tỷ lệ trong khoảng 0,4 … 2,5; bỏ scrypt ở email lạ đo được ≈ 0,25 — đột biến M3a). 4 lần sai mỗi email < ngưỡng 5.
   const t = async (email) => { const s = process.hrtime.bigint(); await login(email, 'sai-mat-khau-2'); return Number(process.hrtime.bigint() - s); };
-  let a = 0; let b = 0;
-  for (let i = 0; i < 4; i += 1) { a += await t('em@a.vn'); b += await t('khong-co-2@a.vn'); } // xen kẽ để máy bận lúc nào cũng chia đều hai bên
-  assert.ok(b / a > 0.4 && b / a < 2.5, `tỷ lệ thời gian ${b / a}`);
+  // [2026-12-20 09:31 AM Johnny Chu - Chu Hoàng Anh] L-222 — trung vị tỷ lệ của 4 cặp thay tổng: một lần gọi bị máy bận làm chậm không được quyết định kết quả; khoảng 0,4 … 2,5 giữ nguyên
+  const ratios = [];
+  for (let i = 0; i < 4; i += 1) { const known = await t('em@a.vn'); ratios.push(await t('khong-co-2@a.vn') / known); }
+  const ratio = middle(ratios);
+  assert.ok(ratio > 0.4 && ratio < 2.5, `tỷ lệ thời gian ${ratio} (từng cặp: ${ratios.map((r) => r.toFixed(2)).join(' · ')})`);
   await q('UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id IN (1, 5)');
 });
 

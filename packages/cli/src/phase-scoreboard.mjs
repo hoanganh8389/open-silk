@@ -5,7 +5,7 @@
 //   của một lượt trong sổ bằng chứng. Chỉ số chưa có nguồn biên nhận ⇒ UNKNOWN có lý do, không bao giờ đoán; mẫu số 0 ⇒ UNKNOWN.
 //   Số đo của intake.gate chỉ được đọc khi kết quả tin được (đúng khuôn, digest khớp, đúng cohort đã đóng băng).
 import { intakeTrusted } from './phase-close.mjs';
-import { applyMetrics, planMetrics, regressionMetrics, silkMetrics, toolMetrics } from './phase-receipts.mjs'; // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — biên nhận kế hoạch theo app
+import { applyMetrics, maturityMetrics, planMetrics, regressionMetrics, silkMetrics, toolMetrics } from './phase-receipts.mjs'; // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — biên nhận kế hoạch theo app
 
 export const SCOREBOARD_SCHEMA = 'bizcity_phase_scoreboard@1';
 const INTAKE_SOURCE = 'intake.gate (bizcity-platform, pinned) on the frozen cohort';
@@ -38,6 +38,9 @@ const SILK_ROWS = [
   ['silk_rediscovery_avoided', 'Rediscovery Avoided', 'needs intake receipts (find / dupes before code) — none are recorded yet; counted as events, never money or tokens'],
   ['silk_process_cost', 'Silk process cost', 'no `bizcity tool run silk.shadow --receipt` receipt given (--tool-receipt); tokens stay UNKNOWN until opensilk-benchmarks measures them'],
 ];
+// [2026-12-20 12:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-10 — mức trưởng thành THẬT của Silk (khác tiến độ xây công cụ ở doc 59). Không gộp thành một điểm.
+const MATURITY_ROWS = [['silk_maturity_levels', 'Silk maturity M1–M5'], ['silk_rule_verification', 'Rule Verification Coverage'], ['silk_conformance', 'Conformance Coverage'], ['silk_evidence_freshness', 'Evidence Freshness'], ['silk_verified_reuse', 'Verified Reuse'], ['silk_loop_closure', 'Learning Loop Closure']]
+  .map(([id, title]) => [id, title, 'no `bizcity tool run silk.maturity --receipt` receipt given (--tool-receipt)']);
 
 /** Chỉ số phụ lục §7 lấy từ số đo của intake.gate. `m` = metrics tin được, hoặc null. */
 const INTAKE_ROWS = [['eligible_tasks', 'Eligible task count'], ['verified_native_coverage', 'Verified native coverage'], ['contributor_participation', 'Contributor participation'], ['decision_mix', 'Decision mix'], ['false_noop', 'False NO-OP / missed capture'], ['manual_authoring', 'Manual authoring'], ['net_efficiency', 'Net efficiency']];
@@ -84,10 +87,10 @@ function gateRow(closure, intake, trusted) {
 }
 export function phaseScoreboard({ closure, intake, cohort, intakeRun = null, plans = { accepted: [], rejected: [] }, tools = { accepted: [], rejected: [] }, regressions = [], applies = { accepted: [], rejected: [] } }) {
   const trusted = intakeTrusted(intake, cohort);
-  const fromPlans = { ...planMetrics(plans), ...toolMetrics(tools), ...regressionMetrics(regressions), ...applyMetrics(applies), ...silkMetrics(tools) };
+  const fromPlans = { ...planMetrics(plans), ...toolMetrics(tools), ...regressionMetrics(regressions), ...applyMetrics(applies), ...silkMetrics(tools), ...maturityMetrics(tools) };
   const metrics = [
     ...NOT_WIRED.map(([id, title, reason]) => ({ id, title, ...(fromPlans[id] ?? unknown(reason)) })),
-    ...SILK_ROWS.map(([id, title, reason]) => ({ id, title, ...(fromPlans[id] ?? unknown(reason)) })),
+    ...[...SILK_ROWS, ...MATURITY_ROWS].map(([id, title, reason]) => ({ id, title, ...(fromPlans[id] ?? unknown(reason)) })),
     ...intakeMetrics(trusted ? intake.metrics ?? null : null, untrustedWhy(intake, cohort)),
     gateRow(closure, intake, trusted),
   ];
