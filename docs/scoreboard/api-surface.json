@@ -838,9 +838,9 @@
    "UnitTrackingIssue": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"detail":"?00831351dc53780d","message":"!473287f8298dba71","reason":"!062877a03d0fa9b7"}},
    "validateUnitTracking": {"kind":"function","sig":"c791bcfd8c798691","params":["!055dd21f1e11da0e","!473287f8298dba71","!95fd5e34e312d864"]},
    "validRange": {"kind":"const","sig":"0acbfb0fc7461f84","params":["!473287f8298dba71"]},
-   "Workflow": {"kind":"class","sig":"36a9e7f1c95b82ff","members":{"allowed":"!e9604b69fa94e728#!cd9ed45a9dc4a35a,!2d381373f9615ef7","constructor":"!e07cf74d14a58e0a","editable":"!0acbfb0fc7461f84#!473287f8298dba71","gate":"!3ff5eca04b88ec8e#!473287f8298dba71","group":"!0a123bd947e78f83#!473287f8298dba71","label":"!547d1852bdb26d96#!473287f8298dba71","labels":"!d911c5d072184b61#","plan":"!abae3efbdf99239d#!473287f8298dba71,!cd9ed45a9dc4a35a,!2d381373f9615ef7,?1cfe984a19a8c992","requiresReason":"!0acbfb0fc7461f84#!473287f8298dba71","source":"!8f7f9c5ac4ab8c0c","spec":"!0cfcf927c818489b","statesIn":"!e9604b69fa94e728#!366329a4b6152b49","transition":"!290c5eee9c3fef82#!473287f8298dba71","type":"!883f895187a582ba"}},
+   "Workflow": {"kind":"class","sig":"36a9e7f1c95b82ff","members":{"allowed":"!e9604b69fa94e728#!cd9ed45a9dc4a35a,!2d381373f9615ef7","constructor":"!e07cf74d14a58e0a","editable":"!0acbfb0fc7461f84#!473287f8298dba71","gate":"!3ff5eca04b88ec8e#!473287f8298dba71","group":"!0a123bd947e78f83#!473287f8298dba71","label":"!547d1852bdb26d96#!473287f8298dba71","labels":"!d911c5d072184b61#","plan":"!abae3efbdf99239d#!473287f8298dba71,!cd9ed45a9dc4a35a,!2d381373f9615ef7,?cebe96aa4db57b46","requiresReason":"!0acbfb0fc7461f84#!473287f8298dba71","source":"!8f7f9c5ac4ab8c0c","spec":"!0cfcf927c818489b","statesIn":"!e9604b69fa94e728#!366329a4b6152b49","transition":"!290c5eee9c3fef82#!473287f8298dba71","type":"!883f895187a582ba"}},
    "WorkflowActor": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"can":"!0acbfb0fc7461f84#!229efc8f526335f1","id":"!473287f8298dba71"}},
-   "WorkflowDoc": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"createdBy":"?5eeb3f060ece16de","id":"?5eeb3f060ece16de","levelsRequired":"?c0aa748fff2da524","status":"!473287f8298dba71"}},
+   "WorkflowDoc": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"createdBy":"?5eeb3f060ece16de","id":"?5eeb3f060ece16de","levelsRequired":"?c0aa748fff2da524","openItems":"?c0aa748fff2da524","performedBy":"?eba8b865dabeab81","status":"!473287f8298dba71"}},
    "WorkflowStep": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"from":"!473287f8298dba71","group":"!366329a4b6152b49","ledger":"!bf84d3d60e93cc95","level":"?12886f9d00055adf","selfApproved":"?bf84d3d60e93cc95","to":"!473287f8298dba71","verb":"!473287f8298dba71"}},
    "z": {"kind":"other","sig":"e3b0c44298fc1c14"}
   },
@@ -1885,16 +1885,17 @@
    "STANDARD": {"kind":"const","sig":"3422144a562426dc"}
   },
   "@bizcity/platform/core/workflow": {
+   "WorkflowInput": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"evidence":"?95fd5e34e312d864","reason":"?473287f8298dba71"}},
    "loadWorkflow": {"kind":"function","sig":"e7883fd7674f37c1","params":["!e7a241debad56609"]},
    "noteSelfApproval": {"kind":"function","sig":"0acbfb0fc7461f84","params":["!edf2726675a0fcaa"]},
    "parseWorkflow": {"kind":"function","sig":"e7883fd7674f37c1","params":["!473287f8298dba71","!473287f8298dba71"]},
    "SELF_APPROVE_NOTE": {"kind":"const","sig":"1b5f4928a8fba71e"},
    "STATUS_GROUPS": {"kind":"const","sig":"d1028e81c00423f2"},
    "StatusGroup": {"kind":"type","sig":"664fd150b884ac77"},
-   "Workflow": {"kind":"class","sig":"36a9e7f1c95b82ff","members":{"allowed":"!e9604b69fa94e728#!cd9ed45a9dc4a35a,!2d381373f9615ef7","constructor":"!e07cf74d14a58e0a","editable":"!0acbfb0fc7461f84#!473287f8298dba71","gate":"!3ff5eca04b88ec8e#!473287f8298dba71","group":"!0a123bd947e78f83#!473287f8298dba71","label":"!547d1852bdb26d96#!473287f8298dba71","labels":"!d911c5d072184b61#","plan":"!abae3efbdf99239d#!473287f8298dba71,!cd9ed45a9dc4a35a,!2d381373f9615ef7,?1cfe984a19a8c992","requiresReason":"!0acbfb0fc7461f84#!473287f8298dba71","source":"!8f7f9c5ac4ab8c0c","spec":"!0cfcf927c818489b","statesIn":"!e9604b69fa94e728#!366329a4b6152b49","transition":"!290c5eee9c3fef82#!473287f8298dba71","type":"!883f895187a582ba"}},
+   "Workflow": {"kind":"class","sig":"36a9e7f1c95b82ff","members":{"allowed":"!e9604b69fa94e728#!cd9ed45a9dc4a35a,!2d381373f9615ef7","constructor":"!e07cf74d14a58e0a","editable":"!0acbfb0fc7461f84#!473287f8298dba71","gate":"!3ff5eca04b88ec8e#!473287f8298dba71","group":"!0a123bd947e78f83#!473287f8298dba71","label":"!547d1852bdb26d96#!473287f8298dba71","labels":"!d911c5d072184b61#","plan":"!abae3efbdf99239d#!473287f8298dba71,!cd9ed45a9dc4a35a,!2d381373f9615ef7,?cebe96aa4db57b46","requiresReason":"!0acbfb0fc7461f84#!473287f8298dba71","source":"!8f7f9c5ac4ab8c0c","spec":"!0cfcf927c818489b","statesIn":"!e9604b69fa94e728#!366329a4b6152b49","transition":"!290c5eee9c3fef82#!473287f8298dba71","type":"!883f895187a582ba"}},
    "workflowActor": {"kind":"const","sig":"338a17b275e8e4f8","params":["!21b284d481b28222"]},
    "WorkflowActor": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"can":"!0acbfb0fc7461f84#!229efc8f526335f1","id":"!473287f8298dba71"}},
-   "WorkflowDoc": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"createdBy":"?5eeb3f060ece16de","id":"?5eeb3f060ece16de","levelsRequired":"?c0aa748fff2da524","status":"!473287f8298dba71"}},
+   "WorkflowDoc": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"createdBy":"?5eeb3f060ece16de","id":"?5eeb3f060ece16de","levelsRequired":"?c0aa748fff2da524","openItems":"?c0aa748fff2da524","performedBy":"?eba8b865dabeab81","status":"!473287f8298dba71"}},
    "WorkflowSpec": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"label":"!473287f8298dba71","states":"!a277fd1b2446b1c2","transitions":"!4ba57beb13804ad6","type":"!473287f8298dba71"}},
    "WorkflowStep": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"from":"!473287f8298dba71","group":"!366329a4b6152b49","ledger":"!bf84d3d60e93cc95","level":"?12886f9d00055adf","selfApproved":"?bf84d3d60e93cc95","to":"!473287f8298dba71","verb":"!473287f8298dba71"}}
   },
