@@ -94,6 +94,9 @@ export interface CreateServerOptions {
   //   INSPECTOR tắt ⇒ lõi trả enabled:false). Không gắn `core.inspect.sample` (action ghi — công cụ vận hành). Thiếu ⇒ open-cake trên Runner hỏng test Bàn soi.
   /** Gắn action đọc của Bàn soi (`core.inspect.traces / trace / caches / links / pack`). Mặc định `true`; `false` khi app tự gắn route cùng đường dẫn (vd `mountCoreReads` cũ của open-cake). */
   inspectorActions?: boolean;
+  // [2026-12-21 07:48 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — off by default: an app gains no route it did not ask for
+  /** Mount the workspace actions (`core.workspace.*`, `core.duty.*` under `/api/v1/workspace`). Default `false`. */
+  workspace?: boolean;
   // [2026-12-09 07:46 PM Johnny Chu - Chu Hoàng Anh] S045-13 H1/H2 — chủ dự án chọn: health của lõi theo khuôn BIZCITY-API-v1 (vỏ data / error); app góp trường thông tin bản cài
   /** Trường thêm vào `data` của `/system/health` và `/system/health/ready` (vd phiên bản app, chuẩn, chế độ sổ). Không chạm CSDL; gọi mỗi lần hỏi. */
   healthInfo?: () => Record<string, unknown>;
@@ -270,6 +273,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     await app.register(authPlugin);
     const actions = [aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction, core.registryMetaAction, ...(opts.moduleActions === false ? [] : MODULE_ACTIONS), ...(opts.repairActions === false ? [] : core.REPAIR_ACTIONS),
       ...(opts.inspectorActions === false ? [] : core.INSPECTOR_ACTIONS.filter((a: { effect: string }) => a.effect === 'read')),
+      ...(opts.workspace ? (await import('@bizcity/platform/entity/workspace')).WORKSPACE_ACTIONS : []),
       ...(opts.actions ?? []), ...okMods.flatMap((m) => m.actions ?? [])];
     mountActions(app, actions as never);
   } catch (e) { await app.close().catch(() => {}); await closeDb().catch(() => {}); throw e; }

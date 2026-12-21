@@ -179,6 +179,9 @@ importers:
 
   packages/testing:
     dependencies:
+      '@bizcity/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@bizcity/platform':
         specifier: workspace:*
         version: link:../platform

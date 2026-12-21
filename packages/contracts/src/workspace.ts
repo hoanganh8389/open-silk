@@ -255,7 +255,10 @@ export const DutyCheckSchema = z.object({
   figures: z.array(WorkspaceFigureSchema).max(50).default([]),
   /** Document value for the approval limit of the seat. */
   amount: z.number().nullable().default(null),
-  /** People who made the underlying record, as `user:<id>`; they may be refused as signer by separation of duty. */
+  /**
+   * People who made the underlying record, as `user:<id>`; separation of duty may refuse them as signers. `system` when no person made it.
+   * Left empty while the sign permission asks for separation: signing is refused, because the maker is not known.
+   */
   madeBy: z.array(z.string()).default([]),
 });
 /**

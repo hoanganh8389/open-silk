@@ -75,7 +75,7 @@ export const workspaceOpenAction = defineAction({
   async handler(ctx, { seat, businessDate }) {
     const ws = await opened(ctx, seat, { remember: true, businessDate }), off = await disabledGatedModules(ws.tenantId, ctx.data.tx), cur = ws.current;
     const found = cur ? resolveDesk({ role: cur.role, roleCode: cur.roleCode, placeType: cur.place.type }, off) : null;
-    const desk = !cur ? noFrame('no_seat', ws.issue ?? (ws.seats.some((s) => s.selectable) ? R.SEAT_REQUIRED : R.NO_SEAT))
+    const desk = !cur ? noFrame('no_seat', ws.issue ?? (ws.seats.some((s) => s.selectable) ? R.SEAT_REQUIRED : ws.seats.some((s) => s.reason === R.SCOPE_SOURCE_UNAVAILABLE) ? R.SCOPE_SOURCE_UNAVAILABLE : R.NO_SEAT))
       : found!.desk ? await frameOf(found!.desk, (b) => gateFor(ws, cur, b, off)) : noFrame(found!.reason === R.DESK_AMBIGUOUS ? 'ambiguous' : 'missing', found!.reason!, found!.candidates);
     return { context: contextOf(ws), seats: ws.seats.map(publicSeat), current: cur?.id ?? null, issue: ws.issue, desk };
   },

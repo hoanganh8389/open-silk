@@ -1,0 +1,19 @@
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-21 07:52 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — deploy-time operations, run with the migration role (start never does these).
+//   node ops.mjs migrate   → core + app migrations (advisory lock, checksums)
+//   node ops.mjs install   → record the modules (version + code hash) in module_registry
+import { migrate, installModules } from '@bizcity/server';
+import { modules, migrations } from './modules.mjs';
+
+const op = process.argv[2];
+// a UAR error (wrong configuration, module plan…) prints one line + the fix, no stack trace
+const uarExit = (e) => { if (e?.name !== 'UarError') throw e; console.error(e.message + (e.remedy ? `\n  ${e.remedy}` : '')); process.exit(1); };
+try {
+  if (op === 'migrate') console.log(`APPLIED ${(await migrate({ migrations, log: () => {} })).length}`);
+  else if (op === 'install') {
+    const r = await installModules(modules, { by: process.env.INSTALLED_BY ?? 'deploy', policy: 'production' });
+    if (r.errors.length) { console.error(r.errors.join('\n')); process.exit(1); }
+    console.log(`INSTALLED ${JSON.stringify({ installed: r.installed, unchanged: r.unchanged })}`);
+  } else { console.error('usage: node ops.mjs migrate|install'); process.exit(2); }
+} catch (e) { uarExit(e); }
+process.exit(0);
