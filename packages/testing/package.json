@@ -32,7 +32,6 @@
     "build:evidence": "tsc -p tsconfig.evidence.json"
   },
   "dependencies": {
-    "@bizcity/contracts": "workspace:*",
     "@bizcity/platform": "workspace:*",
     "@bizcity/server": "workspace:*",
     "pg": "8.13.1"

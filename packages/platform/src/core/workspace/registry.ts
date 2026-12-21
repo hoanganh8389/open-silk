@@ -139,3 +139,6 @@ export function resolveDesk(seat: { role: string; roleCode: string; placeType: W
   const top = fit.filter((d) => d.priority === fit[0]!.priority);
   return top.length > 1 ? { desk: null, reason: R.DESK_AMBIGUOUS, candidates: top.map((d) => d.key).sort() } : { desk: top[0]!, reason: null, candidates: [top[0]!.key] };
 }
+
+// [2026-12-21 09:15 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — the contract test kit reads the contract through the platform, so @bizcity/testing gains no dependency
+export { closingState, DeskTemplateSchema, DutyCheckSchema, dutyKey, overallSourceState, WORKSPACE_FIXTURES, WorkspaceBlockResultSchema, WorkspaceScopeSchema, WorkspaceSeatSchema } from '@bizcity/contracts';

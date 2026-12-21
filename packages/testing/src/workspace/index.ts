@@ -26,7 +26,7 @@ export interface WorkspaceCheckReport { ok: boolean; errors: WorkspaceFinding[];
  * @bizcity-role TST
  */
 export async function checkContract(): Promise<{ vectors: number; errors: WorkspaceFinding[] }> {
-  const { closingState, DeskTemplateSchema, DutyCheckSchema, dutyKey, overallSourceState, WORKSPACE_FIXTURES: F, WorkspaceBlockResultSchema, WorkspaceScopeSchema, WorkspaceSeatSchema } = await import('@bizcity/contracts');
+  const { closingState, DeskTemplateSchema, DutyCheckSchema, dutyKey, overallSourceState, WORKSPACE_FIXTURES: F, WorkspaceBlockResultSchema, WorkspaceScopeSchema, WorkspaceSeatSchema } = await import('@bizcity/platform/core/workspace/registry');
   const errors: WorkspaceFinding[] = []; let vectors = 0;
   const expect = (ok: boolean, where: string, message: string) => { vectors += 1; if (!ok) errors.push({ level: 'error', code: 'WSK-CONTRACT', where, message }); };
   F.closing.forEach((v, i) => { const got = closingState(v); expect(got.state === v.state && got.signable === v.signable, `closing[${i}]`, `expected ${v.state} / ${v.signable}, got ${got.state} / ${got.signable}`); });
