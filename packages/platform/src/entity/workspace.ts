@@ -116,7 +116,7 @@ export const workspaceBlockAction = defineAction({
     const gate = await gateFor(ws, cur, b, off);
     if (gate.state !== 'ok') return { ...base, state: gate.state, reason: gate.reason };
     if (!b.source) return { ...base, state: 'ok' as const, reason: null };
-    if (ws.calendar?.state === 'unknown') return { ...base, state: 'source_failed' as const, reason: R.CALENDAR_UNAVAILABLE }; // [2026-12-22 12:20 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — no figures for a guessed day
+    if (ws.calendar?.state === 'unknown') return { ...base, state: 'source_failed' as const, reason: R.CALENDAR_UNAVAILABLE }; // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — no figures for a guessed day
     const scope = await seatScope(ws, cur, b.permission, b.purpose);
     const got = await guarded(ctx.data.tx, async () => {
       const out = await findWorkspaceSource(b.source!)!.load({ ...providerContext(ctx.data.tx, ws.tenantId, ws.businessDate, b.source!.split('.')[0]!), seat: { id: cur.id, role: cur.role, place: cur.place }, scope, where: (c) => seatWhere(scope, c) });
@@ -334,7 +334,7 @@ export const workspaceCoverageAction = defineAction({
   id: 'core.workspace.coverage', title: 'Độ phủ người và việc', permission: 'users:write', effect: 'read', idempotency: 'natural', input: z.object({ businessDate: Day }), output: CoverageSchema, expose: { http: { method: 'GET', path: '/api/v1/workspace/coverage' } },
   async handler(ctx, { businessDate }) {
     const tx = ctx.data.tx, me = await opened(ctx, undefined, { businessDate }), tenantId = ctx.tenant.id, off = await disabledGatedModules(tenantId, tx);
-    if (me.calendar?.state === 'unknown') throw calendarUnavailable(); // [2026-12-22 12:20 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024)
+    if (me.calendar?.state === 'unknown') throw calendarUnavailable(); // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024)
     const roster = await guarded(tx, async () => findPort<{ people(): Promise<readonly { ref: string; name: string; userId: string | null }[] | null> }>(WORKSPACE_ROSTER.name, { tx, auth: ctx.legacyAuth, tenantId, actionId: 'core.workspace.coverage', effect: 'read', dryRun: false })?.people() ?? null);
     const people = roster.ok ? roster.value : null;
     const users = await any(tx).selectFrom('users').select('id').where('tenant_id', '=', tenantId).where('is_active', '=', true).orderBy('id').execute() as Row[];

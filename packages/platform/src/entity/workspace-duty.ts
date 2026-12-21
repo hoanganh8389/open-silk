@@ -117,7 +117,7 @@ export async function syncDuties(tx: Db, tenantId: string, businessDate: string,
     const list = await expectedDuties(tx, tenantId, def, businessDate);
     if (!list) { out.unknownTypes.push(def.type); continue; }
     const seat = await dutySeatRole(tx, tenantId, def.seatRole), up = await escalateOf(tx, tenantId, def);
-    // [2026-12-22 12:20 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024), L-232
+    // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024), L-232
     const open = list.filter((d) => !d.dueAt), ends = open.length ? await dayEnds(tx, tenantId, open.map((d) => d.place), businessDate) : undefined;
     if (ends) open.forEach((d, i) => { d.dueAt = ends[i]!; if (!ends[i]) out.withoutCalendar++; });
     for (const d of list) {

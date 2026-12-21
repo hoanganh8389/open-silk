@@ -70,7 +70,7 @@ What each answer means:
 
 ### When a store's day does not end at midnight
 
-<!-- [2026-12-22 12:35 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) -->
+<!-- [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) -->
 
 Needs the release after 0.9.9. Give each place its time zone and cut-off:
 

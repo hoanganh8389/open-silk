@@ -67,7 +67,7 @@ The person who signs may also be the one who takes the remainder, for a store wi
 
 ## Amendment 2: the business day belongs to the place
 
-<!-- [2026-12-22 12:35 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) -->
+<!-- [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) -->
 
 The first version worked out "today" as UTC+7 from midnight for everyone. At 02:00 a store that closes its day at 04:00 opened the desk of the next day, and the work of its running day was already overdue and moved up.
 

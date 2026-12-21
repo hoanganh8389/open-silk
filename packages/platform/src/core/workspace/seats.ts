@@ -116,7 +116,7 @@ export async function openWorkspace(conn: Db, auth: AuthContext, opts: { seat?: 
   const facts = await loadFacts(conn, auth.tenantId, [userId]);
   return onItsDay(build(conn, auth, userId, facts, opts), opts.businessDate);
 }
-// [2026-12-22 12:20 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024), L-232
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024), L-232
 /**
  * Put the workspace on the business day of its chosen seat (without one: of the tenant), unless the caller named a day.
  * @bizcity-role RNT

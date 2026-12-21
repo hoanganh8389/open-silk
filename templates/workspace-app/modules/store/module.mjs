@@ -80,7 +80,7 @@ const create = defineAction({ id: 'store.order.create', title: 'Create an order'
     const { rows: [w] } = await sql`SELECT parent_id::text AS branch FROM store_places WHERE tenant_id = ${ctx.tenant.id} AND kind = 'warehouse' AND id = ${i.warehouse}`.execute(ctx.data.tx);
     if (!w) throw Errors.notFound('Warehouse not found');
     await ctx.seat.require('store:order-create', { branchId: w.branch, warehouseId: i.warehouse });
-    // [2026-12-22 12:45 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — no day named: the business day of that store now, by the same calendar as its desk
+    // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — no day named: the business day of that store now, by the same calendar as its desk
     const day = i.businessDate ?? await placeDay(ctx.data.tx, ctx.tenant.id, { type: 'branch', id: w.branch }, new Date());
     const { rows: [r] } = await sql`INSERT INTO store_orders (tenant_id, business_date, branch_id, warehouse_id, customer, amount, cost, created_by) VALUES (${ctx.tenant.id}, ${day}, ${w.branch}, ${i.warehouse}, ${i.customer}, ${i.amount}, 0, ${ctx.actor.id}) RETURNING id::text`.execute(ctx.data.tx);
     return { id: r.id };

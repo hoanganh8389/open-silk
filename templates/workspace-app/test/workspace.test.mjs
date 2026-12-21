@@ -181,7 +181,7 @@ test('F09 a person without a desk and a store without a person are found on a da
   const c = await ok(get('boss', '/workspace/coverage?businessDate=2027-03-01')); assert.deepEqual([c.people.total, c.people.covered, c.people.gaps.map((g) => [g.ref, g.reasons])], [3, 1, [['E1', ['NO_ACCOUNT']], ['E2', ['NO_SEAT']]]]);
   const s8 = c.duties.gaps.find((g) => g.identity.type === 'store.close-day' && g.identity.place.id === '8'); assert.ok(s8.reasons.includes('NO_HOLDER')); assert.equal((await q("SELECT count(*)::int AS n FROM workspace_duties WHERE business_date = '2027-03-01'"))[0].n, 0);
 });
-// [2026-12-22 12:45 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — last: it changes the store's cut-off
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — last: it changes the store's cut-off
 test('AC04 a store whose day is still running shows and stamps that day, whatever the date on the wall', { skip }, async () => {
   // A cut-off two minutes ahead: the store is still in yesterday. Around midnight two minutes ahead is tomorrow, and the case would prove nothing.
   const vn = new Date(Date.now() + 7 * 3_600_000), ahead = new Date(vn.getTime() + 120_000).toISOString().slice(11, 16); if (ahead < vn.toISOString().slice(11, 16)) return;

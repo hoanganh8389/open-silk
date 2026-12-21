@@ -1,6 +1,6 @@
 // @bizcity-layer P view
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 12:20 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024 amendment 2), L-232 — the business day of a place: its own time zone and cut-off, supplied by the app
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024 amendment 2), L-232 — the business day of a place: its own time zone and cut-off, supplied by the app
 /**
  * The app owns the calendar (settings, history, who may change it); the core only asks which rule is in force at a moment and does the arithmetic, so desks, due times and a module's own records agree.
  * No provider = the platform's day (Vietnam, 00:00), exactly as before. A provider that cannot answer is an unknown day: said, never replaced by a guess.

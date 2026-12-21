@@ -25,7 +25,7 @@ providePort(MASTERDATA, ({ tx, tenantId }) => ({
     };
   },
 }));
-// [2026-12-22 12:35 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — when the business day of each place begins. A warehouse follows its store; a region and the whole tenant use 00:00 here.
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — when the business day of each place begins. A warehouse follows its store; a region and the whole tenant use 00:00 here.
 providePort(WORKSPACE_CALENDAR, ({ tx, tenantId }) => ({
   async rules(places) {
     const { rows } = await sql`SELECT p.id::text, coalesce(b.day_cutoff, p.day_cutoff) AS cutoff FROM store_places p LEFT JOIN store_places b ON b.tenant_id = p.tenant_id AND b.id = p.parent_id AND p.kind = 'warehouse'

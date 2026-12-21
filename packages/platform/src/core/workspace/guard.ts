@@ -1,6 +1,6 @@
 // @bizcity-layer P permissions
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 12:20 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — moved unchanged out of seats.ts: used by seats and by the calendar
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — moved unchanged out of seats.ts: used by seats and by the calendar
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { ERROR_CATALOG, ERROR_CODES, type WorkspaceReason } from '@bizcity/contracts';
