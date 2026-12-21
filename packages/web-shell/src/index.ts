@@ -38,3 +38,6 @@ export * from './column-prefs-model.js';
 // [2026-12-09 11:37 PM Johnny Chu - Chu Hoàng Anh] S003-13 — màn Tình trạng nền tảng
 export * from './scoreboard-model.js';
 export * from './platform-status.js';
+// [2026-12-21 08:22 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — workspace: client session (seat, abort, wipe) and components
+export * from './workspace-model.js';
+export * from './workspace.js';

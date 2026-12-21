@@ -46,9 +46,11 @@ export function redactText(text: string, opt: RedactOptions = {}): string {
   out = out.replace(/\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY|ACCESS_KEY)[A-Z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi, '<redacted:$1>');
   out = out.replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g, '<jwt>');
   // đường dẫn máy còn sót (ngoài repo và nhà): file:///X:/…, X:\…, /home/…
-  out = out.replace(/file:\/\/\/?[A-Za-z]:[\\/][^\s"'<>)]*/g, '<path>');
-  out = out.replace(/(^|[\s"'=(])[A-Za-z]:[\\/][^\s"'<>)]*/gm, '$1<path>');
-  out = out.replace(/(^|[\s"'=(])\/(?:home|Users|root|var\/folders|tmp)\/[^\s"'<>)]*/gm, '$1<path>');
+  // [2026-12-21 09:15 PM Johnny Chu - Chu Hoàng Anh] L-224 — giữ TÊN tệp test (thư mục vẫn bị che): mất tên thì mọi ca ngoài repo thành cùng một tệp "<path>" và phép so theo ca lẫn vào nhau
+  const hide = (p: string): string => { const n = p.split(/[\\/]/).pop() ?? ''; return /^[\w.-]+\.(test|spec)\.[cm]?[jt]sx?$/.test(n) ? `<path>/${n}` : '<path>'; };
+  out = out.replace(/file:\/\/\/?[A-Za-z]:[\\/][^\s"'<>)]*/g, hide);
+  out = out.replace(/(^|[\s"'=(])([A-Za-z]:[\\/][^\s"'<>)]*)/gm, (_, a: string, p: string) => a + hide(p));
+  out = out.replace(/(^|[\s"'=(])(\/(?:home|Users|root|var\/folders|tmp)\/[^\s"'<>)]*)/gm, (_, a: string, p: string) => a + hide(p));
   return out;
 }
 

@@ -1,6 +1,7 @@
 // @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-007 (#701) — một host giữ thứ tự lớp; confirmDialog / alertDialog / promptDialog trả promise; bẫy Tab, trả tiêu điểm; useDialogState chống gửi đúp
+// [2026-12-21 10:16 PM Võ Hoàng] PHASE-008 SUC-04 (VFER-026 #882) — promptDialog: `minLength` (đếm sau khi bỏ khoảng trắng, chưa đủ thì nút xác nhận khoá + dòng nhắc còn thiếu mấy ký tự, Enter không gửi), `danger` như confirmDialog (đóng góp)
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
@@ -21,7 +22,20 @@ export interface AlertOptions { title: string; body?: ReactNode; closeLabel?: st
  * Options of `promptDialog`: one labelled text input.
  * @bizcity-role CTR UIX
  */
-export interface PromptOptions { title: string; label: string; body?: ReactNode; required?: boolean; initial?: string; multiline?: boolean; confirmLabel?: string; cancelLabel?: string }
+export interface PromptOptions {
+  title: string; label: string; body?: ReactNode; required?: boolean; initial?: string; multiline?: boolean; confirmLabel?: string; cancelLabel?: string;
+  /** Ít nhất bấy nhiêu ký tự (sau khi bỏ khoảng trắng hai đầu) mới xác nhận được, vd lý do huỷ / bỏ duyệt. */ minLength?: number;
+  /** Thao tác nguy hiểm: nút xác nhận màu đỏ, Enter không xác nhận, đã gõ chữ thì Esc / bấm nền không huỷ. */ danger?: boolean;
+}
+
+/**
+ * How many characters a prompt answer still lacks: `0` when it can be confirmed. `required` counts as `minLength` 1.
+ * @bizcity-role UIX GRD
+ */
+export function promptShortBy(o: Pick<PromptOptions, 'required' | 'minLength'>, text: string): number {
+  const need = Math.max(o.minLength ?? 0, o.required ? 1 : 0);
+  return Math.max(0, need - text.trim().length);
+}
 
 /**
  * One open dialog of the host's stack.
@@ -152,15 +166,19 @@ function dialogKey(e: DialogKey, onEscape: () => void, onTab: () => void): void 
 }
 
 function PromptField({ req, value, onChange }: { req: DialogRequest & { kind: 'prompt' }; value: string; onChange: (v: string) => void }): ReactElement {
-  return <label className="bz-dlg-field">{req.label}{req.required && <span aria-hidden="true"> *</span>}
-    {req.multiline ? <textarea rows={3} value={value} required={req.required} onChange={(e) => onChange(e.target.value)} />
-      : <input value={value} required={req.required} onChange={(e) => onChange(e.target.value)} autoComplete="off" />}</label>;
+  const { t } = useT();
+  const need = !!req.required || (req.minLength ?? 0) > 0;
+  const short = req.minLength ? promptShortBy(req, value) : 0;
+  return <label className="bz-dlg-field">{req.label}{need && <span aria-hidden="true"> *</span>}
+    {req.multiline ? <textarea rows={3} value={value} required={need} minLength={req.minLength} onChange={(e) => onChange(e.target.value)} />
+      : <input value={value} required={need} minLength={req.minLength} onChange={(e) => onChange(e.target.value)} autoComplete="off" />}
+    {short > 0 && <small className="bz-dlg-hint" role="status">{t('dlg.min_length', { n: String(short), min: String(req.minLength) })}</small>}</label>;
 }
 
 function DialogFooter({ req, missing, ok, cancel }: { req: DialogRequest; missing: boolean; ok: () => void; cancel: () => void }): ReactElement {
   const { t } = useT();
   if (req.kind === 'alert') return <footer><Btn tone="primary" type="submit">{req.closeLabel ?? t('ui.close')}</Btn></footer>;
-  const danger = req.kind === 'confirm' && !!req.danger;
+  const danger = (req.kind === 'confirm' || req.kind === 'prompt') && !!req.danger;
   // thao tác nguy hiểm: không phải nút submit mặc định ⇒ Enter không chạy nhầm
   return <footer>
     <Btn onClick={cancel}>{req.cancelLabel ?? t('common.cancel')}</Btn>
@@ -177,10 +195,10 @@ function useDialogAnswer(req: DialogRequest) {
   const dirty = text !== initial;
   const cancel = () => settleDialog(req.id, cancelValue(req.kind));
   const escape = (via: 'escape' | 'backdrop') => {
-    const destructive = req.kind === 'confirm' && !!req.danger;
+    const destructive = req.kind === 'confirm' && !!req.danger;  // prompt nguy hiểm: đã gõ chữ (dirty) thì Esc / nền đã bị chặn
     if (closeDecision({ phase: dirty ? 'dirty' : 'ready', dirty }, via, { destructive }) === 'close') cancel();
   };
-  const missing = req.kind === 'prompt' && !!req.required && !text.trim();
+  const missing = req.kind === 'prompt' && promptShortBy(req, text) > 0;
   const ok = () => { if (!missing) settleDialog(req.id, answerOf(req, text)); };
   return { text, setText, cancel, escape, missing, ok };
 }

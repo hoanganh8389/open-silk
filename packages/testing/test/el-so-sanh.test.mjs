@@ -36,12 +36,14 @@ const compare = (b, c) => { const r = ev(['compare', b, c, '--json']); return { 
 const OLD_DEBT = "describe('thuế', () => { test('làm tròn thuế > 0', () => assert.equal(1, 2)); });";
 const KEEPS = "test('giá dương', () => {});\ntest('giảm giá', () => {});";
 
+// [2026-12-21 09:13 PM Johnny Chu - Chu Hoàng Anh] L-224 — đọc báo cáo không kèm lệnh: chỉ Node ≥ 24 ghi tên tệp
+const NAMES_FILE = Number(process.versions.node.split('.')[0]) >= 24;
 let baseline;
 test('baseline with one known failure is recorded with its JUnit report', () => {
   const r = runSuite(`${KEEPS}\n${OLD_DEBT}`);
   assert.equal(r.manifest.status, 'FAIL', r.err);
   baseline = r.id;
-  assert.deepEqual(failedCases(readFileSync(path.join(LEDGER, 'runs', baseline, 'artifacts', 'junit.xml'), 'utf8')), ['tinh-gia.test.mjs › thuế › làm tròn thuế > 0']);
+  assert.deepEqual(failedCases(readFileSync(path.join(LEDGER, 'runs', baseline, 'artifacts', 'junit.xml'), 'utf8')), [`${NAMES_FILE ? 'tinh-gia.test.mjs' : 'test'} › thuế › làm tròn thuế > 0`]);
 });
 
 test('UIU-AT-14: a real regression is caught (REGRESSION, exit 1) while the old failure stays listed as EXISTING', () => {

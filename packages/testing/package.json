@@ -1,6 +1,6 @@
 {
   "name": "@bizcity/testing",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "license": "GPL-2.0-or-later",
   "private": true,
   "description": "Open Silk test kit for apps on the Universal App Runner: freshDb (one clean database per test file, core + app migrations, non-privileged app role), addTenant, testServer. devDependencies only (ADR-0012 D1, S005-ML-4).",
@@ -19,6 +19,10 @@
     "./conformance": {
       "types": "./dist/conformance/index.d.ts",
       "import": "./dist/conformance/index.js"
+    },
+    "./workspace": {
+      "types": "./dist/workspace/index.d.ts",
+      "import": "./dist/workspace/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -50,6 +54,7 @@
   ],
   "bin": {
     "bizcity-evidence": "./bin/bizcity-evidence.mjs",
-    "bizcity-test": "./bin/bizcity-test.mjs"
+    "bizcity-test": "./bin/bizcity-test.mjs",
+    "bizcity-workspace": "./bin/bizcity-workspace.mjs"
   }
 }

@@ -26,6 +26,9 @@ const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', '--test
 process.exit(mode.crash ? 1 : r.status ?? 1);
 `);
 
+// [2026-12-21 09:13 PM Johnny Chu - Chu Hoàng Anh] L-224 — bộ chạy bọc ngoài nên lệnh không nêu tệp; chỉ Node ≥ 24 ghi tên tệp trong JUnit
+const FILE = Number(process.versions.node.split('.')[0]) >= 24 ? 'tinh-gia.test.mjs' : 'test';
+
 /** Một lượt thật: `cases` ca chạy (ca i hỏng nếu i ∈ failing); crash ⇒ thoát 1 sau khi báo cáo đã ghi. */
 async function run({ cases = 4, failing = [], crash = false }) {
   writeFileSync(path.join(APP, 'tinh-gia.test.mjs'), `import { test } from 'node:test';\nimport assert from 'node:assert/strict';\n${Array.from({ length: cases }, (_, i) => `test('ca ${i}', () => { assert.equal(${failing.includes(i) ? 1 : 0}, 0); });`).join('\n')}\n`);
@@ -46,7 +49,7 @@ test('UIU-07b: lượt mới có ca hỏng thật vẫn so theo ca (REGRESSION),
   const b = await run({}); const c = await run({ failing: [1] });
   const x = compareRuns(LEDGER, b.run_id, c.run_id);
   assert.equal(x.status, 'REGRESSION', x.reasons.join('; '));
-  assert.deepEqual(x.new, ['tinh-gia.test.mjs › ca 1']);
+  assert.deepEqual(x.new, [`${FILE} › ca 1`]);
 });
 
 test('UIU-07b: lượt NỀN sập (thiếu ca) mà lượt mới đủ và đạt ⇒ CLEAR; lượt mới hỏng ca nền chưa chạy ⇒ REGRESSION (phía an toàn)', async () => {
@@ -54,5 +57,5 @@ test('UIU-07b: lượt NỀN sập (thiếu ca) mà lượt mới đủ và đ�
   assert.equal(compareRuns(LEDGER, b.run_id, (await run({})).run_id).status, 'CLEAR');
   const x = compareRuns(LEDGER, b.run_id, (await run({ failing: [3] })).run_id);
   assert.equal(x.status, 'REGRESSION', x.reasons.join('; '));
-  assert.deepEqual(x.new, ['tinh-gia.test.mjs › ca 3']);
+  assert.deepEqual(x.new, [`${FILE} › ca 3`]);
 });

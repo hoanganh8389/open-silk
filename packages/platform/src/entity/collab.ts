@@ -12,18 +12,24 @@ import { Errors } from '../core/errors.js';
 import { sendNotification } from '../core/notify.js';
 import { getEntity, logActivity } from './entity.js';
 import { activeUsers, refLink } from './mentions.js';
-import { escalationsHeld, levelHolders, levelsOf, resolveRole, resolveSeat, seatHolders, seatOfRow, seatsHeld, type EscalationColumns, type SeatColumns } from './task-seat.js';
+import { escalationsHeld, heldFilters, levelHolders, levelsOf, resolveRole, resolveSeat, seatHolders, seatOfRow, seatsHeld, type EscalationColumns, type SeatColumns } from './task-seat.js';
 export { activeUsers, mentionsIn, notifyMentions, refLink } from './mentions.js';
 
 const any = (tx: unknown) => tx as Kysely<any>;
 const REF_RE = /^([a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*):(.{1,64})$/;
 
-interface RefTarget { kind: 'entity' | 'document'; key: string; id: string; label: string; permission: Permission }
+interface RefTarget { kind: 'entity' | 'document' | 'duty'; key: string; id: string; label: string; permission: Permission }
 /** Giải ref ⇒ bản ghi có thật + quyền cần để giao việc / ghi chú. */
 async function target(tx: unknown, tenantId: string, ref: string): Promise<RefTarget> {
   const m = REF_RE.exec(ref);
   if (!m) throw Errors.validation(`ref "${ref}" phải dạng <module>.<loại>:<id>`, { field: 'ref' });
   const [, key, id] = m as unknown as [string, string, string];
+  // [2026-12-21 07:38 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — work of a duty: seen through the workspace, closed by signing
+  if (key === 'core.duty') {
+    const d = await any(tx).selectFrom('workspace_duties').select('duty_type').where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+    if (!d) throw Errors.notFound(`nghĩa vụ ${id}`);
+    return { kind: 'duty', key, id, label: String(d.duty_type), permission: 'documents:write' };
+  }
   const e = getEntity(key);
   if (e) {
     const r = await any(tx).selectFrom(e.storage.table).select('id').where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
@@ -99,6 +105,8 @@ export const taskCompleteAction = defineAction({
     const mine = cur.seat_scope_type ? !!me && ((await seatsHeld(ctx.data.tx, ctx.tenant.id, me, [cur as SeatColumns])).length > 0 || (await escalationsHeld(ctx.data.tx, ctx.tenant.id, me, [cur as EscalationColumns])).length > 0) : ctx.actor.id === `user:${cur.assignee_user_id}`;
     if (!mine && ctx.actor.id !== cur.created_by) throw Errors.forbidden('Chỉ người được giao hoặc người giao mới đóng việc');
     if (cur.status !== 'open') throw Errors.conflict('Việc đã đóng');
+    if (cur.carry_duty_id) throw Errors.conflict('Việc này giữ phần còn lại của một nghĩa vụ: đóng bằng kiểm lại (core.duty.settle), không đóng hay huỷ tay'); // [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024)
+    if (cur.duty_id) throw Errors.conflict('Việc này đóng bằng ký chốt nghĩa vụ (core.duty.sign), không đóng tay'); // [2026-12-21 07:38 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024)
     const r = await any(ctx.data.tx).updateTable('entity_tasks').set({ status: cancel ? 'cancelled' : 'done', done_by: ctx.actor.id, done_at: sql`now()` })
       .where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
     const t = await target(ctx.data.tx, ctx.tenant.id, String(cur.ref));
@@ -113,21 +121,29 @@ export const taskCompleteAction = defineAction({
  */
 export const myTasksAction = defineAction({
   id: 'core.task.mine', title: 'Việc của tôi', permission: 'documents:read', effect: 'read', idempotency: 'natural',
-  input: z.object({ status: z.enum(['open', 'done', 'cancelled']).default('open') }), output: z.object({ tasks: z.array(Task) }),
+  input: z.object({ status: z.enum(['open', 'done', 'cancelled']).default('open') }), output: z.object({ tasks: z.array(Task), truncated: z.boolean() }),
   expose: { http: { method: 'GET', path: '/api/v1/tasks/mine' }, mcp: true, ai: 'read' },
   async handler(ctx, { status }) {
     const me = /^user:(\d+)$/.exec(ctx.actor.id)?.[1];
-    if (!me) return { tasks: [] };
+    if (!me) return { tasks: [], truncated: false };
     // Việc của người này, cộng việc của những ghế người này ĐANG giữ (tính lúc đọc: đổi người giữ ghế thì việc đi theo ghế).
     const base = () => any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('status', '=', status)
       .orderBy(sql`due_date IS NULL`).orderBy('due_date').orderBy('id');
-    const own = await base().where('assignee_user_id', '=', me).limit(200).execute();
-    const seated = await seatsHeld(ctx.data.tx, ctx.tenant.id, me, (await base().where('seat_scope_type', 'is not', null).limit(1000).execute()) as unknown as (SeatColumns & Record<string, unknown>)[]);
-    const escalated = await escalationsHeld(ctx.data.tx, ctx.tenant.id, me, (await base().where('escalated_at', 'is not', null).limit(1000).execute()) as unknown as (EscalationColumns & Record<string, unknown>)[]);
+    // [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024), L-230 — lọc theo người gọi ngay trong câu hỏi, đọc tiếp tới khi đủ; bị cắt thì nói (truncated)
+    const SHOW = 200, PAGE = 500, MOST = 5000, f = await heldFilters(ctx.data.tx, ctx.tenant.id, me);
+    const own = await base().where('assignee_user_id', '=', me).limit(SHOW + 1).execute();
+    const escalated = await base().where('escalated_at', 'is not', null).where(f.escalated).limit(SHOW + 1).execute();
+    const seated: Record<string, unknown>[] = []; let cut = false;
+    for (let at = 0; seated.length <= SHOW; at += PAGE) {
+      const page = await base().where('seat_scope_type', 'is not', null).where(f.role).offset(at).limit(PAGE).execute() as unknown as (SeatColumns & Record<string, unknown>)[];
+      seated.push(...await seatsHeld(ctx.data.tx, ctx.tenant.id, me, page));
+      if (page.length < PAGE) break;
+      if (at + PAGE >= MOST) { cut = true; break; }
+    }
     const rank = (r: Record<string, unknown>) => `${r.due_date ? new Date(r.due_date as string).toISOString().slice(0, 10) : '9999'}:${String(r.id).padStart(19, '0')}`;
-    const rows = [...new Map([...own, ...seated, ...escalated].map((r) => [String(r.id), r])).values()].sort((x, y) => rank(x).localeCompare(rank(y))).slice(0, 200);
-    const tasks = rows.map(toTask);
-    return { tasks: [...tasks.filter((t) => t.overdue), ...tasks.filter((t) => !t.overdue)] };
+    const all = [...new Map([...own, ...seated, ...escalated].map((r) => [String(r.id), r])).values()].sort((x, y) => rank(x).localeCompare(rank(y)));
+    const tasks = all.slice(0, SHOW).map(toTask);
+    return { truncated: cut || all.length > SHOW, tasks: [...tasks.filter((t) => t.overdue), ...tasks.filter((t) => !t.overdue)] };
   },
 });
 
@@ -148,23 +164,35 @@ export const refTasksAction = defineAction({
 // [2026-12-21 09:07 AM Johnny Chu - Chu Hoàng Anh] L1-08 (ADR-0022) — quét việc ghế quá hạn: chuyển cho vai leo thang ở cấp gần nhất có người, ghi lý do vào lịch sử
 /**
  * `core.task.escalate` — moves each open seat task that is overdue and has an escalation role to the nearest level (the seat's own unit, then each parent,
- * then the whole tenant) where someone holds that role, once. Run it on a schedule; running it again moves nothing twice. Reports tasks nobody could receive.
+ * then the whole tenant) where someone holds that role, once. Run it on a schedule; running it again moves nothing twice. Moves about 200 at a time;
+ * tasks nobody could receive are counted and stepped over, so they never hold back the ones behind them.
  * @bizcity-role DOC EVT
  */
 export const taskEscalateAction = defineAction({
   id: 'core.task.escalate', title: 'Chuyển việc quá hạn lên cấp trên', permission: 'documents:write', effect: 'write', idempotency: 'natural', sideEffects: ['documents'],
   input: z.object({}), output: z.object({ escalated: z.number().int(), unresolved: z.number().int() }), expose: { http: { method: 'POST', path: '/api/v1/tasks/escalate' } },
   async handler(ctx) {
-    const rows = await any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('status', '=', 'open')
+    const page = (after: string) => any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('status', '=', 'open').where('id', '>', after)
       .where('seat_scope_type', 'is not', null).where('escalated_at', 'is', null)
       .where(sql<boolean>`(escalate_role IS NOT NULL OR escalate_tenant_role_id IS NOT NULL)`)
       .where(sql<boolean>`((due_at IS NOT NULL AND due_at < now()) OR (due_at IS NULL AND due_date IS NOT NULL AND due_date < (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))`)
-      .orderBy('id').limit(200).forUpdate().skipLocked().execute();
+      .orderBy('id').limit(200).forUpdate().skipLocked().execute() as Promise<Record<string, unknown>[]>;
     let escalated = 0, unresolved = 0;
-    for (const r of rows) {
-      const levels = await levelsOf(ctx.data.tx, ctx.tenant.id, r as unknown as SeatColumns);
-      let level: string | null = null, holders: string[] = [];
-      for (const l of levels ?? []) { holders = await levelHolders(ctx.data.tx, ctx.tenant.id, r as unknown as EscalationColumns, l); if (holders.length) { level = l; break; } }
+    // Cùng ghế, cùng vai leo thang ⇒ cùng người nhận trong một lượt chạy.
+    const known = new Map<string, { level: string | null; holders: string[] }>();
+    const receiver = async (r: SeatColumns & EscalationColumns) => {
+      const k = [r.seat_scope_type, r.seat_scope_id, r.escalate_role, r.escalate_tenant_role_id].join('|');
+      let got = known.get(k);
+      if (!got) {
+        got = { level: null, holders: [] };
+        for (const l of await levelsOf(ctx.data.tx, ctx.tenant.id, r) ?? []) { const holders = await levelHolders(ctx.data.tx, ctx.tenant.id, r, l); if (holders.length) { got = { level: l, holders }; break; } }
+        known.set(k, got);
+      }
+      return got;
+    };
+    // [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024), L-231 — trước đây chỉ đọc 200 việc đầu: đủ 200 việc không ai nhận được là mọi việc sau kẹt mãi
+    for (let rows = await page('0'); rows.length; rows = rows.length < 200 || escalated >= 200 ? [] : await page(String(rows.at(-1)!.id))) for (const r of rows) {
+      const { level, holders } = await receiver(r as unknown as SeatColumns & EscalationColumns);
       if (!level) { unresolved++; continue; }
       await any(ctx.data.tx).updateTable('entity_tasks').set({ escalated_at: sql`now()`, escalated_level: level }).where('tenant_id', '=', ctx.tenant.id).where('id', '=', r.id).execute();
       const t = await target(ctx.data.tx, ctx.tenant.id, String(r.ref));

@@ -50,6 +50,12 @@ export type ScopeResolver = (req: FastifyRequest) => Promise<AuthzResourceContex
 export const SCOPE_REASONS = { TENANT: 'AUTHZ-SCOPE-TENANT', NO_LOCATION: 'AUTHZ-SCOPE-NO-LOCATION', NOT_USER: 'AUTHZ-SCOPE-NOT-USER' } as const;
 
 let catalogCache: { size: number; map: Map<string, CatalogEntry> } | null = null;
+// [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — the seat decisions read the same permission catalog
+/**
+ * Permission catalog of the running code (core + modules) used by every authorization decision.
+ * @bizcity-role GRD
+ */
+export const permissionCatalog = (): Promise<Map<string, CatalogEntry>> => catalog();
 async function catalog(): Promise<Map<string, CatalogEntry>> {
   const { listModulePermissions } = await import('../auth.js');
   const size = listModulePermissions().length;

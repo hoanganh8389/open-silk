@@ -1,0 +1,15 @@
+{
+ "_note": "Sổ nợ OpenSilk Lint (bizcity_lint@1): phát hiện đã biết, CHƯA chắc là lỗi. Chỉ được giảm (debt --shrink); lập lại cần PR có người duyệt.",
+ "schema": "bizcity_lint_debt@1",
+ "repo": "my-app",
+ "policy_hash": "388055a32b4d1dbac2dc9d496a2b76a8dbffef3759575916bf91416d003e6787",
+ "commit": null,
+ "rules": {
+  "LINT-001": "0.2.0",
+  "LINT-002": "0.1.0",
+  "LINT-003": "0.1.0",
+  "LINT-004": "0.2.0",
+  "LINT-005": "0.1.0"
+ },
+ "known": []
+}
