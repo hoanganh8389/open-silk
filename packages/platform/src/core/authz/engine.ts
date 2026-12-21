@@ -276,7 +276,7 @@ export function batchAuthorize(input: Omit<AuthorizeInput, 'permission'>, permis
 
 /**
  * Phạm vi được phép cho truy vấn báo cáo / xuất: hợp các phạm vi của lần gán sống có luật Cho khớp (không điều kiện tài nguyên),
- * trừ khi có luật Cấm khớp. Route dùng `requested ∩ allowed`; rỗng là rỗng — không bao giờ "rỗng = tất cả".
+ * trừ khi có luật Cấm khớp: Cấm ở BẤT KỲ nơi nào cũng làm rỗng cả kết quả (hàm thuần, không có cây đơn vị để loại đúng nơi). Route gọi `allowedScope`. Route dùng `requested ∩ allowed`; rỗng là rỗng — không bao giờ "rỗng = tất cả".
  * @bizcity-role GRD
  */
 export function scopeOf(input: Omit<AuthorizeInput, 'resource'>): AuthzScopeResult {
