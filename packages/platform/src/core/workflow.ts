@@ -53,7 +53,9 @@ const transitionSchema = z.object({
   // [2026-11-10 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — S029-25 đợt 1 (RV-R1-11, DOCUMENT 1.4.0 §5.1, R-WF-17): sod: warn — ghi dấu người lập tự chuyển, không chặn
   sod: z.union([z.boolean(), z.literal('warn')]).default(false),
   owner: permission.optional().describe('Chỉ người lập được chuyển, trừ khi có quyền này'),
-  requires: z.array(z.enum(['reason'])).default([]),
+  // [2026-12-21 09:34 AM Johnny Chu - Chu Hoàng Anh] L1-09 (BL-05) — điều kiện của hồ sơ ngoại lệ: bằng chứng bắt buộc, người khác kiểm lại, điều kiện đóng
+  requires: z.array(z.enum(['reason', 'evidence', 'no_open_items'])).default([]),
+  other_than: z.array(z.string().regex(/^[a-z][a-z0-9-]*$/)).default([]).describe('Người chuyển phải khác người đã làm các chuyển này trên chứng từ (người khác kiểm lại)'),
   ledger: z.boolean().default(false).describe('Chuyển này nộp / huỷ sự việc kế toán (R-WF-3)'),
   blocked: z.record(z.union([stateName, z.literal('*')]), z.string().min(1)).default({}).describe('Thông báo riêng khi đang ở trạng thái không chuyển được; "*" = mọi trạng thái còn lại'),
   denied: z.string().min(1).optional(),
@@ -88,7 +90,18 @@ const normalize = (r: RawSpec): WorkflowSpec => ({
  * @bizcity-role CTR DOC
  */
 // [2026-11-10 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — S029-25 đợt 1 (RV-R1-11, DOCUMENT 1.4.0 §5.1, R-WF-17): id để ghi dấu tự duyệt
-export interface WorkflowDoc { id?: string | null; status: string; createdBy?: string | null; levelsRequired?: number | null }
+export interface WorkflowDoc {
+  id?: string | null; status: string; createdBy?: string | null; levelsRequired?: number | null;
+  /** Actors who already performed each transition on this document (for `other_than`); omit and such a transition is refused. */
+  performedBy?: Readonly<Record<string, readonly string[]>>;
+  /** Items still open (for `requires: [no_open_items]`); omit and such a transition is refused. */
+  openItems?: number | null;
+}
+/**
+ * Inputs a transition may ask for: a reason, evidence references (non-empty strings), or both.
+ * @bizcity-role CTR DOC
+ */
+export interface WorkflowInput { reason?: string; evidence?: readonly string[] }
 /**
  * Actor performing a workflow transition: id and a permission check function.
  * @bizcity-role CTR DOC GRD
@@ -160,6 +173,7 @@ function semanticErrors(s: WorkflowSpec): string[] {
     // R-WF-3: chỉ chuyển sang đã duyệt / hoàn tất / huỷ, hoặc rút khỏi đã duyệt / hoàn tất, mới chạm sổ.
     const touches = ['approved', 'in_progress', 'done', 'cancelled'].includes(groupOf(t.to) ?? '') || t.from.every((st) => ['approved', 'in_progress', 'done'].includes(groupOf(st) ?? ''));
     if (t.ledger && !touches) out.push(`${at}: ledger chỉ dùng cho chuyển sang nhóm approved / done / cancelled hoặc rút khỏi approved / done (R-WF-3)`);
+    for (const v of t.other_than) if (!Object.hasOwn(s.transitions, v)) out.push(`${at}.other_than: chuyển "${v}" chưa khai`);
     if (t.sod && t.owner) out.push(`${at}: sod (người chuyển khác người lập) và owner (chỉ người lập) loại trừ nhau`);
   }
   for (const [verb, t] of Object.entries(s.transitions)) {
@@ -199,14 +213,14 @@ export class Workflow {
    * Quyết định một chuyển: ném CONFLICT (trạng thái không cho), FORBIDDEN (thiếu quyền, tách nhiệm, không phải người lập),
    * VALIDATION_ERROR (thiếu lý do). Trả trạng thái đích; chưa ghi gì.
    */
-  plan(verb: string, doc: WorkflowDoc, actor: WorkflowActor, input: { reason?: string } = {}): WorkflowStep {
+  plan(verb: string, doc: WorkflowDoc, actor: WorkflowActor, input: WorkflowInput = {}): WorkflowStep {
     // [2026-11-10 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — S029-25 đợt 1 (RV-R1-11, DOCUMENT 1.4.0 §5.1, R-WF-17): plan ghi dấu tự duyệt; allowed() chỉ hỏi, không ghi
     const step = this.decide(verb, doc, actor, input);
     if (step.selfApproved) noteSelfApproval({ objectType: this.spec.type, objectId: doc.id, verb, from: step.from, to: step.to, createdBy: doc.createdBy! });
     return step;
   }
 
-  private decide(verb: string, doc: WorkflowDoc, actor: WorkflowActor, input: { reason?: string }): WorkflowStep {
+  private decide(verb: string, doc: WorkflowDoc, actor: WorkflowActor, input: WorkflowInput): WorkflowStep {
     const t = this.transition(verb);
     const from = doc.status;
     const blocked = () => Errors.conflict(t.blocked[from] ?? t.blocked['*'] ?? `${this.spec.label} đang "${this.label(from)}": không ${t.title.toLowerCase()} được`);
@@ -231,14 +245,28 @@ export class Workflow {
     if (t.owner && doc.createdBy && doc.createdBy !== actor.id && !actor.can(t.owner)) {
       throw Errors.forbidden(`Bạn chỉ ${t.title.toLowerCase()} được ${this.spec.label.toLowerCase()} do chính mình lập`);
     }
-    if (t.requires.includes('reason') && !input.reason?.trim()) throw Errors.validation(`Cần ghi lý do khi ${t.title.toLowerCase()}`);
+    // [2026-12-21 09:34 AM Johnny Chu - Chu Hoàng Anh] L1-09 (BL-05) — người khác kiểm lại, rồi gom đủ điều còn thiếu vào MỘT lỗi
+    if (t.other_than.length) {
+      if (!doc.performedBy) throw Errors.forbidden(`Chưa có lịch sử người làm: không chứng minh được người ${t.title.toLowerCase()} khác người đã ${t.other_than.map((v) => this.transition(v).title.toLowerCase()).join(' / ')}`);
+      const same = t.other_than.find((v) => doc.performedBy![v]?.includes(actor.id));
+      if (same) throw Errors.forbidden(`Người ${t.title.toLowerCase()} phải khác người đã ${this.transition(same).title.toLowerCase()} ${this.spec.label.toLowerCase()} (người khác kiểm lại)`);
+    }
+    const missing: { need: 'reason' | 'evidence' | 'no_open_items'; open?: number }[] = [];
+    if (t.requires.includes('reason') && !input.reason?.trim()) missing.push({ need: 'reason' });
+    if (t.requires.includes('evidence') && !input.evidence?.some((e) => e.trim())) missing.push({ need: 'evidence' });
+    if (t.requires.includes('no_open_items') && !(doc.openItems === 0)) missing.push({ need: 'no_open_items', ...(typeof doc.openItems === 'number' ? { open: doc.openItems } : {}) });
+    if (missing.length === 1 && missing[0]!.need === 'reason') throw Errors.validation(`Cần ghi lý do khi ${t.title.toLowerCase()}`, { missing });
+    if (missing.length) {
+      const say = (m: (typeof missing)[number]) => m.need === 'reason' ? 'lý do' : m.need === 'evidence' ? 'bằng chứng đính kèm' : m.open ? `còn ${m.open} mục chưa xử lý` : 'chưa biết còn mục nào chưa xử lý';
+      throw Errors.validation(`Chưa ${t.title.toLowerCase()} được ${this.spec.label.toLowerCase()}: thiếu ${missing.map(say).join('; ')}`, { missing });
+    }
     return { verb, from, to, group: this.group(to)!, level, ledger: t.ledger, ...(t.sod === 'warn' && self ? { selfApproved: true } : {}) };
   }
 
   /** Các chuyển người này làm được với chứng từ này (giao diện hiện nút, AI biết bước kế). */
   allowed(doc: WorkflowDoc, actor: WorkflowActor): string[] {
     return Object.keys(this.spec.transitions).filter((verb) => {
-      try { this.decide(verb, doc, actor, { reason: 'x' }); return true; } catch { return false; }
+      try { this.decide(verb, doc, actor, { reason: 'x', evidence: ['x'] }); return true; } catch { return false; }
     });
   }
 }
