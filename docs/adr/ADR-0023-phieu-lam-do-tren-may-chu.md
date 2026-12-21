@@ -2,7 +2,8 @@
 
 <!-- [2026-12-21 11:52 AM Johnny Chu - Chu Hoàng Anh] L1-12 (lane 1) -->
 
-**Status:** Proposed. Implements the workspace requirements FR68–FR72, FR75 and FR82 of open-ketoan `docs/dac-ta-nghiep-vu/khong-gian-lam-viec`. Three choices need the owner's confirmation, marked *(owner to confirm)*.
+<!-- [2026-12-21 06:56 PM Johnny Chu - Chu Hoàng Anh] L1-12 — owner confirmed the limits (256 KB, 50 per person, no expiry) -->
+**Status:** Accepted (2026-12-21). Implements the workspace requirements FR68–FR72, FR75 and FR82 of open-ketoan `docs/dac-ta-nghiep-vu/khong-gian-lam-viec`. The owner confirmed the limits below on 2026-12-21.
 **Lane:** lane 1 (L1-12), case L1-C13.
 
 ## Context
@@ -17,8 +18,8 @@ A document being typed lives only in the browser tab. It does not follow the per
 4. **The place and type are fixed at the first save** (`branchId`, `warehouseId`, `docType`, `docRef`). Changing seat or branch later does not move the draft (FR68).
 5. **Source change.** The app stores the source's revision as `baseRev`; `core.draft.get` with `currentRev` reports `sourceChanged` (FR71). The core does not compare contents.
 6. **Handover (FR82).** The owner names a person and the permission the next step needs. The core checks that this person holds that permission at the draft's place (the same engine decision as for a signed document) and refuses otherwise. The draft moves only when that person accepts; until then the owner keeps it and the person sees it under `incoming`.
-7. **Limits** *(owner to confirm)*: 256 KB of content per draft, 50 open drafts per person. The 20-tab limit of the screen stays a screen rule; the server never closes a draft on its own.
-8. **No automatic expiry** *(owner to confirm)*. Drafts stay until discarded. Clearing the machine at sign-out (FR81) is the screen's job and does not delete server drafts.
+7. **Limits** *(owner confirmed 2026-12-21)*: 256 KB of content per draft, 50 open drafts per person. The 20-tab limit of the screen stays a screen rule; the server never closes a draft on its own.
+8. **No automatic expiry** *(owner confirmed 2026-12-21)*. Drafts stay until discarded. Clearing the machine at sign-out (FR81) is the screen's job and does not delete server drafts.
 9. **Not stored here:** money totals the app can recompute, permissions, secrets.
 
 ## Consequences
