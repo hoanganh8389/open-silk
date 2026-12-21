@@ -615,9 +615,13 @@ if (isMain) {
     const to = opt('--den', today); const from = opt('--tu', to);
     if (![from, to].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) || from > to) { console.error('--tu / --den cần YYYY-MM-DD và --tu ≤ --den'); process.exit(2); }
     const days = []; for (let d = from; d <= to; d = new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)) days.push(d);
-    const snapshots = days.map((d) => growthSnapshot(here, opt('--ref', 'origin/main'), d));
+    // [2026-12-21 06:40 PM Johnny Chu - Chu Hoàng Anh] FL-GROW — mất ref / repo: KHÔNG ném lỗi thô, KHÔNG ghi số 0; ngày đó ghi `not_measured` + lý do, không vào lịch sử, thoát 3.
+    const snap = (d) => { try { return growthSnapshot(here, opt('--ref', 'origin/main'), d); } catch (e) { return { schema: GROWTH_SCHEMA, date: d, timezone: 'Asia/Ho_Chi_Minh', repo: REPO, status: 'not_measured', unreadable: true, reason: String(e.message).slice(0, 200) }; } };
+    const snapshots = days.map(snap);
+    const unreadable = snapshots.filter((x) => x.unreadable);
     console.log(flag('--json') ? JSON.stringify(snapshots, null, 2) : growthMarkdown(snapshots));
-    if (flag('--ghi-lich-su')) console.error(`lịch sử: thêm ${appendHistory(path.join(here, 'docs/trust/failure-ledger-growth.jsonl'), snapshots)} bản`);
+    if (flag('--ghi-lich-su')) console.error(`lịch sử: thêm ${appendHistory(path.join(here, 'docs/trust/failure-ledger-growth.jsonl'), snapshots.filter((x) => !x.unreadable))} bản`);
+    if (unreadable.length) { console.error(`không đo được ${unreadable.length} ngày: ${unreadable[0].reason}`); process.exit(3); }
     process.exit(0);
   }
   const FILE = val('--tep', path.join(here, 'docs/LOI-DA-GAP.md')); const NO = val('--no', path.join(here, 'tools/kiem-loi-da-gap.no.json'));
