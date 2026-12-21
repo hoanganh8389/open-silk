@@ -239,3 +239,16 @@ export async function lanGanTheoChiNhanh(conn: Db, tenantId: string, userId?: st
   }
   return out;
 }
+
+// [2026-12-21 11:47 AM Johnny Chu - Chu Hoàng Anh] L1-12 (ADR-0023) — hỏi "người này làm được việc đó ở nơi này không" cho bàn giao; không ghi bằng chứng, không cần users:write vì kết quả chỉ dùng để chọn người nhận
+/**
+ * Whether a user of the tenant may do `permission` at the location of `resource` (the decision of `authorizeDocument`, taken for `userId`).
+ * Records nothing. For picking who a piece of work can be handed to; do not return its trace to the caller.
+ * @bizcity-role GRD
+ */
+export async function canUserDo(tenantId: string, userId: string, permission: Permission, resource: AuthzResourceContext, purpose: AuthzPurpose = 'operate', conn: Db = db): Promise<boolean> {
+  const { roles, assignments, authzVersion } = await loadAuthzSnapshot(conn, tenantId, userId);
+  // Không có vị trí thì bộ tính coi mọi phạm vi đều chứa — người chỉ có quyền ở một chi nhánh không được lợi từ đó.
+  const usable = located(resource) ? assignments : assignments.filter((a) => a.scopes.some((x) => x.kind === 'all'));
+  return explain({ principal: { kind: 'user', id: userId }, permission, purpose, resource, now: new Date(), authzVersion, catalog: await catalog(), assignments: usable, roles }).allowed;
+}

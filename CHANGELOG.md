@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-21 11:52 AM Johnny Chu - Chu Hoàng Anh] L1-12 -->
+- **Platform (ADR-0023):** unfinished documents are kept on the server, per person (`core.draft.save / mine / get / discard / handover / accept`, `DRAFT_ACTIONS`, core migration 0032). Versioned, the place is fixed at the first save, a changed source is reported, and a handover moves the draft only when the other person accepts. A draft is not a document: no number, stock or ledger. New `canUserDo(tenantId, userId, permission, place)` asks whether another user may do something at a place.
 <!-- [2026-12-21 09:37 AM Johnny Chu - Chu Hoàng Anh] L1-09 -->
 - **Platform (workflow):** three conditions for cases that need follow-up, all optional in a workflow file. `requires: [evidence]` needs evidence references, `requires: [no_open_items]` refuses while `doc.openItems` is not 0, and `other_than: [verb]` needs someone other than whoever did that step (`doc.performedBy`). A refused transition names everything still missing in one error (`details.missing`). `allowed()` ignores the input conditions so buttons still show.
 <!-- [2026-12-21 09:07 AM Johnny Chu - Chu Hoàng Anh] L1-08 -->
