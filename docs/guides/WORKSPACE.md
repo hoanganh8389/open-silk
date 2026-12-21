@@ -16,10 +16,11 @@ import { createServer } from '@bizcity/server';
 const server = await createServer({ modules, migrations, workspace: true });
 ```
 
-The app must also supply two things only it knows, in a file of its own (see `wiring.mjs` in the sample):
+The app must also supply what only it knows, in a file of its own (see `wiring.mjs` in the sample):
 
 - **the unit tree**, through the `MASTERDATA` port. A read error must reach the core as an error. Returning an empty tree instead turns "cannot tell" into "nothing here".
 - **the staff list**, through `WORKSPACE_ROSTER`, if you want coverage. Without it, coverage says "not measured".
+- **the store calendar**, through `WORKSPACE_CALENDAR`, if any store closes its day after midnight or sits in another time zone (see below).
 
 ## 2. Declare a desk, its data and a duty
 
@@ -66,6 +67,34 @@ What each answer means:
 | `expected()` of a duty returns `null` | coverage says "not measured" for that duty type |
 | `madeBy: ['user:12']` | that person cannot sign, if the permission declares `separation: 'not_creator'` |
 | `madeBy: []` with separation | nobody can sign: the maker is unknown. Return `['system']` when no person made it |
+
+### When a store's day does not end at midnight
+
+<!-- [2026-12-22 12:35 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) -->
+
+Needs the release after 0.9.9. Give each place its time zone and cut-off:
+
+```js
+import { WORKSPACE_CALENDAR } from '@bizcity/platform/core/workspace/calendar';
+providePort(WORKSPACE_CALENDAR, ({ tx, tenantId }) => ({
+  // same order as asked; `at` = the moment in question; null = cannot tell
+  rules: async (places, at) => places.map((p) => settingsInForce(p, at)),   // { timeZone: 'Asia/Ho_Chi_Minh', cutoff: '04:00', version: '3' }
+}));
+```
+
+With a cut-off of 04:00, a sale at 02:00 on the 22nd belongs to the 21st.
+
+| | With the port | Without it |
+|---|---|---|
+| Day of a desk or block when none is asked for | the day of the chosen seat's place | Vietnam, from 00:00 |
+| Due time of a duty without `dueAt` | the end of that day at its place | the date only |
+| The port fails or returns `null` | blocks say `WS-CALENDAR-UNAVAILABLE`; `core.duty.sync` counts `withoutCalendar` | — |
+
+- Stamp your own records with the same rule: `await placeDay(ctx.data.tx, ctx.tenant.id, { type: 'branch', id }, happenedAt)`. Pass the time of the event, not the time it arrived.
+- Keep the history of the setting, and answer for `at`. Let a new cut-off begin with a new business day, otherwise two days overlap.
+- A changed cut-off never moves a due time already given or a day already signed.
+- Answer for `tenant` and `org_unit` too: people with those seats open a desk as well.
+- On your schedule, name the day: `core.duty.sync` ahead for the coming day, `core.duty.reevaluate` for the day before as well as the current one.
 
 ### When a day closes with something left
 
@@ -177,6 +206,6 @@ For Open Kế toán. None of this is done by the core, and an app counts as conn
 | Branch limits (`branch_scope`) | compare results with the setting on and off before replacing a filter by `workspaceWhere`. A tenant with it off sees more today; do not change that silently |
 | BL-14 (control figures) | declare each figure's source with its expected count, so "missing" and "0" differ |
 | BL-25 (desks by role) | desk templates replace the list of cards per role |
-| BL-30 (store day) | one duty per store and business date; the store calendar and the checks stay in the app, a region uses `dutyAsSource` |
+| BL-30 (store day) | one duty per store and business date; the cut-off setting and the checks stay in the app and reach the core through `WORKSPACE_CALENDAR` and `check`, a region uses `dutyAsSource` |
 | M09 (goods on the way) | two ends, two seats. The receiver's seat does not open the sender's side |
 | Caches | key by `workspaceCacheKey(...)` from `@bizcity/platform/core/workspace/seats`, or clear them in `session.onWipe` |

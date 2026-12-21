@@ -20,7 +20,8 @@ import { callerLocale, LOCALES, messagesOf } from '../core/i18n.js';
 import { sendNotification } from '../core/notify.js';
 import { findPort } from '../core/ports.js';
 import { registerUserMetaKeys } from '../core/user-meta.js';
-import { authorizeSeat, contextOf, guarded, locatePlace, openWorkspace, openWorkspaces, publicSeat, requireSeatOf, seatIdOf, seatScope, seatViewer, seatWhere, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
+import { calendarUnavailable } from '../core/workspace/calendar.js';
+import { authorizeSeat, businessDay, contextOf, guarded, locatePlace, onItsDay, openWorkspace, openWorkspaces, publicSeat, requireSeatOf, seatIdOf, seatScope, seatViewer, seatWhere, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
 import { findWorkspaceSource, resolveDesk, WORKSPACE_ROSTER, workspaceRegistry } from '../core/workspace/registry.js';
 import { answerHandover, checkDuty, claimTask, dutyDefs, dutySeatRole, escalateOf, expectedDuties, findDutyRow, offerCarry, offerHandover, providerContext, reevaluateDuties, reopenDuty, seatHolds, settleCarry, signDuty, syncDuties, viewDuty } from './workspace-duty.js';
 import { taskEscalateAction } from './collab.js';
@@ -45,7 +46,7 @@ async function opened(ctx: ActionContext, seat: string | undefined, o: { remembe
   const saved = !seat && o.remember ? await ctx.userMeta.get(WORKSPACE_SEAT_KEY) as string | undefined : undefined;
   const ws = await openWorkspace(ctx.data.tx, ctx.legacyAuth, { seat: seat ?? saved, businessDate: o.businessDate });
   const usable = ws.seats.filter((s) => s.selectable);
-  return !seat && !saved && o.remember && usable.length === 1 ? { ...ws, current: usable[0]! } : ws;
+  return !seat && !saved && o.remember && usable.length === 1 ? onItsDay({ ...ws, current: usable[0]! }, o.businessDate) : ws;
 }
 
 // ── desk frame ───────────────────────────────────────────────────────────────────────────
@@ -115,6 +116,7 @@ export const workspaceBlockAction = defineAction({
     const gate = await gateFor(ws, cur, b, off);
     if (gate.state !== 'ok') return { ...base, state: gate.state, reason: gate.reason };
     if (!b.source) return { ...base, state: 'ok' as const, reason: null };
+    if (ws.calendar?.state === 'unknown') return { ...base, state: 'source_failed' as const, reason: R.CALENDAR_UNAVAILABLE }; // [2026-12-22 12:20 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — no figures for a guessed day
     const scope = await seatScope(ws, cur, b.permission, b.purpose);
     const got = await guarded(ctx.data.tx, async () => {
       const out = await findWorkspaceSource(b.source!)!.load({ ...providerContext(ctx.data.tx, ws.tenantId, ws.businessDate, b.source!.split('.')[0]!), seat: { id: cur.id, role: cur.role, place: cur.place }, scope, where: (c) => seatWhere(scope, c) });
@@ -185,7 +187,7 @@ export const workspaceQueueAction = defineAction({
     const seated = [...rows.values()].filter((x) => x.row.seat_scope_type).map((x) => x.row as SeatColumns), at = await locateSeats(tx, ws.tenantId, seated);
     const duties = [...rows.values()].map((x) => x.row.duty_id).filter((x) => x != null).map(String);
     const steps = new Map((duties.length ? await any(tx).selectFrom('workspace_duties').select(['id', 'step', 'duty_type']).where('id', 'in', duties).execute() as Row[] : []).map((d) => [String(d.id), d]));
-    const defs = new Map((await dutyDefs(tx, ws.tenantId)).map((d) => [d.type, d])), today = ws.businessDate;
+    const defs = new Map((await dutyDefs(tx, ws.tenantId)).map((d) => [d.type, d])), today = businessDay(ws.now); // a task somebody dated by hand has no store calendar; a duty carries its hour
     const items = [...rows.values()].map(({ row, seats: ids }): QueueItem => {
       const claimer = row.claimed_by_user_id && String(row.claimed_by_user_id), duty = row.duty_id != null ? steps.get(String(row.duty_id)) : undefined;
       const due = row.due_date ? (row.due_date instanceof Date ? row.due_date.toISOString() : String(row.due_date)).slice(0, 10) : null, dueAt = row.due_at ? new Date(row.due_at).toISOString() : null;
@@ -308,7 +310,7 @@ export const dutyReopenAction = defineAction({
  */
 export const dutySyncAction = defineAction({
   id: 'core.duty.sync', title: 'Lập nghĩa vụ trong ngày', permission: 'documents:write', effect: 'write', idempotency: 'natural', sideEffects: ['documents'], input: z.object({ businessDate: z.string().date() }),
-  output: z.object({ created: z.number().int(), existing: z.number().int(), withoutSeat: z.number().int(), unknownTypes: z.array(z.string()) }), expose: { http: { method: 'POST', path: '/api/v1/workspace/duties/sync' } },
+  output: z.object({ created: z.number().int(), existing: z.number().int(), withoutSeat: z.number().int(), withoutCalendar: z.number().int(), unknownTypes: z.array(z.string()) }), expose: { http: { method: 'POST', path: '/api/v1/workspace/duties/sync' } },
   handler: (ctx, { businessDate }) => syncDuties(ctx.data.tx, ctx.tenant.id, businessDate, ctx.actor.id),
 });
 /**
@@ -332,6 +334,7 @@ export const workspaceCoverageAction = defineAction({
   id: 'core.workspace.coverage', title: 'Độ phủ người và việc', permission: 'users:write', effect: 'read', idempotency: 'natural', input: z.object({ businessDate: Day }), output: CoverageSchema, expose: { http: { method: 'GET', path: '/api/v1/workspace/coverage' } },
   async handler(ctx, { businessDate }) {
     const tx = ctx.data.tx, me = await opened(ctx, undefined, { businessDate }), tenantId = ctx.tenant.id, off = await disabledGatedModules(tenantId, tx);
+    if (me.calendar?.state === 'unknown') throw calendarUnavailable(); // [2026-12-22 12:20 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024)
     const roster = await guarded(tx, async () => findPort<{ people(): Promise<readonly { ref: string; name: string; userId: string | null }[] | null> }>(WORKSPACE_ROSTER.name, { tx, auth: ctx.legacyAuth, tenantId, actionId: 'core.workspace.coverage', effect: 'read', dryRun: false })?.people() ?? null);
     const people = roster.ok ? roster.value : null;
     const users = await any(tx).selectFrom('users').select('id').where('tenant_id', '=', tenantId).where('is_active', '=', true).orderBy('id').execute() as Row[];

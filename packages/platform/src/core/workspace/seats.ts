@@ -7,9 +7,9 @@
  *   writes  are decided with exactly one seat, against the stored record; deny rules of the person's other roles still win
  * Scope answers keep four cases apart: all / some / empty / unknown. Unknown (unit tree or master data unavailable) is a state to show, never an empty list.
  */
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { sql, type RawBuilder } from 'kysely';
-import { ERROR_CATALOG, ERROR_CODES, WORKSPACE_CONTRACT, WORKSPACE_REASONS as R, type WorkspaceContextInfo, type WorkspacePlace, type WorkspaceReason, type WorkspaceScope, type WorkspaceSeat } from '@bizcity/contracts';
+import { WORKSPACE_CONTRACT, WORKSPACE_REASONS as R, type WorkspaceCalendarInfo, type WorkspaceContextInfo, type WorkspacePlace, type WorkspaceReason, type WorkspaceScope, type WorkspaceSeat } from '@bizcity/contracts';
 import type { Db } from '../../db/client.js';
 import { currentActionScope } from '../audit.js';
 import { ADMIN_ROLES, type AuthContext, type Permission } from '../auth.js';
@@ -17,17 +17,12 @@ import { explain, ORG_PATH_SEP, scopeContains, scopeOf } from '../authz/engine.j
 import { permissionCatalog } from '../authz/scope.js';
 import { loadAuthzSnapshots, type AuthzSnapshot } from '../authz/store.js';
 import type { AuthzAssignment, AuthzPurpose, AuthzRecord, AuthzResourceContext, AuthzRole } from '../authz/types.js';
-import { AppError, Errors } from '../errors.js';
+import { Errors } from '../errors.js';
 import { EMPTY_ORG_SCOPES, masterdataFor, type OrgScopeInfo } from '../masterdata-port.js';
+import { businessDay, calendarAt } from './calendar.js';
+import { guarded, workspaceError } from './guard.js';
 
-/**
- * Error carrying a stable workspace reason in `details.reason`.
- * @bizcity-role GRD FND
- */
-export function workspaceError(kind: 'forbidden' | 'conflict' | 'validation' | 'not_ready', reason: WorkspaceReason, message: string, more: Record<string, unknown> = {}): AppError {
-  const code = { forbidden: ERROR_CODES.FORBIDDEN, conflict: ERROR_CODES.CONFLICT, validation: ERROR_CODES.VALIDATION, not_ready: ERROR_CODES.NOT_READY }[kind];
-  return new AppError(code, message, ERROR_CATALOG[code].http, { reason, ...more });
-}
+export { businessDay, guarded, workspaceError };
 
 /**
  * Seat plus what the engine needs; the extra fields stay on the server.
@@ -52,6 +47,8 @@ export interface Workspace {
   snapshot: AuthzSnapshot; treeVersion: string; seats: ServerSeat[]; current: ServerSeat | null;
   /** Why no seat is chosen although one was asked for. Never silently replaced by another, wider seat. */
   issue: WorkspaceReason | null;
+  /** Calendar `businessDate` came from; null when the caller named the day. */
+  calendar: WorkspaceCalendarInfo | null;
 }
 
 type PrimaryPolicy = (role: string, facts: { scopedAssignments: number }) => 'tenant' | 'none';
@@ -65,11 +62,6 @@ let primaryPolicy = defaultPolicy;
 export function definePrimarySeatPolicy(policy: PrimaryPolicy | null): void { primaryPolicy = policy ?? defaultPolicy; }
 
 const sha = (x: unknown): string => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 24);
-/**
- * Calendar day in Vietnam, the platform's business day.
- * @bizcity-role FND
- */
-export const businessDay = (d: Date): string => new Date(d.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
 /** Role key without the engine's `system:` prefix (`tenant:<id>` stays). */
 const roleKeyOf = (roleId: string): string => roleId.replace(/^system:/, '');
 /**
@@ -78,19 +70,6 @@ const roleKeyOf = (roleId: string): string => roleId.replace(/^system:/, '');
  */
 export const seatIdOf = (role: string, place: WorkspacePlace): string => `${role}@${place.type}${place.id ? `:${place.id}` : ''}`;
 const PREVIEW = 'preview:';
-
-/**
- * Run a read that may fail (another owner's code) without breaking the caller's transaction.
- * @bizcity-role FND DAT
- */
-export async function guarded<T>(conn: Db, fn: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; error: unknown }> {
-  if (!conn.isTransaction) { try { return { ok: true, value: await fn() }; } catch (error) { return { ok: false, error }; } }
-  const name = sql.id(`ws_${randomUUID().replaceAll('-', '')}`);
-  await sql`SAVEPOINT ${name}`.execute(conn);
-  try { const value = await fn(); await sql`RELEASE SAVEPOINT ${name}`.execute(conn); return { ok: true, value }; } catch (error) {
-    await sql`ROLLBACK TO SAVEPOINT ${name}`.execute(conn); return { ok: false, error };
-  }
-}
 
 /** Ask the owner of the unit tree about these places; `null` = it cannot answer now. */
 async function treeOf(conn: Db, tenantId: string, places: readonly WorkspacePlace[]): Promise<OrgScopeInfo | null> {
@@ -135,7 +114,17 @@ export async function openWorkspace(conn: Db, auth: AuthContext, opts: { seat?: 
   const userId = /^user:(\d{1,18})$/.exec(auth.actor)?.[1];
   if (auth.kind !== 'user' || !userId) throw workspaceError('forbidden', R.NO_SEAT, 'Ghế làm việc chỉ dành cho người dùng đã đăng nhập, không dùng khoá API');
   const facts = await loadFacts(conn, auth.tenantId, [userId]);
-  return build(conn, auth, userId, facts, opts);
+  return onItsDay(build(conn, auth, userId, facts, opts), opts.businessDate);
+}
+// [2026-12-22 12:20 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024), L-232
+/**
+ * Put the workspace on the business day of its chosen seat (without one: of the tenant), unless the caller named a day.
+ * @bizcity-role RNT
+ */
+export async function onItsDay(ws: Workspace, named: string | undefined): Promise<Workspace> {
+  if (named) return ws;
+  const got = await calendarAt(ws.conn, ws.tenantId, ws.current?.place ?? { type: 'tenant' }, ws.now);
+  return { ...ws, businessDate: got.date, calendar: got.info };
 }
 /**
  * Seats of several people, for reports: the number of queries does not grow with the number of people. Inactive accounts are left out.
@@ -206,7 +195,7 @@ function build(conn: Db, auth: AuthContext, userId: string, facts: Facts, opts: 
     issue = asked.startsWith(PREVIEW) ? R.PREVIEW_READ_ONLY
       : rows.some((r) => r.revoked && (r.id === asked || seatIdOf(r.role ?? `tenant:${r.tenant_role_id}`, raw.get(`ura:${r.id}`)!) === asked)) ? R.SEAT_REVOKED : R.SEAT_UNKNOWN;
   } else if (hit && !hit.selectable) issue = hit.reason;
-  return { conn, auth, tenantId: auth.tenantId, userId, now, businessDate: opts.businessDate ?? businessDay(now), snapshot: snap, treeVersion: info ? sha(treePart(info, seats)) : 'unavailable', seats, current: hit?.selectable ? hit : null, issue };
+  return { conn, auth, tenantId: auth.tenantId, userId, now, businessDate: opts.businessDate ?? businessDay(now), snapshot: snap, treeVersion: info ? sha(treePart(info, seats)) : 'unavailable', seats, current: hit?.selectable ? hit : null, issue, calendar: null };
 }
 
 /**
@@ -216,7 +205,7 @@ function build(conn: Db, auth: AuthContext, userId: string, facts: Facts, opts: 
 export function contextOf(ws: Workspace): WorkspaceContextInfo {
   const usable = ws.seats.filter((s) => s.selectable).map((s) => [s.id, s.validTo]);
   return { contract: WORKSPACE_CONTRACT, permissionVersion: ws.snapshot.authzVersion, treeVersion: ws.treeVersion, seatId: ws.current?.id ?? null, businessDate: ws.businessDate,
-    asOf: ws.now.toISOString(), seatEndsAt: ws.current?.validTo ?? null,
+    asOf: ws.now.toISOString(), seatEndsAt: ws.current?.validTo ?? null, ...(ws.calendar ? { calendar: ws.calendar } : {}),
     contextId: sha([ws.tenantId, ws.userId, ws.current?.id ?? null, ws.snapshot.authzVersion, ws.treeVersion, ws.businessDate, usable]) };
 }
 /**

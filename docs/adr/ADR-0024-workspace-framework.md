@@ -65,6 +65,20 @@ Reproduced by tests on the first version: signing with a declared difference clo
 
 The person who signs may also be the one who takes the remainder, for a store with one lead. Consequence for apps: `check` must stop reporting a carried code once the matter is resolved, otherwise the remainder stays open.
 
+## Amendment 2: the business day belongs to the place
+
+<!-- [2026-12-22 12:35 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) -->
+
+The first version worked out "today" as UTC+7 from midnight for everyone. At 02:00 a store that closes its day at 04:00 opened the desk of the next day, and the work of its running day was already overdue and moved up.
+
+15. **The app owns the calendar, the core does the arithmetic.** The port `WORKSPACE_CALENDAR` returns, for each place and moment, a time zone and a cut-off. The core never stores them. One set of functions gives the day of a desk, the due time of a duty and the `business_date` of a module's records (`placeDay`).
+16. **A day starts at the cut-off and lasts until the next one starts**, also when clocks change (23 or 25 hours).
+17. **A duty is due when its day ends**, unless `expected` gave an hour. The due time is written when the duty is created. Later calendar changes move neither a due time nor a signed day.
+18. **An unknown calendar is said.** The desk opens, its blocks answer `WS-CALENDAR-UNAVAILABLE`, and a duty is created without an hour and gets it at the next sync. Naming the day in the request always works.
+19. **Without the port nothing changes.** Vietnam, 00:00.
+
+Tasks that people date by hand keep the platform's day. A region has one answer of its own, which the app chooses.
+
 ## Not decided here
 
-Business calendars, time windows of a store day, limits on how late data may arrive, and what a difference means. The app supplies them through `expected` and `check`.
+Opening hours and days off, time windows inside a store day, limits on how late data may arrive, and what a difference means. The app supplies them through `expected` and `check`.

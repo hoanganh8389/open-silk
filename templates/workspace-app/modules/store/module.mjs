@@ -2,7 +2,7 @@
 // [2026-12-21 07:52 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — everything a contributor declares for a desk: two desks, one data source, two duties. Imports only @bizcity/module-sdk.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineAction, defineDesk, defineDuty, defineModule, defineWorkspaceSource, dutyAsSource, Errors, sql, workspaceWhere, z } from '@bizcity/module-sdk';
+import { defineAction, defineDesk, defineDuty, defineModule, defineWorkspaceSource, dutyAsSource, Errors, sql, workspaceWhere, z, placeDay } from '@bizcity/module-sdk';
 
 const manifest = JSON.parse(readFileSync(new URL('./bizcity.module.json', import.meta.url), 'utf8'));
 const PLACE = { branch: 'branch_id', warehouse: 'warehouse_id' };
@@ -73,14 +73,16 @@ const file = defineAction({ id: 'store.order.export', title: 'Orders as CSV', pe
   output: z.object({ csv: z.string() }), expose: { http: { method: 'GET', path: '/api/v1/m/store/orders.csv' } },
   async handler(ctx, input) { return { csv: ['id,customer,amount', ...(await read(ctx, input)).rows.map((r) => `${r.id},${r.customer},${r.amount}`)].join('\n') }; } });
 const create = defineAction({ id: 'store.order.create', title: 'Create an order', permission: 'store:order-create', seat: 'required', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-  input: z.object({ businessDate: z.string().date(), warehouse: z.string().regex(/^\d+$/), customer: z.string().min(1).max(80), amount: z.string().regex(/^\d+(\.\d{1,2})?$/) }), output: z.object({ id: z.string() }),
+  input: z.object({ businessDate: z.string().date().optional(), warehouse: z.string().regex(/^\d+$/), customer: z.string().min(1).max(80), amount: z.string().regex(/^\d+(\.\d{1,2})?$/) }), output: z.object({ id: z.string() }),
   expose: { http: { method: 'POST', path: '/api/v1/m/store/orders' } },
   async handler(ctx, i) {
     // `seat: 'required'`: the core has already bound the seat named by the header to the person's live seats. The place comes from the stored warehouse, not from the request.
     const { rows: [w] } = await sql`SELECT parent_id::text AS branch FROM store_places WHERE tenant_id = ${ctx.tenant.id} AND kind = 'warehouse' AND id = ${i.warehouse}`.execute(ctx.data.tx);
     if (!w) throw Errors.notFound('Warehouse not found');
     await ctx.seat.require('store:order-create', { branchId: w.branch, warehouseId: i.warehouse });
-    const { rows: [r] } = await sql`INSERT INTO store_orders (tenant_id, business_date, branch_id, warehouse_id, customer, amount, cost, created_by) VALUES (${ctx.tenant.id}, ${i.businessDate}, ${w.branch}, ${i.warehouse}, ${i.customer}, ${i.amount}, 0, ${ctx.actor.id}) RETURNING id::text`.execute(ctx.data.tx);
+    // [2026-12-22 12:45 AM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — no day named: the business day of that store now, by the same calendar as its desk
+    const day = i.businessDate ?? await placeDay(ctx.data.tx, ctx.tenant.id, { type: 'branch', id: w.branch }, new Date());
+    const { rows: [r] } = await sql`INSERT INTO store_orders (tenant_id, business_date, branch_id, warehouse_id, customer, amount, cost, created_by) VALUES (${ctx.tenant.id}, ${day}, ${w.branch}, ${i.warehouse}, ${i.customer}, ${i.amount}, 0, ${ctx.actor.id}) RETURNING id::text`.execute(ctx.data.tx);
     return { id: r.id };
   } });
 
