@@ -198,6 +198,25 @@ export function indexTests(root) {
   walk(root); return idx;
 }
 const ROOT_UNKNOWN = /chưa rõ|chưa chứng minh/i;
+// [2026-12-21 11:40 AM Johnny Chu - Chu Hoàng Anh] FL-CASE — bảo vệ cấp ca: biên nhận vẫn là cấp TỆP (junit không có mã ca), nên đánh dấu thêm khi tệp chứa ca KHÔNG bảo vệ thật.
+//   (1) tên ca tự khai "đang lỗi": [lỗ còn] / [đang lỗi] / (đang lỗi) — ca ghi hiện trạng sai, PASS của nó không chứng minh phòng được lỗi;
+//   (2) `it.fails` / `test.fails` trong mã tệp test ở đúng commit đo — vitest báo PASS khi ca lỗi như kỳ vọng.
+//   Chỉ thêm trường; không đổi `verified` cấp tệp (chỉ số cũ giữ nguyên, so sánh được qua các ngày).
+export const CASE_GUARD_VERSION = 'fl-case-guard@1';
+const OPEN_CASE_NAME = /\[(?:lỗ còn|đang lỗi)\]|\((?:lỗ còn|đang lỗi)\)/i;
+const EXPECTED_FAIL_CALL = /(?<![\w$.])(?:it|test)\.fails\s*\(/;
+/** `names` = tên các ca của tệp trong lượt đo; `source` = mã tệp test ở commit đo (hoặc null). Trả mã bảo vệ hoặc null. */
+export function caseGuardOf(names = [], source = null) {
+  if (names.some((n) => OPEN_CASE_NAME.test(n))) return 'known-open-case';
+  if (typeof source === 'string' && source.split('\n').some((l) => !/^\s*(?:\/\/|\*|\/\*)/.test(l) && EXPECTED_FAIL_CALL.test(l))) return 'expected-fail';
+  return null;
+}
+/** Chỉ số cấp ca (cách tính `fl-case-guard@1`): verified cấp tệp VÀ không có ca không-bảo-vệ trong tệp. Song song với chỉ số cũ, không thay. */
+export function caseLevelVerified(recs) {
+  const fixed = recs.filter((r) => r.status === 'đã sửa' || r.status === 'luật');
+  const ok = fixed.filter((r) => r.learningState === 'verified' && !r.caseGuard);
+  return { numerator: ok.length, denominator: fixed.length, fileLevelOnly: fixed.filter((r) => r.learningState === 'verified' && r.caseGuard).map((r) => r.legacyId), method: CASE_GUARD_VERSION };
+}
 /** Trạng thái học (Canon FL §4) từ bằng chứng thật, không từ chữ. */
 export function learningStateOf(rec, receipts = []) {
   const mine = receipts.filter((x) => x.failureId === rec.failureId);
@@ -213,7 +232,7 @@ export function learningStateOf(rec, receipts = []) {
     return { good, blocked: !good && bad.length ? bad[0] : null };
   };
   const judged = allFound ? rec.testRefs.map(judge) : [];
-  if (allFound && judged.every((j) => j.good)) { const g = judged[0].good; return { state: 'verified', note: `biên nhận ${g.provenance ?? '?'} · ${rec.testRefs.map((t) => (splitRef(t.name).repo ? `${splitRef(t.name).repo}:` : '') + t.paths[0]).join(' + ')} · commit ${String(g.commit).slice(0, 8)} · ${rec.controlProof === 'red-green' ? 'có đối chứng đỏ/xanh' : rec.controlProof === 'stale' ? 'đối chứng cũ (test đã đổi)' : 'chưa có đối chứng (test trên bản lỗi)'}` }; }
+  if (allFound && judged.every((j) => j.good)) { const g = judged[0].good; const caseGuard = judged.map((j) => j.good.guard).find(Boolean) ?? null; return { state: 'verified', caseGuard, note: `biên nhận ${g.provenance ?? '?'} · ${rec.testRefs.map((t) => (splitRef(t.name).repo ? `${splitRef(t.name).repo}:` : '') + t.paths[0]).join(' + ')} · commit ${String(g.commit).slice(0, 8)} · ${rec.controlProof === 'red-green' ? 'có đối chứng đỏ/xanh' : rec.controlProof === 'stale' ? 'đối chứng cũ (test đã đổi)' : 'chưa có đối chứng (test trên bản lỗi)'}` }; }
   const red = judged.find((j) => j.blocked)?.blocked;
   if (red) return { state: 'candidate', note: `có lượt ${red.result} không cũ hơn lượt PASS: ${red.path} (${red.runId})` };
   const stale = mine.find((x) => x.stale); const dirty = mine.find((x) => x.dirty);
@@ -226,13 +245,13 @@ export function learningStateOf(rec, receipts = []) {
   return { state: 'candidate', note: rec.preventionTests.length || rec.checkers.length ? 'có tên test / máy kiểm nhưng chưa có biên nhận chạy' : 'chưa nêu test / máy kiểm ở cột Cách phòng' };
 }
 /** Biên nhận suy từ bằng chứng Trust ĐÃ CÓ (docs/trust/trust-evidence.json) — không kho mới. `shaOf(path)` = sha256 tệp hiện tại (null nếu không còn) ⇒ tệp test đổi sau lần đo ⇒ `stale`. */
-export function receiptsFromEvidence(ev, records, shaOf) {
+export function receiptsFromEvidence(ev, records, shaOf, sourceOf = () => null) {
   const out = [];
   for (const rec of records) for (const t of rec.testRefs) {
     const f = t.status === 'found' ? ev.files?.[t.paths[0]] : null; if (!f) continue;
     const ok = f.exit === 0 && f.tests?.length > 0 && f.tests.every((x) => x.status === 'pass');
     out.push({ failureId: rec.failureId, repo: REPO, at: ev.at, path: t.paths[0], commit: ev.commit, runId: `trust-evidence@${ev.at}`, result: ok ? 'PASS' : f.exit === 0 ? 'UNKNOWN' : 'FAIL',
-      provenance: ev.db ? 'LOCAL+DB' : 'LOCAL', dirty: ev.dirty === true, stale: shaOf(t.paths[0]) !== f.sha });
+      provenance: ev.db ? 'LOCAL+DB' : 'LOCAL', dirty: ev.dirty === true, stale: shaOf(t.paths[0]) !== f.sha, guard: caseGuardOf((f.tests ?? []).map((x) => x.name ?? ''), sourceOf(t.paths[0])) });
   }
   return out;
 }
@@ -248,7 +267,7 @@ export async function receiptsFromLedger(ledger, records, repoName, repoDir) {
     const at = Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((x) => [x[1], decode(x[2])]));
     const raw = (at.file ?? (/[./\\]/.test(at.classname ?? '') ? at.classname : '')).replace(/\\/g, '/');
     const file = path.isAbsolute(raw) ? path.relative(root, raw).replace(/\\/g, '/') : raw.replace(/^\.\//, '');
-    return { file, status: /<(failure|error)\b/.test(m[2] ?? '') ? 'fail' : /<skipped\b/.test(m[2] ?? '') ? 'skip' : 'pass' };
+    return { file, name: at.name ?? '', status: /<(failure|error)\b/.test(m[2] ?? '') ? 'fail' : /<skipped\b/.test(m[2] ?? '') ? 'skip' : 'pass' };
   });
   const runs = E.listRuns(ledger).filter((r) => r.state === 'COMMITTED' && E.verifyRun(ledger, r.run_id).ok).map((r) => r.manifest)
     .filter((m) => String(m.repo ?? '').split('/').pop() === repoName)
@@ -265,7 +284,8 @@ export async function receiptsFromLedger(ledger, records, repoName, repoDir) {
       const commit = m.source?.commit ?? null;
       const then = commit ? git('rev-parse', `${commit}:${p}`) : null;
       const result = hit.some((c) => c.status === 'fail') ? 'FAIL' : hit.some((c) => c.status === 'skip') || m.status !== 'PASS' ? 'UNKNOWN' : 'PASS';
-      out.push({ failureId: rec.failureId, repo: repoName, path: p, commit, runId: m.run_id, at: m.started_at, result,
+      const guard = caseGuardOf(hit.map((c) => c.name), commit ? git('show', `${commit}:${p}`) : null);
+      out.push({ failureId: rec.failureId, repo: repoName, path: p, commit, runId: m.run_id, at: m.started_at, result, guard,
         provenance: m.environment?.type ?? 'unknown', dirty: m.source?.dirty !== false, stale: then === null || then !== git('hash-object', '--', p) });
     }
   }
@@ -359,7 +379,7 @@ export function knowledge(rows, opts = {}) {
       if (c.invalid.length) rec.confirmationInvalid = c.invalid;
     }
     rec.receipts = (opts.receipts ?? []).filter((x) => x.failureId === rec.failureId);
-    const ls = learningStateOf(rec, opts.receipts ?? []); rec.learningState = ls.state; rec.learningNote = ls.note;
+    const ls = learningStateOf(rec, opts.receipts ?? []); rec.learningState = ls.state; rec.learningNote = ls.note; rec.caseGuard = ls.caseGuard ?? null;
     return rec;
   });
 }
@@ -512,7 +532,7 @@ function measureDay(dir, ref, date) {
   const resolve = resolverFor(idx);
   const shaOf = (p) => { const b = blob(p); return b === null ? null : sha256(b); };
   const ev = json('docs/trust/trust-evidence.json');
-  const recs = knowledge(rows, { resolve, shaOf, receipts: ev ? receiptsFromEvidence(ev, knowledge(rows, { resolve }), shaOf) : [],
+  const recs = knowledge(rows, { resolve, shaOf, receipts: ev ? receiptsFromEvidence(ev, knowledge(rows, { resolve }), shaOf, (p) => blob(p)?.toString('utf8') ?? null) : [],
     controls: json('docs/trust/fl-doi-chung.json')?.controls ?? [], confirmations: json('docs/trust/xac-nhan-nguyen-nhan.json')?.entries ?? [] });
   const index = json('docs/silk/index.json');
   const linked = new Set();
@@ -540,7 +560,7 @@ export function growthSnapshot(dir, ref, date) {
     ledger: { ids: recs.length, byLevel: Object.fromEntries([0, 1, 2, 3, 4].map((p) => [`P${p}`, recs.filter((r) => r.prevention === p).length])), formErrors: errors.length },
     protection: { fixed: repaired.length, fixedWithTestRef: repaired.filter((r) => r.prevention >= 2).length, testDebt: fixedNoTest.length,
       missingOrAmbiguous: recs.filter((r) => r.testRefs.some((t) => t.status === 'missing' || t.status === 'ambiguous') || r.missingTests?.length).length,
-      verified: evidence ? { numerator: fixed.filter((r) => r.learningState === 'verified').length, denominator: fixed.length } : { status: 'not_measured', reason: 'commit không có docs/trust/trust-evidence.json' } },
+      verified: evidence ? { numerator: fixed.filter((r) => r.learningState === 'verified').length, denominator: fixed.length, caseLevel: caseLevelVerified(recs) } : { status: 'not_measured', reason: 'commit không có docs/trust/trust-evidence.json' } },
     silk: silkIds ? { total: silkIds.length, business: now.silks.filter((s) => s.kind !== 'trust').length, trust: now.silks.filter((s) => s.kind === 'trust').length } : { status: 'not_measured', reason: 'commit không có docs/silk/index.json' },
     linkage: silkIds ? { linkedCases: fixed.filter((r) => now.linked.has(r.legacyId)).length, eligibleCases: fixed.length } : { status: 'not_measured', reason: 'không có chỉ mục Silk' },
     inheritance: { status: 'not_measured', reason: 'chưa có biên nhận của repo nhận tự chạy ca liên quan' },
@@ -595,9 +615,13 @@ if (isMain) {
     const to = opt('--den', today); const from = opt('--tu', to);
     if (![from, to].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) || from > to) { console.error('--tu / --den cần YYYY-MM-DD và --tu ≤ --den'); process.exit(2); }
     const days = []; for (let d = from; d <= to; d = new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)) days.push(d);
-    const snapshots = days.map((d) => growthSnapshot(here, opt('--ref', 'origin/main'), d));
+    // [2026-12-21 06:40 PM Johnny Chu - Chu Hoàng Anh] FL-GROW — mất ref / repo: KHÔNG ném lỗi thô, KHÔNG ghi số 0; ngày đó ghi `not_measured` + lý do, không vào lịch sử, thoát 3.
+    const snap = (d) => { try { return growthSnapshot(here, opt('--ref', 'origin/main'), d); } catch (e) { return { schema: GROWTH_SCHEMA, date: d, timezone: 'Asia/Ho_Chi_Minh', repo: REPO, status: 'not_measured', unreadable: true, reason: String(e.message).slice(0, 200) }; } };
+    const snapshots = days.map(snap);
+    const unreadable = snapshots.filter((x) => x.unreadable);
     console.log(flag('--json') ? JSON.stringify(snapshots, null, 2) : growthMarkdown(snapshots));
-    if (flag('--ghi-lich-su')) console.error(`lịch sử: thêm ${appendHistory(path.join(here, 'docs/trust/failure-ledger-growth.jsonl'), snapshots)} bản`);
+    if (flag('--ghi-lich-su')) console.error(`lịch sử: thêm ${appendHistory(path.join(here, 'docs/trust/failure-ledger-growth.jsonl'), snapshots.filter((x) => !x.unreadable))} bản`);
+    if (unreadable.length) { console.error(`không đo được ${unreadable.length} ngày: ${unreadable[0].reason}`); process.exit(3); }
     process.exit(0);
   }
   const FILE = val('--tep', path.join(here, 'docs/LOI-DA-GAP.md')); const NO = val('--no', path.join(here, 'tools/kiem-loi-da-gap.no.json'));
@@ -619,7 +643,7 @@ if (isMain) {
     let receipts = argv.includes('--bien-nhan') ? JSON.parse(readFileSync(path.resolve(argv[argv.indexOf('--bien-nhan') + 1]), 'utf8')) : [];
     const EV = path.join(here, 'docs/trust/trust-evidence.json');
     if (existsSync(EV)) { const shaOf = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
-      receipts = [...receiptsFromEvidence(JSON.parse(readFileSync(EV, 'utf8')), knowledge(rows, { resolve }), shaOf), ...receipts]; }
+      receipts = [...receiptsFromEvidence(JSON.parse(readFileSync(EV, 'utf8')), knowledge(rows, { resolve }), shaOf, (p) => (existsSync(path.join(here, p)) ? readFileSync(path.join(here, p), 'utf8') : null)), ...receipts]; }
     for (const [name, ledger] of pairs('--so-bang-chung')) {
       if (!repoDirs[name]) { console.error(`--so-bang-chung ${name}: thiếu --kho ${name}=<thư mục>`); process.exit(2); }
       receipts.push(...await receiptsFromLedger(ledger, knowledge(rows, { resolve }), name, repoDirs[name]));
