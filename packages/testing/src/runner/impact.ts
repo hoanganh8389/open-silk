@@ -65,7 +65,7 @@ export function scanText(raw: string): FileScan {
   const tags = [...raw.matchAll(IMPACT_TAG)].flatMap((m) => m[1]!.split(/[\s,]+/).filter(Boolean));
   const tagPaths = tags.filter((v) => !TAG_WORDS.includes(v)).sort();
   // [2026-12-19 06:23 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — regex /g có lastIndex: dùng search() thay test() để không giữ trạng thái giữa hai tệp
-  const importPaths = [...raw.matchAll(IMPORT_TAG)].flatMap((m) => m[1]!.split(/[\s,]+/).filter(Boolean)).sort();
+  const importPaths = [...raw.matchAll(IMPORT_TAG)].flatMap((m) => m[1]!.split(/\s[—–-]\s|\s\(/)[0]!.split(/[\s,]+/).filter(Boolean)).sort(); // prose after ` — ` / ` - ` / ` (` is not a path
   const broad = text.search(DYNAMIC_ANY) >= 0 && importPaths.length === 0 ? ['dynamic import with a computed path'] : [];
   const lists = SCAN.test(text);
   const tagged = raw.search(IMPACT_TAG) >= 0;

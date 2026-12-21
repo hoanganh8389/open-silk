@@ -230,3 +230,10 @@ test('ATM-4a không có thẻ imports: import(biến) vẫn broad', () => {
   const dir = fixture({ 'test/ld.test.mjs': LOADER('') });
   assert.ok(runOne(dir, ['src/c.ts']).broad.has('test/ld.test.mjs'));
 });
+
+test('ATM-4a thẻ imports: lời giải thích sau " — " không bị đọc là đường dẫn', () => {
+  const dir = fixture({ 'test/ld.test.mjs': LOADER('// @bizcity-impact imports mods — nạp mọi module theo tên\n'), 'mods/m1.ts': 'export const m = 1;\n' });
+  const r = runOne(dir, ['mods/m1.ts']);
+  assert.ok(!r.broad.has('test/ld.test.mjs'));
+  assert.ok(r.impacted.has('test/ld.test.mjs'));
+});
