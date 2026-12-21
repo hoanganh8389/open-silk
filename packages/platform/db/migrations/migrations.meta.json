@@ -191,6 +191,13 @@
       "reversible": true,
       "sha256": "9600d4f5c3d725977873873d8f4b304fccce91c5d40fb8a465e8f51bac154205",
       "down": "down/0031_platform_viec_leo_thang.sql"
+    },
+    {
+      "file": "0032_platform_phieu_lam_do.sql",
+      "since": "0.9.9",
+      "reversible": true,
+      "sha256": "8645b7ddb7eb1f423f1494dcb095839f31c96c4afc607cc3f319f7f9faced2d0",
+      "down": "down/0032_platform_phieu_lam_do.sql"
     }
   ]
 }
