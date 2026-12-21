@@ -184,6 +184,13 @@
       "reversible": true,
       "sha256": "a19854f1f355c6a7d49d804c5595c228e57a29b08a9da3d3248462abe636fa49",
       "down": "down/0030_platform_viec_cho_ngoi.sql"
+    },
+    {
+      "file": "0031_platform_viec_leo_thang.sql",
+      "since": "0.9.9",
+      "reversible": true,
+      "sha256": "9600d4f5c3d725977873873d8f4b304fccce91c5d40fb8a465e8f51bac154205",
+      "down": "down/0031_platform_viec_leo_thang.sql"
     }
   ]
 }

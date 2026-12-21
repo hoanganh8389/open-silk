@@ -1493,7 +1493,7 @@
    "masterdataFor": {"kind":"function","sig":"bec5d4b6b07727f6","params":["!0a276e36c919a771","!473287f8298dba71","!473287f8298dba71"]},
    "MasterdataPort": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"orgScopes":"!92eb1f69f7c09414#!e307ff8225af7934"}},
    "OrgScopeIds": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"branch":"!95fd5e34e312d864","orgUnit":"!95fd5e34e312d864","warehouse":"!95fd5e34e312d864"}},
-   "OrgScopeInfo": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"branch":"!72eb93567305b3e3","orgUnit":"!f8cac26f180ac097","warehouse":"!3a60b48346b6039d"}}
+   "OrgScopeInfo": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"branch":"!3559241f9d5cecd7","orgUnit":"!f8cac26f180ac097","warehouse":"!3a60b48346b6039d"}}
   },
   "@bizcity/platform/core/mcp": {
    "Json": {"kind":"type","sig":"d350c02c11a22bac"},
