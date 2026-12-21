@@ -44,6 +44,8 @@ const started = async (dir, url, use) => {
   child.stdout.on('data', (b) => { out += b; }); child.stderr.on('data', (b) => { out += b; });
   try { for (let i = 0; i < 300 && !/READY/.test(out) && child.exitCode === null; i += 1) await new Promise((ok) => { setTimeout(ok, 100); }); assert.match(out, /READY/, out.slice(-1500)); await use(`http://127.0.0.1:${port}/api/v1`); } finally { child.kill(); await done; }
 };
+/** The server's own readiness. Not its 'role' check: the test database is opened by its owner, which that check rightly refuses. */
+const ready = async (b) => { const r = await fetch(`${b}/system/health/ready`), h = await r.json(), c = (h.data ?? h.error?.details).checks; for (const k of ['database', 'schema', 'modules']) assert.equal(c[k], 'pass', JSON.stringify(h)); };
 let tmp, now, old;
 
 before(async () => {
@@ -81,7 +83,7 @@ test(`F10 upgrade from ${PREV}: data kept, backup restorable, 0033 undone and ap
     INSERT INTO tenant_roles (id, tenant_id, code, label, kind, created_by) VALUES (5, 1, 'keeper', 'Keeper', 'job', 'user:1'); INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, created_by) VALUES (1, 5, 'store:read', 'allow', 'user:1');
     INSERT INTO user_role_assignments (tenant_id, user_id, tenant_role_id, scope_type, scope_id, purpose, reason, granted_by) VALUES (1, 2, 5, 'warehouse', 70, 'operate', 'before the upgrade', 'user:1');
     INSERT INTO store_places (tenant_id, id, kind, parent_id, code, path) VALUES (1, 7, 'branch', NULL, 'S7', 'S7'), (1, 70, 'warehouse', 7, 'K1', 'S7\\K1');
-    INSERT INTO entity_tasks (tenant_id, entity_type, entity_id, title, assignee_user_id, created_by) VALUES (1, 'thing', '1', 'made before the upgrade', 2, 'user:1')`);
+    INSERT INTO entity_tasks (tenant_id, ref, title, assignee_user_id, created_by) VALUES (1, 'app.thing:1', 'made before the upgrade', 2, 'user:1')`);
   const cols = (await sqlOn(url, "SELECT table_name AS t, string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position) AS c FROM information_schema.columns WHERE table_schema = 'public' AND table_name IN ('tenants', 'users', 'tenant_roles', 'tenant_role_rules', 'user_role_assignments', 'entity_tasks', 'store_places') GROUP BY 1 ORDER BY 1"));
   assert.equal(cols.length, 7);
   const data = async (u) => Object.fromEntries(await Promise.all(cols.map(async ({ t, c }) => [t, await sqlOn(u, `SELECT ${c} FROM ${t} ORDER BY id`)]))), was = await data(url), backup = await copy('oc_t_wsf1_up', 'oc_t_wsf1_backup');
@@ -92,14 +94,14 @@ test(`F10 upgrade from ${PREV}: data kept, backup restorable, 0033 undone and ap
   assert.match(must(await node(now, ['--input-type=module', '-e', open], url), 'open the workspace'), /SEATS .*tenant:5@warehouse:70/, 'an assignment made before the upgrade is a seat, nobody had to grant it again');
 
   // way back 1: the copy taken before; way back 2: the old code on the new schema (additive); way back 3: undo 0033 on a copy
-  assert.deepEqual(await data(backup), was); await started(old, backup, async (b) => { assert.equal((await fetch(`${b}/system/health/live`)).status, 200); });
-  await started(old, url, async (b) => { assert.equal((await fetch(`${b}/system/health/live`)).status, 200); });
+  assert.deepEqual(await data(backup), was); await started(old, backup, async (b) => { await ready(b); });
+  await started(old, url, async (b) => { await ready(b); });
   const undo = await copy('oc_t_wsf1_up', 'oc_t_wsf1_undo'), name = '0033_platform_ban_lam_viec.sql';
   await sqlOn(undo, readFileSync(path.join(REPO, 'packages/platform/db/migrations/down', name), 'utf8')); await sqlOn(undo, 'DELETE FROM schema_migrations WHERE name = $1', [name]);
   assert.deepEqual(await data(undo), was); assert.deepEqual(await sqlOn(undo, "SELECT to_regclass('workspace_duties') AS t"), [{ t: null }]);
   assert.match(must(await node(now, ['ops.mjs', 'migrate'], undo), 'apply 0033 again'), /APPLIED 1/); assert.deepEqual(await data(undo), was);
 
   await started(now, url, async (b) => {
-    const r = await fetch(`${b}/system/health/ready`), h = await r.json(); assert.equal(r.status, 200, JSON.stringify(h)); assert.equal((await fetch(`${b}/workspace`)).status, 401, 'the workspace is mounted and asks who is there');
+    await ready(b); assert.equal((await fetch(`${b}/workspace`)).status, 401, 'the workspace is mounted and asks who is there');
   });
 });
