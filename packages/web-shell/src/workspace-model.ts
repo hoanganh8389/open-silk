@@ -21,7 +21,7 @@ export const WORKSPACE_ROUTES: ActionRoutes = {
   'core.duty.get': { method: 'GET', path: '/api/v1/workspace/duties/:id' }, 'core.duty.check': { method: 'POST', path: '/api/v1/workspace/duties/:id/check' },
   'core.duty.sign': { method: 'POST', path: '/api/v1/workspace/duties/:id/sign' }, 'core.duty.reopen': { method: 'POST', path: '/api/v1/workspace/duties/:id/reopen' },
   'core.duty.claim': { method: 'POST', path: '/api/v1/workspace/tasks/:id/claim' }, 'core.duty.handover': { method: 'POST', path: '/api/v1/workspace/tasks/:id/handover' },
-  'core.duty.answer': { method: 'POST', path: '/api/v1/workspace/tasks/:id/answer' },
+  'core.duty.answer': { method: 'POST', path: '/api/v1/workspace/tasks/:id/answer' }, 'core.duty.carry': { method: 'POST', path: '/api/v1/workspace/duties/:id/carry' }, 'core.duty.settle': { method: 'POST', path: '/api/v1/workspace/tasks/:id/settle' },
 };
 
 /**

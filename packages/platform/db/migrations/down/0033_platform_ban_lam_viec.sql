@@ -1,6 +1,6 @@
 -- [2026-12-21 07:32 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — bỏ nghĩa vụ, lượt kiểm, quyết định chốt và phần nhận việc / bàn giao: MẤT mọi chữ ký chốt của bàn làm việc (biên nhận trong audit_logs còn).
 -- Việc sinh từ nghĩa vụ bị xoá cùng nghĩa vụ; việc thường giữ nguyên.
-DELETE FROM entity_tasks WHERE duty_id IS NOT NULL;
+DELETE FROM entity_tasks WHERE duty_id IS NOT NULL OR ref LIKE 'core.duty:%';
 ALTER TABLE entity_tasks DROP CONSTRAINT IF EXISTS entity_tasks_claim_chk;
 DROP INDEX IF EXISTS entity_tasks_duty_uq;
 DROP INDEX IF EXISTS entity_tasks_duty_fk_idx;

@@ -93,13 +93,13 @@ test(`F10 upgrade from ${PREV}: data kept, backup restorable, 0033 undone and ap
   const open = "await import('./wiring.mjs'); const { db } = await import('@bizcity/platform/db/client'); const { openWorkspace } = await import('@bizcity/platform/core/workspace/seats'); const w = await openWorkspace(db, { tenantId: '1', actor: 'user:2', actorName: 'K', kind: 'user', role: 'staff', roles: ['staff'], permissions: new Set() }); console.log('SEATS ' + w.seats.map((s) => s.id).join(' ')); process.exit(0)";
   assert.match(must(await node(now, ['--input-type=module', '-e', open], url), 'open the workspace'), /SEATS .*tenant:5@warehouse:70/, 'an assignment made before the upgrade is a seat, nobody had to grant it again');
 
-  // way back 1: the copy taken before; way back 2: the old code on the new schema (additive); way back 3: undo 0033 on a copy
+  // way back 1: the copy taken before; way back 2: the old code on the new schema (additive); way back 3: undo 0034, then 0033, on a copy
   assert.deepEqual(await data(backup), was); await started(old, backup, async (b) => { await ready(b); });
   await started(old, url, async (b) => { await ready(b); });
-  const undo = await copy('oc_t_wsf1_up', 'oc_t_wsf1_undo'), name = '0033_platform_ban_lam_viec.sql';
-  await sqlOn(undo, readFileSync(path.join(REPO, 'packages/platform/db/migrations/down', name), 'utf8')); await sqlOn(undo, 'DELETE FROM schema_migrations WHERE name = $1', [name]);
+  const undo = await copy('oc_t_wsf1_up', 'oc_t_wsf1_undo'), names = ['0034_platform_chuyen_tiep.sql', '0033_platform_ban_lam_viec.sql'];
+  for (const name of names) { await sqlOn(undo, readFileSync(path.join(REPO, 'packages/platform/db/migrations/down', name), 'utf8')); await sqlOn(undo, 'DELETE FROM schema_migrations WHERE name = $1', [name]); }
   assert.deepEqual(await data(undo), was); assert.deepEqual(await sqlOn(undo, "SELECT to_regclass('workspace_duties') AS t"), [{ t: null }]);
-  assert.match(must(await node(now, ['ops.mjs', 'migrate'], undo), 'apply 0033 again'), /APPLIED 1/); assert.deepEqual(await data(undo), was);
+  assert.match(must(await node(now, ['ops.mjs', 'migrate'], undo), 'apply both again'), /APPLIED 2/); assert.deepEqual(await data(undo), was);
 
   await started(now, url, async (b) => {
     await ready(b); assert.equal((await fetch(`${b}/workspace`)).status, 401, 'the workspace is mounted and asks who is there');

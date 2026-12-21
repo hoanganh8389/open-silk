@@ -66,6 +66,23 @@ What each answer means:
 | `madeBy: ['user:12']` | that person cannot sign, if the permission declares `separation: 'not_creator'` |
 | `madeBy: []` with separation | nobody can sign: the maker is unknown. Return `['system']` when no person made it |
 
+### When a day closes with something left
+
+<!-- [2026-12-21 10:12 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024) -->
+
+List the codes that may be carried in `carryForward`, and say who hears about delays in `escalateRole`:
+
+```js
+defineDuty({ /* … */ seatRole: 'lead', escalateRole: 'region', carryForward: ['SMALL-CASH-DIFF'] });
+```
+
+1. The signer calls `core.duty.carry` with the revision, a reason and a new due time. `to` names another receiving seat; without it, the duty's own seat receives.
+2. Someone holding that seat takes the task with `core.duty.claim`.
+3. The signer signs with `carryForward` and a reason. Without step 2, or after new figures, the answer is `WS-CARRY-NOT-ACCEPTED`.
+4. The task stays open. Whoever took it closes it with `core.duty.settle`, which runs your `check` again. **Your check must stop reporting the code once the matter is resolved**, for example when the shortage has been booked.
+
+Run three operations on a schedule: `core.duty.sync` (create the duties of the day), `core.duty.reevaluate` (late data) and `core.task.escalate` (delays). The workspace mounts all three. Overdue duties and remainders then move to the nearest unit above where someone holds `escalateRole`. Coverage lists `NO_ESCALATION` where nobody does.
+
 Always filter with `c.where(...)` before you add up. Filtering the rows after a total has been computed leaks the total.
 
 ## 3. Limit your own lists, files and writes
@@ -136,7 +153,7 @@ The files still carry the number 0.9.8, because the number changes only in the r
 
 | | 0.9.8 | next release |
 |---|---|---|
-| Core migrations | up to 0027 | adds 0028 … 0033 |
+| Core migrations | up to 0027 | adds 0028 … 0034 |
 | Existing actions and routes | — | unchanged; `core.task.*` may return `assignee: null` (ADR-0022) |
 | Workspace routes | none | only with `workspace: true` |
 | Roles and rights of a tenant | — | unchanged |
@@ -151,7 +168,7 @@ The files still carry the number 0.9.8, because the number changes only in the r
 
 1. Turn `workspace` off. Data stays.
 2. Return to the 0.9.8 packages on the upgraded database: the new tables and columns are additions, and the old server starts on them.
-3. Undo migration 0033 with `packages/platform/db/migrations/down/0033_platform_ban_lam_viec.sql` and delete its row from `schema_migrations`. **This deletes every duty, check run and signature.** Evidence in `audit_logs` stays.
+3. Undo migration 0034, then 0033, with the files of the same name in `packages/platform/db/migrations/down/`, and delete their rows from `schema_migrations`. **This deletes every duty, check run and signature.** Evidence in `audit_logs` stays.
 4. Restore the backup.
 
 `packages/server/test/wsf-1-workspace-app.test.mjs` runs all of this on databases made by the published 0.9.8 files.

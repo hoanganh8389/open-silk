@@ -66,6 +66,7 @@ export async function checkWorkspace(opts: { permissions?: readonly string[] } =
   }
   for (const x of duties) {
     text(x.titleKey, x.type); permission(x.permission, x.type); permission(x.signPermission, x.type); if (x.reopenPermission) permission(x.reopenPermission, x.type); else add('note', 'WSK-REOPEN', x.type, 'no reopenPermission: once signed, nobody can reopen it');
+    if (!x.escalateRole) add('note', 'WSK-ESCALATE', x.type, 'no escalateRole: when it is overdue, nobody above hears about it');
     if (x.signPermission === x.permission) add('note', 'WSK-SIGN', x.type, 'the right to see is also the right to sign');
     if (!desks.some((d) => d.blocks.some((b) => b.kind === 'queue' || b.duty === x.type) && d.roles.includes(x.seatRole))) add('error', 'WSK-NO-DESK', x.type, `role "${x.seatRole}" does it, but has no desk with a queue or this closing block`);
   }

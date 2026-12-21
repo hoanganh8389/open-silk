@@ -52,6 +52,9 @@ export const WORKSPACE_REASONS = {
   RECEIVER_NOT_HOLDER: 'WS-RECEIVER-NOT-HOLDER',
   HANDOVER_NOT_OPEN: 'WS-HANDOVER-NOT-OPEN',
   REASON_REQUIRED: 'WS-REASON-REQUIRED',
+  // [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024) — a remainder needs someone who took it, and closes when the check no longer finds it
+  CARRY_NOT_ACCEPTED: 'WS-CARRY-NOT-ACCEPTED',
+  CARRY_NOT_SETTLED: 'WS-CARRY-NOT-SETTLED',
 } as const;
 /**
  * One of the `WORKSPACE_REASONS` codes.
@@ -317,7 +320,9 @@ export const DutyViewSchema = z.object({
   run: z.object({ revision: z.number().int().min(1), ruleVersion: z.number().int(), asOf: Instant, knownAt: Instant, check: DutyCheckSchema }).nullable(),
   decisions: z.array(z.object({ id: Id, kind: z.enum(['signed', 'reopened', 'recheck']), revision: z.number().int(), seatId: z.string().nullable(), by: z.string(), reason: z.string().nullable(), carriedForward: z.array(z.string()), at: Instant })),
   /** What the chosen seat may do now. A hint for buttons; the server decides again on every write. */
-  can: z.object({ check: z.boolean(), sign: z.boolean(), reopen: z.boolean() }),
+  can: z.object({ check: z.boolean(), sign: z.boolean(), reopen: z.boolean(), carry: z.boolean() }),
+  /** Open remainder of this duty: which differences of which revision, given to which seat, due when, and who took it. `stale`: whoever took it no longer holds that seat. */
+  carry: z.object({ taskId: Id, revision: z.number().int().min(1), codes: z.array(z.string()), reason: z.string(), dueAt: Instant, seat: z.object({ role: z.string(), place: WorkspacePlaceSchema }), state: z.enum(['waiting', 'accepted', 'stale']), acceptedBy: Id.nullable() }).nullable(),
 });
 /**
  * Duty as returned to a screen.
@@ -333,6 +338,8 @@ export const QueueItemSchema = z.object({
   key: z.string(), taskId: Id, ref: z.string(), title: z.string(), titleKey: TextKey.nullable(), dutyId: Id.nullable(), dutyType: z.string().nullable(), step: z.string(),
   seats: z.array(z.string()), due: Day.nullable(), dueAt: Instant.nullable(), overdue: z.boolean(),
   claim: z.enum(['none', 'mine', 'other', 'stale']), handoverToMe: z.boolean(), version: z.number().int(),
+  /** Set when the work is the remainder of a duty signed with a carry-forward. */
+  carry: z.object({ dutyId: Id, codes: z.array(z.string()), reason: z.string() }).nullable(),
 });
 /**
  * One entry of the work queue.
@@ -349,7 +356,7 @@ export const CoverageSchema = z.object({
   people: z.object({ measured: z.boolean(), total: z.number().int().nullable(), covered: z.number().int().nullable(),
     gaps: z.array(z.object({ ref: z.string(), name: z.string(), userId: Id.nullable(), reasons: z.array(z.enum(['NO_ACCOUNT', 'ACCOUNT_INACTIVE', 'NO_SEAT', 'SEAT_INACTIVE', 'DESK_MISSING', 'DESK_AMBIGUOUS', 'MISSING_PERMISSION'])) })) }),
   duties: z.object({ measured: z.boolean(), unknownTypes: z.array(z.string()), total: z.number().int().nullable(), covered: z.number().int().nullable(),
-    gaps: z.array(z.object({ key: z.string(), identity: DutyIdentitySchema, reasons: z.array(z.enum(['NO_HOLDER', 'NO_SIGNER', 'NOT_CREATED', 'CLAIM_STALE'])) })) }),
+    gaps: z.array(z.object({ key: z.string(), identity: DutyIdentitySchema, reasons: z.array(z.enum(['NO_HOLDER', 'NO_SIGNER', 'NOT_CREATED', 'CLAIM_STALE', 'NO_ESCALATION'])) })) }),
 });
 /**
  * Coverage report.

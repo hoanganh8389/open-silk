@@ -19,7 +19,7 @@ import { scopeContains } from '../core/authz/engine.js';
 import type { AuthzResourceContext } from '../core/authz/types.js';
 import { authorizeSeat, businessDay, guarded, locatePlace, openWorkspaces, requireSeatAccess, requireSeatOf, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
 import { findDuty, workspaceRegistry, type DutyDef, type WorkspaceProviderContext } from '../core/workspace/registry.js';
-import type { SeatColumns } from './task-seat.js';
+import { resolveSeat, type SeatColumns, type TaskSeat } from './task-seat.js';
 
 type Row = Record<string, any>;
 const any = (tx: unknown) => tx as Kysely<any>;
@@ -85,6 +85,15 @@ export async function dutySeatRole(tx: Db, tenantId: string, key: string): Promi
   const r = await any(tx).selectFrom('tenant_roles').select('id').where('tenant_id', '=', tenantId).where('code', '=', key).where('is_active', '=', true).executeTakeFirst();
   return r ? { seat_role: null, seat_tenant_role_id: String(r.id) } : null;
 }
+// [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024), L-229 — a duty carries its way up, like any other task of a seat
+/**
+ * Escalation columns of a duty type; both null when it declares none or the tenant has no such active role.
+ * @bizcity-role EVT
+ */
+export async function escalateOf(tx: Db, tenantId: string, def: DutyDef): Promise<{ escalate_role: string | null; escalate_tenant_role_id: string | null }> {
+  const r = def.escalateRole ? await dutySeatRole(tx, tenantId, def.escalateRole) : null;
+  return { escalate_role: r?.seat_role ?? null, escalate_tenant_role_id: r?.seat_tenant_role_id ?? null };
+}
 /**
  * Expected duties of one type, or null when the provider cannot tell.
  * @bizcity-role EVT
@@ -105,7 +114,7 @@ export async function syncDuties(tx: Db, tenantId: string, businessDate: string,
   for (const def of await dutyDefs(tx, tenantId)) {
     const list = await expectedDuties(tx, tenantId, def, businessDate);
     if (!list) { out.unknownTypes.push(def.type); continue; }
-    const seat = await dutySeatRole(tx, tenantId, def.seatRole);
+    const seat = await dutySeatRole(tx, tenantId, def.seatRole), up = await escalateOf(tx, tenantId, def);
     for (const d of list) {
       const ins = await sql<{ id: string }>`INSERT INTO workspace_duties (tenant_id, duty_type, place_type, place_id, business_date, time_window, object_key, step, created_by)
         VALUES (${tenantId}, ${d.type}, ${d.place.type}, ${d.place.id ?? null}, ${businessDate}, ${d.window}, ${d.object}, ${d.step}, ${actor}) ON CONFLICT DO NOTHING RETURNING id::text`.execute(tx);
@@ -113,8 +122,10 @@ export async function syncDuties(tx: Db, tenantId: string, businessDate: string,
       const id = ins.rows[0]?.id ?? (await findDutyRow(tx, tenantId, d))!.id;
       if (!seat) { out.withoutSeat++; continue; }
       const title = [t('vi', def.titleKey), d.object, d.window, businessDate].filter(Boolean).join(' · ').slice(0, 200);
-      await sql`INSERT INTO entity_tasks (tenant_id, ref, title, duty_id, seat_role, seat_tenant_role_id, seat_scope_type, seat_scope_id, due_date, due_at, created_by)
-        VALUES (${tenantId}, ${dutyRef(id)}, ${title}, ${id}, ${seat.seat_role}, ${seat.seat_tenant_role_id}, ${d.place.type}, ${d.place.id ?? null}, ${businessDate}, ${d.dueAt}, ${actor}) ON CONFLICT DO NOTHING`.execute(tx);
+      await sql`INSERT INTO entity_tasks (tenant_id, ref, title, duty_id, seat_role, seat_tenant_role_id, seat_scope_type, seat_scope_id, escalate_role, escalate_tenant_role_id, due_date, due_at, created_by)
+        VALUES (${tenantId}, ${dutyRef(id)}, ${title}, ${id}, ${seat.seat_role}, ${seat.seat_tenant_role_id}, ${d.place.type}, ${d.place.id ?? null}, ${up.escalate_role}, ${up.escalate_tenant_role_id}, ${businessDate}, ${d.dueAt}, ${actor})
+        ON CONFLICT (duty_id) WHERE duty_id IS NOT NULL DO UPDATE SET escalate_role = EXCLUDED.escalate_role, escalate_tenant_role_id = EXCLUDED.escalate_tenant_role_id
+          WHERE entity_tasks.status = 'open' AND entity_tasks.escalate_role IS NULL AND entity_tasks.escalate_tenant_role_id IS NULL AND (EXCLUDED.escalate_role IS NOT NULL OR EXCLUDED.escalate_tenant_role_id IS NOT NULL)`.execute(tx);
     }
   }
   return out;
@@ -178,6 +189,63 @@ export async function answerHandover(ws: Workspace, id: string, accept: boolean,
   return saveTask(ws, id, { claimed_by_user_id: ws.userId, claimed_seat: seat.id, claimed_at: sql`now()`, ...NO_HANDOVER });
 }
 
+// ── what is left after a signature ────────────────────────────────────────────────────────
+// [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024), L-228 — signing with a difference used to close the task and leave the difference with nobody. The remainder is now a task of a seat: due, claimable, handed over and escalated like any other.
+/** Differences that may be carried from this result, or null when it cannot be signed that way at all. */
+function carryable(def: DutyDef, st: ReturnType<typeof stateOf>, check: DutyCheck | null): string[] | null {
+  const codes = blocking(check);
+  return !st.signable && st.reasons.length === 1 && st.reasons[0] === R.CHECK_MISMATCH && codes.length > 0 && codes.every((c) => def.carryForward?.includes(c)) ? codes : null;
+}
+const blocking = (check: DutyCheck | null): string[] => [...new Set((check?.findings ?? []).filter((f) => f.severity === 'block').map((f) => f.code))];
+async function openCarry(tx: Db, dutyId: string, lock = false): Promise<Row | undefined> {
+  let q = any(tx).selectFrom('entity_tasks').selectAll().where('carry_duty_id', '=', dutyId).where('status', '=', 'open');
+  if (lock) q = q.forUpdate();
+  return q.executeTakeFirst();
+}
+const closeCarry = (ws: Workspace, dutyId: string, status: 'done' | 'cancelled') => any(ws.conn).updateTable('entity_tasks')
+  .set({ status, done_by: ws.auth.actor, done_at: sql`now()`, ...NO_HANDOVER, version: sql`version + 1` }).where('carry_duty_id', '=', dutyId).where('status', '=', 'open').execute();
+const carryState = async (ws: Workspace, task: Row): Promise<'waiting' | 'accepted' | 'stale'> => (!task.claimed_by_user_id ? 'waiting'
+  : await userHolds(ws.conn, ws.tenantId, String(task.claimed_by_user_id), task as SeatColumns, await whereOfTask(ws, task)) ? 'accepted' : 'stale');
+/**
+ * Offer the remainder of a duty to a seat, with a reason and a new due time, before signing. A new offer replaces the open one: the duty is unsigned, so the work is still its own.
+ * The receiver accepts by claiming the task.
+ * @bizcity-role EVT GRD
+ */
+export async function offerCarry(ws: Workspace, id: string, o: { revision: number; reason: string; dueAt: string; to?: TaskSeat | undefined }): Promise<Row> {
+  requireSeatOf(ws);
+  const duty = await dutyRow(ws.conn, ws.tenantId, id, true), def = await defOf(ws.conn, ws.tenantId, duty.duty_type), where = await whereOf(ws.conn, ws.tenantId, duty);
+  const run = await latest(ws.conn, 'workspace_check_runs', id), dec = await latest(ws.conn, 'workspace_decisions', id), check = run ? DutyCheckSchema.parse(run.output) : null;
+  await requireSeatAccess(ws, def.signPermission, signRecord(where, check), 'approve');
+  if (kindOf(dec) === 'signed') throw workspaceError('conflict', R.ALREADY_SIGNED, 'Nghĩa vụ này đã được ký', { decision: String(dec!.id) });
+  if (!run) throw workspaceError('conflict', R.CHECK_NOT_RUN, 'Chưa kiểm — chạy kiểm trước khi chuyển tiếp');
+  if (run.revision !== o.revision) throw workspaceError('conflict', R.VERSION_CHANGED, 'Kết quả kiểm đã có bản mới hơn bản bạn xem', { revision: run.revision });
+  const st = stateOf(run, dec), codes = carryable(def, st, check);
+  if (!codes) throw st.reasons[0] ? workspaceError('conflict', st.reasons[0], 'Kết quả này không có phần nào được phép chuyển tiếp', { reasons: st.reasons, allowed: def.carryForward ?? [] }) : Errors.conflict('Kết quả đã khớp — ký luôn, không có gì để chuyển tiếp');
+  if (new Date(o.dueAt) <= new Date()) throw Errors.validation('Hạn mới phải ở phía trước', { field: 'dueAt' });
+  const role = o.to ? null : await dutySeatRole(ws.conn, ws.tenantId, def.seatRole), at = identityOf(duty).place;
+  const seat: SeatColumns | null = o.to ? (await resolveSeat(ws.conn, ws.tenantId, o.to)).columns : role && { ...role, seat_scope_type: at.type, seat_scope_id: at.id ?? null };
+  if (!seat) throw Errors.validation('Chưa có ghế nhận phần còn lại — chọn ghế nhận', { field: 'to' });
+  await closeCarry(ws, id, 'cancelled');
+  const title = [t('vi', def.titleKey), duty.object_key, day(duty.business_date), 'còn lại', codes.join(', ')].filter(Boolean).join(' · ').slice(0, 200);
+  return any(ws.conn).insertInto('entity_tasks').values({ tenant_id: ws.tenantId, ref: dutyRef(id), title, ...seat, ...await escalateOf(ws.conn, ws.tenantId, def), due_date: businessDay(new Date(o.dueAt)), due_at: o.dueAt,
+    carry_duty_id: id, carry_run_id: run.id, carry_codes: sql`${codes}::text[]`, carry_reason: o.reason.trim(), created_by: ws.auth.actor }).returningAll().executeTakeFirstOrThrow();
+}
+/**
+ * Close the remainder: only by whoever took it, and only when the check, run again now, no longer reports its differences. A signed duty whose data changed is marked for a recheck by the same run.
+ * @bizcity-role EVT GRD
+ */
+export async function settleCarry(ws: Workspace, id: string, version: number): Promise<Row> {
+  const found = await any(ws.conn).selectFrom('entity_tasks').select('carry_duty_id').where('tenant_id', '=', ws.tenantId).where('id', '=', id).executeTakeFirst() as Row | undefined;
+  if (!found?.carry_duty_id) throw Errors.notFound(`việc còn lại ${id}`);
+  const duty = String(found.carry_duty_id); await dutyRow(ws.conn, ws.tenantId, duty, true); // the duty before the task: the order in which signing locks them
+  const task = await lockTask(ws, id, version); await mustHold(ws, task);
+  if (String(task.claimed_by_user_id) !== ws.userId) throw workspaceError('forbidden', R.NOT_HOLDER, 'Chỉ người đang nhận việc mới kết thúc được');
+  if ((await reevaluateDuties(ws.conn, ws.tenantId, { ids: [duty] }, ws.auth.actor)).failed.includes(duty)) throw workspaceError('not_ready', R.SOURCE_FAILED, 'Chưa kiểm lại được: nguồn dữ liệu của phép kiểm đang lỗi', { duty });
+  const run = (await latest(ws.conn, 'workspace_check_runs', duty))!, left = blocking(DutyCheckSchema.parse(run.output)).filter((c) => task.carry_codes.includes(c));
+  if (left.length || run.source_state !== 'complete' || run.check_state === 'pending') throw workspaceError('conflict', R.CARRY_NOT_SETTLED, 'Phép kiểm vẫn thấy phần này, hoặc chưa đủ nguồn để biết', { findings: left, source: run.source_state, revision: run.revision });
+  return saveTask(ws, id, { status: 'done', done_by: ws.auth.actor, done_at: sql`now()`, ...NO_HANDOVER });
+}
+
 // ── check, sign, late data, reopen ───────────────────────────────────────────────────────
 const latest = (tx: Db, table: 'workspace_check_runs' | 'workspace_decisions', dutyId: string): Promise<Row | undefined> => any(tx).selectFrom(table).selectAll().where('duty_id', '=', dutyId).orderBy('id', 'desc').limit(1).executeTakeFirst();
 async function dutyRow(tx: Db, tenantId: string, id: string, lock = false): Promise<Row> {
@@ -237,7 +305,9 @@ export async function viewDuty(ws: Workspace, id: string): Promise<DutyView> {
   const run = await latest(ws.conn, 'workspace_check_runs', id), task = await any(ws.conn).selectFrom('entity_tasks').selectAll().where('duty_id', '=', id).executeTakeFirst() as Row | undefined;
   const history = await any(ws.conn).selectFrom('workspace_decisions as d').innerJoin('workspace_check_runs as r', 'r.id', 'd.run_id').selectAll('d').select('r.revision').where('d.duty_id', '=', id).orderBy('d.id', 'desc').limit(100).execute() as Row[];
   const st = stateOf(run, history[0]), check = run ? DutyCheckSchema.parse(run.output) : null, claimer = task?.claimed_by_user_id ? String(task.claimed_by_user_id) : null;
+  const left = await openCarry(ws.conn, id), leftRun = left && await any(ws.conn).selectFrom('workspace_check_runs').select('revision').where('id', '=', left.carry_run_id).executeTakeFirstOrThrow() as Row | undefined;
   const may = async (p: string | undefined) => !!p && !!ws.current && (await authorizeSeat(ws, ws.current, p, signRecord(where, check), 'approve')).allowed;
+  const sign = st.state !== 'signed' && await may(def.signPermission);
   return { id: String(duty.id), version: duty.version, identity: identityOf(duty), titleKey: def.titleKey,
     seat: task ? { role: task.seat_role ?? `tenant:${task.seat_tenant_role_id}`, place: placeOfTask(task as unknown as SeatColumns) } : null,
     claimedBy: claimer ? { userId: claimer, seatId: task!.claimed_seat, stale: !await userHolds(ws.conn, ws.tenantId, claimer, task as unknown as SeatColumns, where) } : null,
@@ -245,7 +315,9 @@ export async function viewDuty(ws: Workspace, id: string): Promise<DutyView> {
     source: run?.source_state ?? 'unknown', check: run?.check_state ?? 'not_run', ...st,
     run: run && check ? { revision: run.revision, ruleVersion: run.rule_version, asOf: iso(run.as_of), knownAt: iso(run.known_at), check } : null,
     decisions: history.map((d) => ({ id: String(d.id), kind: d.kind, revision: d.revision, seatId: d.seat_id, by: d.decided_by, reason: d.reason, carriedForward: d.carried_forward, at: iso(d.decided_at) })),
-    can: { check: !!ws.current, sign: st.state !== 'signed' && await may(def.signPermission), reopen: st.state === 'signed' && await may(def.reopenPermission) } };
+    can: { check: !!ws.current, sign, reopen: st.state === 'signed' && await may(def.reopenPermission), carry: sign && !!carryable(def, st, check) },
+    carry: left ? { taskId: String(left.id), revision: leftRun!.revision, codes: left.carry_codes, reason: left.carry_reason, dueAt: iso(left.due_at), seat: { role: left.seat_role ?? `tenant:${left.seat_tenant_role_id}`, place: placeOfTask(left as SeatColumns) },
+      state: await carryState(ws, left), acceptedBy: left.claimed_by_user_id ? String(left.claimed_by_user_id) : null } : null };
 }
 /**
  * Run the check now with the chosen seat. New data gives a new revision; the same data gives the same one. A signed duty with changed data becomes "needs recheck".
@@ -277,13 +349,17 @@ export async function signDuty(ws: Workspace, id: string, o: { revision: number;
   if (now.hash !== run.input_hash) throw workspaceError('conflict', R.DATA_CHANGED, 'Dữ liệu đã đổi sau lần kiểm — kiểm lại rồi ký', { revision: run.revision });
   const st = stateOf(run, dec); let carried: string[] = [];
   if (!st.signable) {
-    const codes = [...new Set(now.output.findings.filter((f) => f.severity === 'block').map((f) => f.code))], asked = o.carryForward ?? [];
-    const ok = st.reasons.length === 1 && st.reasons[0] === R.CHECK_MISMATCH && codes.length > 0 && codes.every((c) => def.carryForward?.includes(c) && asked.includes(c));
-    if (!ok) throw workspaceError('conflict', st.reasons[0]!, 'Chưa đủ điều kiện ký', { reasons: st.reasons, findings: codes });
+    const codes = blocking(now.output), asked = o.carryForward ?? [];
+    if (!carryable(def, st, now.output)?.every((c) => asked.includes(c))) throw workspaceError('conflict', st.reasons[0]!, 'Chưa đủ điều kiện ký', { reasons: st.reasons, findings: codes });
     if ((o.reason?.trim().length ?? 0) < 3) throw workspaceError('validation', R.REASON_REQUIRED, 'Ký khi còn chênh phải nêu lý do', { findings: codes });
+    // Someone must already have taken exactly this remainder: this result, all its codes, a due time still ahead, and a seat they still hold.
+    const left = await openCarry(ws.conn, id, true), took = left ? await carryState(ws, left) : 'none', ahead = !!left && new Date(left.due_at) > new Date();
+    if (took !== 'accepted' || !ahead || String(left!.carry_run_id) !== String(run.id))
+      throw workspaceError('conflict', R.CARRY_NOT_ACCEPTED, 'Chưa có người nhận phần còn lại của đúng kết quả này, với hạn mới còn ở phía trước', { findings: codes, task: left ? String(left.id) : null, state: took, dueAhead: ahead });
     carried = codes;
   }
   const row = await decide(ws.conn, ws.tenantId, duty, run, 'signed', { actor: ws.auth.actor, seat: seat.id, reason: o.reason?.trim() || null, carried });
+  if (!carried.length) await closeCarry(ws, id, 'done'); // a clean signature: the check found nothing left, so no remainder stays behind either
   await parentsOf(ws.conn, ws.tenantId, id, ws.auth.actor, new Set([id]), tally());
   return { decision: String(row.id), seat: seat.id };
 }

@@ -831,13 +831,15 @@ export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskR
   const { t } = useT();
   const [tasks, setTasks] = useState<TaskRow[] | null>(initial ?? null);
   const [error, setError] = useState<Err>(null);
-  const load = () => call('core.task.mine', {}).then((r) => setTasks(r?.tasks ?? []), setError);
+  const [cut, setCut] = useState(false);
+  const load = () => call('core.task.mine', {}).then((r) => { setTasks(r?.tasks ?? []); setCut(!!r?.truncated); }, setError);
   useEffect(() => { if (!initial) void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const state = viewState({ rows: tasks, error });
   return (
     <section className="bz-tasks" aria-label={t('tasks.title')}>
       <h1>{t('tasks.title')}</h1>
       <StateBox state={state} error={error} empty={t('tasks.empty')} />
+      {cut && <p className="bz-meta" role="status">{t('ws.queue_truncated')}</p>}
       {state === 'ready' && <ul>{tasks!.map((task) => (
         <li key={task.id} className={task.overdue ? 'bz-task bz-overdue' : 'bz-task'}>
           <button type="button" className="bz-link" onClick={() => onOpen?.(task.ref)}>{task.title}</button>

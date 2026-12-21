@@ -38,10 +38,10 @@ defineDesk({ key: 'store.region', version: 1, titleKey: 'store:desk.region', rol
 
 const places = async (c, kind) => (await sql`SELECT id::text, path FROM store_places WHERE tenant_id = ${c.tenantId} AND kind = ${kind} ORDER BY id`.execute(c.tx)).rows;
 const right = { permission: 'store:read', signPermission: 'store:sign', reopenPermission: 'store:reopen' };
-defineDuty({ type: 'store.count-stock', ruleVersion: 1, titleKey: 'store:duty.stock', seatRole: 'keeper', ...right,
+defineDuty({ type: 'store.count-stock', ruleVersion: 1, titleKey: 'store:duty.stock', seatRole: 'keeper', escalateRole: 'lead', ...right,
   expected: async (c) => (await places(c, 'warehouse')).map((p) => ({ place: { type: 'warehouse', id: p.id }, step: 'count' })),
   check: async (c) => ({ result: 'match', madeBy: ['system'], sources: [{ key: 'count', state: 'complete', asOf: c.now.toISOString(), expected: 1, actual: 1 }] }) });
-defineDuty({ type: 'store.close-day', ruleVersion: 1, titleKey: 'store:duty.day', seatRole: 'lead', ...right, carryForward: ['SMALL-CASH-DIFF'],
+defineDuty({ type: 'store.close-day', ruleVersion: 1, titleKey: 'store:duty.day', seatRole: 'lead', escalateRole: 'region', ...right, carryForward: ['SMALL-CASH-DIFF'],
   expected: async (c) => (await places(c, 'branch')).map((p) => ({ place: { type: 'branch', id: p.id }, step: 'close' })),
   async check(c, d) {
     const { rows: [o] } = await sql`SELECT coalesce(sum(amount), 0)::text AS total, count(*)::int AS n, coalesce(array_agg(DISTINCT created_by) FILTER (WHERE created_by <> ''), '{}') AS made FROM store_orders WHERE tenant_id = ${c.tenantId} AND business_date = ${c.businessDate} AND branch_id = ${d.place.id}`.execute(c.tx);
@@ -50,7 +50,7 @@ defineDuty({ type: 'store.close-day', ruleVersion: 1, titleKey: 'store:duty.day'
     return { result: x?.cash == null ? 'pending' : findings.length ? 'mismatch' : 'match', amount: Number(o.total), madeBy: o.made, findings, sources: [await delivery(c, sql`branch_id = ${d.place.id}`)],
       figures: [{ key: 'total', labelKey: 'store:figure.total', value: o.total, unit: 'money' }, { key: 'orders', labelKey: 'store:figure.orders', value: String(o.n), unit: 'count' }] };
   } });
-defineDuty({ type: 'store.close-region', ruleVersion: 1, titleKey: 'store:duty.region', seatRole: 'region', ...right,
+defineDuty({ type: 'store.close-region', ruleVersion: 1, titleKey: 'store:duty.region', seatRole: 'region', escalateRole: 'owner', ...right,
   expected: async (c) => (await places(c, 'org_unit')).map((p) => ({ place: { type: 'org_unit', id: p.id }, step: 'close' })),
   async check(c, d) {
     const under = (await sql`SELECT b.id::text FROM store_places b JOIN store_places r ON r.tenant_id = b.tenant_id AND r.id = ${d.place.id} WHERE b.tenant_id = ${c.tenantId} AND b.kind = 'branch' AND starts_with(b.path, r.path || '\\') ORDER BY b.id`.execute(c.tx)).rows, sources = [];

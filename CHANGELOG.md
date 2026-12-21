@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-21 10:12 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024) -->
+- **Workspace (ADR-0024 amendment, behaviour change):** a duty can be signed with `carryForward` only after someone has taken the remainder. New `core.duty.carry` offers it to a seat with a reason and a new due time, the receiver takes it with `core.duty.claim`, and `core.duty.settle` closes it when the check no longer reports the difference. Before, signing closed the task and the difference belonged to nobody. New reasons `WS-CARRY-NOT-ACCEPTED`, `WS-CARRY-NOT-SETTLED`; `carry` in a duty and in a queue item. Core migration 0034 (four columns on `entity_tasks`; no existing row changes).
+- **Workspace:** `defineDuty({ escalateRole })`: an overdue duty, or its remainder, moves up through `core.task.escalate`. Coverage reports `NO_ESCALATION` when no role is declared or nobody holds it above that place; the contract kit notes `WSK-ESCALATE`.
+- **Tasks (fix):** `core.task.mine` and the workspace queue no longer lose a person's work behind other people's; `core.task.mine` returns `truncated`. `core.task.escalate` steps over tasks nobody can receive instead of stopping at the first 200.
+
 <!-- [2026-12-21 08:35 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) -->
 - **Workspace Framework v1 (ADR-0024, contract `opensilk_workspace@1`):** an app declares desks, data sources, duties and checks; the core supplies the seat, scope, queue, handover, signature with evidence, and coverage. Off unless `createServer({ workspace: true })`. Core migration 0033 (three tables, eight columns on `entity_tasks`; no existing row changes). Guide: `docs/guides/WORKSPACE.md`; sample: `templates/workspace-app`.
 - **Platform (actions):** `seat: 'required' | 'optional'` on an action lets a right held only at one place open it, and makes the handler limit itself to that place or fail. Header `x-bizcity-seat`. Actions without it are unchanged. New `workspaceWhere` for an app's own lists, totals, search and files.
