@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-21 07:40 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a -->
+- **Runner:** `// @bizcity-impact imports <dir>` names the directory a computed `import(variable)` loads from, so the file is no longer `broad`; the edge is the directory plus every code file under it, followed through their imports. Not in the tree ⇒ still `broad`.
 <!-- [2026-12-21 11:52 AM Johnny Chu - Chu Hoàng Anh] L1-12 -->
 - **Platform (ADR-0023):** unfinished documents are kept on the server, per person (`core.draft.save / mine / get / discard / handover / accept`, `DRAFT_ACTIONS`, core migration 0032). Versioned, the place is fixed at the first save, a changed source is reported, and a handover moves the draft only when the other person accepts. A draft is not a document: no number, stock or ledger. New `canUserDo(tenantId, userId, permission, place)` asks whether another user may do something at a place.
 <!-- [2026-12-21 09:37 AM Johnny Chu - Chu Hoàng Anh] L1-09 -->

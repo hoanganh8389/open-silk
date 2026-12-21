@@ -19,6 +19,9 @@ const DYNAMIC_ANY = /(?<![\w.$])(?:import|require)\(\s*(?!['"`]|new URL|\w+\s*\?
 // [2026-12-19 06:04 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — thẻ trong mã của tệp quét thư mục: `@bizcity-impact scans runtime | caller | sql | <đường dẫn>`
 //   runtime = chỉ dữ liệu lúc chạy (không nằm trong git); caller = thư mục do bên gọi truyền vào (cạnh nằm ở bên gọi); sql = chỉ tệp .sql (đã là thay đổi toàn cục).
 const IMPACT_TAG = /@bizcity-impact\s+scans\s+([^\n*]+)/g;
+// [2026-12-21 07:30 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — thẻ `@bizcity-impact imports <thư mục>`: tệp nạp mô-đun bằng đường dẫn tính lúc chạy (import(biến)) khai thư mục mà nó nạp.
+//   Khai ⇒ không còn broad; cạnh = thư mục + mọi tệp mã dưới đó (để theo import tiếp). Không có trong cây ⇒ vẫn broad.
+const IMPORT_TAG = /@bizcity-impact\s+imports\s+([^\n*]+)/g;
 const URL_LIT = /new URL\(\s*['"]([^'"\n]+)['"]\s*,\s*import\.meta\.url\s*\)/g;
 // đoạn chữ dạng đường dẫn repo trong chuỗi / template: "docs/trust/x.json", `${ROOT}packages/platform/src/`
 const PATH_LIT = /['"`}]((?:\.{1,2}\/)*[\w@.-]+(?:\/[\w@.-]+)+\/?)(?=['"`$])/g;
@@ -41,6 +44,8 @@ export interface FileScan {
   scans: boolean;
   /** Paths named by an `@bizcity-impact scans` tag: directories here always count. */
   tagPaths: string[];
+  /** Directories named by an `@bizcity-impact imports` tag: the computed import loads code from there. */
+  importPaths: string[];
   /** The file lists directories at all (readdir / glob). A directory literal in a file that never lists one is only a location, not a dependency. */
   lists: boolean;
   /** The file lists tracked files through git: it depends on the whole repository. */
@@ -60,10 +65,11 @@ export function scanText(raw: string): FileScan {
   const tags = [...raw.matchAll(IMPACT_TAG)].flatMap((m) => m[1]!.split(/[\s,]+/).filter(Boolean));
   const tagPaths = tags.filter((v) => !TAG_WORDS.includes(v)).sort();
   // [2026-12-19 06:23 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — regex /g có lastIndex: dùng search() thay test() để không giữ trạng thái giữa hai tệp
-  const broad = text.search(DYNAMIC_ANY) >= 0 ? ['dynamic import with a computed path'] : [];
+  const importPaths = [...raw.matchAll(IMPORT_TAG)].flatMap((m) => m[1]!.split(/[\s,]+/).filter(Boolean)).sort();
+  const broad = text.search(DYNAMIC_ANY) >= 0 && importPaths.length === 0 ? ['dynamic import with a computed path'] : [];
   const lists = SCAN.test(text);
   const tagged = raw.search(IMPACT_TAG) >= 0;
-  return { specs, paths, broad, scans: lists && !tagged, tagPaths, lists, gitList: GIT_LIST.test(text) };
+  return { specs, paths, broad, scans: lists && !tagged, tagPaths, importPaths, lists, gitList: GIT_LIST.test(text) };
 }
 
 const TAG_WORDS = ['runtime', 'caller', 'sql'];
@@ -297,8 +303,29 @@ function fileEdges(repoRoot: string, ws: Workspace, f: string, scan: FileScan | 
   // [2026-12-19 06:11 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — đường dẫn trong thẻ: thư mục của tệp ⇒ gốc gói ⇒ gốc repo. Không có trong cây ⇒ bỏ qua như chữ đường dẫn:
   //   commit không đổi được tệp không có; commit THÊM tệp vào đó thì cây đọc (sau thay đổi) đã có ⇒ cạnh có. (libraries/ ở gốc app: open-ketoan có, open-silk không)
   out.edges.push(...scan.tagPaths.map((p) => resolveTag({ dir: repoRoot, tree: ws.tree ?? null }, f, p)).filter(isEdge));
+  for (const p of scan.importPaths) {
+    const e = resolveTag({ dir: repoRoot, tree: ws.tree ?? null }, f, p);
+    if (!isEdge(e) || e.kind !== 'dir' || e.path === '') { out.broad.push(`${f}: imports tag ${p} does not resolve to a directory of the tree`); continue; }
+    out.edges.push(e);
+    const pre = `${e.path}/`;
+    for (const file of ws.tree ? ws.tree.files : walkDisk(repoRoot, e.path)) if (file.startsWith(pre) && CODE.test(file)) out.edges.push({ kind: 'file', path: file });
+  }
   if (scan.scans && !out.edges.some((e) => e.kind === 'dir')) out.broad.push(`${f}: scans a directory whose root is not written in the file`);
   return out;
+}
+
+/** Not a git repository (no tree): list the files under a directory from the disk, skipping node_modules and dot-directories. */
+function walkDisk(repoRoot: string, rel: string): string[] {
+  const out: string[] = [];
+  const go = (d: string): void => {
+    for (const ent of readdirSync(path.join(repoRoot, d), { withFileTypes: true })) {
+      if (ent.name === 'node_modules' || ent.name.startsWith('.')) continue;
+      const p = `${d}/${ent.name}`;
+      if (ent.isDirectory()) go(p); else out.push(p);
+    }
+  };
+  go(rel);
+  return out.sort();
 }
 
 const isEdge = (e: Edge | 'unresolved' | null): e is Edge => e !== null && e !== 'unresolved';

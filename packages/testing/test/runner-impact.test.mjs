@@ -202,3 +202,31 @@ test('ATM-4a CLI: plan --shadow-since HEAD~1 --impact --json mang analyzer và l
   assert.deepEqual(a.reasons, ['import: src/deep.ts ← src/a.ts ← test/a.test.mjs']);
   assert.equal(plan.files.length, TESTS.length, 'kế hoạch chạy vẫn đủ: chỉ là bóng');
 });
+
+// [2026-12-21 07:35 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — thẻ imports: import(biến) khai thư mục nạp ⇒ hết broad, và theo import tiếp trong thư mục đó
+const LOADER = (tag) => `${tag}import { test } from 'node:test';\nconst n = process.env.X;\nawait import(n);\ntest('x', () => {});\n`;
+const runOne = (dir, changed) => impactOf(reachOf(dir, ['test/ld.test.mjs'], diskScan(dir)), changed);
+
+test('ATM-4a thẻ imports: hết broad; đổi tệp trong thư mục khai hoặc tệp nó import ⇒ chạy; tệp ngoài ⇒ không', () => {
+  const dir = fixture({
+    'test/ld.test.mjs': LOADER('// @bizcity-impact imports mods\n'),
+    'mods/m1.ts': "import { u } from '../util/u.js';\nexport const m = u;\n",
+    'util/u.ts': 'export const u = 1;\n',
+    'other/o.ts': 'export const o = 1;\n',
+  });
+  const r = runOne(dir, ['mods/m1.ts']);
+  assert.ok(!r.broad.has('test/ld.test.mjs'), 'có thẻ imports ⇒ không broad');
+  assert.ok(r.impacted.has('test/ld.test.mjs'), 'đổi tệp trong thư mục khai ⇒ chạy');
+  assert.ok(runOne(dir, ['util/u.ts']).impacted.has('test/ld.test.mjs'), 'import tiếp của tệp trong thư mục ⇒ chạy');
+  assert.ok(!runOne(dir, ['other/o.ts']).impacted.has('test/ld.test.mjs'), 'tệp ngoài ⇒ không');
+});
+
+test('ATM-4a thẻ imports trỏ thư mục không có trong cây ⇒ vẫn broad (không biết ⇒ chạy đủ)', () => {
+  const dir = fixture({ 'test/ld.test.mjs': LOADER('// @bizcity-impact imports nope\n') });
+  assert.ok(runOne(dir, ['src/c.ts']).broad.has('test/ld.test.mjs'));
+});
+
+test('ATM-4a không có thẻ imports: import(biến) vẫn broad', () => {
+  const dir = fixture({ 'test/ld.test.mjs': LOADER('') });
+  assert.ok(runOne(dir, ['src/c.ts']).broad.has('test/ld.test.mjs'));
+});
