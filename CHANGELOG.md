@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-20 11:31 PM Johnny Chu - Chu Hoàng Anh] L1-07 -->
+- **Platform (ADR-0022):** a task can be given to a seat — a role at a scope — instead of one person (`core.task.create` `seat`, core migration 0030). Whoever holds that role there now sees it in "My tasks" and can close it; `dueAt` sets an hourly due time. Task output `assignee` is now nullable.
 <!-- [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 -->
 - **Platform (ADR-0021 D5):** every decision made through `authorizeDocument` / `ctx.authz.require` inside a write action is stored in that action's evidence (`audit_logs.after_data.authz`), on success and on refusal: the assignment used at that moment (role, scope, validity, limit) and the engine's steps. New `explainDocument` answers "why can / cannot" without writing; asking about another user needs `users:write`.
 
