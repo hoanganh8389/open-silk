@@ -54,6 +54,9 @@ action trái quyền bị từ chối và không có hiệu ứng. Trust Silk g�
 
 - Verifier: `packages/platform/test/stab-si02-authorization.test.mjs` (ca có tiền tố "STAB SI-02")
 - Test nền liên quan: `packages/platform/test/action-negative.test.mjs`
+- Test nền liên quan: `packages/platform/test/l1-14-quyen-nem-dung-buoc.test.mjs`
+- Test nền liên quan: `packages/platform/test/l1-02-uy-quyen-theo-gio.test.mjs`
+- Test nền liên quan: `packages/platform/test/l1-05-bang-chung-tham-quyen.test.mjs`
 
 ## Dùng lại
 

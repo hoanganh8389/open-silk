@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-21 09:18 AM Johnny Chu - Chu Hoàng Anh] L1-14 -->
+- **Trust Silk (`trust.authorization`):** three more cases tied to tests — a refusal names the step that stopped it (new test), an assignment ends at the exact minute (L1-C01), the authority used at signing is read back (L1-C04). No invariant or oracle change.
 <!-- [2026-12-20 11:31 PM Johnny Chu - Chu Hoàng Anh] L1-07 -->
 - **Platform (ADR-0022):** a task can be given to a seat — a role at a scope — instead of one person (`core.task.create` `seat`, core migration 0030). Whoever holds that role there now sees it in "My tasks" and can close it; `dueAt` sets an hourly due time. Task output `assignee` is now nullable.
 <!-- [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 -->
