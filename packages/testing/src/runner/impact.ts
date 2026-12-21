@@ -147,6 +147,8 @@ function distToSrc(rel: string): string[] {
  */
 export function resolveSpec(repoRoot: string, ws: Workspace, fromFile: string, spec: string): Edge | 'unresolved' | null {
   if (spec.startsWith('node:')) return null;
+  // [2026-12-21 07:55 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a — hậu tố của bundler (`./x.md?raw`, `?url`, `?inline`) không thuộc tên tệp: bỏ đi để tìm đúng tệp
+  spec = spec.replace(/\?[\w&=.-]*$/, '');
   const root: Root = { dir: repoRoot, tree: ws.tree ?? null };
   if (spec === '.' || spec === '..' || spec.startsWith('./') || spec.startsWith('../')) return resolveRelative(root, fromFile, spec);
   const bare = /^(@[^/]+\/[^/]+|[^@/][^/]*)(\/.*)?$/.exec(spec);

@@ -237,3 +237,10 @@ test('ATM-4a thẻ imports: lời giải thích sau " — " không bị đọc l
   assert.ok(!r.broad.has('test/ld.test.mjs'));
   assert.ok(r.impacted.has('test/ld.test.mjs'));
 });
+
+test('ATM-4a import có hậu tố bundler (?raw) trỏ tệp có thật ⇒ cạnh tệp, không broad', () => {
+  const dir = fixture({ 'test/ld.test.mjs': "import t from '../docs/note.md?raw';\nimport { test } from 'node:test';\ntest('x', () => { void t; });\n", 'docs/note.md': '# n\n' });
+  const r = runOne(dir, ['docs/note.md']);
+  assert.ok(!r.broad.has('test/ld.test.mjs'));
+  assert.ok(r.impacted.has('test/ld.test.mjs'));
+});
