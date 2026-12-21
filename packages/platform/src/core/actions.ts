@@ -33,7 +33,7 @@ import { sql, type Transaction } from 'kysely';
 import { asModuleRole } from '../db/module-db.js';
 import { sendNotification, type NotifyInput } from './notify.js';
 import { z } from 'zod';
-import { ERROR_CODES, docRefModule, type AttachmentRef, type DocLinkRole, type DocRef, type DocumentLink, type DocumentSignature, type DocumentVersion, type ErrorCode, type FileInput } from '@bizcity/contracts';
+import { ERROR_CODES, WORKSPACE_SEAT_HEADER, docRefModule, type AttachmentRef, type DocLinkRole, type DocRef, type DocumentLink, type DocumentSignature, type DocumentVersion, type ErrorCode, type FileInput } from '@bizcity/contracts';
 import { db, type Db } from '../db/client.js';
 import type { Database } from '../db/types.js';
 import { env } from '../config/env.js';
@@ -56,6 +56,7 @@ import { moduleSecretDecls, secretsFor, type SecretsApi } from './secrets.js';
 import { assertModuleEnabled, disabledGatedModules } from './module-registry.js';
 // [2026-11-09 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51a (B5a, 26 §4.1 ①): ctx.libraries — kiểm theo thư viện dùng chung trong action
 import { flushLibraryUsageIfDue, makeLibraryContext, type ActionLibraries } from './libraries/context.js';
+import { placeChecked, seatGate, type BoundSeat } from './workspace/bind.js'; // [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — one seat per write
 import { isHighRiskPermission, isKnownPermission, MUST_CHANGE_PASSWORD_ACTIONS, passwordChangeRequired, type AuthContext, type Permission } from './auth.js';
 
 // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: đọc một cookie từ header Cookie (không thêm phụ thuộc, R-PLAT-5)
@@ -80,6 +81,13 @@ export function readCookie(header: string | undefined, name: string): string | u
  * @bizcity-role CTR RNT
  */
 export type ActionEffect = 'read' | 'write';
+// [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — entering one's own desk must not require a document or catalogue right
+/**
+ * Permission value for personal actions: any signed-in user, no business right, never an API key or assistant. The handler decides the rest (seat, record). Same meaning as `requireUser()` for routes.
+ * A normal-looking key that is never granted to anyone, so code that only knows `permissions.has(def.permission)` stays closed.
+ * @bizcity-role CTR GRD
+ */
+export const SIGNED_IN: Permission = 'core:signed-in';
 /**
  * Idempotency mode of an action: `'required'` (Idempotency-Key mandatory), `'natural'` (repeat-safe by design) or `'none'`.
  * @bizcity-role CTR RNT
@@ -110,6 +118,9 @@ export interface ActionContext {
   /** Idempotency-Key của lời gọi này (action ghi chạy thật, có gửi khoá); khác ⇒ undefined. Chỉ dùng để dẫn khoá con ổn định khi action gọi lại runAction. */
   readonly idempotencyKey?: string;
   readonly dryRun: boolean;
+  // [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024)
+  /** The seat this call is bound to (header `x-bizcity-seat`); null = none named, rights are the person's as before. */
+  readonly seat?: BoundSeat | null;
   /** Người gọi có quyền này không (quyền phụ trong handler, vd duyệt cấp 2). */
   can(permission: Permission): boolean;
   // [2026-12-20 08:40 PM Johnny Chu - Chu Hoàng Anh] L1-03 (ADR-0021 D4) — kiểm trên chứng từ, kể cả người có quyền toàn đơn vị
@@ -240,6 +251,13 @@ export interface ActionDef<I extends z.ZodObject = z.ZodObject, O extends z.ZodT
   output: O;
   /** STD-ACT-2. 'public' chỉ cho action đọc, kèm lý do trong manifest `waivers`. */
   permission: Permission | 'public';
+  // [2026-12-21 08:08 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — opt-in per action, so an action that does not know places never becomes callable through a place-limited role
+  /**
+   * The action accepts a right that a person holds only at some places (a seat). `required`: the call must name one seat (header `x-bizcity-seat`). `optional`: without
+   * a seat, every live seat of the person counts. The handler must limit itself with `ctx.seat.require(…)` or `workspaceWhere(ctx, …)`; one that does neither fails and is rolled back.
+   * Not declared: only a right for the whole tenant opens the action, as before.
+   */
+  seat?: 'required' | 'optional';
   effect: ActionEffect;
   /** STD-ACT-4: write ⇒ không 'none'. 'natural' = đặt trạng thái tuyệt đối / có kiểm trạng thái, gửi lại không tạo thêm gì. */
   idempotency: ActionIdempotency;
@@ -319,7 +337,7 @@ export type AnyActionDef = ActionDef<any, any>;
  * @bizcity-role GRD
  */
 export function unknownActionPermissions(): { action: string; permission: string }[] {
-  return [...registry.values()].filter((d) => d.permission !== 'public' && !isKnownPermission(d.permission)).map((d) => ({ action: d.id, permission: d.permission }));
+  return [...registry.values()].filter((d) => d.permission !== 'public' && d.permission !== SIGNED_IN && !isKnownPermission(d.permission)).map((d) => ({ action: d.id, permission: d.permission }));
 }
 /** Mã chứng từ của module: `<module>:<phần còn lại>`. */
 const SUBMIT_KEY_RE = /^([a-z][a-z0-9-]*):\S+$/;
@@ -474,6 +492,7 @@ export function findAction(id: string): AnyActionDef | undefined {
 export function defineAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>): ActionDef<I, O> {
   if (!ID_RE.test(def.id)) throw new Error(`Mã action không đúng dạng <module>.<thực thể>.<động từ>: ${def.id}`);
   if (!def.permission) throw new Error(`Action ${def.id} thiếu permission (STD-ACT-2)`);
+  if (def.seat && (def.permission === 'public' || def.permission === SIGNED_IN)) throw new Error(`Action ${def.id}: seat cần một quyền nghiệp vụ, không dùng với action công khai`);
   if (def.effect === 'write' && def.idempotency === 'none') throw new Error(`Action ghi ${def.id} phải có idempotency 'required' hoặc 'natural' (STD-ACT-4)`);
   // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: ngoại lệ có khai báo cho cửa trước đăng nhập (publicWrite + lý do), không mở cho trợ lý
   if (def.publicWrite && (def.permission !== 'public' || def.effect !== 'write' || !def.publicWrite.reason.trim())) throw new Error(`Action ${def.id}: publicWrite chỉ cho action ghi permission 'public', kèm lý do`);
@@ -526,6 +545,9 @@ export interface ActionCall {
   dryRun?: boolean;
   /** Gọi qua AI (MCP / Cell): kênh, vd mcp:claude — bằng chứng ghi actor_kind = ai, on_behalf_of = người dùng (STD-MCP-9, STD-EVD-6). */
   via?: string;
+  // [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024)
+  /** Seat id named by the client. Never a proof of rights: it is looked up among the caller's own live seats. */
+  seat?: string;
   /** [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — phần HTTP (mountActions điền; test gọi runAction tự đưa). */
   http?: ActionHttp;
 }
@@ -578,7 +600,9 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
   const auth = call.auth;
   if (def.permission !== 'public') {
     if (!auth) throw Errors.unauthorized();
-    if (!auth.permissions.has(def.permission)) throw Errors.forbidden();
+    if (def.permission === SIGNED_IN) { // [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024)
+      if (auth.kind !== 'user' || call.via) throw Errors.forbidden('Chỉ dùng cho người dùng đăng nhập, không dùng bằng khoá API hoặc trợ lý');
+    } else if (!auth.permissions.has(def.permission) && !(def.seat && auth.kind === 'user')) throw Errors.forbidden(); // a declared seat action is decided by the seat gate below
     // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.3: quyền module risk high không cho trợ lý AI (BIZCITY-MODULE §3)
     if (call.via && isHighRiskPermission(def.permission)) throw Errors.forbidden(`Quyền ${def.permission} rủi ro cao: trợ lý AI không làm thay được, người dùng tự làm`);
   }
@@ -604,7 +628,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
   const meta: ActionResult['meta'] = { requestId: call.requestId };
   const tenantId = auth?.tenantId ?? '';
   // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — R-USER-30: đầu vào bí mật ⇒ băm trên bản đã che (không băm mật khẩu thật vào bằng chứng)
-  const inputHash = def.effect === 'write' ? requestHash(def.secretInput ? redactSecrets(input) : input) : '';
+  const inputHash = def.effect === 'write' ? requestHash(call.seat ? { seat: call.seat, input: def.secretInput ? redactSecrets(input) : input } : def.secretInput ? redactSecrets(input) : input) : ''; // [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — same key with another seat is another request
   const notes: Record<string, unknown> = {};
   const scope: ActionScope = { audit: [] };
   const responseMeta: Record<string, unknown> = {};
@@ -631,6 +655,9 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
 
   try {
     const res = await db.transaction().execute(async (trx) => {
+      // [2026-12-21 08:08 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — before the idempotency replay: a person who lost the seat gets no stored answer either
+      const gate = auth ? await seatGate(trx, auth, def, call.seat) : null, seat = gate?.seat ?? null;
+      if (seat) notes.seat = seat.id;
       if (key) {
         // Khoá quá hạn giữ (7 ngày) thì coi như khoá mới.
         // [2026-12-08 08:23 PM Johnny Chu - Chu Hoàng Anh] S046-4 phần 3 — bí danh mã action: khoá đã dùng với MÃ CŨ (trong 7 ngày) ⇒ phát lại như gửi lặp, không chạy lần hai
@@ -664,6 +691,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
       // [2026-12-06 10:00 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-14 L-177 — cổng của module đã tắt (tên cổng `<module>.…`, cùng luật chủ = tiền tố như action STD-ACT-6)
       //   ⇒ MODULE_DISABLED. ctx.port đồng bộ nên đọc tập module tắt trước (đệm; rỗng ngay khi không module nào được gác).
       const portOff = await disabledGatedModules(tenantId || undefined, trx);
+      // [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — a named seat only narrows: the right must also come from that seat, and the seat goes into the evidence
       const ctxMeta = makeMeta(def.id, responseMeta);
       const ctx: ActionContext = {
         actor: { id: auth?.actor ?? 'public', name: auth?.actorName ?? '', kind: auth?.kind ?? 'user' },
@@ -671,9 +699,10 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
         requestId: call.requestId,
         ...(key ? { idempotencyKey: key } : {}), // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — khoá của lời gọi cho khoá con theo dòng
         dryRun,
-        can: (p) => !!auth?.permissions.has(p),
-        authz: { require: async (p, resource, purpose) => { if (!auth) throw Errors.unauthorized(); await requireDocument(auth, p, resource, purpose, trx); } }, // [2026-12-20 08:40 PM Johnny Chu - Chu Hoàng Anh] L1-03
-        branchScope: auth?.branchScope ?? null, // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4: phạm vi chi nhánh do lớp phân quyền đặt
+        can: (p) => (def.seat && seat ? seat.can(p) : !!auth?.permissions.has(p) && (!seat || seat.can(p))),
+        seat,
+        authz: { require: async (p, resource, purpose) => { if (!auth) throw Errors.unauthorized(); if (seat) await seat.require(p, resource, purpose); else await requireDocument(auth, p, resource, purpose, trx); } }, // [2026-12-20 08:40 PM Johnny Chu - Chu Hoàng Anh] L1-03
+        branchScope: gate?.branchCodes ? gate.branchCodes.filter((c) => !auth?.branchScope || auth.branchScope.includes(c)) : auth?.branchScope ?? null, // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4: phạm vi chi nhánh do lớp phân quyền đặt
         data: {
           tx: trx,
           // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4: tách ra asModuleRole (dùng chung với subscriber, hook)
@@ -763,6 +792,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
       }
       inHandler = true;
       const output = await (evidenceOn ? runInActionScope(scope, () => def.handler(ctx, input)) : def.handler(ctx, input));
+      if (def.seat && auth?.kind === 'user' && !placeChecked(trx)) throw new Error(`Action ${def.id} declares seat but its handler never limited itself to a place: use ctx.seat.require(…) or workspaceWhere(ctx, …)`);
       // STD-ACT-3: phản hồi đúng khuôn output — kiểm khi chạy test (CONF-RUN-3), không tốn ở bản chạy thật.
       if (env.NODE_ENV === 'test') {
         const checked = def.output.safeParse(output);
@@ -889,7 +919,8 @@ export function mountActions(app: FastifyInstance, defs: AnyActionDef[]): void {
           cookie: (name) => readCookie(req.headers.cookie, name),
           setHeader: (name, value) => { const cur = reply.getHeader(name); reply.header(name, cur === undefined ? value : ([] as string[]).concat(cur as string | string[], value)); },
         };
-        const res = await runAction(def, raw, { auth: req.auth, requestId: String(req.id), idempotencyKey: Array.isArray(header) ? header[0] : header, dryRun, http });
+        const seat = req.headers[WORKSPACE_SEAT_HEADER]; // [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024)
+        const res = await runAction(def, raw, { auth: req.auth, requestId: String(req.id), idempotencyKey: Array.isArray(header) ? header[0] : header, dryRun, http, ...(typeof seat === 'string' && seat ? { seat } : {}) });
         return reply.status(res.status).send(ok(res.data, res.meta));
       },
     });

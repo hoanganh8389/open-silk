@@ -50,3 +50,5 @@ export * from './item-lifecycle-golden.js';
 export * from './item-step.js';
 // [2026-12-10 12:12 AM Johnny Chu - Chu Hoàng Anh] DU-I5 — Item Serial: định danh từng đơn vị vật lý (seri_item_id), chính sách theo dõi, kiểm đủ mã (ADR-0017)
 export * from './item-serial.js';
+export * from './workspace.js'; // [2026-12-21 07:24 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — opensilk_workspace@1
+export * from './workspace-fixtures.js'; // [2026-12-21 07:24 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — shared fixtures of the contract

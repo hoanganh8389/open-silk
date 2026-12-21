@@ -38,6 +38,13 @@ async function locate(tx: unknown, tenantId: string, seats: readonly SeatColumns
   };
 }
 
+// [2026-12-21 07:38 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — the workspace queue locates seats by the same rule
+/**
+ * Where each seat is, for a list of tasks; a seat that cannot be located maps to null.
+ * @bizcity-role GRD
+ */
+export const locateSeats = (tx: unknown, tenantId: string, seats: readonly SeatColumns[]): Promise<(c: SeatColumns) => AuthzResourceContext | null> => locate(tx, tenantId, seats);
+
 /** Holds the seat now: an active role, an assignment inside its window with purpose `operate` or `approve`, whose scope contains the seat. */
 function holds(snap: AuthzSnapshot, seat: SeatColumns, where: AuthzResourceContext | null, now: Date): boolean {
   const id = roleId(seat);

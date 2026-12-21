@@ -18,12 +18,18 @@ export { activeUsers, mentionsIn, notifyMentions, refLink } from './mentions.js'
 const any = (tx: unknown) => tx as Kysely<any>;
 const REF_RE = /^([a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*):(.{1,64})$/;
 
-interface RefTarget { kind: 'entity' | 'document'; key: string; id: string; label: string; permission: Permission }
+interface RefTarget { kind: 'entity' | 'document' | 'duty'; key: string; id: string; label: string; permission: Permission }
 /** Giải ref ⇒ bản ghi có thật + quyền cần để giao việc / ghi chú. */
 async function target(tx: unknown, tenantId: string, ref: string): Promise<RefTarget> {
   const m = REF_RE.exec(ref);
   if (!m) throw Errors.validation(`ref "${ref}" phải dạng <module>.<loại>:<id>`, { field: 'ref' });
   const [, key, id] = m as unknown as [string, string, string];
+  // [2026-12-21 07:38 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — work of a duty: seen through the workspace, closed by signing
+  if (key === 'core.duty') {
+    const d = await any(tx).selectFrom('workspace_duties').select('duty_type').where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+    if (!d) throw Errors.notFound(`nghĩa vụ ${id}`);
+    return { kind: 'duty', key, id, label: String(d.duty_type), permission: 'documents:write' };
+  }
   const e = getEntity(key);
   if (e) {
     const r = await any(tx).selectFrom(e.storage.table).select('id').where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
@@ -99,6 +105,7 @@ export const taskCompleteAction = defineAction({
     const mine = cur.seat_scope_type ? !!me && ((await seatsHeld(ctx.data.tx, ctx.tenant.id, me, [cur as SeatColumns])).length > 0 || (await escalationsHeld(ctx.data.tx, ctx.tenant.id, me, [cur as EscalationColumns])).length > 0) : ctx.actor.id === `user:${cur.assignee_user_id}`;
     if (!mine && ctx.actor.id !== cur.created_by) throw Errors.forbidden('Chỉ người được giao hoặc người giao mới đóng việc');
     if (cur.status !== 'open') throw Errors.conflict('Việc đã đóng');
+    if (cur.duty_id) throw Errors.conflict('Việc này đóng bằng ký chốt nghĩa vụ (core.duty.sign), không đóng tay'); // [2026-12-21 07:38 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024)
     const r = await any(ctx.data.tx).updateTable('entity_tasks').set({ status: cancel ? 'cancelled' : 'done', done_by: ctx.actor.id, done_at: sql`now()` })
       .where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
     const t = await target(ctx.data.tx, ctx.tenant.id, String(cur.ref));
