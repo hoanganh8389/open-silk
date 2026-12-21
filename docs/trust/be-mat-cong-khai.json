@@ -364,6 +364,17 @@
         "platform/entity/collab#taskCreateAction"
       ],
       "mat": []
+    },
+    {
+      "date": "2026-12-21",
+      "reason": "WSF-1 (ADR-0024): thêm trường / tham số tuỳ chọn (ActionContext.seat, ask của loadAuthzSnapshot); lời gọi cũ không đổi",
+      "them": 0,
+      "doi": 2,
+      "doiVD": [
+        "platform/core/actions#ActionContext",
+        "platform/core/authz/store#loadAuthzSnapshot"
+      ],
+      "mat": []
     }
   ],
   "entries": [
@@ -576,8 +587,8 @@
         "open-cake",
         "open-ketoan"
       ],
-      "sig": "{ actions: { call<O = unknown>(id: string, input: unknown): Promise<O>; }; actor: { id: string; name: string; kind: \"user\" | \"apikey\"; }; afterCommit: (fn: () => void | Promise<void>) => void; authz: { require(permission: `${string}:${string}`, resource: AuthzResourceContext, purpose?: \"approve\" | \"operate\" | \"report\" | \"export\"): Promise<void>; }; branchScope: readonly string[]; can: (permission: `${string}:${string}`) => boolean; data: { tx: Transaction<Database>; module<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<T>; item<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<ItemResult<T>>; }; documents: { nextNumber(series: string, opts?: { date?: string; width?: number; }): Promise<string>; saveVersion(docRef: string, snapshot: unknown): Promise<number>; versions(docRef: string): Promise<DocumentVersion[]>; link(from: string, to: string, role: \"source\" | \"reverses\" | \"replaces\" | \"settles\" | \"attachesTo\" | \"ledger\" | \"applies\" | \"uses\" | \"adjusts\"): Promise<void>; links(docRef: string): Promise<DocumentLink[]>; attach(docRef: string, file: FileInput, meta?: { kind?: string; note?: string; }): Promise<AttachmentRef>; attachments(docRef: string): Promise<AttachmentRef[]>; sign(docRef: string, role: string): Promise<DocumentSignature>; signatures(docRef: string): Promise<DocumentSignature[]>; unsign(docRef: string, role: string): Promise<void>; create(type: string, input: DocumentHeaderInput): Promise<DocumentHeader>; get(docRef: string): Promise<DocumentHeader>; update(docRef: string, patch: DocumentHeaderInput): Promise<DocumentHeader>; transition(docRef: string, verb: string, input?: { reason?: string; }): Promise<DocumentHeader & { ledger: boolean; }>; note(docRef: string, body: string): Promise<void>; archive(docRef: string, reason: string): Promise<void>; restore(docRef: string): Promise<void>; activities(docRef: string): Promise<{ kind: \"system\" | \"create\" | \"transition\" | \"note\" | \"meta\" | \"archive\" | \"restore\"; from: string; to: string; reason: string; body: string; data: Record<string, unknown>; actor: string; at: string; }[]>; }; dryRun: boolean; events: { emit(type: string, data: Record<string, unknown>, opts: { subject: string; version?: number; dedupeKey?: string; }): Promise<string>; }; evidence: { note(key: string, value: unknown): void; }; http: ActionHttp; idempotencyKey?: string; legacyAuth: AuthContext; libraries: ActionLibraries; meta: ActionMeta; notify: { send(n: NotifyInput): Promise<string>; }; port: <T>(key: PortKey<T>) => T; requestId: string; secrets: SecretsApi; settings: { get<T = unknown>(key: string): Promise<T>; }; tenant: { id: string; }; trace: { step<T>(name: string, fn: () => Promise<T>): Promise<T>; }; userMeta: UserMetaApi }",
-      "fp": "a0416d41c37e"
+      "sig": "{ actions: { call<O = unknown>(id: string, input: unknown): Promise<O>; }; actor: { id: string; name: string; kind: \"user\" | \"apikey\"; }; afterCommit: (fn: () => void | Promise<void>) => void; authz: { require(permission: `${string}:${string}`, resource: AuthzResourceContext, purpose?: \"approve\" | \"operate\" | \"report\" | \"export\"): Promise<void>; }; branchScope: readonly string[]; can: (permission: `${string}:${string}`) => boolean; data: { tx: Transaction<Database>; module<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<T>; item<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<ItemResult<T>>; }; documents: { nextNumber(series: string, opts?: { date?: string; width?: number; }): Promise<string>; saveVersion(docRef: string, snapshot: unknown): Promise<number>; versions(docRef: string): Promise<DocumentVersion[]>; link(from: string, to: string, role: \"source\" | \"reverses\" | \"replaces\" | \"settles\" | \"attachesTo\" | \"ledger\" | \"applies\" | \"uses\" | \"adjusts\"): Promise<void>; links(docRef: string): Promise<DocumentLink[]>; attach(docRef: string, file: FileInput, meta?: { kind?: string; note?: string; }): Promise<AttachmentRef>; attachments(docRef: string): Promise<AttachmentRef[]>; sign(docRef: string, role: string): Promise<DocumentSignature>; signatures(docRef: string): Promise<DocumentSignature[]>; unsign(docRef: string, role: string): Promise<void>; create(type: string, input: DocumentHeaderInput): Promise<DocumentHeader>; get(docRef: string): Promise<DocumentHeader>; update(docRef: string, patch: DocumentHeaderInput): Promise<DocumentHeader>; transition(docRef: string, verb: string, input?: { reason?: string; }): Promise<DocumentHeader & { ledger: boolean; }>; note(docRef: string, body: string): Promise<void>; archive(docRef: string, reason: string): Promise<void>; restore(docRef: string): Promise<void>; activities(docRef: string): Promise<{ kind: \"system\" | \"create\" | \"transition\" | \"note\" | \"meta\" | \"archive\" | \"restore\"; from: string; to: string; reason: string; body: string; data: Record<string, unknown>; actor: string; at: string; }[]>; }; dryRun: boolean; events: { emit(type: string, data: Record<string, unknown>, opts: { subject: string; version?: number; dedupeKey?: string; }): Promise<string>; }; evidence: { note(key: string, value: unknown): void; }; http: ActionHttp; idempotencyKey?: string; legacyAuth: AuthContext; libraries: ActionLibraries; meta: ActionMeta; notify: { send(n: NotifyInput): Promise<string>; }; port: <T>(key: PortKey<T>) => T; requestId: string; seat?: BoundSeat; secrets: SecretsApi; settings: { get<T = unknown>(key: string): Promise<T>; }; tenant: { id: string; }; trace: { step<T>(name: string, fn: () => Promise<T>): Promise<T>; }; userMeta: UserMetaApi }",
+      "fp": "7ba587388ed8"
     },
     {
       "key": "platform/core/actions#ActionHttp",
@@ -1400,8 +1411,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "(conn: Db, tenantId: string, userId: string): Promise<AuthzSnapshot>",
-      "fp": "c203d2425cf2"
+      "sig": "(conn: Db, tenantId: string, userId: string, ask?: <T>(fn: () => Promise<T>) => Promise<T>): Promise<AuthzSnapshot>",
+      "fp": "df91087b8140"
     },
     {
       "key": "platform/core/authz/store#TENANT_ROLE_PREFIX",

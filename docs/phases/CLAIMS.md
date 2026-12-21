@@ -16,6 +16,7 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
+| R | WSF-1 = ADR-0024 Workspace Framework v1: ghế, phạm vi, bàn, việc, kiểm và chốt, độ phủ; bộ thử hợp đồng; app mẫu <!-- [2026-12-21 08:35 PM Johnny Chu - Chu Hoàng Anh] WSF-1 — giữ chỗ --> | `packages/contracts/src/workspace*.ts`, `packages/platform/src/{core/workspace,entity/workspace*}`, `packages/platform/src/core/actions.ts` (cửa ghế), `packages/{server,module-sdk,testing,web-shell}`, `templates/workspace-app/**`, migration 0033 | `feat/workspace-framework-v1` | xong (#887) | 2026-12-21 |
 | R (lane 1 open-ketoan) | BL-03 mã lần thu `collectionId` ở khoản thanh toán và phiếu thu khách, chỉ hợp đồng (chủ duyệt đề xuất BL-03 ngày 20/12) <!-- [2026-12-20 11:26 PM Johnny Chu - Chu Hoàng Anh] BL-03 — giữ chỗ --> | `packages/contracts/src/documents.ts`, `packages/platform/test/bl-03-ma-lan-thu.test.mjs` (mới), `docs/scoreboard/api-surface.json`, `CHANGELOG.md` | `feat/bl-03-collection-id` | mở PR | 2026-12-20 |
 | R (lane 1 open-ketoan) | L1-11 (#849) `cash_transfer.internalPurpose` (funding / settlement), chỉ hợp đồng <!-- [2026-12-20 08:25 PM Johnny Chu - Chu Hoàng Anh] L1-11 (#849) --> | `packages/contracts/src/documents.ts`, test mới, `docs/scoreboard/api-surface.json`, `CHANGELOG.md` | `feat/l1-11-muc-dich-chuyen-tien` | mở PR | 2026-12-20 |
 | R (lane 1 open-ketoan) | L1-13 mã ca bán trên phiếu nộp tiền (`cash_transfer.shiftCode`), và khuôn dòng sao kê `bankStatementLineSchema` (chủ đồng ý bộ trường 2026-12-20), chỉ hợp đồng <!-- [2026-12-20 09:42 PM Johnny Chu - Chu Hoàng Anh] L1-13 — giữ chỗ --> | `packages/contracts/src/documents.ts`, test mới, `CHANGELOG.md` | `feat/l1-13-ma-ca` | mở PR |
@@ -369,6 +370,7 @@
 | migration lõi | 0030 | R | L1-07 `entity_tasks` cột ghế + `due_at` (ADR-0022) <!-- [2026-12-20 11:31 PM Johnny Chu - Chu Hoàng Anh] L1-07 --> | `feat/l1-07-viec-cho-ngoi` |
 | migration lõi | 0031 | R | L1-08 `entity_tasks` cột vai leo thang + nơi đã chuyển (ADR-0022) <!-- [2026-12-21 09:07 AM Johnny Chu - Chu Hoàng Anh] L1-08 --> | `feat/l1-08-leo-thang` |
 | migration lõi | 0032 | R | L1-12 `document_drafts` phiếu làm dở theo người (ADR-0023) <!-- [2026-12-21 11:52 AM Johnny Chu - Chu Hoàng Anh] L1-12 --> | `feat/l1-12-phieu-lam-do` |
+| migration lõi | 0033 | R | WSF-1 bàn làm việc: `workspace_duties`, `workspace_check_runs`, `workspace_decisions`, cột nhận việc / bàn giao của `entity_tasks` (ADR-0024) <!-- [2026-12-21 08:35 PM Johnny Chu - Chu Hoàng Anh] WSF-1 --> | `feat/workspace-framework-v1` |
 | migration gói catalog | dải 09xx (0901 `cc_categories` · 0911 `cc_items` + `cc_item_codes` · 0921 `cc_item_units` · 0900 `cc_code_history` · 0931 `cc_org_units` · 0941 `cc_warehouses` · 0951 `cc_partners`) | T | S005-CC-1 — nguồn `catalog-<tên>`, chỉ chạy ở instance bật module con <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> | PR mở |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
 | ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
@@ -377,6 +379,7 @@
 | ADR | 0008 | T | định danh ổn định qua nhiều nền tảng <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0022 | R | việc giao cho ghế (L1-07) <!-- [2026-12-20 11:31 PM Johnny Chu - Chu Hoàng Anh] L1-07 --> | `feat/l1-07-viec-cho-ngoi` |
 | ADR | 0023 | R | phiếu làm dở trên máy chủ (L1-12) <!-- [2026-12-21 11:52 AM Johnny Chu - Chu Hoàng Anh] L1-12 --> | `feat/l1-12-phieu-lam-do` |
+| ADR | 0024 | R | Workspace Framework v1 (WSF-1) <!-- [2026-12-21 08:35 PM Johnny Chu - Chu Hoàng Anh] WSF-1 --> | `feat/workspace-framework-v1` |
 | ADR | 0009 | T | số thập phân trên dây (number / chuỗi) <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất --> | PR mở |
 | ADR | 0012 | R | Universal App Runner: `@bizcity/server` lắp từ mảnh có sẵn, lockfile, facade registry chỉ đọc <!-- [2026-12-05 03:35 PM Johnny Chu - Chu Hoàng Anh] UAR-00 --> | viết, **đề xuất** — PR `docs/uar-00-audit` |
 | ADR | 0013 | R | vai chạy của app do `migrate()` lõi cấp (ca CLL cll:0001) <!-- [2026-12-06 09:20 PM Johnny Chu - Chu Hoàng Anh] CLL-06 --> | viết, chấp nhận 2026-12-06 — PR `docs/cll-06-adr-0013-0014` |

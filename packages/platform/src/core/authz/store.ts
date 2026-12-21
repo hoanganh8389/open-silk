@@ -110,39 +110,54 @@ export interface AuthzSnapshot { authzVersion: number; roles: Map<string, AuthzR
  * Dữ liệu bộ tính cần để quyết định cho một người dùng của đơn vị. Người không thuộc đơn vị → không lần gán nào.
  * @bizcity-role GRD DAT
  */
-export async function loadAuthzSnapshot(conn: Db, tenantId: string, userId: string): Promise<AuthzSnapshot> {
+// [2026-12-21 07:30 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — `ask` lets a caller survive a failing unit tree and report it; default: the error goes through as before
+export async function loadAuthzSnapshot(conn: Db, tenantId: string, userId: string, ask: <T>(fn: () => Promise<T>) => Promise<T | undefined> = (fn) => fn()): Promise<AuthzSnapshot> {
+  return (await loadAuthzSnapshots(conn, tenantId, [userId], ask)).get(String(userId))!;
+}
+/**
+ * `loadAuthzSnapshot` for several people at once: the number of queries does not grow with the number of people.
+ * @bizcity-role DAT GRD
+ */
+export async function loadAuthzSnapshots(conn: Db, tenantId: string, userIds: readonly string[], ask: <T>(fn: () => Promise<T>) => Promise<T | undefined> = (fn) => fn()): Promise<Map<string, AuthzSnapshot>> {
   const [ver, user, rows] = await Promise.all([
     sql<{ v: string }>`SELECT authz_version::text AS v FROM tenants WHERE id = ${tenantId}`.execute(conn),
-    sql<{ role: Role }>`SELECT role FROM users WHERE tenant_id = ${tenantId} AND id = ${userId}`.execute(conn),
-    sql<RoleAssignmentRow>`
-      SELECT id::text, role, tenant_role_id::text, scope_type, scope_id::text, purpose, valid_from::text, valid_to::text, valid_from_at, valid_until, amount_max::text, revoked_at
-        FROM user_role_assignments WHERE tenant_id = ${tenantId} AND user_id = ${userId} AND revoked_at IS NULL`.execute(conn),
+    sql<{ id: string; role: Role }>`SELECT id::text, role FROM users WHERE tenant_id = ${tenantId} AND id = ANY(${[...userIds]}::bigint[])`.execute(conn),
+    sql<RoleAssignmentRow & { user_id: string }>`
+      SELECT id::text, user_id::text, role, tenant_role_id::text, scope_type, scope_id::text, purpose, valid_from::text, valid_to::text, valid_from_at, valid_until, amount_max::text, revoked_at
+        FROM user_role_assignments WHERE tenant_id = ${tenantId} AND user_id = ANY(${[...userIds]}::bigint[]) AND revoked_at IS NULL ORDER BY id`.execute(conn),
   ]);
-  const roles = systemRoles();
-  const assignments: AuthzAssignment[] = [];
-  const primary = user.rows[0]?.role;
-  if (primary) {
-    // [2026-11-17 04:40 PM khanhtd] NT-HT-003 — GĐ5: nạp path + chi nhánh của nút cho lần gán org_unit (một truy vấn)
-    const nodeIds = [...new Set(rows.rows.filter((r) => r.scope_type === 'org_unit' && r.scope_id).map((r) => String(r.scope_id)))];
-    // [2026-11-29 12:55 AM Johnny Chu - Chu Hoàng Anh] S004-W2-9 (B-15) — đường dẫn + chi nhánh của nút hỏi CHỦ qua cổng MASTERDATA (trước: SQL đọc branches). Không có nhà cấp / nút không có ⇒ lần gán org_unit không có phạm vi.
-    if (nodeIds.length) {
-      const info = await masterdataFor(conn, tenantId, 'core.authz.snapshot')?.orgScopes({ branch: [], warehouse: [], orgUnit: nodeIds });
-      for (const r of rows.rows) {
-        const n = r.scope_type === 'org_unit' ? info?.orgUnit[String(r.scope_id)] : undefined;
-        if (n) { r.org_path = n.path; r.org_branch_ids = n.branchIds; }
-      }
-    }
-    assignments.push(legacyAssignment(String(userId), primary), ...rows.rows.map((r) => roleAssignmentToAuthz(userId, r)));
-    const ids = [...new Set(rows.rows.map((r) => r.tenant_role_id).filter((x): x is string => !!x))];
-    if (ids.length) {
-      const [tr, rules] = await Promise.all([
-        sql<TenantRoleRow>`SELECT id::text, code, label, kind, base_role, is_active FROM tenant_roles
-                            WHERE tenant_id = ${tenantId} AND id = ANY(${ids}::bigint[])`.execute(conn),
-        sql<TenantRuleRow>`SELECT id::text, tenant_role_id::text, permission, effect FROM tenant_role_rules
-                            WHERE tenant_id = ${tenantId} AND tenant_role_id = ANY(${ids}::bigint[]) AND removed_at IS NULL`.execute(conn),
-      ]);
-      for (const r of tr.rows) roles.set(`${TENANT_ROLE_PREFIX}${r.id}`, tenantRoleToAuthz(r, rules.rows));
+  // [2026-11-17 04:40 PM khanhtd] NT-HT-003 — GĐ5: nạp path + chi nhánh của nút cho lần gán org_unit (một truy vấn)
+  const primary = new Map(user.rows.map((u) => [u.id, u.role])), mine = rows.rows.filter((r) => primary.has(r.user_id));
+  const nodeIds = [...new Set(mine.filter((r) => r.scope_type === 'org_unit' && r.scope_id).map((r) => String(r.scope_id)))];
+  // [2026-11-29 12:55 AM Johnny Chu - Chu Hoàng Anh] S004-W2-9 (B-15) — đường dẫn + chi nhánh của nút hỏi CHỦ qua cổng MASTERDATA (trước: SQL đọc branches). Không có nhà cấp / nút không có ⇒ lần gán org_unit không có phạm vi (đóng)
+  if (nodeIds.length) {
+    const info = await ask(async () => masterdataFor(conn, tenantId, 'core.authz.snapshot')?.orgScopes({ branch: [], warehouse: [], orgUnit: nodeIds }));
+    for (const r of mine) {
+      const n = r.scope_type === 'org_unit' ? info?.orgUnit[String(r.scope_id)] : undefined;
+      if (n) { r.org_path = n.path; r.org_branch_ids = n.branchIds; }
     }
   }
-  return { authzVersion: Number(ver.rows[0]?.v ?? 0), roles, assignments };
+  const all = await loadRoles(conn, tenantId, [...new Set(mine.map((r) => r.tenant_role_id).filter((x): x is string => !!x))]);
+  return new Map(userIds.map((x): [string, AuthzSnapshot] => {
+    const id = String(x), role = primary.get(id), own = mine.filter((r) => r.user_id === id), keep = new Set(own.map((r) => `${TENANT_ROLE_PREFIX}${r.tenant_role_id}`));
+    return [id, { authzVersion: Number(ver.rows[0]?.v ?? 0), roles: new Map([...all].filter(([k]) => !k.startsWith(TENANT_ROLE_PREFIX) || keep.has(k))), assignments: role ? [legacyAssignment(id, role), ...own.map((r) => roleAssignmentToAuthz(id, r))] : [] }];
+  }));
+}
+
+// [2026-12-21 07:38 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — split out of loadAuthzSnapshot so a role can be read without a person (desk preview)
+/**
+ * System roles plus the named roles of this tenant, with their rules.
+ * @bizcity-role DAT GRD
+ */
+export async function loadRoles(conn: Db, tenantId: string, tenantRoleIds: readonly string[]): Promise<Map<string, AuthzRole>> {
+  const roles = systemRoles();
+  if (!tenantRoleIds.length) return roles;
+  const [tr, rules] = await Promise.all([
+    sql<TenantRoleRow>`SELECT id::text, code, label, kind, base_role, is_active FROM tenant_roles
+                        WHERE tenant_id = ${tenantId} AND id = ANY(${[...tenantRoleIds]}::bigint[])`.execute(conn),
+    sql<TenantRuleRow>`SELECT id::text, tenant_role_id::text, permission, effect FROM tenant_role_rules
+                        WHERE tenant_id = ${tenantId} AND tenant_role_id = ANY(${[...tenantRoleIds]}::bigint[]) AND removed_at IS NULL`.execute(conn),
+  ]);
+  for (const r of tr.rows) roles.set(`${TENANT_ROLE_PREFIX}${r.id}`, tenantRoleToAuthz(r, rules.rows));
+  return roles;
 }
