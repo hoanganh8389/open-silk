@@ -2,7 +2,8 @@
 
 <!-- [2026-12-21 08:35 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) -->
 
-**Status:** Proposed (2026-12-21). Contract `opensilk_workspace@1`, core migration 0033. How to use it: [guide](../guides/WORKSPACE.md).
+<!-- [2026-12-21 09:31 PM Johnny Chu - Chu Hoàng Anh] WSF-1 — owner approved ADR-0024 -->
+**Status:** Accepted (2026-12-21, approved by the owner). Released in 0.9.9. Contract `opensilk_workspace@1`, core migration 0033. How to use it: [guide](../guides/WORKSPACE.md).
 
 ## Context
 

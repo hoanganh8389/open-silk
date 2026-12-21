@@ -263,15 +263,17 @@ export async function receiptsFromLedger(ledger, records, repoName, repoDir) {
   const git = (...a) => { const r = spawnSync('git', a, { cwd: repoDir, encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null; };
   const root = (git('rev-parse', '--show-toplevel') ?? path.resolve(repoDir)).replace(/\\/g, '/');
   const decode = (t) => t.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-  const casesOf = (xml) => [...xml.matchAll(/<testcase\b((?:[^>"]|"[^"]*")*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g)].map((m) => {
+  // [2026-12-21 09:13 PM Johnny Chu - Chu Hoàng Anh] L-224 — JUnit của Node 22 không có `file`: chỉ khi lệnh nêu đúng một tệp test thì ca thuộc tệp đó; không thì để trống như cũ (không nhận)
+  const soleOf = (command) => { const f = (Array.isArray(command) ? command : []).filter((a) => typeof a === 'string' && !a.startsWith('-') && /\.(test|spec)\.[cm]?[jt]sx?$/.test(a) && !/[*?{]/.test(a)); return f.length === 1 ? f[0] : ''; };
+  const casesOf = (xml, sole = '') => [...xml.matchAll(/<testcase\b((?:[^>"]|"[^"]*")*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g)].map((m) => {
     const at = Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((x) => [x[1], decode(x[2])]));
-    const raw = (at.file ?? (/[./\\]/.test(at.classname ?? '') ? at.classname : '')).replace(/\\/g, '/');
+    const raw = (at.file ?? (/[./\\]/.test(at.classname ?? '') ? at.classname : sole)).replace(/\\/g, '/');
     const file = path.isAbsolute(raw) ? path.relative(root, raw).replace(/\\/g, '/') : raw.replace(/^\.\//, '');
     return { file, name: at.name ?? '', status: /<(failure|error)\b/.test(m[2] ?? '') ? 'fail' : /<skipped\b/.test(m[2] ?? '') ? 'skip' : 'pass' };
   });
   const runs = E.listRuns(ledger).filter((r) => r.state === 'COMMITTED' && E.verifyRun(ledger, r.run_id).ok).map((r) => r.manifest)
     .filter((m) => String(m.repo ?? '').split('/').pop() === repoName)
-    .map((m) => ({ m, cases: (m.artifacts ?? []).filter((a) => a.availability === 'present' && a.path.endsWith('.xml')).flatMap((a) => casesOf(readFileSync(path.join(E.runDir(ledger, m.run_id), a.path), 'utf8'))) }));
+    .map((m) => ({ m, cases: (m.artifacts ?? []).filter((a) => a.availability === 'present' && a.path.endsWith('.xml')).flatMap((a) => casesOf(readFileSync(path.join(E.runDir(ledger, m.run_id), a.path), 'utf8'), soleOf(m.recipe?.command))) }));
   const all = git('ls-files')?.split('\n') ?? [];
   const out = [];
   for (const rec of records) for (const t of rec.testRefs) {

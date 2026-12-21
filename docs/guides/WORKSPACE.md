@@ -4,7 +4,8 @@
 
 You declare the business: which desk a role gets, where its figures come from, which duties are due and how each is checked. The core supplies the seat, the scope, the queue, the handover, the signature with its evidence, and the coverage report.
 
-**Availability:** not in v0.9.8. It ships with the next core release. Until then use the locally packed files described in [Try it before the release](#try-it-before-the-release).
+<!-- [2026-12-21 09:31 PM Johnny Chu - Chu Hoàng Anh] WSF-1 — released in 0.9.9 -->
+**Availability:** core 0.9.9 and later.
 
 A complete app to copy from: [`templates/workspace-app`](../../templates/workspace-app/README.md). Why it works this way: [ADR-0024](../adr/ADR-0024-workspace-framework.md).
 
@@ -81,6 +82,8 @@ defineDuty({ /* … */ seatRole: 'lead', escalateRole: 'region', carryForward: [
 3. The signer signs with `carryForward` and a reason. Without step 2, or after new figures, the answer is `WS-CARRY-NOT-ACCEPTED`.
 4. The task stays open. Whoever took it closes it with `core.duty.settle`, which runs your `check` again. **Your check must stop reporting the code once the matter is resolved**, for example when the shortage has been booked.
 
+Everything in this section needs the release after 0.9.9: 0.9.9 signs with `carryForward` without a taker and has no `escalateRole`.
+
 Run three operations on a schedule: `core.duty.sync` (create the duties of the day), `core.duty.reevaluate` (late data) and `core.task.escalate` (delays). The workspace mounts all three. Overdue duties and remainders then move to the nearest unit above where someone holds `escalateRole`. Coverage lists `NO_ESCALATION` where nobody does.
 
 Always filter with `c.where(...)` before you add up. Filtering the rows after a total has been computed leaks the total.
@@ -136,24 +139,11 @@ node --test                                          # your own tests, on a test
 
 `@bizcity/testing/workspace` exports `checkContract`, `checkWorkspace`, `addSeatRole`, `giveSeat` and `revokeSeat` for your tests. The fixtures are `WORKSPACE_FIXTURES`, from `@bizcity/module-sdk`. They cover complete, no right, empty scope, missing source and expired seat.
 
-## Try it before the release
-
-```bash
-# in a checkout of open-silk on the branch that has this guide
-pnpm install --frozen-lockfile && pnpm run build
-node tools/dong-goi.mjs 0.9.8 /abs/path/tgz --goc file:/abs/path/tgz/
-
-# in a copy of your app: point every @bizcity/* dependency at file:/abs/path/tgz/bizcity-<name>-0.9.8.tgz
-pnpm install
-```
-
-The files still carry the number 0.9.8, because the number changes only in the release. Never put them in a lockfile you merge.
-
 ## Upgrade from 0.9.8
 
-| | 0.9.8 | next release |
+| | 0.9.8 | 0.9.9 |
 |---|---|---|
-| Core migrations | up to 0027 | adds 0028 … 0034 |
+| Core migrations | up to 0027 | adds 0028 … 0033 (0034 comes with the release after 0.9.9) |
 | Existing actions and routes | — | unchanged; `core.task.*` may return `assignee: null` (ADR-0022) |
 | Workspace routes | none | only with `workspace: true` |
 | Roles and rights of a tenant | — | unchanged |
@@ -168,7 +158,7 @@ The files still carry the number 0.9.8, because the number changes only in the r
 
 1. Turn `workspace` off. Data stays.
 2. Return to the 0.9.8 packages on the upgraded database: the new tables and columns are additions, and the old server starts on them.
-3. Undo migration 0034, then 0033, with the files of the same name in `packages/platform/db/migrations/down/`, and delete their rows from `schema_migrations`. **This deletes every duty, check run and signature.** Evidence in `audit_logs` stays.
+3. Undo migration 0034 (if applied), then 0033, with the files of the same name in `packages/platform/db/migrations/down/`, and delete their rows from `schema_migrations`. **This deletes every duty, check run and signature.** Evidence in `audit_logs` stays.
 4. Restore the backup.
 
 `packages/server/test/wsf-1-workspace-app.test.mjs` runs all of this on databases made by the published 0.9.8 files.
