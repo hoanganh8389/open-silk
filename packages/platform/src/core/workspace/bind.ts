@@ -62,7 +62,7 @@ export async function seatGate(trx: Db, auth: AuthContext, def: { id: string; pe
   if (!def.seat || auth.kind !== 'user' || auth.permissions.has(def.permission as Permission)) return { seat: null, branchCodes: null };
   const ws = await openWorkspace(trx, auth), holding: ServerSeat[] = [];
   for (const s of ws.seats) if (await seatHas(ws, s, def.permission)) holding.push(s);
-  if (!holding.length) throw workspaceError('forbidden', ws.seats.length ? R.NOT_ALLOWED : R.NO_SEAT, 'Bạn không có ghế nào làm được việc này');
+  if (!holding.length) throw workspaceError('forbidden', ws.seats.some((s) => s.selectable) ? R.NOT_ALLOWED : R.NO_SEAT, 'Bạn không có ghế nào làm được việc này');
   return { seat: null, branchCodes: holding.some((s) => s.selectable && !s.branchCodes) ? null : [...new Set(holding.flatMap((s) => s.branchCodes ?? []))] };
 }
 

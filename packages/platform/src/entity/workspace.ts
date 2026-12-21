@@ -16,11 +16,12 @@ import { permissionCatalog } from '../core/authz/scope.js';
 import type { AuthzResourceContext, AuthzRole } from '../core/authz/types.js';
 import { maskFields } from '../core/field-mask.js';
 import { disabledGatedModules } from '../core/module-registry.js';
+import { callerLocale, LOCALES, messagesOf } from '../core/i18n.js';
 import { sendNotification } from '../core/notify.js';
 import { findPort } from '../core/ports.js';
 import { registerUserMetaKeys } from '../core/user-meta.js';
 import { authorizeSeat, contextOf, guarded, locatePlace, openWorkspace, openWorkspaces, publicSeat, requireSeatOf, seatIdOf, seatScope, seatViewer, seatWhere, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
-import { findWorkspaceSource, resolveDesk, WORKSPACE_ROSTER } from '../core/workspace/registry.js';
+import { findWorkspaceSource, resolveDesk, WORKSPACE_ROSTER, workspaceRegistry } from '../core/workspace/registry.js';
 import { answerHandover, checkDuty, claimTask, dutyDefs, dutySeatRole, expectedDuties, findDutyRow, offerHandover, providerContext, reevaluateDuties, reopenDuty, seatHolds, signDuty, syncDuties, viewDuty } from './workspace-duty.js';
 import { escalationsHeld, locateSeats, resolveRole, type EscalationColumns, type SeatColumns } from './task-seat.js';
 
@@ -355,9 +356,22 @@ export const workspaceCoverageAction = defineAction({
   },
 });
 
+// [2026-12-21 08:31 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — someone who holds only seats has no `documents:read`, so `core.i18n.catalog` refuses them and every title would show as a raw key
+/**
+ * Labels (never data) of the modules that registered a desk, a source or a duty, for any signed-in person. Same answer shape as `core.i18n.catalog`.
+ * @bizcity-role UIX
+ */
+export const workspaceLabelsAction = defineAction({
+  id: 'core.workspace.labels', title: 'Nhãn của bàn làm việc', permission: SIGNED_IN, effect: 'read', idempotency: 'natural', input: z.object({ locale: z.enum(LOCALES).optional() }),
+  output: z.object({ locale: z.enum(LOCALES), source: z.enum(['requested', 'user', 'tenant', 'default']), messages: z.record(z.string(), z.record(z.string(), z.string())) }), expose: { http: { method: 'GET', path: '/api/v1/workspace/labels' } },
+  async handler(ctx, { locale }) {
+    const r = workspaceRegistry(), { locale: chosen, source } = await callerLocale(ctx, locale), ns = new Set([...r.sources.map((x) => x.key.split('.')[0]!), ...[...r.desks, ...r.duties].map((x) => x.titleKey.split(':')[0]!), ...r.desks.flatMap((x) => x.blocks.map((b) => b.titleKey.split(':')[0]!))]);
+    return { locale: chosen, source, messages: messagesOf(chosen, ns) };
+  },
+});
 /**
  * Every workspace action, mounted by `createServer({ workspace: true })`.
  * @bizcity-role RNT
  */
 export const WORKSPACE_ACTIONS = [workspaceOpenAction, workspaceSwitchAction, workspaceBlockAction, workspacePreviewAction, workspaceQueueAction, dutyClaimAction, dutyHandoverAction, dutyAnswerAction, dutyGetAction, dutyCheckAction, dutySignAction, dutyReopenAction,
-  dutySyncAction, dutyReevaluateAction, workspaceCoverageAction] as unknown as readonly AnyActionDef[];
+  dutySyncAction, dutyReevaluateAction, workspaceCoverageAction, workspaceLabelsAction] as unknown as readonly AnyActionDef[];

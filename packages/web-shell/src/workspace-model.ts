@@ -17,7 +17,7 @@ const SEAT_GONE = new Set(['WS-SEAT-UNKNOWN', 'WS-SEAT-EXPIRED', 'WS-SEAT-REVOKE
 export const WORKSPACE_ROUTES: ActionRoutes = {
   'core.workspace.open': { method: 'GET', path: '/api/v1/workspace' }, 'core.workspace.switch': { method: 'POST', path: '/api/v1/workspace/switch' },
   'core.workspace.block': { method: 'GET', path: '/api/v1/workspace/blocks/:block' }, 'core.workspace.preview': { method: 'GET', path: '/api/v1/workspace/preview' },
-  'core.workspace.queue': { method: 'GET', path: '/api/v1/workspace/queue' }, 'core.workspace.coverage': { method: 'GET', path: '/api/v1/workspace/coverage' },
+  'core.workspace.queue': { method: 'GET', path: '/api/v1/workspace/queue' }, 'core.workspace.coverage': { method: 'GET', path: '/api/v1/workspace/coverage' }, 'core.workspace.labels': { method: 'GET', path: '/api/v1/workspace/labels' },
   'core.duty.get': { method: 'GET', path: '/api/v1/workspace/duties/:id' }, 'core.duty.check': { method: 'POST', path: '/api/v1/workspace/duties/:id/check' },
   'core.duty.sign': { method: 'POST', path: '/api/v1/workspace/duties/:id/sign' }, 'core.duty.reopen': { method: 'POST', path: '/api/v1/workspace/duties/:id/reopen' },
   'core.duty.claim': { method: 'POST', path: '/api/v1/workspace/tasks/:id/claim' }, 'core.duty.handover': { method: 'POST', path: '/api/v1/workspace/tasks/:id/handover' },
@@ -42,6 +42,13 @@ export function workspaceTransport(routes: ActionRoutes = {}, opts: HttpCallOpti
     fetch: ((u: string, init: RequestInit) => f(u, { ...init, signal })) as typeof fetch,
   })(action, input);
 }
+
+// [2026-12-21 08:31 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024)
+/**
+ * `call` for `I18nProvider` / `loadShellCatalog` on a workspace page: labels come from `core.workspace.labels`, which a person holding only seats may read.
+ * @bizcity-role UIX INT
+ */
+export const workspaceLabels = (transport: WorkspaceTransport) => (action: string, input: Record<string, unknown>): Promise<any> => transport(action === 'core.i18n.catalog' ? 'core.workspace.labels' : action, input, { seat: null, signal: new AbortController().signal });
 
 /**
  * Seat as the server lists it (`WorkspaceSeat` of `@bizcity/contracts`).
