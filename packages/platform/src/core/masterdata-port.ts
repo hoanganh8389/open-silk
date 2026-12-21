@@ -19,7 +19,8 @@ export interface OrgScopeIds { branch: readonly string[]; warehouse: readonly st
  * @bizcity-role CTR GRD
  */
 export interface OrgScopeInfo {
-  branch: Record<string, { code: string }>;
+  /** `path` (optional): unit path of the branch (joined by `\`); lets a task escalate up the unit tree. */
+  branch: Record<string, { code: string; path?: string }>;
   warehouse: Record<string, { branchId: string; branchCode: string }>;
   /** `path` nối bằng `\` (ORG_PATH_SEP của bộ máy quyền); `branchIds` / `branchCodes`: chính nút + mọi chi nhánh trong cây con. */
   orgUnit: Record<string, { code: string; path: string; branchIds: string[]; branchCodes: string[] }>;

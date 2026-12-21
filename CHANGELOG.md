@@ -4,6 +4,8 @@
 
 <!-- [2026-12-21 09:37 AM Johnny Chu - Chu Hoàng Anh] L1-09 -->
 - **Platform (workflow):** three conditions for cases that need follow-up, all optional in a workflow file. `requires: [evidence]` needs evidence references, `requires: [no_open_items]` refuses while `doc.openItems` is not 0, and `other_than: [verb]` needs someone other than whoever did that step (`doc.performedBy`). A refused transition names everything still missing in one error (`details.missing`). `allowed()` ignores the input conditions so buttons still show.
+<!-- [2026-12-21 09:07 AM Johnny Chu - Chu Hoàng Anh] L1-08 -->
+- **Platform (ADR-0022):** a task given to a seat can carry an escalation role (`escalateTo`, core migration 0031). `core.task.escalate` moves overdue ones, once, to the nearest level up the unit tree where someone holds that role, and records the reason in the history. The master-data port may now return a unit `path` for a branch.
 <!-- [2026-12-20 11:31 PM Johnny Chu - Chu Hoàng Anh] L1-07 -->
 - **Platform (ADR-0022):** a task can be given to a seat — a role at a scope — instead of one person (`core.task.create` `seat`, core migration 0030). Whoever holds that role there now sees it in "My tasks" and can close it; `dueAt` sets an hourly due time. Task output `assignee` is now nullable.
 <!-- [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 -->

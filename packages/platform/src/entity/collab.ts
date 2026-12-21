@@ -12,7 +12,7 @@ import { Errors } from '../core/errors.js';
 import { sendNotification } from '../core/notify.js';
 import { getEntity, logActivity } from './entity.js';
 import { activeUsers, refLink } from './mentions.js';
-import { resolveSeat, seatHolders, seatOfRow, seatsHeld, type SeatColumns } from './task-seat.js';
+import { escalationsHeld, levelHolders, levelsOf, resolveRole, resolveSeat, seatHolders, seatOfRow, seatsHeld, type EscalationColumns, type SeatColumns } from './task-seat.js';
 export { activeUsers, mentionsIn, notifyMentions, refLink } from './mentions.js';
 
 const any = (tx: unknown) => tx as Kysely<any>;
@@ -40,11 +40,13 @@ async function logOn(tx: unknown, tenantId: string, t: RefTarget, actor: string,
 
 // [2026-12-20 11:20 PM Johnny Chu - Chu Hoàng Anh] L1-07 (ADR-0022) — việc giao cho một người (assignee) HOẶC một ghế (seat = vai trò @ phạm vi); hạn theo giờ (dueAt)
 const Seat = z.object({ role: z.string().min(1).max(60), scope: z.object({ type: z.enum(['tenant', 'branch', 'warehouse', 'org_unit']), id: z.string().regex(/^\d{1,18}$/).optional() }) });
-const Task = z.object({ id: z.string(), ref: z.string(), title: z.string(), assignee: z.string().nullable(), seat: Seat.nullable(), due: z.string().nullable(), dueAt: z.string().nullable(), status: z.string(), createdBy: z.string(), overdue: z.boolean() });
+const Task = z.object({ id: z.string(), ref: z.string(), title: z.string(), assignee: z.string().nullable(), seat: Seat.nullable(), due: z.string().nullable(), dueAt: z.string().nullable(), status: z.string(), createdBy: z.string(), overdue: z.boolean(),
+  escalation: z.object({ role: z.string(), at: z.string().nullable(), level: z.string().nullable() }).nullable() });
 const toTask = (r: Record<string, unknown>) => {
   const due = r.due_date ? new Date(r.due_date as string).toISOString().slice(0, 10) : null;
   const dueAt = r.due_at ? new Date(r.due_at as string).toISOString() : null;
   return { id: String(r.id), ref: String(r.ref), title: String(r.title), assignee: r.assignee_user_id != null ? String(r.assignee_user_id) : null, seat: seatOfRow(r), due, dueAt,
+    escalation: r.escalate_role || r.escalate_tenant_role_id ? { role: r.escalate_role ? String(r.escalate_role) : `tenant:${r.escalate_tenant_role_id}`, at: r.escalated_at ? new Date(r.escalated_at as string).toISOString() : null, level: r.escalated_level ? String(r.escalated_level) : null } : null,
     status: String(r.status), createdBy: String(r.created_by),
     overdue: r.status === 'open' && (dueAt ? new Date(dueAt).getTime() < Date.now() : !!due && due < new Date().toISOString().slice(0, 10)) };
 };
@@ -55,20 +57,23 @@ const toTask = (r: Record<string, unknown>) => {
  */
 export const taskCreateAction = defineAction({
   id: 'core.task.create', title: 'Giao việc', permission: 'documents:read', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-  input: z.object({ ref: z.string(), title: z.string().trim().min(1).max(200), assignee: z.string().regex(/^\d{1,18}$/, 'assignee là users.id').optional(), seat: Seat.optional(),
+  input: z.object({ ref: z.string(), title: z.string().trim().min(1).max(200), assignee: z.string().regex(/^\d{1,18}$/, 'assignee là users.id').optional(), seat: Seat.optional(), escalateTo: z.object({ role: z.string().min(1).max(60) }).optional(),
     due: z.string().date().optional(), dueAt: z.string().datetime({ offset: true }).optional() }),
   output: Task, expose: { http: { method: 'POST', path: '/api/v1/tasks' }, mcp: true },
-  async handler(ctx, { ref, title, assignee, seat, due, dueAt }) {
+  async handler(ctx, { ref, title, assignee, seat, escalateTo, due, dueAt }) {
     const t = await target(ctx.data.tx, ctx.tenant.id, ref);
     if (!ctx.can(t.permission)) throw Errors.forbidden(`Chưa có quyền giao việc trên ${t.label}`);
     if (!assignee === !seat) throw Errors.validation('Giao cho đúng một trong hai: một người (assignee) hoặc một ghế (seat)', { field: 'assignee' });
     // [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — người được giao phải là người dùng đang hoạt động của đơn vị (lỗi rõ, không văng khoá ngoại)
     if (assignee && !(await activeUsers(ctx.data.tx, ctx.tenant.id, [assignee])).has(assignee)) throw Errors.validation(`Không có người dùng ${assignee} đang hoạt động trong đơn vị`, { field: 'assignee' });
     const at = seat ? await resolveSeat(ctx.data.tx, ctx.tenant.id, seat) : null;
+    // [2026-12-21 09:07 AM Johnny Chu - Chu Hoàng Anh] L1-08 (ADR-0022) — vai nhận khi quá hạn: chỉ đi với việc giao cho ghế
+    if (escalateTo && !seat) throw Errors.validation('Vai leo thang chỉ dùng cho việc giao cho một ghế', { field: 'escalateTo' });
+    const esc = escalateTo ? await resolveRole(ctx.data.tx, ctx.tenant.id, escalateTo.role, 'escalateTo.role') : null;
     // Hạn ngày suy từ hạn giờ (giờ Việt Nam) để xếp thứ tự và hiển thị như cũ.
     const day = due ?? (dueAt ? new Date(new Date(dueAt).getTime() + 7 * 3_600_000).toISOString().slice(0, 10) : null);
     const r = await any(ctx.data.tx).insertInto('entity_tasks')
-      .values({ tenant_id: ctx.tenant.id, ref, title, assignee_user_id: assignee ?? null, ...(at?.columns ?? {}), due_date: day, due_at: dueAt ?? null, created_by: ctx.actor.id })
+      .values({ tenant_id: ctx.tenant.id, ref, title, assignee_user_id: assignee ?? null, ...(at?.columns ?? {}), ...(esc ? { escalate_role: esc.role, escalate_tenant_role_id: esc.tenantRole } : {}), due_date: day, due_at: dueAt ?? null, created_by: ctx.actor.id })
       .returningAll().executeTakeFirstOrThrow();
     await logOn(ctx.data.tx, ctx.tenant.id, t, ctx.actor.id, { event: 'task.created', task: String(r.id), title, assignee: at?.label ?? assignee, ...(seat ? { seat } : {}), due: day });
     for (const userId of at ? await seatHolders(ctx.data.tx, ctx.tenant.id, at.columns) : [assignee!]) {
@@ -91,7 +96,7 @@ export const taskCompleteAction = defineAction({
     const cur = await any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).forUpdate().executeTakeFirst();
     if (!cur) throw Errors.notFound(`việc ${id}`);
     const me = /^user:(\d+)$/.exec(ctx.actor.id)?.[1];
-    const mine = cur.seat_scope_type ? !!me && (await seatsHeld(ctx.data.tx, ctx.tenant.id, me, [cur as SeatColumns])).length > 0 : ctx.actor.id === `user:${cur.assignee_user_id}`;
+    const mine = cur.seat_scope_type ? !!me && ((await seatsHeld(ctx.data.tx, ctx.tenant.id, me, [cur as SeatColumns])).length > 0 || (await escalationsHeld(ctx.data.tx, ctx.tenant.id, me, [cur as EscalationColumns])).length > 0) : ctx.actor.id === `user:${cur.assignee_user_id}`;
     if (!mine && ctx.actor.id !== cur.created_by) throw Errors.forbidden('Chỉ người được giao hoặc người giao mới đóng việc');
     if (cur.status !== 'open') throw Errors.conflict('Việc đã đóng');
     const r = await any(ctx.data.tx).updateTable('entity_tasks').set({ status: cancel ? 'cancelled' : 'done', done_by: ctx.actor.id, done_at: sql`now()` })
@@ -118,8 +123,9 @@ export const myTasksAction = defineAction({
       .orderBy(sql`due_date IS NULL`).orderBy('due_date').orderBy('id');
     const own = await base().where('assignee_user_id', '=', me).limit(200).execute();
     const seated = await seatsHeld(ctx.data.tx, ctx.tenant.id, me, (await base().where('seat_scope_type', 'is not', null).limit(1000).execute()) as unknown as (SeatColumns & Record<string, unknown>)[]);
+    const escalated = await escalationsHeld(ctx.data.tx, ctx.tenant.id, me, (await base().where('escalated_at', 'is not', null).limit(1000).execute()) as unknown as (EscalationColumns & Record<string, unknown>)[]);
     const rank = (r: Record<string, unknown>) => `${r.due_date ? new Date(r.due_date as string).toISOString().slice(0, 10) : '9999'}:${String(r.id).padStart(19, '0')}`;
-    const rows = [...own, ...seated].sort((x, y) => rank(x).localeCompare(rank(y))).slice(0, 200);
+    const rows = [...new Map([...own, ...seated, ...escalated].map((r) => [String(r.id), r])).values()].sort((x, y) => rank(x).localeCompare(rank(y))).slice(0, 200);
     const tasks = rows.map(toTask);
     return { tasks: [...tasks.filter((t) => t.overdue), ...tasks.filter((t) => !t.overdue)] };
   },
@@ -136,5 +142,40 @@ export const refTasksAction = defineAction({
     await target(ctx.data.tx, ctx.tenant.id, ref);
     const rows = await any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('ref', '=', ref).orderBy('id').execute();
     return { tasks: rows.map(toTask) };
+  },
+});
+
+// [2026-12-21 09:07 AM Johnny Chu - Chu Hoàng Anh] L1-08 (ADR-0022) — quét việc ghế quá hạn: chuyển cho vai leo thang ở cấp gần nhất có người, ghi lý do vào lịch sử
+/**
+ * `core.task.escalate` — moves each open seat task that is overdue and has an escalation role to the nearest level (the seat's own unit, then each parent,
+ * then the whole tenant) where someone holds that role, once. Run it on a schedule; running it again moves nothing twice. Reports tasks nobody could receive.
+ * @bizcity-role DOC EVT
+ */
+export const taskEscalateAction = defineAction({
+  id: 'core.task.escalate', title: 'Chuyển việc quá hạn lên cấp trên', permission: 'documents:write', effect: 'write', idempotency: 'natural', sideEffects: ['documents'],
+  input: z.object({}), output: z.object({ escalated: z.number().int(), unresolved: z.number().int() }), expose: { http: { method: 'POST', path: '/api/v1/tasks/escalate' } },
+  async handler(ctx) {
+    const rows = await any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('status', '=', 'open')
+      .where('seat_scope_type', 'is not', null).where('escalated_at', 'is', null)
+      .where(sql<boolean>`(escalate_role IS NOT NULL OR escalate_tenant_role_id IS NOT NULL)`)
+      .where(sql<boolean>`((due_at IS NOT NULL AND due_at < now()) OR (due_at IS NULL AND due_date IS NOT NULL AND due_date < (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))`)
+      .orderBy('id').limit(200).forUpdate().skipLocked().execute();
+    let escalated = 0, unresolved = 0;
+    for (const r of rows) {
+      const levels = await levelsOf(ctx.data.tx, ctx.tenant.id, r as unknown as SeatColumns);
+      let level: string | null = null, holders: string[] = [];
+      for (const l of levels ?? []) { holders = await levelHolders(ctx.data.tx, ctx.tenant.id, r as unknown as EscalationColumns, l); if (holders.length) { level = l; break; } }
+      if (!level) { unresolved++; continue; }
+      await any(ctx.data.tx).updateTable('entity_tasks').set({ escalated_at: sql`now()`, escalated_level: level }).where('tenant_id', '=', ctx.tenant.id).where('id', '=', r.id).execute();
+      const t = await target(ctx.data.tx, ctx.tenant.id, String(r.ref));
+      await logOn(ctx.data.tx, ctx.tenant.id, t, ctx.actor.id, { event: 'task.escalated', task: String(r.id), title: r.title, reason: 'overdue', level, due: r.due_date ? new Date(r.due_date as string).toISOString().slice(0, 10) : null });
+      for (const userId of holders) {
+        await sendNotification(ctx.data.tx as never, ctx.tenant.id, 'core.task', {
+          to: { userId }, title: `Việc quá hạn: ${r.title}`, body: t.label, link: refLink(String(r.ref)), dedupeKey: `task:${r.id}:escalated:${userId}`,
+        });
+      }
+      escalated++;
+    }
+    return { escalated, unresolved };
   },
 });
