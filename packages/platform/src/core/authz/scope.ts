@@ -9,20 +9,22 @@
  * ĐÓNG (từ chối): bộ tính coi "không vị trí" là mọi phạm vi đều chứa, ở đây không được hiểu như vậy. Khoá API / app: chỉ đường 1.
  * Thư viện này chưa gắn vào route nào: lần gán có phạm vi chưa cấp gì cho tới khi một route gọi nó (AUTHZ-16) — W5 gắn vào luồng chuyển kho.
  */
+import { randomUUID } from 'node:crypto';
+import { currentActionScope } from '../audit.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
 import type { Role } from '../roles.js';
 import { db, type Db } from '../../db/client.js';
 import { Errors } from '../errors.js';
 import { type AuthContext, type Permission } from '../auth.js';
-import { authorize, scopeOf } from './engine.js';
+import { authorize, explain, scopeOf } from './engine.js';
 import { buildCatalog, codePermissions, type CatalogEntry } from './catalog.js';
 import { loadAuthzSnapshot } from './store.js';
 import { masterdataFor } from '../masterdata-port.js';
 import { assignmentInWindow } from '../security/assignment-window.js';
 import { apiKeyLegacy } from './legacy.js';
 import { AUTHZ_REASONS } from './types.js';
-import type { AuthzDecision, AuthzPurpose, AuthzResourceContext, AuthzScopeResult } from './types.js';
+import type { AuthzDecision, AuthzPurpose, AuthzRecord, AuthzResourceContext, AuthzScopeResult } from './types.js';
 
 /**
  * How a scoped decision was reached: `tenant` (tenant-wide permission), `scope` (scoped assignment rule) or `none` (denied).
@@ -33,7 +35,7 @@ export type ScopeVia = 'tenant' | 'scope' | 'none';
  * Result of `authorizeScoped`: allowed flag, `via` path, reason code and the underlying engine decision when a scoped evaluation ran.
  * @bizcity-role CTR GRD
  */
-export interface ScopedDecision { allowed: boolean; via: ScopeVia; reasonCode: string; decision?: AuthzDecision }
+export interface ScopedDecision { allowed: boolean; via: ScopeVia; reasonCode: string; decision?: AuthzDecision; record?: AuthzRecord }
 // [2026-11-07 09:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W5 đợt 1: resolver trả một hoặc nhiều vị trí (cửa nạp theo lô) — mọi vị trí phải được phép; danh sách rỗng = không vị trí = từ chối
 /**
  * Function that derives the resource location(s) (branch, warehouse, org path) of a request for `requireScope`; may return one or many, sync or async.
@@ -76,19 +78,19 @@ export async function authorizeScoped(auth: AuthContext, permission: Permission,
 }
 
 // [2026-12-20 08:35 PM Johnny Chu - Chu Hoàng Anh] L1-03 (ADR-0021 D2 / D4) — kiểm trên CHỨNG TỪ: luôn chạy bộ tính, kể cả người có quyền toàn đơn vị (authorizeScoped thì cho qua ngay)
-/**
- * Decide whether the caller may perform `permission` on one stored document. Unlike `authorizeScoped` it always runs the engine, so rule
- * conditions and separation of duty apply to tenant-wide holders too. The resource must be read from the stored record, never from the request body.
- * API keys and externally granted sessions (no `roles`) never get more than `auth.permissions`.
- * @bizcity-role GRD
- */
-export async function authorizeDocument(auth: AuthContext, permission: Permission, resource: AuthzResourceContext, purpose: AuthzPurpose = 'operate', conn: Db = db): Promise<ScopedDecision> {
-  const userId = userIdOf(auth);
-  const granted = !userId || !auth.roles;
-  if (granted && !auth.permissions.has(permission)) return { allowed: false, via: 'none', reasonCode: userId ? AUTHZ_REASONS.NO_ALLOW : SCOPE_REASONS.NOT_USER };
-  // Không có vị trí thì bộ tính coi mọi phạm vi đều chứa — người chỉ có quyền ở một chi nhánh không được lợi từ đó.
-  if (!located(resource) && !auth.permissions.has(permission)) return { allowed: false, via: 'none', reasonCode: SCOPE_REASONS.NO_LOCATION };
+// [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 (ADR-0021 D5) — một chỗ quyết + chụp; ghi bằng chứng là việc của người gọi
+async function decideDocument(auth: AuthContext, permission: Permission, resource: AuthzResourceContext, purpose: AuthzPurpose, conn: Db, asUserId?: string): Promise<ScopedDecision> {
+  const own = userIdOf(auth);
+  const userId = asUserId ?? own;
+  const other = userId !== own;
+  const granted = !other && (!own || !auth.roles);
   const principal = { kind: userId ? 'user' as const : 'apikey' as const, id: userId ?? auth.actor.slice(auth.actor.indexOf(':') + 1) };
+  const at = new Date();
+  const refuse = (reasonCode: string): ScopedDecision => ({ allowed: false, via: 'none', reasonCode,
+    record: { decisionId: `dz_${randomUUID()}`, authzVersion: 0, principal: `${principal.kind}:${principal.id}`, permission, purpose, at: at.toISOString(), allowed: false, reasonCode, trace: [] } });
+  if (granted && !auth.permissions.has(permission)) return refuse(own ? AUTHZ_REASONS.NO_ALLOW : SCOPE_REASONS.NOT_USER);
+  // Không có vị trí thì bộ tính coi mọi phạm vi đều chứa — người chỉ có quyền ở một chi nhánh không được lợi từ đó.
+  if (!other && !located(resource) && !auth.permissions.has(permission)) return refuse(SCOPE_REASONS.NO_LOCATION);
   let roles, assignments, authzVersion = 0;
   if (granted) {
     const g = apiKeyLegacy(principal.id, auth.permissions);
@@ -96,9 +98,38 @@ export async function authorizeDocument(auth: AuthContext, permission: Permissio
     assignments = [{ ...g.assignment, principalKind: principal.kind }];
   } else {
     ({ roles, assignments, authzVersion } = await loadAuthzSnapshot(conn, auth.tenantId, principal.id));
+    if (other && !located(resource)) assignments = assignments.filter((a) => a.scopes.some((x) => x.kind === 'all'));
   }
-  const decision = authorize({ principal, permission, purpose, resource, now: new Date(), authzVersion, catalog: await catalog(), assignments, roles });
-  return { allowed: decision.allowed, via: decision.allowed ? 'scope' : 'none', reasonCode: decision.reasonCode, decision };
+  const { trace, ...decision } = explain({ principal, permission, purpose, resource, now: at, authzVersion, catalog: await catalog(), assignments, roles });
+  const used = assignments.find((a) => a.id === decision.matched[0]?.assignmentId);
+  const record: AuthzRecord = {
+    decisionId: decision.decisionId, authzVersion, principal: `${principal.kind}:${principal.id}`, permission, purpose, at: at.toISOString(), allowed: decision.allowed, reasonCode: decision.reasonCode,
+    ...(used ? { assignment: { id: used.id, role: roles.get(used.roleId)?.code ?? used.roleId, scopes: used.scopes, validFrom: used.validFrom ?? null, validTo: used.validTo ?? null, amountMax: used.amountMax ?? null } } : {}),
+    trace,
+  };
+  return { allowed: decision.allowed, via: decision.allowed ? 'scope' : 'none', reasonCode: decision.reasonCode, decision, record };
+}
+
+/**
+ * Decide whether the caller may perform `permission` on one stored document. Unlike `authorizeScoped` it always runs the engine, so rule
+ * conditions and separation of duty apply to tenant-wide holders too. The resource must be read from the stored record, never from the request body.
+ * API keys and externally granted sessions (no `roles`) never get more than `auth.permissions`.
+ * @bizcity-role GRD
+ */
+export async function authorizeDocument(auth: AuthContext, permission: Permission, resource: AuthzResourceContext, purpose: AuthzPurpose = 'operate', conn: Db = db): Promise<ScopedDecision> {
+  const d = await decideDocument(auth, permission, resource, purpose, conn);
+  const scope = currentActionScope(); // [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 (ADR-0021 D5) — trong action: vào bằng chứng, cả khi từ chối
+  if (scope && d.record) (scope.authz ??= []).push(d.record);
+  return d;
+}
+
+/**
+ * The same decision and steps as `authorizeDocument` without recording anything, to answer "why can / cannot". Asking about another user needs `users:write`.
+ * @bizcity-role GRD
+ */
+export async function explainDocument(auth: AuthContext, permission: Permission, resource: AuthzResourceContext, opts: { purpose?: AuthzPurpose; userId?: string; conn?: Db } = {}): Promise<ScopedDecision> {
+  if (opts.userId && opts.userId !== userIdOf(auth) && !auth.permissions.has('users:write')) throw Errors.forbidden('Xem quyền của người khác cần quyền users:write');
+  return decideDocument(auth, permission, resource, opts.purpose ?? 'operate', opts.conn ?? db, opts.userId);
 }
 
 /**

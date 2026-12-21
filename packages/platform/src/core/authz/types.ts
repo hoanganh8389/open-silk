@@ -1,6 +1,8 @@
 // @bizcity-layer P permissions
 // [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role; chỉ chú thích, không đổi hành vi (K0)
 // [2026-11-05 06:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W1 nền: bizcity_authorization@1 — khuôn quyền, bí danh, vai trò, luật Cho / Nới / Cấm, lần gán theo phạm vi × mục đích, quyết định có mã lý do (ADR-0027)
+import type { AuthzTraceStep } from './engine.js';
+
 /**
  * PHÂN QUYỀN (bizcity_authorization@1, ADR-0027, docs/contracts/BIZCITY-AUTHORIZATION-v1.md). Kiểu dùng chung cho Platform (bộ tính),
  * API (Role Editor), web (hiển thị), module (khai quyền). Không chứa logic tính — bộ tính ở @bizcity/platform/core/authz.
@@ -301,6 +303,25 @@ export interface AuthzDecision {
   failed?: { condition: AuthzConditionKey; need: unknown; have: unknown };
   /** Cần xác thực lại trong N phút trước khi thực hiện (quyền high). */
   stepUpMinutes?: number;
+}
+
+// [2026-12-20 10:33 PM Johnny Chu - Chu Hoàng Anh] L1-05 (ADR-0021 D5) — ảnh chụp thẩm quyền lúc quyết; đọc lại không phụ thuộc lần gán còn hay không
+/**
+ * Snapshot of one decision on a stored document: what was asked, the outcome, the assignment used at that moment and the engine's steps.
+ * Written to the action's evidence (`after_data.authz`). It holds no personal data beyond principal identifiers.
+ * @bizcity-role CTR GRD
+ */
+export interface AuthzRecord {
+  decisionId: string;
+  authzVersion: number;
+  principal: string;
+  permission: string;
+  purpose: AuthzPurpose;
+  at: string;
+  allowed: boolean;
+  reasonCode: string;
+  assignment?: { id: string; role: string; scopes: AuthzScope[]; validFrom?: string | null; validTo?: string | null; amountMax?: number | null };
+  trace: AuthzTraceStep[];
 }
 
 /**
