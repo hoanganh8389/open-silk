@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.9] — 2026-12-21
+
+<!-- [2026-12-21 10:50 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.9 -->
+Over 0.9.8: apps on 0.9.x move their pins straight up. Signed like 0.9.8 (`release-manifest.json.sig`). Carries the lane 1 work for open-ketoan: optional contract fields `internalPurpose`, `shiftCode`, `bankStatementLineSchema`, `originalLineRef` and `collectionId`; role assignments by the hour and with an amount limit (core migrations 0028, 0029); document authorization with separation of duties and evidence (L1-03, L1-05); server-side field masking (L1-06); tasks given to a seat with escalation (core migrations 0030, 0031); and the Failure Ledger tooling. Note: `ActionContext.authz` is a new required member (L1-03); code that hand-builds a fake context must add it.
+
 <!-- [2026-12-21 09:07 AM Johnny Chu - Chu Hoàng Anh] L1-08 -->
 - **Platform (ADR-0022):** a task given to a seat can carry an escalation role (`escalateTo`, core migration 0031). `core.task.escalate` moves overdue ones, once, to the nearest level up the unit tree where someone holds that role, and records the reason in the history. The master-data port may now return a unit `path` for a branch.
 <!-- [2026-12-20 11:31 PM Johnny Chu - Chu Hoàng Anh] L1-07 -->

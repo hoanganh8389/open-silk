@@ -1,10 +1,10 @@
 {
  "schema": "bizcity_api_surface@1",
  "$comment": "UAR-AT-10 — sinh bằng tools/api-surface.mjs --write; KHÔNG sửa tay. Phá vỡ ⇒ --check thoát 1.",
- "coreVersion": "0.9.8",
+ "coreVersion": "0.9.9",
  "consumers": {
   "open-ketoan": {
-   "ref": "origin/main@52e813abe",
+   "ref": "origin/main@50f9fc4b9",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -109,7 +109,7 @@
    ]
   },
   "open-ketoan-dev": {
-   "ref": "origin/dev@369be1291",
+   "ref": "origin/dev@895037644",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -1091,8 +1091,8 @@
    "allowedScope": {"kind":"function","sig":"1b0a93e35685362b","params":["!21b284d481b28222","!229efc8f526335f1","?c40faa3144b0e420","?0a276e36c919a771"]},
    "authorizeDocument": {"kind":"function","sig":"85001b9cec4be3d6","params":["!21b284d481b28222","!229efc8f526335f1","!74d99c745a003dfa","?c40faa3144b0e420","?0a276e36c919a771"]},
    "authorizeScoped": {"kind":"function","sig":"85001b9cec4be3d6","params":["!21b284d481b28222","!229efc8f526335f1","!74d99c745a003dfa","?c40faa3144b0e420","?0a276e36c919a771"]},
-   "LanGanChiNhanh": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"base_role":"!86c288ef402158f8","code":"!473287f8298dba71","kind":"!5eeb3f060ece16de","label":"!5eeb3f060ece16de","nut":"!5eeb3f060ece16de","role":"!86c288ef402158f8","scope_type":"!021a5957f5906ace","tenant_role_id":"!5eeb3f060ece16de","user_id":"!473287f8298dba71"}},
    "explainDocument": {"kind":"function","sig":"85001b9cec4be3d6","params":["!21b284d481b28222","!229efc8f526335f1","!74d99c745a003dfa","?05b0f30f6f82d3f6"]},
+   "LanGanChiNhanh": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"base_role":"!86c288ef402158f8","code":"!473287f8298dba71","kind":"!5eeb3f060ece16de","label":"!5eeb3f060ece16de","nut":"!5eeb3f060ece16de","role":"!86c288ef402158f8","scope_type":"!021a5957f5906ace","tenant_role_id":"!5eeb3f060ece16de","user_id":"!473287f8298dba71"}},
    "lanGanTheoChiNhanh": {"kind":"function","sig":"df87dfd43de736c4","params":["!0a276e36c919a771","!473287f8298dba71","?473287f8298dba71"]},
    "requireDocument": {"kind":"function","sig":"85001b9cec4be3d6","params":["!21b284d481b28222","!229efc8f526335f1","!74d99c745a003dfa","?c40faa3144b0e420","?0a276e36c919a771"]},
    "requireScope": {"kind":"function","sig":"c4a8a700fe352b26","params":["!229efc8f526335f1","!a89ffab4fef28147","?728255a8acb0bc63"]},
