@@ -9,7 +9,7 @@ keywords: [RL-03, hồi quy, regression, so lượt, baseline, regression gate]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 5afdc91bf18627049e86864e3925bb8bff62d499
+commit: b67bffcfa8e6902c6a6d43ea06373f45a3b1e689
 updated: 2026-12-21
 origin: retrospective
 spec: proposed
