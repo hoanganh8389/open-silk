@@ -330,7 +330,7 @@ export type DutyView = z.infer<typeof DutyViewSchema>;
  * @bizcity-role CTR
  */
 export const QueueItemSchema = z.object({
-  key: z.string(), taskId: Id, ref: z.string(), title: z.string(), titleKey: TextKey.nullable(), dutyId: Id.nullable(), step: z.string(),
+  key: z.string(), taskId: Id, ref: z.string(), title: z.string(), titleKey: TextKey.nullable(), dutyId: Id.nullable(), dutyType: z.string().nullable(), step: z.string(),
   seats: z.array(z.string()), due: Day.nullable(), dueAt: Instant.nullable(), overdue: z.boolean(),
   claim: z.enum(['none', 'mine', 'other', 'stale']), handoverToMe: z.boolean(), version: z.number().int(),
 });

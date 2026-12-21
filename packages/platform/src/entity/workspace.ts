@@ -185,7 +185,7 @@ export const workspaceQueueAction = defineAction({
       const claimer = row.claimed_by_user_id && String(row.claimed_by_user_id), duty = row.duty_id != null ? steps.get(String(row.duty_id)) : undefined;
       const due = row.due_date ? (row.due_date instanceof Date ? row.due_date.toISOString() : String(row.due_date)).slice(0, 10) : null, dueAt = row.due_at ? new Date(row.due_at).toISOString() : null;
       const c = row as SeatColumns;
-      return { key: `${row.ref}|${duty?.step ?? row.id}`, taskId: String(row.id), ref: row.ref, title: row.title, titleKey: duty ? defs.get(duty.duty_type)?.titleKey ?? null : null, dutyId: row.duty_id != null ? String(row.duty_id) : null, step: duty?.step ?? '',
+      return { key: `${row.ref}|${duty?.step ?? row.id}`, taskId: String(row.id), ref: row.ref, title: row.title, titleKey: duty ? defs.get(duty.duty_type)?.titleKey ?? null : null, dutyId: row.duty_id != null ? String(row.duty_id) : null, dutyType: duty?.duty_type ?? null, step: duty?.step ?? '',
         seats: ids, due, dueAt, overdue: dueAt ? new Date(dueAt) < ws.now : !!due && due < today, version: row.version, handoverToMe: String(row.handover_to_user_id ?? '') === me,
         claim: !claimer ? 'none' : claimer === me ? (ids.length || seat ? 'mine' : 'stale') : others.get(claimer)?.seats.some((s) => seatHolds(s, c, at(c))) ? 'other' : 'stale' };
     }).sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.dueAt ?? a.due ?? '9999').localeCompare(b.dueAt ?? b.due ?? '9999') || Number(a.taskId) - Number(b.taskId));
