@@ -196,7 +196,7 @@
       "file": "0032_platform_phieu_lam_do.sql",
       "since": "0.9.9",
       "reversible": true,
-      "sha256": "8645b7ddb7eb1f423f1494dcb095839f31c96c4afc607cc3f319f7f9faced2d0",
+      "sha256": "d04aedc346efadad88c2720e69a9bcf51f0e00ce9e0d3e4a1b87758fb518b7a6",
       "down": "down/0032_platform_phieu_lam_do.sql"
     }
   ]

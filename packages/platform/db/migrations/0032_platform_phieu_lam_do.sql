@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS document_drafts (
   updated_at     timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS document_drafts_owner_idx ON document_drafts (tenant_id, owner_user_id, updated_at DESC);
-CREATE INDEX IF NOT EXISTS document_drafts_incoming_idx ON document_drafts (tenant_id, handover_to) WHERE handover_to IS NOT NULL;
+-- [2026-12-21 05:59 PM Johnny Chu - Chu Hoàng Anh] L1-12 — mỗi khoá ngoại cần một chỉ mục dẫn đầu bằng chính cột đó (LEAN-3, chi-muc-khoa-ngoai.test)
+CREATE INDEX IF NOT EXISTS document_drafts_owner_user_idx ON document_drafts (owner_user_id);
+CREATE INDEX IF NOT EXISTS document_drafts_incoming_idx ON document_drafts (handover_to);
 COMMENT ON TABLE document_drafts IS 'Phiếu làm dở theo người (0032, ADR-0023, L1-12). Không phải chứng từ: không số, không tồn, không sổ.';
 
 ALTER TABLE document_drafts ENABLE ROW LEVEL SECURITY;
