@@ -271,9 +271,11 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     registerErrorHandler(app);
     if (opts.observability !== false) registerObservability(app, core as never, { metricsRoute: typeof opts.observability === 'object' ? opts.observability.metricsRoute : undefined });
     await app.register(authPlugin);
+    // [2026-12-21 10:17 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024) — an app that already mounts one of the workspace's actions itself keeps its own (core.task.escalate existed before the workspace)
+    const own = new Set([...(opts.actions ?? []), ...okMods.flatMap((m) => m.actions ?? [])].map((a) => (a as { id: string }).id));
     const actions = [aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction, core.registryMetaAction, ...(opts.moduleActions === false ? [] : MODULE_ACTIONS), ...(opts.repairActions === false ? [] : core.REPAIR_ACTIONS),
       ...(opts.inspectorActions === false ? [] : core.INSPECTOR_ACTIONS.filter((a: { effect: string }) => a.effect === 'read')),
-      ...(opts.workspace ? (await import('@bizcity/platform/entity/workspace')).WORKSPACE_ACTIONS : []),
+      ...(opts.workspace ? (await import('@bizcity/platform/entity/workspace')).WORKSPACE_ACTIONS.filter((a) => !own.has(a.id)) : []),
       ...(opts.actions ?? []), ...okMods.flatMap((m) => m.actions ?? [])];
     mountActions(app, actions as never);
   } catch (e) { await app.close().catch(() => {}); await closeDb().catch(() => {}); throw e; }

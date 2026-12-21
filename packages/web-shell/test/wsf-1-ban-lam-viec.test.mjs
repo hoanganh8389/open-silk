@@ -91,6 +91,10 @@ test('queue: blind is said out loud and never "no work"; own, stale and handover
 test('closing card: the sign button follows the server; a card of another seat shows nothing', () => {
   const duty = { id: '5', titleKey: 'x:d', source: 'complete', check: 'match', state: 'ready', signable: true, reasons: [], can: { check: true, sign: true, reopen: false }, run: { revision: 3, asOf: '', check: { figures: [], findings: [{ code: 'DIFF', severity: 'block' }], sources: [] } }, decisions: [] }, vi = SHELL_MESSAGES.vi;
   const draw = (d, s = fixed({})) => html(h(V.ClosingCard, { session: s, dutyId: '5', initial: { ...duty, ...d } })), sign = (o) => new RegExp(`<button[^>]*>${vi['ws.do.sign']}`).exec(o)[0];
+  // BA-1: what is left is offered first; the signature with a remainder appears only once someone took this very result, in time
+  const gap = { signable: false, state: 'blocked', can: { check: true, sign: true, reopen: false, carry: true } }, took = { taskId: '9', revision: 3, codes: ['DIFF'], reason: 'short 5', dueAt: '2099-01-01T00:00:00Z', state: 'accepted' }, carry = vi['ws.do.sign_carry'], give = vi['ws.do.carry'];
+  assert.ok(draw(gap).includes(give)); for (const c of [null, { ...took, state: 'waiting' }, { ...took, state: 'stale' }, { ...took, revision: 2 }, { ...took, dueAt: '2020-01-01T00:00:00Z' }]) assert.ok(!draw({ ...gap, carry: c }).includes(carry), JSON.stringify(c));
+  assert.ok(draw({ ...gap, carry: took }).includes(carry)); assert.ok(!draw({ ...gap, carry: took }).includes(give)); assert.ok(!draw({}).includes(give));
   assert.doesNotMatch(sign(draw({})), /disabled/); assert.match(sign(draw({ signable: false })), /disabled/); assert.match(sign(draw({ can: { check: true, sign: false, reopen: false } })), /disabled/);
   const gone = draw({}, { ...fixed({}), handle: () => ({ seat: 'A', live: false }) }); assert.ok(gone.includes(vi['ws.card_closed']) && !gone.includes('DIFF'));
 });

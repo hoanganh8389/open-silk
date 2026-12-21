@@ -105,7 +105,7 @@ export function DeskPreview({ desk }: { desk: { state: string; reason: string | 
     {desk.blocks.map((b) => <article key={b.key} className="bz-wd-block"><h3>{t(b.titleKey)}</h3><Note>{b.state === 'ok' ? t('ws.preview_ok') : `${t(`ws.state.${b.state}`)} ${reason(b.reason)}`}{b.masked.length ? ` ${t('ws.masked')}` : ''}</Note></article>)}</section>;
 }
 
-type Item = { key: string; taskId: string; title: string; titleKey: string | null; dutyId: string | null; dutyType?: string | null; ref: string; seats: string[]; due: string | null; dueAt: string | null; overdue: boolean; claim: string; handoverToMe: boolean; version: number };
+type Item = { key: string; taskId: string; title: string; titleKey: string | null; dutyId: string | null; dutyType?: string | null; ref: string; seats: string[]; due: string | null; dueAt: string | null; overdue: boolean; claim: string; handoverToMe: boolean; version: number; carry?: { dutyId: string; codes: string[]; reason: string } | null };
 type Queue = { state: string; reason: string | null; truncated: boolean; items: Item[] };
 /**
  * Work of the chosen seat: claim, answer a handover, open the closing card. An unreadable unit tree is said out loud, not shown as "no work". `duty` keeps one duty type.
@@ -128,17 +128,19 @@ export function WorkQueue({ session, duty, onOpenDuty, initial }: { session: Wor
     {q.truncated && <Note>{t('ws.queue_truncated')}</Note>}
     {!items.length && q.state === 'ok' && !q.truncated ? <Note>{t(duty ? 'ws.closing_none' : 'ws.queue_empty')}</Note> : null}
     <ul className="bz-wd-queue">{items.map((x) => <li key={x.key} className={x.overdue ? 'bz-wd-late' : undefined}>
-      <span>{x.titleKey ? t(x.titleKey) : x.title}{x.dueAt || x.due ? <small> {dateTime(x.dueAt ?? x.due, fmt)}</small> : null}</span>
+      <span>{x.titleKey ? t(x.titleKey) : x.title}{x.dueAt || x.due ? <small> {dateTime(x.dueAt ?? x.due, fmt)}</small> : null}{x.carry ? <small> · {x.carry.reason}</small> : null}</span>
       <Badge tone={x.claim === 'stale' ? 'warning' : x.claim === 'mine' ? 'success' : 'info'}>{t(`ws.claim.${x.claim}`)}</Badge>
       <span className="bz-wd-row">
         {(x.claim === 'none' || x.claim === 'stale') && x.seats.length > 0 && <Btn size="sm" busy={busy} onClick={() => act('core.duty.claim', x)}>{t('ws.do.claim')}</Btn>}
         {x.handoverToMe && <><Btn size="sm" tone="primary" busy={busy} onClick={() => act('core.duty.answer', x, { accept: true })}>{t('ws.do.accept')}</Btn><Btn size="sm" busy={busy} onClick={() => act('core.duty.answer', x, { accept: false })}>{t('ws.do.decline')}</Btn></>}
-        {x.dutyId && onOpenDuty && <Btn size="sm" onClick={() => onOpenDuty(x.dutyId!)}>{t('ws.do.open')}</Btn>}
+        {x.carry && x.claim === 'mine' && <Btn size="sm" busy={busy} onClick={() => act('core.duty.settle', x)}>{t('ws.do.settle')}</Btn>}
+        {(x.dutyId ?? x.carry?.dutyId) && onOpenDuty && <Btn size="sm" onClick={() => onOpenDuty((x.dutyId ?? x.carry?.dutyId)!)}>{t('ws.do.open')}</Btn>}
       </span></li>)}</ul></div>;
 }
 
 type Duty = {
-  id: string; titleKey: string; source: string; check: string; state: string; signable: boolean; reasons: string[]; can: { check: boolean; sign: boolean; reopen: boolean };
+  id: string; titleKey: string; source: string; check: string; state: string; signable: boolean; reasons: string[]; can: { check: boolean; sign: boolean; reopen: boolean; carry?: boolean };
+  carry?: { taskId: string; revision: number; codes: string[]; reason: string; dueAt: string; state: 'waiting' | 'accepted' | 'stale' } | null;
   run: { revision: number; asOf: string; check: { figures: Figure[]; findings: { code: string; severity: string; messageKey?: string }[]; sources: Source[] } } | null;
   decisions: { id: string; kind: string; by: string; at: string; reason: string | null; revision: number; carriedForward: string[] }[];
 };
@@ -149,7 +151,7 @@ type Duty = {
 export function ClosingCard({ session, dutyId, initial }: { session: WorkspaceSession; dutyId: string; initial?: Duty }): ReactElement {
   const s = useWorkspace(session), { t } = useT(), reason = useReason(), fmt = useFormat();
   const [bound] = useState<SeatHandle | null>(() => (s.current ? session.handle() : null)), [keys] = useState(() => new Map<string, string>());
-  const [d, setD] = useState<Duty | null>(initial ?? null), [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false), [note, setNote] = useState('');
+  const [d, setD] = useState<Duty | null>(initial ?? null), [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false), [note, setNote] = useState(''), [due, setDue] = useState('');
   const show = (e: unknown) => { if (reasonOf(e) !== 'WS-SEAT-CHANGED') setError(e); };
   useEffect(() => { if (!initial && bound?.live) session.read('core.duty.get', { id: dutyId, seat: bound.seat }).then(setD, show); }, [session, dutyId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!bound?.live) return <Note role="alert">{t('ws.card_closed')}</Note>; // the seat changed: nothing of the old one stays on screen
@@ -160,14 +162,21 @@ export function ClosingCard({ session, dutyId, initial }: { session: WorkspaceSe
     void bound.run(action, { id: dutyId, seat: bound.seat, ...input }, { idempotencyKey: key }).then((r) => { keys.delete(intent); setD(r); setError(null); }, (e) => { if ((e as { status?: number }).status) keys.delete(intent); show(e); }).finally(() => setBusy(false));
   };
   if (!d) return error ? <ErrorBox error={error} /> : <Note role="status">{t('state.loading')}</Note>;
+  // [2026-12-21 10:12 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024) — what is left goes to somebody first; the card then signs with exactly what was accepted
+  const left = d.carry ?? null, taken = !!left && left.state === 'accepted' && left.revision === d.run?.revision && new Date(left.dueAt).getTime() > Date.now();
   return <section className="bz-wd-close"><h3>{t(d.titleKey)} <Badge tone={d.state === 'signed' ? 'success' : d.state === 'ready' ? 'info' : 'warning'}>{t(`ws.close.${d.state}`)}</Badge></h3>
     {error ? <ErrorBox error={error} /> : null}
     {d.reasons.map((r) => <Note key={r}>{reason(r)}</Note>)}
     {d.run && <><Figures items={d.run.check.figures} /><Sources items={d.run.check.sources} state={d.source} />
       <ul className="bz-wd-queue">{d.run.check.findings.map((f, i) => <li key={`${f.code}${i}`}><Badge tone={f.severity === 'block' ? 'danger' : 'warning'}>{f.code}</Badge> {f.messageKey ? t(f.messageKey) : ''}</li>)}</ul></>}
+    {left && <Note>{t(`ws.carry.${left.state}`)} {left.codes.join(', ')} · {left.reason} · {dateTime(left.dueAt, fmt)}</Note>}
+    {d.can.carry && d.run && !taken && <div className="bz-wd-row"><input aria-label={t('ws.reason_label')} placeholder={t('ws.reason_label')} value={note} onChange={(e) => setNote(e.target.value)} />
+      <input type="datetime-local" aria-label={t('ws.carry_due')} value={due} onChange={(e) => setDue(e.target.value)} />
+      <Btn size="sm" busy={busy} disabled={note.trim().length < 3 || !due} onClick={() => go('core.duty.carry', { revision: d.run!.revision, reason: note.trim(), dueAt: new Date(due).toISOString() })}>{t('ws.do.carry')}</Btn></div>}
     <div className="bz-wd-row">
       <Btn size="sm" busy={busy} disabled={!d.can.check} onClick={() => go('core.duty.check')}>{t('ws.do.check')}</Btn>
       <Btn size="sm" tone="primary" busy={busy} disabled={!d.can.sign || !d.signable || !d.run} onClick={() => go('core.duty.sign', { revision: d.run!.revision })}>{t('ws.do.sign')}</Btn>
+      {d.can.carry && taken && <Btn size="sm" tone="primary" busy={busy} onClick={() => go('core.duty.sign', { revision: d.run!.revision, carryForward: left!.codes, reason: left!.reason })}>{t('ws.do.sign_carry')}</Btn>}
       {d.can.reopen && ['signed', 'needs_recheck'].includes(d.state) && <><input aria-label={t('ws.reason_label')} placeholder={t('ws.reason_label')} value={note} onChange={(e) => setNote(e.target.value)} />
         <Btn size="sm" busy={busy} disabled={note.trim().length < 3} onClick={() => go('core.duty.reopen', { reason: note.trim() })}>{t('ws.do.reopen')}</Btn></>}
     </div>

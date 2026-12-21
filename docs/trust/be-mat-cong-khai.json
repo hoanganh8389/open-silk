@@ -375,6 +375,16 @@
         "platform/core/authz/store#loadAuthzSnapshot"
       ],
       "mat": []
+    },
+    {
+      "date": "2026-12-21",
+      "reason": "BA-1 (ADR-0024 bổ sung 1): core.task.mine trả thêm truncated; lời gọi cũ không đổi",
+      "them": 0,
+      "doi": 1,
+      "doiVD": [
+        "platform/entity/collab#myTasksAction"
+      ],
+      "mat": []
     }
   ],
   "entries": [
@@ -4495,8 +4505,8 @@
       "usedBy": [
         "examples"
       ],
-      "sig": "ActionDef<ZodObject<{ status: ZodDefault<ZodEnum<{ open: \"open\"; done: \"done\"; cancelled: \"cancelled\"; }>>; }, $strip>, ZodObject<{ tasks: ZodArray<ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; escalation: ZodNullable<ZodObject<{ role: ZodString; at: ZodNullable<ZodString>; level: ZodNullable<ZodString>; }, $strip>>; }, $strip>>; }, $strip>>",
-      "fp": "5365c9d0c14c"
+      "sig": "ActionDef<ZodObject<{ status: ZodDefault<ZodEnum<{ open: \"open\"; done: \"done\"; cancelled: \"cancelled\"; }>>; }, $strip>, ZodObject<{ tasks: ZodArray<ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; escalation: ZodNullable<ZodObject<{ role: ZodString; at: ZodNullable<ZodString>; level: ZodNullable<ZodString>; }, $strip>>; }, $strip>>; truncated: ZodBoolean; }, $strip>>",
+      "fp": "77ad8fefd48f"
     },
     {
       "key": "platform/entity/collab#refTasksAction",

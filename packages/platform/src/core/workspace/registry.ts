@@ -47,6 +47,12 @@ export interface DutyDef {
   titleKey: string;
   /** Who does it: system role key, or the code of a tenant role. It names the seat; it grants nothing. */
   seatRole: string;
+  // [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024)
+  /**
+   * Who hears about it when it is overdue: a role key, or the code of a tenant role, looked for from the place upwards by `core.task.escalate`. The remainder of a carried signature
+   * uses it too. Without it an overdue duty stays where it is, and coverage reports `NO_ESCALATION`.
+   */
+  escalateRole?: string;
   /** Right to see and check. */
   permission: string;
   /** Right to sign, decided with purpose `approve`, amount limit and separation of duty. */
@@ -57,7 +63,7 @@ export interface DutyDef {
   expected(ctx: WorkspaceProviderContext): Promise<readonly { place: WorkspacePlace; window?: string; object?: string; step?: string; dueAt?: string }[] | null>;
   /** Compare the real records. Runs on the server for every check, and again inside the signing transaction. */
   check(ctx: WorkspaceProviderContext, duty: DutyIdentity & { id: string }): Promise<DutyCheckInput>;
-  /** Codes of differences that may be carried forward when signing, each named by the signer with a reason. Default: none. */
+  /** Codes of differences that may be carried forward when signing, each named by the signer with a reason, after someone has taken the remainder (`core.duty.carry`). `check` must stop reporting the code once it is resolved: that is what closes the remainder. Default: none. */
   carryForward?: readonly string[];
 }
 

@@ -31,13 +31,13 @@ const blocks = [{ key: 'queue', kind: 'queue', titleKey: 'wst:b.queue', permissi
 G.defineDesk({ key: 'wst.keeper', version: 2, titleKey: 'wst:desk.keeper', roles: ['keeper'], places: ['warehouse', 'org_unit'], blocks });
 G.defineDesk({ key: 'wst.lead', version: 1, titleKey: 'wst:desk.lead', roles: ['lead'], places: ['branch'], blocks });
 const world7 = { stores: ['7', '8'], day: true, count: { expected: 2, actual: 2 }, diff: 0, madeBy: ['user:90'], amount: 100 };
-G.defineDuty({ type: 'wst.count-cash', ruleVersion: 1, titleKey: 'wst:d.count', seatRole: 'keeper', permission: 'wst:read', signPermission: 'wst:sign',
+G.defineDuty({ type: 'wst.count-cash', ruleVersion: 1, titleKey: 'wst:d.count', seatRole: 'keeper', escalateRole: 'lead', permission: 'wst:read', signPermission: 'wst:sign',
   expected: async () => ['70', '80'].map((id) => ({ place: { type: 'warehouse', id }, step: 'count' })), check: async () => ({ result: 'match', sources: [{ key: 'cash', state: 'complete', asOf: NOW, expected: 1, actual: 1 }], madeBy: ['user:90'] }) });
-G.defineDuty({ type: 'wst.close-day', ruleVersion: 3, titleKey: 'wst:d.day', seatRole: 'lead', permission: 'wst:read', signPermission: 'wst:sign', reopenPermission: 'wst:reopen', carryForward: ['SMALL-DIFF'],
+G.defineDuty({ type: 'wst.close-day', ruleVersion: 3, titleKey: 'wst:d.day', seatRole: 'lead', escalateRole: 'chief', permission: 'wst:read', signPermission: 'wst:sign', reopenPermission: 'wst:reopen', carryForward: ['SMALL-DIFF'],
   expected: async () => (world7.day ? world7.stores.map((id) => ({ place: { type: 'branch', id }, step: 'close' })) : null),
   check: async (c, d) => { const { rows: [r] } = await sql`SELECT coalesce(sum(amount), 0)::text AS total FROM wst_sales WHERE tenant_id = ${c.tenantId} AND branch_id = ${d.place.id}`.execute(c.tx);
     return { result: world7.diff ? 'mismatch' : 'match', amount: world7.amount, madeBy: world7.madeBy, figures: [{ key: 'total', labelKey: 'wst:f.total', value: r.total, unit: 'money' }], findings: world7.diff ? [{ code: world7.diff, severity: 'block' }] : [], sources: [{ key: 'sales', state: 'complete', asOf: new Date().toISOString(), ...world7.count }] }; } });
-G.defineDuty({ type: 'wst.close-all', ruleVersion: 1, titleKey: 'wst:d.region', seatRole: 'chief', permission: 'wst:read', signPermission: 'wst:sign', expected: async () => [{ place: { type: 'tenant' } }],
+G.defineDuty({ type: 'wst.close-all', ruleVersion: 1, titleKey: 'wst:d.region', seatRole: 'chief', escalateRole: 'owner', permission: 'wst:read', signPermission: 'wst:sign', expected: async () => [{ place: { type: 'tenant' } }],
   check: async (c) => ({ result: 'match', madeBy: ['user:90'], sources: [await D.dutyAsSource(c.tx, c.tenantId, { type: 'wst.close-day', place: { type: 'branch', id: '7' }, businessDate: c.businessDate, step: 'close' }, 'store-7')] }) });
 
 const act = (def, input, id, { perms = [], role = 'staff', key, tenant = W.t1 } = {}) => A.runAction(def, input, { auth: W.auth(id, tenant, role, perms), requestId: `ws-${++n}`, idempotencyKey: key ?? `wsf1-key-${String(n).padStart(5, '0')}` }).then((r) => r.data);
@@ -156,6 +156,8 @@ test('F08 a parent evaluated before its child in one run is evaluated again when
 test('carry forward: only the declared difference, named by the signer, with a reason', { skip }, async () => {
   const id = await dutyId('wst.close-day', 7); world7.diff = 'SMALL-DIFF'; const v = await act(X.dutyCheckAction, { id, seat: lead7 }, 5), sign = (m) => act(X.dutySignAction, { id, seat: lead7, revision: v.run.revision, ...m }, 5);
   assert.equal(await W.reason(sign({})), R.CHECK_MISMATCH); assert.equal(await W.reason(sign({ carryForward: ['SMALL-DIFF'] })), R.REASON_REQUIRED);
+  // someone takes the remainder first (the rule itself: ba-1-chuyen-tiep-leo-thang.test.mjs)
+  const c = (await act(X.dutyCarryAction, { id, seat: lead7, revision: v.run.revision, reason: 'coin shortage 5', dueAt: new Date(Date.now() + 86_400_000).toISOString() }, 5)).carry; await act(X.dutyClaimAction, { id: c.taskId, seat: lead7, version: 1 }, 5);
   const s = await sign({ carryForward: ['SMALL-DIFF'], reason: 'coin shortage 5' }); assert.deepEqual([s.state, s.decisions[0].carriedForward], ['signed', ['SMALL-DIFF']]); world7.diff = 0;
 });
 

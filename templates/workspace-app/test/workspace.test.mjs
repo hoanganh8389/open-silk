@@ -159,9 +159,20 @@ test('F08 two people sign at once, a request is sent twice, data arrives late, r
   await q("INSERT INTO store_orders (tenant_id, business_date, branch_id, warehouse_id, customer, amount, cost, created_by) VALUES ($1, $2, 7, 70, 'Later', 1, 1, 'user:900')", [A, DAY]);
   assert.deepEqual((await ok(post('boss', '/workspace/duties/reevaluate', { businessDate: DAY }))).changed.sort(), [id, region].sort(), 'the store and the region above it');
   v = await ok(get('lead', `/workspace/duties/${id}?seat=${s}`)); assert.deepEqual([v.state, v.decisions.map((d) => d.kind)], ['needs_recheck', ['recheck', 'signed']], 'the old signature is kept');
-  const small = await ok(post('lead', `/workspace/duties/${id}/sign`, { seat: s, revision: v.run.revision, carryForward: ['SMALL-CASH-DIFF'], reason: 'order after closing' })); assert.deepEqual([small.state, small.decisions[0].carriedForward], ['signed', ['SMALL-CASH-DIFF']]);
+  // A difference is signed only after someone took it, with a new due time; it then stays their work until the check no longer finds it.
+  const carried = { seat: s, revision: v.run.revision, carryForward: ['SMALL-CASH-DIFF'], reason: 'order after closing' }; await refused(post('lead', `/workspace/duties/${id}/sign`, carried), R.CARRY_NOT_ACCEPTED);
+  v = await ok(post('lead', `/workspace/duties/${id}/carry`, { seat: s, revision: v.run.revision, reason: 'order after closing', dueAt: new Date(Date.now() + 86_400_000).toISOString() })); assert.equal(v.carry.state, 'waiting');
+  const rest = async (who) => (await ok(get(who, '/workspace/queue'))).items.find((x) => x.carry?.dutyId === id); await ok(post('lead2', `/workspace/tasks/${v.carry.taskId}/claim`, { seat: s, version: (await rest('lead2')).version }));
+  const small = await ok(post('lead', `/workspace/duties/${id}/sign`, carried)); assert.equal((await rest('lead2')).claim, 'mine', 'signed, and still somebody\'s work');
+  const settle = async () => post('lead2', `/workspace/tasks/${v.carry.taskId}/settle`, { seat: s, version: (await rest('lead2')).version }); await refused(settle(), R.CARRY_NOT_SETTLED); assert.deepEqual([small.state, small.decisions[0].carriedForward], ['signed', ['SMALL-CASH-DIFF']]);
   await refused(post('lead', `/workspace/duties/${id}/reopen`, { seat: s, reason: ' ' }), 'VALIDATION_ERROR'); v = await ok(post('lead', `/workspace/duties/${id}/reopen`, { seat: s, reason: 'count again' })); assert.equal(v.decisions[0].kind, 'reopened');
+  await q('UPDATE store_deliveries SET cash = cash + 1 WHERE tenant_id = $1 AND branch_id = 7', [A]); await ok(settle()); assert.equal(await rest('lead2'), undefined);
   const trail = await q("SELECT DISTINCT action FROM audit_logs WHERE object_id = $1 AND result_ok AND action IN ('core.duty.sign', 'core.duty.reopen') ORDER BY 1", [id]); assert.deepEqual(trail.map((x) => x.action), ['core.duty.reopen', 'core.duty.sign']);
+});
+
+test('BA-02 a store that did not close reaches the region above it', { skip }, async () => {
+  const id = await duty('store.close-day', 7), seen = async () => (await ok(get('region', '/workspace/queue'))).items.some((x) => x.dutyId === id); assert.equal(await seen(), false);
+  await q("UPDATE entity_tasks SET due_date = '2026-01-01' WHERE duty_id = $1", [id]); await ok(post('boss', '/tasks/escalate', {})); assert.equal(await seen(), true);
 });
 
 test('F09 a person without a desk and a store without a person are found on a day with no data at all', { skip }, async () => {

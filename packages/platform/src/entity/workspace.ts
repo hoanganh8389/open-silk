@@ -22,8 +22,9 @@ import { findPort } from '../core/ports.js';
 import { registerUserMetaKeys } from '../core/user-meta.js';
 import { authorizeSeat, contextOf, guarded, locatePlace, openWorkspace, openWorkspaces, publicSeat, requireSeatOf, seatIdOf, seatScope, seatViewer, seatWhere, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
 import { findWorkspaceSource, resolveDesk, WORKSPACE_ROSTER, workspaceRegistry } from '../core/workspace/registry.js';
-import { answerHandover, checkDuty, claimTask, dutyDefs, dutySeatRole, expectedDuties, findDutyRow, offerHandover, providerContext, reevaluateDuties, reopenDuty, seatHolds, signDuty, syncDuties, viewDuty } from './workspace-duty.js';
-import { escalationsHeld, locateSeats, resolveRole, type EscalationColumns, type SeatColumns } from './task-seat.js';
+import { answerHandover, checkDuty, claimTask, dutyDefs, dutySeatRole, escalateOf, expectedDuties, findDutyRow, offerCarry, offerHandover, providerContext, reevaluateDuties, reopenDuty, seatHolds, settleCarry, signDuty, syncDuties, viewDuty } from './workspace-duty.js';
+import { taskEscalateAction } from './collab.js';
+import { escalationReach, heldFilters, locateSeats, resolveRole, seatHolders, type SeatColumns } from './task-seat.js';
 
 type Row = Record<string, any>;
 const any = (tx: unknown) => tx as Kysely<any>;
@@ -175,8 +176,8 @@ export const workspaceQueueAction = defineAction({
     }
     if (!seat) {
       const own = await base().where(sql<boolean>`(assignee_user_id = ${me} OR handover_to_user_id = ${me})`).limit(PAGE).execute() as Row[];
-      const esc = await escalationsHeld(tx, ws.tenantId, me, await base().where('escalated_at', 'is not', null).limit(PAGE).execute() as unknown as (EscalationColumns & Row)[]);
-      truncated ||= own.length === PAGE;
+      const esc = await base().where('escalated_at', 'is not', null).where((await heldFilters(tx, ws.tenantId, me)).escalated).limit(PAGE).execute() as Row[]; // [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024), L-230
+      truncated ||= own.length === PAGE || esc.length === PAGE;
       for (const row of [...own, ...esc]) if (!rows.has(String(row.id))) rows.set(String(row.id), { row, seats: [] });
     }
     // Who else is on it: by the same rules as their own desk.
@@ -191,6 +192,7 @@ export const workspaceQueueAction = defineAction({
       const c = row as SeatColumns;
       return { key: `${row.ref}|${duty?.step ?? row.id}`, taskId: String(row.id), ref: row.ref, title: row.title, titleKey: duty ? defs.get(duty.duty_type)?.titleKey ?? null : null, dutyId: row.duty_id != null ? String(row.duty_id) : null, dutyType: duty?.duty_type ?? null, step: duty?.step ?? '',
         seats: ids, due, dueAt, overdue: dueAt ? new Date(dueAt) < ws.now : !!due && due < today, version: row.version, handoverToMe: String(row.handover_to_user_id ?? '') === me,
+        carry: row.carry_duty_id != null ? { dutyId: String(row.carry_duty_id), codes: row.carry_codes, reason: row.carry_reason } : null,
         claim: !claimer ? 'none' : claimer === me ? (ids.length || seat ? 'mine' : 'stale') : others.get(claimer)?.seats.some((s) => seatHolds(s, c, at(c))) ? 'other' : 'stale' };
     }).sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.dueAt ?? a.due ?? '9999').localeCompare(b.dueAt ?? b.due ?? '9999') || Number(a.taskId) - Number(b.taskId));
     const blind = ws.seats.some((s) => s.reason === R.SCOPE_SOURCE_UNAVAILABLE);
@@ -266,6 +268,32 @@ export const dutySignAction = defineAction({
     return { ...await viewDuty(ws, id), context: contextOf(ws) };
   },
 });
+// [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024), L-228
+/**
+ * `core.duty.carry` — offer what is left of a duty to a seat, with a reason and a new due time. The receiver takes it with `core.duty.claim`; only then can the duty be signed with `carryForward`.
+ * Without `to` it goes to the seat of the duty itself.
+ * @bizcity-role EVT GRD
+ */
+export const dutyCarryAction = defineAction({
+  id: 'core.duty.carry', title: 'Chuyển tiếp phần còn lại', permission: SIGNED_IN, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  input: DutyIn.extend({ revision: Version, reason: z.string().trim().min(3).max(500), dueAt: z.string().datetime({ offset: true }),
+    to: z.object({ role: z.string().min(1).max(60), scope: z.object({ type: z.enum(['tenant', 'branch', 'warehouse', 'org_unit']), id: z.string().regex(/^\d{1,18}$/).optional() }) }).optional() }),
+  output: DutyOut, expose: { http: { method: 'POST', path: '/api/v1/workspace/duties/:id/carry' } }, evidence: dutyEvidence,
+  async handler(ctx, { id, seat, ...o }) {
+    const ws = await opened(ctx, seat), task = await offerCarry(ws, id, o);
+    ctx.evidence.note('seat', seat); ctx.evidence.note('task', String(task.id)); ctx.evidence.note('codes', task.carry_codes);
+    for (const userId of await seatHolders(ctx.data.tx, ctx.tenant.id, task as SeatColumns)) await sendNotification(ctx.data.tx, ctx.tenant.id, 'core.task', { to: { userId }, title: `Cần người nhận: ${task.title}`, body: 'Mở bàn làm việc để nhận phần còn lại', dedupeKey: `task:${task.id}:carry:${userId}` });
+    return { ...await viewDuty(ws, id), context: contextOf(ws) };
+  },
+});
+/**
+ * `core.duty.settle` — end a remainder: the check runs again, and only when it no longer reports the differences is the task closed.
+ * @bizcity-role EVT
+ */
+export const dutySettleAction = defineAction({
+  id: 'core.duty.settle', title: 'Kết thúc phần còn lại', permission: SIGNED_IN, effect: 'write', idempotency: 'required', sideEffects: ['documents'], input: TaskIn, output: TaskOut, expose: { http: { method: 'POST', path: '/api/v1/workspace/tasks/:id/settle' } }, evidence: taskEvidence,
+  async handler(ctx, { id, seat, version }) { ctx.evidence.note('seat', seat); return taskOut(await settleCarry(await opened(ctx, seat), id, version)); },
+});
 /**
  * `core.duty.reopen` — reopen a signed duty with a reason; the signature stays in the history.
  * @bizcity-role EVT GRD
@@ -332,10 +360,11 @@ export const workspaceCoverageAction = defineAction({
     const unknownTypes: string[] = [], dutyGaps: Coverage['duties']['gaps'] = []; let total = 0;
     const places = new Map<string, AuthzResourceContext | null>();
     const locate = async (p: WorkspacePlace) => { const k = seatIdOf('', p); if (!places.has(k)) places.set(k, await locatePlace(tx, tenantId, p)); return places.get(k)!; };
+    const reach = await escalationReach(tx, tenantId, users.map((u) => String(u.id)));
     for (const def of await dutyDefs(tx, tenantId)) {
       const list = await expectedDuties(tx, tenantId, def, me.businessDate);
       if (!list) { unknownTypes.push(def.type); continue; }
-      const role = await dutySeatRole(tx, tenantId, def.seatRole);
+      const role = await dutySeatRole(tx, tenantId, def.seatRole), up = await escalateOf(tx, tenantId, def), hasUp = !!(up.escalate_role || up.escalate_tenant_role_id);
       for (const { dueAt: _d, ...identity } of list) {
         total++;
         const where = await locate(identity.place), reasons: Coverage['duties']['gaps'][number]['reasons'] = [];
@@ -344,6 +373,8 @@ export const workspaceCoverageAction = defineAction({
         let signer = false;
         for (const w of all.values()) { for (const s of w.seats) if (where && s.selectable && s.assignments.some((a) => a.purposes.includes('approve') && a.scopes.some((x) => scopeContains(x, where))) && (await authorizeSeat(w, s, def.signPermission, { ...where, amount: 0, createdBy: 'system:none' }, 'approve')).allowed) { signer = true; break; } if (signer) break; }
         if (!signer) reasons.push('NO_SIGNER');
+        // [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024), L-229 — a way up that nobody stands on is no way up. A place that cannot be located is already reported as NO_HOLDER.
+        if (!hasUp || (where && !await reach(up, { seat_role: null, seat_tenant_role_id: null, seat_scope_type: identity.place.type, seat_scope_id: identity.place.id ?? null }))) reasons.push('NO_ESCALATION');
         const row = await findDutyRow(tx, tenantId, identity);
         if (!row) reasons.push('NOT_CREATED');
         else {
@@ -373,8 +404,8 @@ export const workspaceLabelsAction = defineAction({
   },
 });
 /**
- * Every workspace action, mounted by `createServer({ workspace: true })`.
+ * Every workspace action, mounted by `createServer({ workspace: true })`. `core.task.escalate` is among them: without it a declared `escalateRole` would never be used.
  * @bizcity-role RNT
  */
-export const WORKSPACE_ACTIONS = [workspaceOpenAction, workspaceSwitchAction, workspaceBlockAction, workspacePreviewAction, workspaceQueueAction, dutyClaimAction, dutyHandoverAction, dutyAnswerAction, dutyGetAction, dutyCheckAction, dutySignAction, dutyReopenAction,
-  dutySyncAction, dutyReevaluateAction, workspaceCoverageAction, workspaceLabelsAction] as unknown as readonly AnyActionDef[];
+export const WORKSPACE_ACTIONS = [workspaceOpenAction, workspaceSwitchAction, workspaceBlockAction, workspacePreviewAction, workspaceQueueAction, dutyClaimAction, dutyHandoverAction, dutyAnswerAction, dutyGetAction, dutyCheckAction, dutySignAction, dutyCarryAction, dutySettleAction, dutyReopenAction,
+  dutySyncAction, dutyReevaluateAction, taskEscalateAction, workspaceCoverageAction, workspaceLabelsAction] as unknown as readonly AnyActionDef[];

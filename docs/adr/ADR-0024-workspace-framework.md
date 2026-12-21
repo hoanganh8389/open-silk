@@ -52,6 +52,19 @@ The workspace path closes all three. `allowedScope` itself is left as it is: cor
 - A document with two ends (a transfer) is hidden when either end is denied to the seat. An app that wants the receiver to see it regardless must read the receiver's side separately.
 - A person reading labels needs no business right: `core.workspace.labels` returns the texts of modules that registered a desk, never data.
 
+## Amendment 1: nothing left open may disappear
+
+<!-- [2026-12-21 10:12 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024) -->
+
+Reproduced by tests on the first version: signing with a declared difference closed the only task, so the difference had no owner and no due time; a duty nobody closed was never reported upwards; and long task lists were cut before they were filtered for the person.
+
+11. **A remainder is work of a seat.** Before signing with `carryForward`, the signer offers what is left (`core.duty.carry`): reason, new due time, receiving seat. Someone holding that seat takes it with `core.duty.claim`. The signature is refused unless that acceptance exists for exactly this check revision, the due time is ahead and the taker still holds the seat. The owner decided on 2026-12-21 that acceptance comes first.
+12. **The remainder closes on evidence.** `core.duty.settle` runs the check again and closes the task only when the codes are gone. It cannot be completed or cancelled by hand. A new offer replaces an open one while the duty is unsigned; a clean signature ends it.
+13. **A duty names its way up** (`escalateRole`). It is optional so that existing declarations keep working; coverage says `NO_ESCALATION` where it is missing or empty.
+14. **Lists filter first and say when they are cut** (`truncated`).
+
+The person who signs may also be the one who takes the remainder, for a store with one lead. Consequence for apps: `check` must stop reporting a carried code once the matter is resolved, otherwise the remainder stays open.
+
 ## Not decided here
 
 Business calendars, time windows of a store day, limits on how late data may arrive, and what a difference means. The app supplies them through `expected` and `check`.
