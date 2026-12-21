@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+## [0.9.9] — 2026-12-21
+
+<!-- [2026-12-21 10:50 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.9 -->
+Over 0.9.8: apps on 0.9.x move their pins straight up. Signed like 0.9.8 (`release-manifest.json.sig`). Carries the lane 1 work for open-ketoan: optional contract fields `internalPurpose`, `shiftCode`, `bankStatementLineSchema`, `originalLineRef` and `collectionId`; role assignments by the hour and with an amount limit (core migrations 0028, 0029); document authorization with separation of duties and evidence (L1-03, L1-05); server-side field masking (L1-06); tasks given to a seat with escalation (core migrations 0030, 0031); the Failure Ledger tooling; and the Workspace Framework (WSF-1, core migration 0033). Note: `ActionContext.authz` is a new required member (L1-03); code that hand-builds a fake context must add it.
+
+<!-- [2026-12-21 09:13 PM Johnny Chu - Chu Hoàng Anh] L-224 -->
+- **Testing:** `bizcity-evidence compare` and `gate` no longer merge same-named cases of different files on Node 22, whose JUnit report names no test file. The file is taken from the command when it names exactly one; otherwise the comparison is `UNKNOWN` instead of `CLEAR`.
+
 <!-- [2026-12-21 08:35 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) -->
 - **Workspace Framework v1 (ADR-0024, contract `opensilk_workspace@1`):** an app declares desks, data sources, duties and checks; the core supplies the seat, scope, queue, handover, signature with evidence, and coverage. Off unless `createServer({ workspace: true })`. Core migration 0033 (three tables, eight columns on `entity_tasks`; no existing row changes). Guide: `docs/guides/WORKSPACE.md`; sample: `templates/workspace-app`.
 - **Platform (actions):** `seat: 'required' | 'optional'` on an action lets a right held only at one place open it, and makes the handler limit itself to that place or fail. Header `x-bizcity-seat`. Actions without it are unchanged. New `workspaceWhere` for an app's own lists, totals, search and files.
@@ -35,15 +43,6 @@
 <!-- [2026-12-20 11:26 PM Johnny Chu - Chu Hoàng Anh] BL-03 -->
 - **Contracts:** `payments[]` and `customer_payment` accept an optional `collectionId` (1–64 characters) naming one receipt or refund of money, so an app can tell that two documents report the same money. The core only checks the shape. Documents without it are unchanged. Additive (K1).
 
-<!-- [2026-12-20 09:50 PM Johnny Chu - Chu Hoàng Anh] L1-04 -->
-- **Platform (ADR-0021 D3):** a role assignment can carry `amountMax` (`core.roles.assign`, core migration 0029). It caps permissions whose operation is `approve`, on document checks that run the engine; the effective limit is the smaller of the rule's and the assignment's, any live assignment that passes still allows, a document without an amount is refused while a limit applies, and the refusal names the largest limit held. Assigning again with a different limit is a conflict (revoke first). Someone whose own approval is capped cannot grant a higher or unlimited one, through an assignment, a primary role (create, invite, change) or a tenant role rule. Assignments without a limit behave as before.
-<!-- [2026-12-20 09:23 PM Johnny Chu - Chu Hoàng Anh] L1-06 -->
-- **Platform (server-side field masking):** closes two leaks of a column the viewer may not see — the list totals row summed it, and search could probe it. Filtering or sorting by such a column is now refused with `FORBIDDEN` (the page cursor carried its value). New: `maskFields(value, rules, viewer)` in `core/field-mask` for documents with lines and hand-written routes, and `measurePermissions` on `defineReport` (a measure without permission is left out of columns, rows, totals and exports).
-<!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] L1-02 -->
-- **Platform (ADR-0021 D1):** role assignments by the hour. `core.roles.assign` accepts optional `validFromAt` / `validUntil` (core migration 0028); the grant ends at that instant, also for a warm permission cache. An expired assignment no longer blocks granting it again: it is revoked and a new one is written. Additive (K1).
-<!-- [2026-12-20 09:42 PM Johnny Chu - Chu Hoàng Anh] L1-13 -->
-- **Contracts:** `cash_transfer` accepts an optional `shiftCode` (1–64 characters): the sales shift the money was handed over from. Documents without it are unchanged.
-- **Contracts:** new `bankStatementLineSchema` / `BankStatementLine` for one imported bank statement line (`bankCode` + `txnRef` identify it). The core stores nothing; import and matching belong to the app.
 <!-- [2026-12-20 09:40 PM Johnny Chu - Chu Hoàng Anh] FL-XR, FL-GROW -->
 - **Failure Ledger (tools):** `*.test.ts` / `*.spec.ts` / `.tsx` references now count as P2 evidence, are indexed, searched and checked by `--app`. A reference to another repository is written `repo:path` and resolved only against repositories given with `--kho`, by exact path. `--so-bang-chung` reads receipts from the Evidence Ledger (`bizcity_verification_run@1`). A PASS older than a FAIL or UNKNOWN run of the same test no longer makes a lesson `verified`.
 - **Failure Ledger (tools):** `--tang-truong` reports daily growth next to Business and Trust Silk counts, recomputed from git; `--ghi-lich-su` appends to `docs/trust/failure-ledger-growth.jsonl`.

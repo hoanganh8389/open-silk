@@ -1,10 +1,10 @@
 {
  "schema": "bizcity_api_surface@1",
  "$comment": "UAR-AT-10 — sinh bằng tools/api-surface.mjs --write; KHÔNG sửa tay. Phá vỡ ⇒ --check thoát 1.",
- "coreVersion": "0.9.8",
+ "coreVersion": "0.9.9",
  "consumers": {
   "open-ketoan": {
-   "ref": "origin/main@52e813abe",
+   "ref": "origin/main@68cbac857",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -95,6 +95,7 @@
     "@bizcity/web-shell/components",
     "@bizcity/web-shell/data-grid",
     "@bizcity/web-shell/dialog-host",
+    "@bizcity/web-shell/dialog-model",
     "@bizcity/web-shell/format",
     "@bizcity/web-shell/grid-model",
     "@bizcity/web-shell/i18n",
@@ -109,7 +110,7 @@
    ]
   },
   "open-ketoan-dev": {
-   "ref": "origin/dev@369be1291",
+   "ref": "origin/dev@a0650d292",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -200,6 +201,7 @@
     "@bizcity/web-shell/components",
     "@bizcity/web-shell/data-grid",
     "@bizcity/web-shell/dialog-host",
+    "@bizcity/web-shell/dialog-model",
     "@bizcity/web-shell/format",
     "@bizcity/web-shell/grid-model",
     "@bizcity/web-shell/i18n",
@@ -2809,6 +2811,17 @@
    "settleDialog": {"kind":"function","sig":"129f49c102875c18","params":["!12886f9d00055adf","!b23a6a8439c0dde5"]},
    "useDialogFocus": {"kind":"function","sig":"e7db33053ae76b1f","params":["!bf84d3d60e93cc95","!d4619fb0315baba4"]},
    "useDialogState": {"kind":"function","sig":"24a49fd1b3cddb76","params":["?7136bbf19a93e4c4"]}
+  },
+  "@bizcity/web-shell/dialog-model": {
+   "closeDecision": {"kind":"function","sig":"c5331bef63a1f6a2","params":["!9bf007e58b1c3086","!7fba984986340c24","?eb78cc7524ab0348"]},
+   "CloseVia": {"kind":"type","sig":"44b95f7df73b5770"},
+   "DIALOG_CLOSED": {"kind":"const","sig":"9bf007e58b1c3086"},
+   "DialogEvent": {"kind":"type","sig":"eafc8eff7febae31"},
+   "dialogNext": {"kind":"function","sig":"60aaafb49cf46011","params":["!9bf007e58b1c3086","!a8be928306c6be39"]},
+   "DialogPhase": {"kind":"type","sig":"1609ee4045a43543"},
+   "DialogState": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"dirty":"!bf84d3d60e93cc95","phase":"!d50c18cad3889113"}},
+   "isConflictError": {"kind":"function","sig":"0acbfb0fc7461f84","params":["!b23a6a8439c0dde5"]},
+   "trapIndex": {"kind":"function","sig":"5226556c80fcba9a","params":["!12886f9d00055adf","!12886f9d00055adf","!bf84d3d60e93cc95"]}
   },
   "@bizcity/web-shell/footer": {
    "AboutLike": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"openSilk":"?ce26110745ec1974"}},

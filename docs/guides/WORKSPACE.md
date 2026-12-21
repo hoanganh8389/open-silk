@@ -4,7 +4,8 @@
 
 You declare the business: which desk a role gets, where its figures come from, which duties are due and how each is checked. The core supplies the seat, the scope, the queue, the handover, the signature with its evidence, and the coverage report.
 
-**Availability:** not in v0.9.8. It ships with the next core release. Until then use the locally packed files described in [Try it before the release](#try-it-before-the-release).
+<!-- [2026-12-21 09:31 PM Johnny Chu - Chu Hoàng Anh] WSF-1 — released in 0.9.9 -->
+**Availability:** core 0.9.9 and later.
 
 A complete app to copy from: [`templates/workspace-app`](../../templates/workspace-app/README.md). Why it works this way: [ADR-0024](../adr/ADR-0024-workspace-framework.md).
 
@@ -119,22 +120,9 @@ node --test                                          # your own tests, on a test
 
 `@bizcity/testing/workspace` exports `checkContract`, `checkWorkspace`, `addSeatRole`, `giveSeat` and `revokeSeat` for your tests. The fixtures are `WORKSPACE_FIXTURES`, from `@bizcity/module-sdk`. They cover complete, no right, empty scope, missing source and expired seat.
 
-## Try it before the release
-
-```bash
-# in a checkout of open-silk on the branch that has this guide
-pnpm install --frozen-lockfile && pnpm run build
-node tools/dong-goi.mjs 0.9.8 /abs/path/tgz --goc file:/abs/path/tgz/
-
-# in a copy of your app: point every @bizcity/* dependency at file:/abs/path/tgz/bizcity-<name>-0.9.8.tgz
-pnpm install
-```
-
-The files still carry the number 0.9.8, because the number changes only in the release. Never put them in a lockfile you merge.
-
 ## Upgrade from 0.9.8
 
-| | 0.9.8 | next release |
+| | 0.9.8 | 0.9.9 |
 |---|---|---|
 | Core migrations | up to 0027 | adds 0028 … 0033 |
 | Existing actions and routes | — | unchanged; `core.task.*` may return `assignee: null` (ADR-0022) |

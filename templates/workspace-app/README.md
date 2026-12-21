@@ -4,7 +4,8 @@
 
 A small app with two stores and three warehouses. It lives in its own repository, installs the core from release files and copies no core code. Use it to see what you declare yourself and what the core supplies. The guide is [WORKSPACE.md](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/WORKSPACE.md).
 
-**Needs a core release after v0.9.8.** `package.json` names v0.9.8, the current release, which does not contain the workspace yet. Until the next release, pack the core locally as the guide describes.
+<!-- [2026-12-21 09:31 PM Johnny Chu - Chu Hoàng Anh] WSF-1 — released in 0.9.9 -->
+**Needs core 0.9.9 or later.** `package.json` names the release files of the core.
 
 ```
 modules/store/module.mjs   three desks, one data source, three duties, three actions (imports only @bizcity/module-sdk)
