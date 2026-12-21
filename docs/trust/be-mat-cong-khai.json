@@ -350,6 +350,20 @@
         "platform/entity/collab#taskCreateAction"
       ],
       "mat": []
+    },
+    {
+      "date": "2026-12-20",
+      "reason": "L1-08 (ADR-0022): việc có thêm escalation (null khi không leo thang); đầu vào thêm escalateTo tuỳ chọn",
+      "them": 0,
+      "doi": 5,
+      "doiVD": [
+        "platform/core/masterdata-port#OrgScopeInfo",
+        "platform/entity/collab#myTasksAction",
+        "platform/entity/collab#refTasksAction",
+        "platform/entity/collab#taskCompleteAction",
+        "platform/entity/collab#taskCreateAction"
+      ],
+      "mat": []
     }
   ],
   "entries": [
@@ -2362,8 +2376,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "{ branch: Record<string, { code: string; }>; orgUnit: Record<string, { code: string; path: string; branchIds: string[]; branchCodes: string[]; }>; warehouse: Record<string, { branchId: string; branchCode: string; }> }",
-      "fp": "7eabe2d3af5c"
+      "sig": "{ branch: Record<string, { code: string; path?: string; }>; orgUnit: Record<string, { code: string; path: string; branchIds: string[]; branchCodes: string[]; }>; warehouse: Record<string, { branchId: string; branchCode: string; }> }",
+      "fp": "71ddadddff1e"
     },
     {
       "key": "platform/core/mcp#mountMcpRoutes",
@@ -4470,32 +4484,32 @@
       "usedBy": [
         "examples"
       ],
-      "sig": "ActionDef<ZodObject<{ status: ZodDefault<ZodEnum<{ open: \"open\"; done: \"done\"; cancelled: \"cancelled\"; }>>; }, $strip>, ZodObject<{ tasks: ZodArray<ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; }, $strip>>; }, $strip>>",
-      "fp": "1e7119a4f655"
+      "sig": "ActionDef<ZodObject<{ status: ZodDefault<ZodEnum<{ open: \"open\"; done: \"done\"; cancelled: \"cancelled\"; }>>; }, $strip>, ZodObject<{ tasks: ZodArray<ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; escalation: ZodNullable<ZodObject<{ role: ZodString; at: ZodNullable<ZodString>; level: ZodNullable<ZodString>; }, $strip>>; }, $strip>>; }, $strip>>",
+      "fp": "5365c9d0c14c"
     },
     {
       "key": "platform/entity/collab#refTasksAction",
       "usedBy": [
         "examples"
       ],
-      "sig": "ActionDef<ZodObject<{ ref: ZodString; }, $strip>, ZodObject<{ tasks: ZodArray<ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; }, $strip>>; }, $strip>>",
-      "fp": "825dce1d3e6d"
+      "sig": "ActionDef<ZodObject<{ ref: ZodString; }, $strip>, ZodObject<{ tasks: ZodArray<ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; escalation: ZodNullable<ZodObject<{ role: ZodString; at: ZodNullable<ZodString>; level: ZodNullable<ZodString>; }, $strip>>; }, $strip>>; }, $strip>>",
+      "fp": "a27dc1519087"
     },
     {
       "key": "platform/entity/collab#taskCompleteAction",
       "usedBy": [
         "examples"
       ],
-      "sig": "ActionDef<ZodObject<{ id: ZodString; cancel: ZodDefault<ZodBoolean>; }, $strip>, ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; }, $strip>>",
-      "fp": "2c58ad5a33c8"
+      "sig": "ActionDef<ZodObject<{ id: ZodString; cancel: ZodDefault<ZodBoolean>; }, $strip>, ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; escalation: ZodNullable<ZodObject<{ role: ZodString; at: ZodNullable<ZodString>; level: ZodNullable<ZodString>; }, $strip>>; }, $strip>>",
+      "fp": "99b9005262a7"
     },
     {
       "key": "platform/entity/collab#taskCreateAction",
       "usedBy": [
         "examples"
       ],
-      "sig": "ActionDef<ZodObject<{ ref: ZodString; title: ZodString; assignee: ZodOptional<ZodString>; seat: ZodOptional<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodOptional<ZodString>; dueAt: ZodOptional<ZodString>; }, $strip>, ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; }, $strip>>",
-      "fp": "a07a3d4a311d"
+      "sig": "ActionDef<ZodObject<{ ref: ZodString; title: ZodString; assignee: ZodOptional<ZodString>; seat: ZodOptional<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; escalateTo: ZodOptional<ZodObject<{ role: ZodString; }, $strip>>; due: ZodOptional<ZodString>; dueAt: ZodOptional<ZodString>; }, $strip>, ZodObject<{ id: ZodString; ref: ZodString; title: ZodString; assignee: ZodNullable<ZodString>; seat: ZodNullable<ZodObject<{ role: ZodString; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>; }, $strip>>; due: ZodNullable<ZodString>; dueAt: ZodNullable<ZodString>; status: ZodString; createdBy: ZodString; overdue: ZodBoolean; escalation: ZodNullable<ZodObject<{ role: ZodString; at: ZodNullable<ZodString>; level: ZodNullable<ZodString>; }, $strip>>; }, $strip>>",
+      "fp": "057d3dbe21cb"
     },
     {
       "key": "platform/entity/entity#defineEntity",
