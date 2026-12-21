@@ -1877,6 +1877,24 @@
             "gọi qua MCP để lách",
             "thu quyền rồi gửi lại khoá cũ"
           ]
+        },
+        {
+          "file": "packages/platform/test/l1-14-quyen-nem-dung-buoc.test.mjs",
+          "names": [
+            "L1-C15 từ chối nêu đúng bước"
+          ]
+        },
+        {
+          "file": "packages/platform/test/l1-02-uy-quyen-theo-gio.test.mjs",
+          "names": [
+            "L1-C01"
+          ]
+        },
+        {
+          "file": "packages/platform/test/l1-05-bang-chung-tham-quyen.test.mjs",
+          "names": [
+            "L1-C04"
+          ]
         }
       ],
       "plan": "P2 lát 1: đột biến khai nhầm quyền lập phiếu",
