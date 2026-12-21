@@ -34,7 +34,7 @@ const app = async (dir, spec) => {
   const file = path.join(dir, 'package.json'), pj = JSON.parse(readFileSync(file, 'utf8'));
   for (const k of ['dependencies', 'devDependencies']) for (const d of Object.keys(pj[k])) if (d.startsWith('@bizcity/')) pj[k][d] = spec(d.replace('@bizcity/', 'bizcity-'));
   writeFileSync(file, JSON.stringify(pj, null, 2));
-  must(await run('pnpm', ['install', '--prefer-offline', '--ignore-workspace', '--reporter=append-only'], { cwd: dir, shell: process.platform === 'win32' }), 'pnpm install');
+  must(await run('pnpm', ['install', '--prefer-offline', '--reporter=append-only'], { cwd: dir, shell: process.platform === 'win32' }), 'pnpm install');
 };
 const sqlOn = async (url, text, args) => { const c = new pg.Client({ connectionString: url }); await c.connect(); try { return (await c.query(text, args)).rows; } finally { await c.end(); } };
 /** Start in production, wait for READY, call `use`, stop. */

@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-21 08:35 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) -->
+- **Workspace Framework v1 (ADR-0024, contract `opensilk_workspace@1`):** an app declares desks, data sources, duties and checks; the core supplies the seat, scope, queue, handover, signature with evidence, and coverage. Off unless `createServer({ workspace: true })`. Core migration 0033 (three tables, eight columns on `entity_tasks`; no existing row changes). Guide: `docs/guides/WORKSPACE.md`; sample: `templates/workspace-app`.
+- **Platform (actions):** `seat: 'required' | 'optional'` on an action lets a right held only at one place open it, and makes the handler limit itself to that place or fail. Header `x-bizcity-seat`. Actions without it are unchanged. New `workspaceWhere` for an app's own lists, totals, search and files.
+- **Platform (scope):** the workspace reads (`workspaceWhere`, desk sources) tell an unavailable unit tree apart from "no right", and a deny rule at one branch removes only that branch. The older `allowedScope` is unchanged and still has both limits: correcting it would change what existing tenants see.
+- **Web shell:** `createWorkspaceSession` (clears the screen on a change of seat, person or validity and drops late answers), `WorkspaceDesk`, `SeatSwitcher`, `WorkQueue`, `ClosingCard`, `DeskPreview`.
+- **Testing:** `@bizcity/testing/workspace` and the command `bizcity-workspace check`.
+
 <!-- [2026-12-21 11:52 AM Johnny Chu - Chu Hoàng Anh] L1-12 -->
 - **Platform (ADR-0023):** unfinished documents are kept on the server, per person (`core.draft.save / mine / get / discard / handover / accept`, `DRAFT_ACTIONS`, core migration 0032). Versioned, the place is fixed at the first save, a changed source is reported, and a handover moves the draft only when the other person accepts. A draft is not a document: no number, stock or ledger. New `canUserDo(tenantId, userId, permission, place)` asks whether another user may do something at a place.
 <!-- [2026-12-21 09:37 AM Johnny Chu - Chu Hoàng Anh] L1-09 -->
