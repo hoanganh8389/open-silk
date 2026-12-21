@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-21 09:32 PM Johnny Chu - Chu Hoàng Anh] FL-SILK -->
+- **Failure ledger:** lessons and Trust Silks can be read from either side. A ledger row names its silk (`trust.<name>`), the generated silk lists the row, `kiem-loi-da-gap --tra` returns `trust_silks` and `--silk <id>` returns the lessons. A silk id that does not exist fails `--check`. Two open lessons added: L-225 (UAT49) and L-226 (BL-08).
+
 ## [0.9.9] — 2026-12-21
 
 <!-- [2026-12-21 10:50 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.9 -->
