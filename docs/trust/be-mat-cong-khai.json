@@ -1,5 +1,9 @@
 {
   "_note": "Bề mặt công khai của lõi (TE0-6) — hạt giống từ import THẬT của app (tools/be-mat.mjs --ghi). Lane T duyệt; đổi chữ ký có chủ ý = ghi lại với --ly-do (ghi vào changelog). Mục sig null = app import tên không còn ở lõi.",
+  "apps": {
+    "open-cake": "6cec7e3043",
+    "open-ketoan": "c597831f16"
+  },
   "changelog": [
     {
       "date": "2026-12-05",
@@ -363,491 +367,145 @@
     },
     {
       "date": "2026-12-21",
-      "reason": "WSF-1 (ADR-0024): thêm tham số / trường tuỳ chọn (ActionContext.seat, loadAuthzSnapshot ask); lời gọi cũ không đổi",
+      "reason": "WSF-1 (ADR-0024): thêm trường / tham số tuỳ chọn (ActionContext.seat, ask của loadAuthzSnapshot); lời gọi cũ không đổi",
       "them": 0,
-      "doi": 1,
+      "doi": 2,
       "doiVD": [
-        "platform/config/env#env"
-      ],
-      "mat": [
-        "contracts/index#applyRuleReview",
-        "contracts/index#CatalogFinding",
-        "contracts/index#CatalogHintDef",
-        "contracts/index#CatalogWarnAck",
-        "contracts/index#ERROR_CODES",
-        "contracts/index#hintHash",
-        "contracts/index#LegalBasis",
-        "contracts/index#newId",
-        "contracts/index#PartnerInput",
-        "contracts/index#registerErrorRemedies",
-        "contracts/index#registerFindingsData",
-        "contracts/index#Remedy",
-        "contracts/index#RemedyStep",
-        "contracts/index#ScreenRef",
-        "contracts/index#STOP_THE_LINE_STEP",
-        "contracts/index#warnCodes",
-        "platform/config/env#checkEnv",
-        "platform/config/env#decodeSecretsKey",
-        "platform/config/env#EnvError",
-        "platform/config/env#envInput",
-        "platform/config/env#extendEnv",
         "platform/core/actions#ActionContext",
-        "platform/core/actions#ActionHttp",
-        "platform/core/actions#ActionTx",
-        "platform/core/actions#AnyActionDef",
-        "platform/core/actions#compactEvidence",
-        "platform/core/actions#defineAction",
-        "platform/core/actions#EVIDENCE_INPUT_MAX",
-        "platform/core/actions#findAction",
-        "platform/core/actions#inSavepoint",
-        "platform/core/actions#itemMessage",
-        "platform/core/actions#listActions",
-        "platform/core/actions#ownDocument",
-        "platform/core/actions#readCookie",
-        "platform/core/actions#registerActions",
-        "platform/core/actions#sameTx",
-        "platform/core/actions#unknownActionPermissions",
-        "platform/core/api-key-actions#API_KEY_ACTIONS",
-        "platform/core/apps-actions#mountAppRoutes",
-        "platform/core/apps#appEventTypes",
-        "platform/core/apps#AppManifest",
-        "platform/core/apps#appManifestProblems",
-        "platform/core/apps#getAppManifest",
-        "platform/core/apps#listAppManifests",
-        "platform/core/apps#newWebhookSalt",
-        "platform/core/apps#registerAppManifests",
-        "platform/core/apps#registerAppScopes",
-        "platform/core/apps#signAppTicket",
-        "platform/core/apps#verifyAppTicket",
-        "platform/core/apps#webhookSecret",
-        "platform/core/audit#ActionScope",
-        "platform/core/audit#runInActionScope",
-        "platform/core/audit#writeAudit",
-        "platform/core/auth-actions#authChangePasswordAction",
-        "platform/core/auth-actions#authLoginAction",
-        "platform/core/auth-actions#authLogoutAction",
-        "platform/core/auth-actions#authMeAction",
-        "platform/core/auth-actions#authRefreshAction",
-        "platform/core/auth-actions#issueExternalSession",
-        "platform/core/auth-actions#LoginResult",
-        "platform/core/auth#ADMIN_ROLES",
-        "platform/core/auth#assertAppRoute",
-        "platform/core/auth#assertCanModify",
-        "platform/core/auth#AuthContext",
-        "platform/core/auth#authOf",
-        "platform/core/auth#canDocument",
-        "platform/core/auth#DocumentOp",
-        "platform/core/auth#documentPermissionOf",
-        "platform/core/auth#documentTypesWith",
-        "platform/core/auth#effectivePermissions",
-        "platform/core/auth#effectivePermissionsWithTenantRoles",
-        "platform/core/auth#impliedBy",
-        "platform/core/auth#impliersOf",
-        "platform/core/auth#INSTALLATION_KEY_PREFIX",
-        "platform/core/auth#isHighRiskPermission",
-        "platform/core/auth#isKnownPermission",
-        "platform/core/auth#listModulePermissions",
-        "platform/core/auth#Permission",
-        "platform/core/auth#PERMISSIONS",
-        "platform/core/auth#registerDocumentType",
-        "platform/core/auth#registerModulePermissions",
-        "platform/core/auth#requireAuthenticated",
-        "platform/core/auth#requirePermission",
-        "platform/core/auth#requireUser",
-        "platform/core/auth#scopePermissions",
-        "platform/core/authz/catalog#buildCatalog",
-        "platform/core/authz/catalog#codePermissions",
-        "platform/core/authz/catalog#CORE_PERMISSION_META",
-        "platform/core/authz/engine#authorize",
-        "platform/core/authz/engine#batchAuthorize",
-        "platform/core/authz/engine#matchPattern",
-        "platform/core/authz/index#authorize",
-        "platform/core/authz/index#batchAuthorize",
-        "platform/core/authz/index#buildCatalog",
-        "platform/core/authz/index#CatalogEntry",
-        "platform/core/authz/index#codePermissions",
-        "platform/core/authz/index#diffCatalog",
-        "platform/core/authz/index#explain",
-        "platform/core/authz/index#legacyAssignment",
-        "platform/core/authz/index#matchPattern",
-        "platform/core/authz/index#meaningHash",
-        "platform/core/authz/index#scopeOf",
-        "platform/core/authz/index#systemRoles",
-        "platform/core/authz/legacy#legacyAssignment",
-        "platform/core/authz/legacy#SYSTEM_ROLE_PREFIX",
-        "platform/core/authz/legacy#systemRoles",
-        "platform/core/authz/scope#allowedScope",
-        "platform/core/authz/scope#authorizeScoped",
-        "platform/core/authz/scope#LanGanChiNhanh",
-        "platform/core/authz/scope#lanGanTheoChiNhanh",
-        "platform/core/authz/scope#requireScope",
-        "platform/core/authz/scope#restrictToScope",
-        "platform/core/authz/scope#SCOPE_REASONS",
-        "platform/core/authz/shadow#forgetShadowEnabled",
-        "platform/core/authz/shadow#resetShadowStats",
-        "platform/core/authz/shadow#shadowCompare",
-        "platform/core/authz/shadow#shadowStats",
-        "platform/core/authz/store#loadAuthzSnapshot",
-        "platform/core/authz/store#TENANT_ROLE_PREFIX",
-        "platform/core/authz/store#tenantRoleToAuthz",
-        "platform/core/authz/types#AUTHZ_REASONS",
-        "platform/core/authz/types#AuthzAssignment",
-        "platform/core/authz/types#AuthzResourceContext",
-        "platform/core/authz/types#AuthzRole",
-        "platform/core/client-errors#_datLaiNhipLoiTrinhDuyet",
-        "platform/core/client-errors#mountClientErrorRoutes",
-        "platform/core/date-rules#assertDateRules",
-        "platform/core/date-rules#dateRuleViolation",
-        "platform/core/date-rules#readDataLock",
-        "platform/core/document-spine#defineDocumentType",
-        "platform/core/document-spine#documentSpine",
-        "platform/core/documents#contentHash",
-        "platform/core/documents#documents",
-        "platform/core/errors#AppError",
-        "platform/core/errors#errorKind",
-        "platform/core/errors#Errors",
-        "platform/core/errors#withErrorContext",
-        "platform/core/events-actions#EVENTS_ACTIONS",
-        "platform/core/events#defineSubscriber",
-        "platform/core/events#dispatchOnce",
-        "platform/core/events#eventStatus",
-        "platform/core/events#SubscriberDef",
-        "platform/core/events#tickClock",
-        "platform/core/evidence-actions#EVIDENCE_ACTIONS",
-        "platform/core/evidence-export#addDays",
-        "platform/core/evidence-export#evidenceSealSubscriber",
-        "platform/core/evidence-export#readSealRows",
-        "platform/core/evidence-export#SEAL_DIAGNOSTICS",
-        "platform/core/evidence-export#SealManifest",
-        "platform/core/evidence-export#sealPaths",
-        "platform/core/evidence-export#sealRoot",
-        "platform/core/evidence-export#sealRowHash",
-        "platform/core/evidence-export#sealTenant",
-        "platform/core/evidence-export#verifySeals",
-        "platform/core/evidence-export#vnToday",
-        "platform/core/findings-actions#findingsActions",
-        "platform/core/help#helpActions",
-        "platform/core/help#mountHelpRoutes",
-        "platform/core/hooks#HookDef",
-        "platform/core/hooks#referenceChecks",
-        "platform/core/hooks#registerHooks",
-        "platform/core/http#idParamSchema",
-        "platform/core/http#idSchema",
-        "platform/core/http#ok",
-        "platform/core/http#pageMeta",
-        "platform/core/http#pageQuerySchema",
-        "platform/core/http#queryBool",
-        "platform/core/http#zodIssueTexts",
-        "platform/core/item-events#clearItemStepEvents",
-        "platform/core/item-events#listItemStepEventTypes",
-        "platform/core/item-events#registerItemStepEvent",
-        "platform/core/item-record#recordItemSteps",
-        "platform/core/item-serials#assignSerialItemTx",
-        "platform/core/item-serials#registerSerialsTx",
-        "platform/core/item-serials#serialsByIdTx",
-        "platform/core/item-types#clearItemTypes",
-        "platform/core/item-types#getItemType",
-        "platform/core/item-types#listItemProfiles",
-        "platform/core/item-types#loadItemTypesFile",
-        "platform/core/libraries/context#resetModuleLibraryDecls",
-        "platform/core/libraries/index#checkLibraryConfig",
-        "platform/core/libraries/index#checkSchema",
-        "platform/core/libraries/index#currentLibraryConfig",
-        "platform/core/libraries/index#flushLibraryUsage",
-        "platform/core/libraries/index#getLibrary",
-        "platform/core/libraries/index#hashItems",
-        "platform/core/libraries/index#itemHash",
-        "platform/core/libraries/index#Library",
-        "platform/core/libraries/index#libraryAttestations",
-        "platform/core/libraries/index#LibraryConfig",
-        "platform/core/libraries/index#libraryLoadErrors",
-        "platform/core/libraries/index#libraryRuleFindings",
-        "platform/core/libraries/index#normalizeSource",
-        "platform/core/libraries/index#outcomeOf",
-        "platform/core/libraries/index#pendingUsageRows",
-        "platform/core/libraries/index#recordLibraryUsage",
-        "platform/core/libraries/index#resetLibraryUsage",
-        "platform/core/libraries/index#saveLibraryConfig",
-        "platform/core/libraries/index#selectorRows",
-        "platform/core/libraries/index#shouldFlush",
-        "platform/core/libraries/index#validateAgainstLibrary",
-        "platform/core/libraries/index#validateInLibrary",
-        "platform/core/libraries/usage#flushLibraryUsage",
-        "platform/core/libraries/usage#libraryUsageRows",
-        "platform/core/libraries/usage#recordLibraryUsage",
-        "platform/core/libraries/usage#resetLibraryUsage",
-        "platform/core/library-actions#libraryActions",
-        "platform/core/library-actions#moduleVerdict",
-        "platform/core/library-actions#mountLibraryRoutes",
-        "platform/core/logger#baseFields",
-        "platform/core/logger#classifyStartError",
-        "platform/core/logger#dailyFile",
-        "platform/core/logger#DailyFile",
-        "platform/core/logger#donTepKieuCu",
-        "platform/core/logger#errFp",
-        "platform/core/logger#installProcessHandlers",
-        "platform/core/logger#LEVELS",
-        "platform/core/logger#logError",
-        "platform/core/logger#loggerOptions",
-        "platform/core/logger#logStartFailure",
-        "platform/core/logger#ngayVN",
-        "platform/core/logger#ownFrames",
-        "platform/core/logger#REDACT_PATHS",
-        "platform/core/logger#RotatingFile",
-        "platform/core/logger#serializeError",
-        "platform/core/logger#siteField",
-        "platform/core/logger#teeStream",
-        "platform/core/logger#ThuMucNhatKy",
-        "platform/core/logger#writeSync",
-        "platform/core/masterdata-port#MASTERDATA",
-        "platform/core/masterdata-port#MasterdataPort",
-        "platform/core/masterdata-port#OrgScopeInfo",
-        "platform/core/mcp#mountMcpRoutes",
-        "platform/core/mcp#zodToJson",
-        "platform/core/metrics#COLLECTOR_TIMEOUT_MS",
-        "platform/core/metrics#Counter",
-        "platform/core/metrics#Gauge",
-        "platform/core/metrics#metrics",
-        "platform/core/metrics#registerCollector",
-        "platform/core/metrics#renderMetrics",
-        "platform/core/module-registry#decideLoad",
-        "platform/core/module-registry#disabledModules",
-        "platform/core/module-registry#forgetTenantModules",
-        "platform/core/module-registry#LoadDecision",
-        "platform/core/module-registry#moduleGate",
-        "platform/core/module-registry#readRegistry",
-        "platform/core/module-registry#recordLoad",
-        "platform/core/module-registry#RegistryRow",
-        "platform/core/nhat-ky-kiem#docKiem",
-        "platform/core/nhat-ky-kiem#ghiKiem",
-        "platform/core/notify#audiencesOf",
-        "platform/core/notify#markNotificationsRead",
-        "platform/core/notify#myNotifications",
-        "platform/core/notify#notifyFinding",
-        "platform/core/notify#sendNotification",
-        "platform/core/policies#getPolicyVersion",
-        "platform/core/policies#inlinePolicyId",
-        "platform/core/policies#listPolicyVersions",
-        "platform/core/policies#listPublishedPolicies",
-        "platform/core/policies#PolicyEnvelope",
-        "platform/core/policies#policyRecompute",
-        "platform/core/policies#publishInlinePolicy",
-        "platform/core/policies#RecomputeLine",
-        "platform/core/policies#RecomputeRequest",
-        "platform/core/policies#RecomputeResult",
-        "platform/core/policies#registerPolicyRecompute",
-        "platform/core/policies#registerPolicyVersion",
-        "platform/core/policies#resolvePolicy",
-        "platform/core/policies#retirePolicy",
-        "platform/core/ports#corePort",
-        "platform/core/ports#definePort",
-        "platform/core/ports#hasPort",
-        "platform/core/ports#PortCall",
-        "platform/core/ports#provideCorePorts",
-        "platform/core/ports#providePort",
-        "platform/core/presence#agentLabel",
-        "platform/core/presence#mountPresenceRoutes",
-        "platform/core/presence#readPresence",
-        "platform/core/presence#touchPresence",
-        "platform/core/print#mountPrintRoutes",
-        "platform/core/print#PrintOptions",
-        "platform/core/print#printProfileActions",
-        "platform/core/quy-tac#quyTac",
-        "platform/core/request-context#currentRequest",
-        "platform/core/request-context#withRequestContext",
-        "platform/core/role-actions#registerRoleScopeCheck",
-        "platform/core/role-actions#rolesArchiveAction",
-        "platform/core/role-actions#rolesAssignAction",
-        "platform/core/role-actions#rolesCreateAction",
-        "platform/core/role-actions#rolesGetAction",
-        "platform/core/role-actions#rolesHistoryAction",
-        "platform/core/role-actions#rolesPermissionsAction",
-        "platform/core/role-actions#rolesRevokeAction",
-        "platform/core/role-actions#rolesUpdateAction",
-        "platform/core/role-actions#TENANT_ROLE_CODE_RE",
-        "platform/core/roles#isKnownRole",
-        "platform/core/roles#listApiScopes",
-        "platform/core/roles#listRoles",
-        "platform/core/roles#OWNER_ROLE",
-        "platform/core/roles#registerApiScopes",
-        "platform/core/roles#registerRoles",
-        "platform/core/roles#roleDef",
-        "platform/core/roles#scopePermissionKeys",
-        "platform/core/run-log#appendRunLog",
-        "platform/core/run-log#pruneRunLog",
-        "platform/core/run-log#readRunLog",
-        "platform/core/run-log#RunLogEntry",
-        "platform/core/run-log#runLogSite",
-        "platform/core/schema-inspector#readSchema",
-        "platform/core/schema-inspector#registerSchemaCatalog",
-        "platform/core/secrets#defineSecretsReadAction",
-        "platform/core/secrets#rotateSecretsMasterKey",
-        "platform/core/secrets#SecretDecl",
-        "platform/core/secrets#secretsFor",
-        "platform/core/secrets#secretsReadPermission",
-        "platform/core/secrets#useSecretsMasterKey",
-        "platform/core/security/password#generateApiKey",
-        "platform/core/security/password#hashApiKey",
-        "platform/core/security/password#hashPassword",
-        "platform/core/security/password#verifyPassword",
-        "platform/core/security/role-assignments#extraAuthz",
-        "platform/core/security/role-assignments#forgetAllRoles",
-        "platform/core/security/role-assignments#forgetRoles",
-        "platform/core/security/tokens#signSession",
-        "platform/core/security/tokens#verifySession",
-        "platform/core/security/tool-password#checkConfigPassword",
-        "platform/core/security/tool-password#checkEnvPassword",
-        "platform/core/security/tool-password#checkToolPassword",
-        "platform/core/security/tool-password#CongCuConfig",
-        "platform/core/security/tool-password#congCuOf",
-        "platform/core/security/tool-password#envPassword",
-        "platform/core/security/tool-password#toolPasswordSet",
-        "platform/core/settings-actions#SETTINGS_ACTIONS",
-        "platform/core/settings#checkSettingBasis",
-        "platform/core/settings#getSetting",
-        "platform/core/settings#registerModuleSettings",
-        "platform/core/settings#registerSettingImpactSource",
-        "platform/core/settings#registerSettingScopes",
-        "platform/core/settings#registerSettingsGroups",
-        "platform/core/settings#setSetting",
-        "platform/core/settings#SettingBasis",
-        "platform/core/settings#SettingEntry",
-        "platform/core/settings#settingHistory",
-        "platform/core/settings#settingImpact",
-        "platform/core/settings#SettingScope",
-        "platform/core/settings#settingsRegistry",
-        "platform/core/settings#settingsToday",
-        "platform/core/settings#writeTenantSection",
-        "platform/core/tracing#currentTraceId",
-        "platform/core/tracing#endServerSpan",
-        "platform/core/tracing#runInScope",
-        "platform/core/tracing#shutdownTracing",
-        "platform/core/tracing#startServerSpan",
-        "platform/core/tracing#TRACE_ATTRIBUTES",
-        "platform/core/tracing#TraceScope",
-        "platform/core/tracing#withSpan",
-        "platform/core/users-admin-actions#usersClearLockoutAction",
-        "platform/core/users-admin-actions#usersCreateAction",
-        "platform/core/users-admin-actions#usersGetAction",
-        "platform/core/users-admin-actions#usersInviteResendAction",
-        "platform/core/users-admin-actions#usersInviteRevokeAction",
-        "platform/core/users-admin-actions#usersLockAction",
-        "platform/core/users-admin-actions#usersResetPasswordAction",
-        "platform/core/users-admin-actions#usersSessionsRevokeAction",
-        "platform/core/users-admin-actions#usersUnlockAction",
-        "platform/core/users-admin-actions#usersUpdateAction",
-        "platform/core/version#BUILD_VERSION",
-        "platform/core/version#STANDARD",
-        "platform/core/workflow#noteSelfApproval",
-        "platform/core/workflow#parseWorkflow",
-        "platform/core/workflow#SELF_APPROVE_NOTE",
-        "platform/db/client#closeDb",
-        "platform/db/client#Db",
-        "platform/db/client#pool",
-        "platform/db/client#readWithTimeout",
-        "platform/db/client#toNumber",
-        "platform/db/migrate#MigrationClient",
-        "platform/db/migrate#MigrationHooks",
-        "platform/db/migrate#MigrationSource",
-        "platform/db/migrate#pendingMigrations",
-        "platform/db/migrate#planMigrations",
-        "platform/db/migrate#registerMigrationDefaults",
-        "platform/db/migrate#requiredSchemaVersion",
-        "platform/db/module-db#ensureModuleDb",
-        "platform/db/module-db#moduleRoles",
-        "platform/db/module-db#runModuleMigrations",
-        "platform/db/paths#DB_DIR",
-        "platform/db/paths#MIGRATIONS_DIR",
-        "platform/db/paths#PACKS_DIR",
-        "platform/db/paths#PRESETS_DIR",
-        "platform/db/paths#SEEDS_CUSTOM",
-        "platform/db/paths#SEEDS_DIR",
-        "platform/db/runtime-role#ensureRuntimeRole",
-        "platform/db/site-backup#backupSite",
-        "platform/db/site-backup#importBackup",
-        "platform/db/site-backup#listBackups",
-        "platform/db/site-backup#localPgTools",
-        "platform/db/site-backup#PgTools",
-        "platform/db/site-backup#registerBackupRequiredTables",
-        "platform/db/site-backup#restoreSite",
-        "platform/db/site-backup#runTool",
-        "platform/db/site-backup#setPgToolsForTest",
-        "platform/db/site-backup#SiteBackupError",
-        "platform/db/site-backup#SiteRestoreNewerDataError",
-        "platform/db/site-lifecycle#addSiteDomain",
-        "platform/db/site-lifecycle#deleteSite",
-        "platform/db/site-lifecycle#removeSiteDomain",
-        "platform/db/site-lifecycle#resumeSite",
-        "platform/db/site-lifecycle#SiteLifecycleError",
-        "platform/db/site-lifecycle#suspendSite",
-        "platform/db/site-lifecycle#sweepSites",
-        "platform/db/site-lifecycle#undeleteSite",
-        "platform/db/site-migrate#migrateSites",
-        "platform/db/site-migrate#SiteBackup",
-        "platform/db/site-migrate#SiteMigrateError",
-        "platform/db/site-migrate#SiteMigrateReport",
-        "platform/db/site-provisioner#adminUrlFor",
-        "platform/db/site-provisioner#configureProvisionerForTest",
-        "platform/db/site-provisioner#createSite",
-        "platform/db/site-provisioner#newSiteId",
-        "platform/db/site-provisioner#siteDbNames",
-        "platform/db/site-provisioner#SiteProvisionError",
-        "platform/db/site-provisioner#SiteStepKey",
-        "platform/db/site-registry#appSchemaVersion",
-        "platform/db/site-registry#closeSiteRegistry",
-        "platform/db/site-registry#configureSiteRegistryForTest",
-        "platform/db/site-registry#controlPool",
-        "platform/db/site-registry#decryptSiteSecret",
-        "platform/db/site-registry#encryptSiteSecret",
-        "platform/db/site-registry#ensureControlSchema",
-        "platform/db/site-registry#gatedSiteIds",
-        "platform/db/site-registry#invalidateSiteCache",
-        "platform/db/site-registry#normalizeHost",
-        "platform/db/site-registry#resolveSiteByHost",
-        "platform/db/site-registry#resolveSiteIdByHost",
-        "platform/db/site-registry#setRequiredSchemaVersionForTest",
-        "platform/db/site#backgroundSiteIds",
-        "platform/db/site#currentSiteId",
-        "platform/db/site#DEFAULT_SITE_ID",
-        "platform/db/site#forEachSite",
-        "platform/db/site#listSiteIds",
-        "platform/db/site#poolOf",
-        "platform/db/site#registerSitePool",
-        "platform/db/site#setSiteModeForTest",
-        "platform/db/site#siteMode",
-        "platform/db/site#SiteRoutingError",
-        "platform/db/site#siteScopedKey",
-        "platform/db/site#unregisterSitePool",
-        "platform/db/site#withSite",
-        "platform/db/types#Database",
-        "platform/db/types#DateOnly",
-        "platform/db/types#HelpCardsTable",
-        "platform/db/types#HelpPlacesTable",
-        "platform/db/types#Json",
-        "platform/db/types#JsonDefault",
-        "platform/db/types#JsonNullable",
-        "platform/db/types#Numeric",
-        "platform/db/types#PrintProfilesTable",
-        "platform/db/types#PrintTemplateSettingsTable",
-        "platform/db/types#Timestamp",
-        "platform/db/types#TimestampDefault",
-        "platform/inspect/collector#disableInspector",
-        "platform/inspect/collector#enableInspector",
-        "platform/system/diagnostics#CloseCondition",
-        "platform/system/diagnostics#DiagCheck",
-        "platform/system/diagnostics#DiagLayer",
-        "platform/system/diagnostics#DiagResult",
-        "platform/system/diagnostics#DiagScope",
-        "platform/system/diagnostics#listDiagnostics",
-        "platform/system/diagnostics#readDiagnosticRuns",
-        "platform/system/diagnostics#registerDiagnostics",
-        "platform/system/diagnostics#runDiagnostics",
-        "platform/system/diagnostics#saveDiagnosticRun",
-        "platform/system/diagnostics#sqlCounts"
-      ]
+        "platform/core/authz/store#loadAuthzSnapshot"
+      ],
+      "mat": []
     }
   ],
   "entries": [
+    {
+      "key": "contracts/index#applyRuleReview",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(f: CatalogFinding, r: CatalogRuleReview): CatalogFinding",
+      "fp": "077c2a5e3df3"
+    },
+    {
+      "key": "contracts/index#CatalogFinding",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ basis?: string[]; code: string; draft?: boolean; field?: string; fix?: { label: string; set: Record<string, unknown>; }; howTo?: string; learn?: string; level: CatalogHintLevel; lowered?: boolean; rule?: string; title: string; vars?: Record<string, string | number>; why: string }",
+      "fp": "11ddacf6d87c"
+    },
+    {
+      "key": "contracts/index#CatalogHintDef",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ entity: CatalogEntity; field?: string; fix?: string; id: string; learn?: string; level: CatalogHintLevel; okText?: string; rule?: string; status: \"draft\" | \"approved\"; title: string; why: string }",
+      "fp": "089aeb8c63c3"
+    },
+    {
+      "key": "contracts/index#CatalogWarnAck",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ codes: string[]; reason: string }",
+      "fp": "08436ebb17a4"
+    },
+    {
+      "key": "contracts/index#ERROR_CODES",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ readonly VALIDATION: \"VALIDATION_ERROR\"; readonly UNAUTHORIZED: \"UNAUTHORIZED\"; readonly FORBIDDEN: \"FORBIDDEN\"; readonly NOT_FOUND: \"NOT_FOUND\"; readonly CONFLICT: \"CONFLICT\"; readonly PERIOD_LOCKED: \"PERIOD_LOCKED\"; readonly POSTING_FAILED: \"POSTING_FAILED\"; readonly UNBALANCED: \"UNBALANCED_ENTRY\"; readonly INTERNAL: \"INTERNAL_ERROR\"; readonly NOT_READY: \"NOT_READY\"; readonly GATEWAY_UNAVAILABLE: \"GATEWAY_UNAVAILABLE\"; readonly IDEMPOTENCY_CONFLICT: \"IDEMPOTENCY_CONFLICT\"; readonly CAPABILITY_MISSING: \"CAPABILITY_MISSING\"; readonly MODULE_DISABLED: \"MODULE_DISABLED\"; readonly RATE_LIMITED: \"RATE_LIMITED\"; }",
+      "fp": "ab26388b8936"
+    },
+    {
+      "key": "contracts/index#hintHash",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(code: string): string",
+      "fp": "4ea056c2db48"
+    },
+    {
+      "key": "contracts/index#LegalBasis",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ page: string; title: string }",
+      "fp": "5b028b047cf6"
+    },
+    {
+      "key": "contracts/index#newId",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(kind: \"item\" | \"contact\" | \"document\" | \"event\", now?: number): string",
+      "fp": "1ad77cf261a9"
+    },
+    {
+      "key": "contracts/index#PartnerInput",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }",
+      "fp": "149f8ac22c76"
+    },
+    {
+      "key": "contracts/index#registerErrorRemedies",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(d: { roles?: Record<string, string>; remedies?: Partial<Record<ErrorCode | \"LEDGER_DIAGNOSTICS_FAILED\" | \"LEDGER_APPEND_ONLY\" | \"DB_UNIQUE_VIOLATION\" | \"DB_IN_USE\" | \"DB_REFERENCE_MISSING\" | \"VERSION_STALE\" | \"VERSION_CONTENT_MISMATCH\" | \"DOC_NOT_DRAFT\" | \"SETUP_NOT_EMPTY\" | \"SETUP_RUNNING\" | \"SAMPLE_TENANT\" | \"SAMPLE_EXISTS\" | \"DOC_CANCELLED\" | \"DOC_SOURCE_READONLY\" | \"AXIS_READ_ONLY\" | \"AXIS_TRANSFERRING\" | \"DOC_ALREADY_CONFIRMED\" | \"INTAKE_ITEM_CLOSED\" | \"LEDGER_ALREADY_REVERSED\" | \"LEDGER_NO_SOURCE_EVENT\" | \"LEDGER_HEADER_EDIT_FROM_APP\" | \"POSTING_RULE_MISSING\" | \"POSTING_CONFIG_MISSING\" | \"POSTING_REASON_KIND\" | \"AUTHZ_PERM_UNKNOWN\" | \"AUTHZ_PERM_REMOVED\" | \"AUTHZ_PERM_NOT_GRANTED_YET\" | \"AUTHZ_HIGH_RISK_DELEGATION\" | \"AUTHZ_SEPARATION\" | \"AUTHZ_DENIED_BY_RULE\" | \"AUTHZ_CONDITION\" | \"AUTHZ_NO_ALLOW\" | \"AUTHZ_NO_ASSIGNMENT\" | \"AUTHZ_SCOPE_NO_LOCATION\" | \"AUTHZ_SCOPE_NOT_USER\" | \"AUTHZ_SCOPE_TENANT\" | \"AUTHZ_USER_ONLY\" | \"AUTHZ_OWN_DOCUMENT_ONLY\" | \"AUTHZ_SELF_ASSIGN\" | \"AUTHZ_ROLE_EXCEEDS_GRANTOR\" | \"AUTHZ_LAST_OWNER\" | \"AUTH_INVALID_CREDENTIALS\" | \"AUTH_ACCOUNT_DISABLED\" | \"AUTH_TEMPORARILY_LOCKED\" | \"AUTH_THROTTLED\" | \"AUTH_SESSION_REVOKED\" | \"AUTH_REFRESH_REUSED\" | \"AUTH_TOKEN_INVALID\" | \"AUTH_PASSWORD_WEAK\" | \"AUTH_PASSWORD_CHANGE_REQUIRED\" | \"AUTH_STEP_UP_REQUIRED\" | \"AUTH_SIGNUP_DISABLED\" | \"USER_EMAIL_TAKEN\" | \"EMAIL_CHANNEL_MISSING\" | \"LIBRARY_BLOCKED\" | \"LIBRARY_DISABLED\" | \"LIBRARY_PROPOSAL_STATE\" | \"POLICY_VERSION_GAP\" | \"POLICY_VERSION_CLOSED\" | \"POLICY_RETIRED\" | \"POLICY_BACKDATED\" | \"POLICY_REVIEW_NOT_OPEN\" | \"POS_NOT_SUPPORTED_YET\" | \"POS_UNKNOWN_SKU\" | \"POS_TAX_NOT_DECLARED\" | \"POS_PRICE_CHANGED\" | \"POS_DISCOUNT_TOO_LARGE\" | \"POS_CASH_INSUFFICIENT\" | \"POS_NO_CASH_METHOD\" | \"POS_UNKNOWN_METHOD\" | \"POS_DUPLICATE_METHOD\" | \"POS_SPLIT_MISMATCH\" | \"POS_UNKNOWN_CUSTOMER\" | \"POS_BAD_PHONE\" | \"POS_MISSING_NAME\" | \"POS_UNKNOWN_BRANCH\" | \"POS_BRANCH_REQUIRED\" | \"POS_ORDER_ID_REUSED\" | \"POS_CODE_TAKEN\" | \"POS_RETURN_QTY\" | \"POS_RETURN_EXPIRED\" | \"POS_RETURN_OTHER_SHOP\" | \"POS_ORDER_NOT_RETURNABLE\" | \"POS_RETURN_REASON\" | \"POS_REFUND_METHOD\" | \"POS_GIFT_REQUIRED\" | \"POS_EXCHANGE_LOWER\" | \"POS_EXCHANGE_CUSTOMER\" | \"POS_CANCEL_COMPLETED\" | \"POS_RETURN_ID_REUSED\" | \"POS_SHIFT_ALREADY_OPEN\" | \"POS_SHIFT_CLOSED\" | \"POS_SHIFT_BLOCKED\" | \"POS_QR_EXPIRED\" | \"POS_PAYMENT_MISMATCH\" | \"POS_ORDER_CANCELLED\" | \"POS_SHIFT_REQUIRED\" | \"POS_GIFT_WITHOUT_POLICY\" | \"POS_STOCK_SHORT\" | \"POS_MANUAL_DISCOUNT\" | \"POS_NO_PRICE\" | \"PHIEU_BAN_STOCK_SHORT\" | \"KHO_STOCK_SHORT\" | \"PHIEU_BAN_ORDER_EXPIRED\" | \"PHIEU_BAN_NO_HOLD_WAREHOUSE\" | \"PHIEU_BAN_OVER_REMAINING\" | \"PHIEU_BAN_ORDER_STATE\" | \"POS_RETURN_TAX_INVOICE\" | \"POS_RETURN_LOYALTY_GIFT\" | \"POS_RETURN_NO_BAD_WAREHOUSE\" | \"POS_RETURN_CONDITION\" | \"POS_PROMO_QUOTA\" | \"PHIEU_BAN_PROMO_QUOTA\" | \"POS_PROMO_DRAFT_STATE\" | \"VOUCHER_NOT_FOUND\" | \"VOUCHER_NOT_OWNER\" | \"VOUCHER_USED\" | \"VOUCHER_REVOKED\" | \"VOUCHER_EXPIRED\" | \"VOUCHER_MIN_ORDER\" | \"VOUCHER_NOT_APPLICABLE\" | \"VOUCHER_NO_ROOM\" | \"VOUCHER_NEED_CUSTOMER\" | \"VOUCHER_UNAVAILABLE\" | \"VOUCHER_PAYMENT_METHOD\" | \"VOUCHER_CAMPAIGN_STATE\" | \"POS_GIFT_WAREHOUSE\" | \"POS_GIFT_STOCK_SHORT\" | \"POS_RETURN_APPROVAL_STATE\" | \"POS_RETURN_APPROVAL_MISMATCH\" | \"POS_SALE_SOURCE\" | \"POS_SALE_SOURCE_EXISTS\" | \"PHIEU_BAN_NO_SHIP_WAREHOUSE\" | \"PHIEU_BAN_NO_SHIP_FEE_ITEM\" | \"PHIEU_BAN_NO_COD_METHOD\" | \"PHIEU_BAN_SHIPMENT_STATE\" | \"PHIEU_BAN_COPY_SOURCE\" | \"POS_INVOICE_BUYER\" | \"BLOG_UNKNOWN\" | \"BLOG_NOT_LINKED\" | \"BLOG_REQUIRED\" | \"POS_LINK_CODE_INVALID\" | \"TENANT_ALREADY_LINKED\" | \"SECRETS_KEY_MISSING\" | \"SECRETS_KEY_INVALID\" | \"SECRETS_KEY_MISMATCH\" | \"SECRETS_KEY_CREATE\" | \"SECRETS_CORRUPT\" | \"SYNC_ENVELOPE_INVALID\" | \"SYNC_SCHEMA_UNSUPPORTED\" | \"SYNC_TOO_LARGE\" | \"SYNC_SIGNATURE_INVALID\" | \"SYNC_SIGNATURE_EXPIRED\" | \"SYNC_KEY_REVOKED\" | \"SYNC_PEER_NOT_ALLOWED\" | \"SYNC_TARGET_UNKNOWN\" | \"SYNC_CONTENT_MISMATCH\" | \"SYNC_BUSY\" | \"SYNC_NOT_RETRYABLE\" | \"SYNC_NOT_QUARANTINED\", Remedy>>; stopTheLineRole?: string; }): void",
+      "fp": "95cc8e6b21fb"
+    },
+    {
+      "key": "contracts/index#registerFindingsData",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(d: { hints?: Record<string, CatalogHintDef>; hintExamples?: Record<string, Record<string, string>>; intake?: Record<string, IntakeFindingDef>; bases?: Record<string, LegalBasis>; basis?: Record<string, readonly string[]>; }): void",
+      "fp": "1d198e4595ec"
+    },
+    {
+      "key": "contracts/index#Remedy",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ forbid?: string[]; owner: RemedyRole; steps: RemedyStep[]; stopTheLine?: boolean; verify: { code?: string; screen?: ScreenRef; } }",
+      "fp": "95042d592a4e"
+    },
+    {
+      "key": "contracts/index#RemedyStep",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ role?: RemedyRole; screen?: ScreenRef; text: string }",
+      "fp": "efecead2b539"
+    },
+    {
+      "key": "contracts/index#ScreenRef",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ code: string; label: string; path: string }",
+      "fp": "ba4024b780bc"
+    },
+    {
+      "key": "contracts/index#STOP_THE_LINE_STEP",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "RemedyStep",
+      "fp": "6d02c609d893"
+    },
+    {
+      "key": "contracts/index#warnCodes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(findings: readonly CatalogFinding[]): string[]",
+      "fp": "136dc919d814"
+    },
     {
       "key": "module-sdk/dev-loader#createDropInLoader",
       "usedBy": [
@@ -865,60 +523,944 @@
       "fp": "54189db6ace6"
     },
     {
+      "key": "platform/config/env#checkEnv",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(source: ProcessEnv): ZodSafeParseResult<{ NODE_ENV: \"development\" | \"test\" | \"production\"; PORT: number; AUTO_MIGRATE: \"0\" | \"1\"; ENABLED_MODULES: string; BIZCITY_DEV_MODULES: boolean; HOST: string; DATABASE_URL: string; JWT_SECRET: string; JWT_TTL_HOURS: number; CORS_ORIGINS: string; ADDINS: string; ENV_LABEL: string; LOG_LEVEL: \"info\" | \"warn\" | \"error\" | \"fatal\" | \"debug\" | \"trace\"; LOG_DIR: string; LOG_FILE_LEVEL: \"info\" | \"warn\" | \"error\" | \"fatal\"; METRICS_TOKEN: string; OTEL_EXPORTER_OTLP_ENDPOINT: string; OTEL_SDK_DISABLED: \"\" | \"true\" | \"false\"; OTEL_SERVICE_NAME: string; INSPECTOR: \"\" | \"off\" | \"dev\" | \"sampled\"; INSPECTOR_DUP_MIN: number; CACHE: \"\" | \"off\" | \"on\"; DEVTOOLS_TEMPO_URL: string; DEVTOOLS_LOKI_URL: string; DEVTOOLS_PROMETHEUS_URL: string; DEVTOOLS_ALERTMANAGER_URL: string; DEVTOOLS_GRAFANA_URL: string; DEVTOOLS_OPS: \"\" | \"true\" | \"false\"; BUG_REPORT_URL: string; WP_SSO_SECRET: string; WP_SSO_TENANT: string; WP_SSO_LOGIN_URL: string; WP_SSO_AUD: string; WP_SSO_REQUIRE_SUB: \"0\" | \"1\"; WP_EMBED_URL: string; WP_ADMIN_URL: string; DOANHNGHIEP_API_KEY: string; TAX_LOOKUP: \"off\" | \"on\"; SITE_MODE: \"single\" | \"multi\"; SITE_TEMPLATE_DB: string; SITE_APP_PARENT_ROLE: string; BIZCITY_SECRETS_KEY: string; BIZCITY_INSTANCE: string; BIZCITY_MODULES_DIR?: string; DB_SET_ROLE?: string; CONTROL_DATABASE_URL?: string; SITE_SECRET_KEY?: string; PROVISION_DATABASE_URL?: string; SITE_ADMIN_HOST?: string; SITE_BACKUP_DIR?: string; }>",
+      "fp": "f24453baddf0"
+    },
+    {
+      "key": "platform/config/env#decodeSecretsKey",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(raw: string): Buffer",
+      "fp": "bc948c76a227"
+    },
+    {
       "key": "platform/config/env#env",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake",
+        "open-ketoan"
       ],
-      "sig": "{ NODE_ENV: \"development\" | \"test\" | \"production\"; PORT: number; AUTO_MIGRATE: \"0\" | \"1\"; ENABLED_MODULES: string; HOST: string; DATABASE_URL: string; JWT_SECRET: string; JWT_TTL_HOURS: number; CORS_ORIGINS: string; ADDINS: string; ENV_LABEL: string; LOG_LEVEL: \"error\" | \"fatal\" | \"warn\" | \"info\" | \"debug\" | \"trace\"; LOG_DIR: string; LOG_FILE_LEVEL: \"error\" | \"fatal\" | \"warn\" | \"info\"; METRICS_TOKEN: string; OTEL_EXPORTER_OTLP_ENDPOINT: string; OTEL_SDK_DISABLED: \"\" | \"true\" | \"false\"; OTEL_SERVICE_NAME: string; INSPECTOR: \"\" | \"off\" | \"dev\" | \"sampled\"; INSPECTOR_DUP_MIN: number; CACHE: \"\" | \"off\" | \"on\"; DEVTOOLS_TEMPO_URL: string; DEVTOOLS_LOKI_URL: string; DEVTOOLS_PROMETHEUS_URL: string; DEVTOOLS_ALERTMANAGER_URL: string; DEVTOOLS_GRAFANA_URL: string; DEVTOOLS_OPS: \"\" | \"true\" | \"false\"; BUG_REPORT_URL: string; WP_SSO_SECRET: string; WP_SSO_TENANT: string; WP_SSO_LOGIN_URL: string; WP_SSO_AUD: string; WP_SSO_REQUIRE_SUB: \"0\" | \"1\"; WP_EMBED_URL: string; WP_ADMIN_URL: string; DOANHNGHIEP_API_KEY: string; TAX_LOOKUP: \"off\" | \"on\"; SITE_MODE: \"single\" | \"multi\"; SITE_TEMPLATE_DB: string; SITE_APP_PARENT_ROLE: string; BIZCITY_DEV_MODULES?: boolean; BIZCITY_MODULES_DIR?: string; DB_SET_ROLE?: string; CONTROL_DATABASE_URL?: string; SITE_SECRET_KEY?: string; PROVISION_DATABASE_URL?: string; SITE_ADMIN_HOST?: string; SITE_BACKUP_DIR?: string; BIZCITY_SECRETS_KEY?: string; BIZCITY_INSTANCE?: string; } & AppEnv",
-      "fp": "ad8318a8acca"
+      "sig": "{ NODE_ENV: \"development\" | \"test\" | \"production\"; PORT: number; AUTO_MIGRATE: \"0\" | \"1\"; ENABLED_MODULES: string; HOST: string; DATABASE_URL: string; JWT_SECRET: string; JWT_TTL_HOURS: number; CORS_ORIGINS: string; ADDINS: string; ENV_LABEL: string; LOG_LEVEL: \"info\" | \"warn\" | \"error\" | \"fatal\" | \"debug\" | \"trace\"; LOG_DIR: string; LOG_FILE_LEVEL: \"info\" | \"warn\" | \"error\" | \"fatal\"; METRICS_TOKEN: string; OTEL_EXPORTER_OTLP_ENDPOINT: string; OTEL_SDK_DISABLED: \"\" | \"true\" | \"false\"; OTEL_SERVICE_NAME: string; INSPECTOR: \"\" | \"off\" | \"dev\" | \"sampled\"; INSPECTOR_DUP_MIN: number; CACHE: \"\" | \"off\" | \"on\"; DEVTOOLS_TEMPO_URL: string; DEVTOOLS_LOKI_URL: string; DEVTOOLS_PROMETHEUS_URL: string; DEVTOOLS_ALERTMANAGER_URL: string; DEVTOOLS_GRAFANA_URL: string; DEVTOOLS_OPS: \"\" | \"true\" | \"false\"; BUG_REPORT_URL: string; WP_SSO_SECRET: string; WP_SSO_TENANT: string; WP_SSO_LOGIN_URL: string; WP_SSO_AUD: string; WP_SSO_REQUIRE_SUB: \"0\" | \"1\"; WP_EMBED_URL: string; WP_ADMIN_URL: string; DOANHNGHIEP_API_KEY: string; TAX_LOOKUP: \"off\" | \"on\"; SITE_MODE: \"single\" | \"multi\"; SITE_TEMPLATE_DB: string; SITE_APP_PARENT_ROLE: string; BIZCITY_DEV_MODULES?: boolean; BIZCITY_MODULES_DIR?: string; DB_SET_ROLE?: string; CONTROL_DATABASE_URL?: string; SITE_SECRET_KEY?: string; PROVISION_DATABASE_URL?: string; SITE_ADMIN_HOST?: string; SITE_BACKUP_DIR?: string; BIZCITY_SECRETS_KEY?: string; BIZCITY_INSTANCE?: string; } & AppEnv",
+      "fp": "35b3b537110a"
+    },
+    {
+      "key": "platform/config/env#EnvError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cause?: unknown; fields?: Record<string, string[]>; message: string; name: string; stack?: string } & (message: string, fields?: Record<string, string[]>): EnvError",
+      "fp": "95e3e8269a00"
+    },
+    {
+      "key": "platform/config/env#envInput",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(source: ProcessEnv): Record<string, string>",
+      "fp": "ef7e30d58d6d"
+    },
+    {
+      "key": "platform/config/env#extendEnv",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(shape: Readonly<{ [k: string]: $ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>; }>): void",
+      "fp": "758955baa07a"
     },
     {
       "key": "platform/core/about#aboutMetaAction",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake"
       ],
       "sig": "ActionDef<ZodObject<{}, $strip>, ZodObject<{ openSilk: ZodObject<{ version: ZodString; }, $strip>; app: ZodOptional<ZodObject<{ id: ZodString; name: ZodString; version: ZodString; }, $strip>>; standard: ZodOptional<ZodNullable<ZodString>>; commit: ZodOptional<ZodNullable<ZodString>>; }, $strip>>",
       "fp": "11cf148beeac"
     },
     {
+      "key": "platform/core/actions#ActionContext",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "{ actions: { call<O = unknown>(id: string, input: unknown): Promise<O>; }; actor: { id: string; name: string; kind: \"user\" | \"apikey\"; }; afterCommit: (fn: () => void | Promise<void>) => void; authz: { require(permission: `${string}:${string}`, resource: AuthzResourceContext, purpose?: \"approve\" | \"operate\" | \"report\" | \"export\"): Promise<void>; }; branchScope: readonly string[]; can: (permission: `${string}:${string}`) => boolean; data: { tx: Transaction<Database>; module<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<T>; item<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<ItemResult<T>>; }; documents: { nextNumber(series: string, opts?: { date?: string; width?: number; }): Promise<string>; saveVersion(docRef: string, snapshot: unknown): Promise<number>; versions(docRef: string): Promise<DocumentVersion[]>; link(from: string, to: string, role: \"source\" | \"reverses\" | \"replaces\" | \"settles\" | \"attachesTo\" | \"ledger\" | \"applies\" | \"uses\" | \"adjusts\"): Promise<void>; links(docRef: string): Promise<DocumentLink[]>; attach(docRef: string, file: FileInput, meta?: { kind?: string; note?: string; }): Promise<AttachmentRef>; attachments(docRef: string): Promise<AttachmentRef[]>; sign(docRef: string, role: string): Promise<DocumentSignature>; signatures(docRef: string): Promise<DocumentSignature[]>; unsign(docRef: string, role: string): Promise<void>; create(type: string, input: DocumentHeaderInput): Promise<DocumentHeader>; get(docRef: string): Promise<DocumentHeader>; update(docRef: string, patch: DocumentHeaderInput): Promise<DocumentHeader>; transition(docRef: string, verb: string, input?: { reason?: string; }): Promise<DocumentHeader & { ledger: boolean; }>; note(docRef: string, body: string): Promise<void>; archive(docRef: string, reason: string): Promise<void>; restore(docRef: string): Promise<void>; activities(docRef: string): Promise<{ kind: \"system\" | \"create\" | \"transition\" | \"note\" | \"meta\" | \"archive\" | \"restore\"; from: string; to: string; reason: string; body: string; data: Record<string, unknown>; actor: string; at: string; }[]>; }; dryRun: boolean; events: { emit(type: string, data: Record<string, unknown>, opts: { subject: string; version?: number; dedupeKey?: string; }): Promise<string>; }; evidence: { note(key: string, value: unknown): void; }; http: ActionHttp; idempotencyKey?: string; legacyAuth: AuthContext; libraries: ActionLibraries; meta: ActionMeta; notify: { send(n: NotifyInput): Promise<string>; }; port: <T>(key: PortKey<T>) => T; requestId: string; seat?: BoundSeat; secrets: SecretsApi; settings: { get<T = unknown>(key: string): Promise<T>; }; tenant: { id: string; }; trace: { step<T>(name: string, fn: () => Promise<T>): Promise<T>; }; userMeta: UserMetaApi }",
+      "fp": "7ba587388ed8"
+    },
+    {
+      "key": "platform/core/actions#ActionHttp",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cookie: (name: string) => string; host?: string; ip?: string; setHeader: (name: string, value: string) => void; userAgent?: string }",
+      "fp": "81af6b6cc848"
+    },
+    {
+      "key": "platform/core/actions#ActionTx",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = Transaction<Database>",
+      "fp": "3c9eb9343e76"
+    },
+    {
+      "key": "platform/core/actions#AnyActionDef",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "type = ActionDef<any, any>",
+      "fp": "4665892459d3"
+    },
+    {
+      "key": "platform/core/actions#compactEvidence",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(after: T): T",
+      "fp": "fae78bb7d2fa"
+    },
+    {
+      "key": "platform/core/actions#defineAction",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>): ActionDef<I, O>",
+      "fp": "73166d2e1e50"
+    },
+    {
+      "key": "platform/core/actions#EVIDENCE_INPUT_MAX",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "number",
+      "fp": "12886f9d0005"
+    },
+    {
+      "key": "platform/core/actions#findAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(id: string): AnyActionDef",
+      "fp": "6d4afaa25cc8"
+    },
+    {
+      "key": "platform/core/actions#inSavepoint",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(trx: Transaction<Database>, fn: (tx: Transaction<Database>) => Promise<T>): Promise<ItemResult<T>>",
+      "fp": "92b7d6399f10"
+    },
+    {
+      "key": "platform/core/actions#itemMessage",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(e: unknown): string",
+      "fp": "04b247f40c62"
+    },
+    {
+      "key": "platform/core/actions#listActions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): AnyActionDef[]",
+      "fp": "6944d739a434"
+    },
+    {
       "key": "platform/core/actions#mountActions",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-ketoan"
       ],
       "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>, defs: AnyActionDef[]): void",
       "fp": "ac00af1d2269"
     },
     {
+      "key": "platform/core/actions#ownDocument",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T extends { docKey?: unknown; sourceSystem?: unknown; }>(owner: string, doc: T, who: \"module\" | \"app\"): T & { sourceSystem: string; }",
+      "fp": "a2c54039b892"
+    },
+    {
+      "key": "platform/core/actions#readCookie",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(header: string, name: string): string",
+      "fp": "2989bb191383"
+    },
+    {
+      "key": "platform/core/actions#registerActions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(defs: AnyActionDef[]): void",
+      "fp": "f4fbae7b923b"
+    },
+    {
       "key": "platform/core/actions#runAction",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake",
+        "open-ketoan"
       ],
       "sig": "<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<output<O>>>",
       "fp": "35846894ccdd"
     },
     {
+      "key": "platform/core/actions#sameTx",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(trx: ActionTx, fn: (trx: ActionTx) => Promise<T>): Promise<T>",
+      "fp": "5654e9cc9a6d"
+    },
+    {
+      "key": "platform/core/actions#unknownActionPermissions",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(): { action: string; permission: string; }[]",
+      "fp": "7d39e7327077"
+    },
+    {
+      "key": "platform/core/api-key-actions#API_KEY_ACTIONS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "readonly AnyActionDef[]",
+      "fp": "40ecd92383c7"
+    },
+    {
+      "key": "platform/core/apps-actions#mountAppRoutes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>, opts?: AppRoutesOptions): Promise<void>",
+      "fp": "c90c85a96785"
+    },
+    {
+      "key": "platform/core/apps#appEventTypes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(m: AppManifest): string[]",
+      "fp": "0bdfa235a4c4"
+    },
+    {
+      "key": "platform/core/apps#AppManifest",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ app: { scopes?: string[]; webhook?: { url: string; }; }; contract: \"bizcity_module@1\"; description: string; events?: { subscribes?: { type: string; version: number; }[]; }; id: string; key: string; kind: \"app\"; label: string; ui?: { origin?: string; entry?: string; icon?: string; color?: string; order?: number; }; version: string }",
+      "fp": "374834291a7a"
+    },
+    {
+      "key": "platform/core/apps#appManifestProblems",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(m: AppManifest): string[]",
+      "fp": "0bdfa235a4c4"
+    },
+    {
+      "key": "platform/core/apps#getAppManifest",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(key: string): AppManifest",
+      "fp": "64e5fe8f7517"
+    },
+    {
+      "key": "platform/core/apps#listAppManifests",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): AppManifest[]",
+      "fp": "37d96c049497"
+    },
+    {
+      "key": "platform/core/apps#newWebhookSalt",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): string",
+      "fp": "42d7bdb50794"
+    },
+    {
+      "key": "platform/core/apps#registerAppManifests",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(list: AppManifest[], taken?: Iterable<string>): void",
+      "fp": "0131c54a19e6"
+    },
+    {
+      "key": "platform/core/apps#registerAppScopes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(scopes: readonly string[]): void",
+      "fp": "5d97b6b5fbcc"
+    },
+    {
+      "key": "platform/core/apps#signAppTicket",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(c: AppTicketClaims): Promise<{ ticket: string; expiresAt: string; }>",
+      "fp": "338c7f169d67"
+    },
+    {
+      "key": "platform/core/apps#verifyAppTicket",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ticket: string): Promise<AppTicketClaims>",
+      "fp": "7eaf1b0f45f9"
+    },
+    {
+      "key": "platform/core/apps#webhookSecret",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string, appKey: string, salt: string): string",
+      "fp": "fff2245c6330"
+    },
+    {
+      "key": "platform/core/audit#ActionScope",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ audit: AuditNote[]; authz?: AuthzRecord[] }",
+      "fp": "0c6c2edd0282"
+    },
+    {
+      "key": "platform/core/audit#runInActionScope",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(scope: ActionScope, fn: () => Promise<T>): Promise<T>",
+      "fp": "810739b00854"
+    },
+    {
+      "key": "platform/core/audit#writeAudit",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, e: AuditEntry): Promise<void>",
+      "fp": "9327b0db6095"
+    },
+    {
+      "key": "platform/core/auth-actions#authChangePasswordAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ currentPassword: ZodString; newPassword: ZodString; refreshTransport: ZodOptional<ZodEnum<{ cookie: \"cookie\"; body: \"body\"; }>>; }, $strip>, ZodObject<{ accessToken: ZodString; expiresAt: ZodString; refreshToken: ZodOptional<ZodString>; refreshExpiresAt: ZodOptional<ZodString>; user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; }, $strict>; mustChangePassword: ZodBoolean; }, $strict>>",
+      "fp": "2da23273d1e0"
+    },
+    {
+      "key": "platform/core/auth-actions#authLoginAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ tenantCode: ZodOptional<ZodString>; email: ZodString; password: ZodString; refreshTransport: ZodOptional<ZodEnum<{ cookie: \"cookie\"; body: \"body\"; }>>; }, $strip>, ZodObject<{ accessToken: ZodString; expiresAt: ZodString; refreshToken: ZodOptional<ZodString>; refreshExpiresAt: ZodOptional<ZodString>; user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; }, $strict>; mustChangePassword: ZodBoolean; }, $strict>>",
+      "fp": "5673249ce7bb"
+    },
+    {
+      "key": "platform/core/auth-actions#authLogoutAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ all: ZodOptional<ZodBoolean>; }, $strip>, ZodObject<{ revoked: ZodNumber; }, $strip>>",
+      "fp": "a09ebb97722a"
+    },
+    {
+      "key": "platform/core/auth-actions#authMeAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{}, $strip>, ZodObject<{ user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; }, $strict>; role: ZodString; tenant: ZodObject<{ id: ZodString; code: ZodOptional<ZodString>; name: ZodString; }, $strict>; permissions: ZodArray<ZodString>; mustChangePassword: ZodBoolean; sessions: ZodNumber; }, $strict>>",
+      "fp": "c873608286cb"
+    },
+    {
+      "key": "platform/core/auth-actions#authRefreshAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ refreshToken: ZodOptional<ZodString>; refreshTransport: ZodOptional<ZodEnum<{ cookie: \"cookie\"; body: \"body\"; }>>; }, $strip>, ZodObject<{ accessToken: ZodString; expiresAt: ZodString; refreshToken: ZodOptional<ZodString>; refreshExpiresAt: ZodOptional<ZodString>; user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; }, $strict>; mustChangePassword: ZodBoolean; }, $strict>>",
+      "fp": "add50a4ea5d7"
+    },
+    {
+      "key": "platform/core/auth-actions#issueExternalSession",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(input: ExternalSessionInput): Promise<{ accessToken: string; expiresAt: string; user: { id: string; email: string; fullName: string; role: string; }; mustChangePassword: boolean; refreshToken?: string; refreshExpiresAt?: string; }>",
+      "fp": "e31cd8aaba08"
+    },
+    {
+      "key": "platform/core/auth-actions#LoginResult",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { accessToken: string; expiresAt: string; user: { id: string; email: string; fullName: string; role: string; }; mustChangePassword: boolean; refreshToken?: string; refreshExpiresAt?: string; }",
+      "fp": "de940e7f1d96"
+    },
+    {
+      "key": "platform/core/auth#ADMIN_ROLES",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ReadonlySet<string>",
+      "fp": "1225f8c14434"
+    },
+    {
+      "key": "platform/core/auth#assertAppRoute",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(method: string, routeUrl: string): void",
+      "fp": "c2d2a020f36a"
+    },
+    {
+      "key": "platform/core/auth#assertCanModify",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(auth: { kind: string; actor: string; permissions: ReadonlySet<string>; }, row: { source_system: string; created_by: string; }, action: \"sửa\" | \"huỷ\"): void",
+      "fp": "f6dcf064c92b"
+    },
+    {
+      "key": "platform/core/auth#AuthContext",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ actor: string; actorName: string; app?: string; branchScope?: readonly string[]; installation?: { id: string; code: string; blogId: number; }; kind: \"user\" | \"apikey\"; mustChangePassword?: boolean; permissions: ReadonlySet<`${string}:${string}`>; role: string; roles?: readonly string[]; sessionId?: string; tenantId: string }",
+      "fp": "38781eeafe59"
+    },
+    {
+      "key": "platform/core/auth#authOf",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(req: FastifyRequest<RouteGenericInterface, RawServerDefault, IncomingMessage, FastifySchema, FastifyTypeProviderDefault, unknown, FastifyBaseLogger, ResolveFastifyRequestType<FastifyTypeProviderDefault, FastifySchema, RouteGenericInterface>>): AuthContext",
+      "fp": "25ef9111cdf9"
+    },
+    {
       "key": "platform/core/auth#authPlugin",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake"
       ],
       "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>): Promise<void>",
       "fp": "80028215887b"
     },
     {
+      "key": "platform/core/auth#canDocument",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(auth: Pick<AuthContext, \"permissions\">, docType: unknown, op: DocumentOp): boolean",
+      "fp": "249bd5fdc5ec"
+    },
+    {
+      "key": "platform/core/auth#DocumentOp",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = \"cancel\" | \"create\" | \"export\" | \"read\"",
+      "fp": "fb8de704a1ae"
+    },
+    {
+      "key": "platform/core/auth#documentPermissionOf",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(docType: unknown, op?: DocumentOp): `${string}:${string}`",
+      "fp": "889b9101211c"
+    },
+    {
+      "key": "platform/core/auth#documentTypesWith",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(op: DocumentOp): [string, `${string}:${string}`][]",
+      "fp": "cf082a075cb6"
+    },
+    {
+      "key": "platform/core/auth#effectivePermissions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(roles: readonly string[]): Set<`${string}:${string}`>",
+      "fp": "61ac96e2dbb1"
+    },
+    {
+      "key": "platform/core/auth#effectivePermissionsWithTenantRoles",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(roles: readonly string[], extra: Pick<ExtraAuthz, \"baseRoles\" | \"allow\" | \"deny\">): Set<`${string}:${string}`>",
+      "fp": "97ddc2f590a7"
+    },
+    {
+      "key": "platform/core/auth#impliedBy",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(permission: string): string[]",
+      "fp": "d22e4272ae72"
+    },
+    {
+      "key": "platform/core/auth#impliersOf",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(permission: string): string[]",
+      "fp": "d22e4272ae72"
+    },
+    {
+      "key": "platform/core/auth#INSTALLATION_KEY_PREFIX",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "\"okti_\"",
+      "fp": "a58c23c2eede"
+    },
+    {
+      "key": "platform/core/auth#isHighRiskPermission",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(p: string): boolean",
+      "fp": "d7c978598313"
+    },
+    {
+      "key": "platform/core/auth#isKnownPermission",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(p: string): p is `${string}:${string}`",
+      "fp": "f9314c9921c6"
+    },
+    {
+      "key": "platform/core/auth#listModulePermissions",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(): (ModulePermissionDef & { module: string; })[]",
+      "fp": "2429b1195f09"
+    },
+    {
+      "key": "platform/core/auth#Permission",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = `${string}:${string}`",
+      "fp": "79778cf1fe58"
+    },
+    {
+      "key": "platform/core/auth#PERMISSIONS",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "readonly [\"documents:read\", \"documents:write\", \"documents:edit-all\", \"documents:bypass-date-lock\", \"reports:read\", \"settings:write\", \"users:write\", \"conformance:read\", \"conformance:run\", \"conformance:approve\", \"review:read\", \"devtools:read\"]",
+      "fp": "0dc933450bb7"
+    },
+    {
       "key": "platform/core/auth#registerApiKeyResolver",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-ketoan"
       ],
       "sig": "(r: ApiKeyResolver): void",
       "fp": "0b539db2931b"
     },
     {
+      "key": "platform/core/auth#registerDocumentType",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(docType: string, perms: Partial<Record<DocumentOp, string>>): void",
+      "fp": "5baffce702ae"
+    },
+    {
+      "key": "platform/core/auth#registerModulePermissions",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(module: string, defs: readonly ModulePermissionDef[]): void",
+      "fp": "6efc2aada552"
+    },
+    {
+      "key": "platform/core/auth#requireAuthenticated",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): (req: FastifyRequest<RouteGenericInterface, RawServerDefault, IncomingMessage, FastifySchema, FastifyTypeProviderDefault, unknown, FastifyBaseLogger, ResolveFastifyRequestType<FastifyTypeProviderDefault, FastifySchema, RouteGenericInterface>>, _reply: FastifyReply<RouteGenericInterface, RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, unknown, FastifySchema, FastifyTypeProviderDefault, unknown>) => Promise<void>",
+      "fp": "aaee104f4865"
+    },
+    {
+      "key": "platform/core/auth#requirePermission",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(...needed: `${string}:${string}`[]): (req: FastifyRequest<RouteGenericInterface, RawServerDefault, IncomingMessage, FastifySchema, FastifyTypeProviderDefault, unknown, FastifyBaseLogger, ResolveFastifyRequestType<FastifyTypeProviderDefault, FastifySchema, RouteGenericInterface>>, _reply: FastifyReply<RouteGenericInterface, RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, unknown, FastifySchema, FastifyTypeProviderDefault, unknown>) => Promise<void>",
+      "fp": "f112e9d71304"
+    },
+    {
+      "key": "platform/core/auth#requireUser",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(): (req: FastifyRequest<RouteGenericInterface, RawServerDefault, IncomingMessage, FastifySchema, FastifyTypeProviderDefault, unknown, FastifyBaseLogger, ResolveFastifyRequestType<FastifyTypeProviderDefault, FastifySchema, RouteGenericInterface>>, _reply: FastifyReply<RouteGenericInterface, RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, unknown, FastifySchema, FastifyTypeProviderDefault, unknown>) => Promise<void>",
+      "fp": "aaee104f4865"
+    },
+    {
       "key": "platform/core/auth#rolePermissions",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake",
+        "open-ketoan"
       ],
       "sig": "(role: string): Set<`${string}:${string}`>",
       "fp": "ef4a0a8694c3"
+    },
+    {
+      "key": "platform/core/auth#scopePermissions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(scopes: readonly string[]): Set<`${string}:${string}`>",
+      "fp": "1429ba81196e"
+    },
+    {
+      "key": "platform/core/authz/catalog#buildCatalog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(defs: readonly (AuthzPermissionDef & { defaults?: AuthzConditions; })[], seen?: readonly SeenRow[]): Map<string, CatalogEntry>",
+      "fp": "5351541ed777"
+    },
+    {
+      "key": "platform/core/authz/catalog#codePermissions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): (AuthzPermissionDef & { defaults?: AuthzConditions; })[]",
+      "fp": "e0e0b7ecb6a0"
+    },
+    {
+      "key": "platform/core/authz/catalog#CORE_PERMISSION_META",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "Record<\"documents:read\" | \"documents:write\" | \"documents:edit-all\" | \"documents:bypass-date-lock\" | \"reports:read\" | \"settings:write\" | \"users:write\" | \"conformance:read\" | \"conformance:run\" | \"conformance:approve\" | \"review:read\" | \"devtools:read\", CoreMeta>",
+      "fp": "beceb0659ee5"
+    },
+    {
+      "key": "platform/core/authz/engine#authorize",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(input: AuthorizeInput): AuthzDecision",
+      "fp": "a9a3d53096d1"
+    },
+    {
+      "key": "platform/core/authz/engine#batchAuthorize",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(input: Omit<AuthorizeInput, \"permission\">, permissions: readonly string[]): Map<string, AuthzDecision>",
+      "fp": "65033aab1abb"
+    },
+    {
+      "key": "platform/core/authz/engine#matchPattern",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(pattern: string, permission: string): boolean",
+      "fp": "a42f83a9cefe"
+    },
+    {
+      "key": "platform/core/authz/index#authorize",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(input: AuthorizeInput): AuthzDecision",
+      "fp": "a9a3d53096d1"
+    },
+    {
+      "key": "platform/core/authz/index#batchAuthorize",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(input: Omit<AuthorizeInput, \"permission\">, permissions: readonly string[]): Map<string, AuthzDecision>",
+      "fp": "65033aab1abb"
+    },
+    {
+      "key": "platform/core/authz/index#buildCatalog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(defs: readonly (AuthzPermissionDef & { defaults?: AuthzConditions; })[], seen?: readonly SeenRow[]): Map<string, CatalogEntry>",
+      "fp": "5351541ed777"
+    },
+    {
+      "key": "platform/core/authz/index#CatalogEntry",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = AuthzCatalogEntry & { defaults?: AuthzConditions; }",
+      "fp": "acdce72a219c"
+    },
+    {
+      "key": "platform/core/authz/index#codePermissions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): (AuthzPermissionDef & { defaults?: AuthzConditions; })[]",
+      "fp": "e0e0b7ecb6a0"
+    },
+    {
+      "key": "platform/core/authz/index#diffCatalog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(prev: ReadonlyMap<string, AuthzCatalogEntry>, next: ReadonlyMap<string, AuthzCatalogEntry>): CatalogDiff",
+      "fp": "e852f5c4afb6"
+    },
+    {
+      "key": "platform/core/authz/index#explain",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(input: AuthorizeInput): AuthzExplained",
+      "fp": "95092b559393"
+    },
+    {
+      "key": "platform/core/authz/index#legacyAssignment",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(userId: string, role: string): AuthzAssignment",
+      "fp": "246cc07f9e53"
+    },
+    {
+      "key": "platform/core/authz/index#matchPattern",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(pattern: string, permission: string): boolean",
+      "fp": "a42f83a9cefe"
+    },
+    {
+      "key": "platform/core/authz/index#meaningHash",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(def: Pick<AuthzPermissionDef, \"risk\" | \"resource\" | \"operation\" | \"sensitive\">): string",
+      "fp": "480033ed8689"
+    },
+    {
+      "key": "platform/core/authz/index#scopeOf",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(input: Omit<AuthorizeInput, \"resource\">): AuthzScopeResult",
+      "fp": "253a34728881"
+    },
+    {
+      "key": "platform/core/authz/index#systemRoles",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): Map<string, AuthzRole>",
+      "fp": "737e5eeef05a"
+    },
+    {
+      "key": "platform/core/authz/legacy#legacyAssignment",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(userId: string, role: string): AuthzAssignment",
+      "fp": "246cc07f9e53"
+    },
+    {
+      "key": "platform/core/authz/legacy#SYSTEM_ROLE_PREFIX",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "\"system:\"",
+      "fp": "ef7a7716d057"
+    },
+    {
+      "key": "platform/core/authz/legacy#systemRoles",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): Map<string, AuthzRole>",
+      "fp": "737e5eeef05a"
+    },
+    {
+      "key": "platform/core/authz/scope#allowedScope",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(auth: AuthContext, permission: `${string}:${string}`, purpose?: \"approve\" | \"operate\" | \"report\" | \"export\", conn?: Db): Promise<AuthzScopeResult>",
+      "fp": "63edd4485911"
+    },
+    {
+      "key": "platform/core/authz/scope#authorizeScoped",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(auth: AuthContext, permission: `${string}:${string}`, resource: AuthzResourceContext, purpose?: \"approve\" | \"operate\" | \"report\" | \"export\", conn?: Db): Promise<ScopedDecision>",
+      "fp": "b32ca6f90804"
+    },
+    {
+      "key": "platform/core/authz/scope#LanGanChiNhanh",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ base_role: string; code: string; kind: string; label: string; nut: string; role: string; scope_type: \"branch\" | \"warehouse\" | \"org_unit\"; tenant_role_id: string; user_id: string }",
+      "fp": "9ee1af8568ae"
+    },
+    {
+      "key": "platform/core/authz/scope#lanGanTheoChiNhanh",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(conn: Db, tenantId: string, userId?: string): Promise<LanGanChiNhanh[]>",
+      "fp": "62b716d271ea"
+    },
+    {
+      "key": "platform/core/authz/scope#requireScope",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(permission: `${string}:${string}`, resolve: ScopeResolver, opts?: { purpose?: \"approve\" | \"operate\" | \"report\" | \"export\"; }): (req: FastifyRequest<RouteGenericInterface, RawServerDefault, IncomingMessage, FastifySchema, FastifyTypeProviderDefault, unknown, FastifyBaseLogger, ResolveFastifyRequestType<FastifyTypeProviderDefault, FastifySchema, RouteGenericInterface>>, _reply: FastifyReply<RouteGenericInterface, RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, unknown, FastifySchema, FastifyTypeProviderDefault, unknown>) => Promise<void>",
+      "fp": "3440ec243c57"
+    },
+    {
+      "key": "platform/core/authz/scope#restrictToScope",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(allowed: AuthzScopeResult, requested?: { branchIds?: readonly string[]; warehouseIds?: readonly string[]; }): ScopeFilter",
+      "fp": "245b08bf9c6f"
+    },
+    {
+      "key": "platform/core/authz/scope#SCOPE_REASONS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ readonly TENANT: \"AUTHZ-SCOPE-TENANT\"; readonly NO_LOCATION: \"AUTHZ-SCOPE-NO-LOCATION\"; readonly NOT_USER: \"AUTHZ-SCOPE-NOT-USER\"; }",
+      "fp": "d1e239b9ddfa"
+    },
+    {
+      "key": "platform/core/authz/shadow#forgetShadowEnabled",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId?: string): void",
+      "fp": "0fdae6ed810a"
+    },
+    {
+      "key": "platform/core/authz/shadow#resetShadowStats",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): void",
+      "fp": "5f145f53828e"
+    },
+    {
+      "key": "platform/core/authz/shadow#shadowCompare",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(input: ShadowInput, conn?: Db, log?: { warn: (o: object, msg: string) => void; }): Promise<ShadowResult>",
+      "fp": "1268546b2089"
+    },
+    {
+      "key": "platform/core/authz/shadow#shadowStats",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId?: string): { counters: Record<ShadowResult, number>; recent: readonly ShadowDiff[]; }",
+      "fp": "778227379b6c"
+    },
+    {
+      "key": "platform/core/authz/store#loadAuthzSnapshot",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(conn: Db, tenantId: string, userId: string, ask?: <T>(fn: () => Promise<T>) => Promise<T>): Promise<AuthzSnapshot>",
+      "fp": "df91087b8140"
+    },
+    {
+      "key": "platform/core/authz/store#TENANT_ROLE_PREFIX",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "\"tenant:\"",
+      "fp": "1e538bd41afd"
+    },
+    {
+      "key": "platform/core/authz/store#tenantRoleToAuthz",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(row: TenantRoleRow, rules: readonly TenantRuleRow[]): AuthzRole",
+      "fp": "f763b9a74d4f"
+    },
+    {
+      "key": "platform/core/authz/types#AUTHZ_REASONS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ readonly ALLOW: \"AUTHZ-ALLOW\"; readonly UNKNOWN: \"AUTHZ-PERM-UNKNOWN\"; readonly NOT_GRANTED_YET: \"AUTHZ-PERM-NOT-GRANTED-YET\"; readonly REMOVED: \"AUTHZ-PERM-REMOVED\"; readonly NO_ASSIGNMENT: \"AUTHZ-NO-ASSIGNMENT\"; readonly NO_ALLOW: \"AUTHZ-NO-ALLOW\"; readonly DENIED_BY_RULE: \"AUTHZ-DENIED-BY-RULE\"; readonly CONDITION: \"AUTHZ-CONDITION\"; readonly HIGH_RISK_DELEGATION: \"AUTHZ-HIGH-RISK-DELEGATION\"; readonly SEPARATION: \"AUTHZ-SEPARATION\"; }",
+      "fp": "aa7060f520f8"
+    },
+    {
+      "key": "platform/core/authz/types#AuthzAssignment",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ amountMax?: number; id: string; principalId: string; principalKind: \"user\" | \"apikey\" | \"agent\"; purposes: (\"approve\" | \"operate\" | \"report\" | \"export\")[]; revokedAt?: string; roleId: string; scopes: AuthzScope[]; validFrom?: string; validTo?: string }",
+      "fp": "91aec097f917"
+    },
+    {
+      "key": "platform/core/authz/types#AuthzResourceContext",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ alsoMadeBy?: readonly string[]; amount?: number; branchId?: string; createdAt?: string; createdBy?: string; docDate?: string; id?: string; orgPath?: string; status?: string; type?: string; warehouseId?: string }",
+      "fp": "53b9c4cedcf3"
+    },
+    {
+      "key": "platform/core/authz/types#AuthzRole",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ code: string; id: string; isActive: boolean; kind: \"system\" | \"job\" | \"privilege\" | \"restriction\" | \"personal\"; label: string; rules: AuthzRule[] }",
+      "fp": "61d090530557"
     },
     {
       "key": "platform/core/axes#defineAxis",
@@ -929,20 +1471,378 @@
       "fp": "ebad4f1cc60e"
     },
     {
+      "key": "platform/core/client-errors#_datLaiNhipLoiTrinhDuyet",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): void",
+      "fp": "5f145f53828e"
+    },
+    {
+      "key": "platform/core/client-errors#mountClientErrorRoutes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>): Promise<void>",
+      "fp": "80028215887b"
+    },
+    {
+      "key": "platform/core/date-rules#assertDateRules",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, auth: AuthContext, action: \"sửa\" | \"huỷ\" | \"lập\", dates: string[]): Promise<void>",
+      "fp": "20d3f04eabc2"
+    },
+    {
+      "key": "platform/core/date-rules#dateRuleViolation",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(rules: { lockUntil: string; editWithinDays: number; todayOnly: boolean; noCancelForAccountant: boolean; }, auth: Pick<AuthContext, \"kind\" | \"role\" | \"permissions\">, action: \"sửa\" | \"huỷ\" | \"lập\", dates: string[], today?: string): string",
+      "fp": "3cccb26662f2"
+    },
+    {
+      "key": "platform/core/date-rules#readDataLock",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(settings: unknown): { lockUntil: string; editWithinDays: number; todayOnly: boolean; noCancelForAccountant: boolean; }",
+      "fp": "950acf193c6f"
+    },
+    {
+      "key": "platform/core/document-spine#defineDocumentType",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(def: DocumentTypeDef): DocumentTypeDef",
+      "fp": "f9e1f5014a87"
+    },
+    {
+      "key": "platform/core/document-spine#documentSpine",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "{ create(tx: Db, tenantId: string, type: string, input: DocumentHeaderInput, actor: string, opts?: { baseCurrency?: string; }): Promise<DocumentHeader>; get(tx: Db, tenantId: string, docRef: string): Promise<DocumentHeader>; update(tx: Db, tenantId: string, docRef: string, patch: DocumentHeaderInput, actor: string, opts?: { baseCurrency?: string; }): Promise<DocumentHeader>; transition(tx: Db, tenantId: string, docRef: string, verb: string, who: WorkflowActor, input?: { reason?: string; }): Promise<DocumentHeader & { ledger: boolean; }>; mirror(tx: Db, tenantId: string, type: string, input: MirrorInput, actor: string, opts?: { reason?: string; baseCurrency?: string; }): Promise<DocumentHeader>; note(tx: Db, tenantId: string, docRef: string, body: string, actor: string): Promise<void>; archive(tx: Db, tenantId: string, docRef: string, actor: string, reason: string): Promise<void>; restore(tx: Db, tenantId: string, docRef: string, actor: string): Promise<void>; activities(tx: Db, tenantId: string, docRef: string): Promise<{ kind: \"system\" | \"create\" | \"transition\" | \"note\" | \"meta\" | \"archive\" | \"restore\"; from: string; to: string; reason: string; body: string; data: Record<string, unknown>; actor: string; at: string; }[]>; }",
+      "fp": "23963d0fcc80"
+    },
+    {
+      "key": "platform/core/documents#contentHash",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(value: unknown): string",
+      "fp": "a7cd81baa76e"
+    },
+    {
+      "key": "platform/core/documents#documents",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ nextNumber(tx: Db, tenantId: string, scope: string, series: string, opts?: { date?: string; width?: number; }): Promise<string>; saveVersion(tx: Db, tenantId: string, docRef: string, snapshot: unknown, actor: string): Promise<{ version: number; created: boolean; }>; versions(tx: Db, tenantId: string, docRef: string, opts?: { withSnapshot?: boolean; }): Promise<DocumentVersion[]>; version(tx: Db, tenantId: string, docRef: string, version: number): Promise<DocumentVersion>; link(tx: Db, tenantId: string, from: string, to: string, role: \"source\" | \"reverses\" | \"replaces\" | \"settles\" | \"attachesTo\" | \"ledger\" | \"applies\" | \"uses\" | \"adjusts\", actor: string): Promise<void>; links(tx: Db, tenantId: string, docRef: string): Promise<DocumentLink[]>; attach(tx: Db, tenantId: string, docRef: string, file: FileInput, meta: { kind?: string; note?: string; maxBytes?: number; }, actor: string): Promise<AttachmentRef & { created: boolean; }>; attachments(tx: Db, tenantId: string, docRef: string, opts?: { includeArchived?: boolean; }): Promise<AttachmentRef[]>; readAttachment(tx: Db, tenantId: string, id: string): Promise<AttachmentRef & { data: Buffer; }>; archiveAttachment(tx: Db, tenantId: string, id: string, actor: string): Promise<AttachmentRef & { archivedAt: string; }>; removeTemporary(tx: Db, tenantId: string, id: string, actor: string): Promise<boolean>; currentVersion(tx: Db, tenantId: string, docRef: string): Promise<number>; sign(tx: Db, tenantId: string, docRef: string, role: string, signer: { actor: string; name: string; kind: string; }): Promise<DocumentSignature>; signatures(tx: Db, tenantId: string, docRef: string): Promise<DocumentSignature[]>; unsign(tx: Db, tenantId: string, docRef: string, role: string, by: { actor: string; role: string; }): Promise<void>; }",
+      "fp": "7ecf6b1d17fd"
+    },
+    {
+      "key": "platform/core/errors#AppError",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "{ cause?: unknown; code: ErrorCode; details?: unknown; httpStatus: number; intake?: unknown; message: string; name: string; stack?: string } & (code: ErrorCode, message: string, httpStatus: number, details?: unknown): AppError",
+      "fp": "d506b1ef19f9"
+    },
+    {
+      "key": "platform/core/errors#errorKind",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(code: string): \"error\" | \"rejected\"",
+      "fp": "8b382dfcf6e5"
+    },
+    {
+      "key": "platform/core/errors#Errors",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "{ validation: (message: string, details?: unknown) => AppError; unauthorized: (message?: string) => AppError; forbidden: (message?: string) => AppError; notFound: (what: string) => AppError; conflict: (message: string, details?: unknown) => AppError; periodLocked: (message?: string, details?: unknown) => AppError; posting: (message: string, details?: unknown) => AppError; unbalanced: (message?: string, details?: unknown) => AppError; notReady: (message: string, details?: unknown) => AppError; idempotencyConflict: (message?: string) => AppError; capabilityMissing: (capability: string) => AppError; moduleDisabled: (moduleKey: string) => AppError; rateLimited: (message?: string) => AppError; }",
+      "fp": "d05989f1a9cf"
+    },
+    {
+      "key": "platform/core/errors#withErrorContext",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<E>(err: E, ctx: ErrorContext): E",
+      "fp": "68ca556022ca"
+    },
+    {
+      "key": "platform/core/events-actions#EVENTS_ACTIONS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "readonly AnyActionDef[]",
+      "fp": "40ecd92383c7"
+    },
+    {
+      "key": "platform/core/events#defineSubscriber",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(def: SubscriberDef): SubscriberDef",
+      "fp": "77f951bd7b01"
+    },
+    {
+      "key": "platform/core/events#dispatchOnce",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(opts?: { limit?: number; consumers?: string[]; tenantId?: string; }): Promise<DispatchResult>",
+      "fp": "e28b3499695e"
+    },
+    {
       "key": "platform/core/events#emitEvent",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-ketoan"
       ],
       "sig": "(trx: Db, e: EmitInput): Promise<string>",
       "fp": "76d4cfc370ae"
     },
     {
+      "key": "platform/core/events#eventStatus",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string): Promise<{ consumer: string; pending: number; dead: number; done: number; oldestPendingAt: string; }[]>",
+      "fp": "3be7ce1b541b"
+    },
+    {
+      "key": "platform/core/events#SubscriberDef",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ accepts?: (trx: Db, tenantId: string, type: string) => Promise<boolean>; external?: boolean; handle: (ctx: SubscriberContext, event: EventEnvelope<Record<string, unknown>>) => Promise<void>; id: string; module: string; on: string[]; retry?: { maxAttempts?: number; baseDelayMs?: number; maxDelayMs?: number; } }",
+      "fp": "0493ff432d00"
+    },
+    {
+      "key": "platform/core/events#tickClock",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(now?: Date, opts?: { tenantIds?: string[]; }): Promise<number>",
+      "fp": "f694b2ab3a65"
+    },
+    {
+      "key": "platform/core/evidence-actions#EVIDENCE_ACTIONS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "readonly AnyActionDef[]",
+      "fp": "40ecd92383c7"
+    },
+    {
+      "key": "platform/core/evidence-export#addDays",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(date: string, n: number): string",
+      "fp": "e73bbd4345f7"
+    },
+    {
+      "key": "platform/core/evidence-export#evidenceSealSubscriber",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "SubscriberDef",
+      "fp": "9b31c4d65e15"
+    },
+    {
+      "key": "platform/core/evidence-export#readSealRows",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, lo: number, hi: number): Promise<SealRow[]>",
+      "fp": "cb75d5679d88"
+    },
+    {
+      "key": "platform/core/evidence-export#SEAL_DIAGNOSTICS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "DiagCheck[]",
+      "fp": "d7f35046c824"
+    },
+    {
+      "key": "platform/core/evidence-export#SealManifest",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ alg: \"sha256\"; contract: \"bizcity_evidence_seal@1\"; date: string; fileSha256: string; firstSeq: number; hashVersion: number; lastHash: string; lastSeq: number; prevHashOfFirst: string; prevManifestSha256: string; rows: number; sealedAt: string; sealer: \"platform\"; signature: { alg: string; keyId: string; value: string; }; tenant: string }",
+      "fp": "b49357611911"
+    },
+    {
+      "key": "platform/core/evidence-export#sealPaths",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string, date: string): { jsonl: string; manifest: string; }",
+      "fp": "9383c3e2257c"
+    },
+    {
+      "key": "platform/core/evidence-export#sealRoot",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string): string",
+      "fp": "bcdc38c213a7"
+    },
+    {
+      "key": "platform/core/evidence-export#sealRowHash",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(r: Omit<SealRow, \"hash\" | \"traceId\" | \"hashVersion\">): string",
+      "fp": "ec3196e742af"
+    },
+    {
+      "key": "platform/core/evidence-export#sealTenant",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, today: string): Promise<SealRun>",
+      "fp": "bc557c86a92a"
+    },
+    {
+      "key": "platform/core/evidence-export#verifySeals",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, from: string, to: string, today: string): Promise<SealReport>",
+      "fp": "0554f4141572"
+    },
+    {
+      "key": "platform/core/evidence-export#vnToday",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(now?: Date): string",
+      "fp": "11053abc38b3"
+    },
+    {
+      "key": "platform/core/findings-actions#findingsActions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(permission?: `${string}:${string}`): readonly AnyActionDef[]",
+      "fp": "6b3099dcd5be"
+    },
+    {
+      "key": "platform/core/help#helpActions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(o?: HelpOptions): AnyActionDef[]",
+      "fp": "b49dbac31cfc"
+    },
+    {
+      "key": "platform/core/help#mountHelpRoutes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>, o?: HelpOptions, actions?: readonly AnyActionDef[]): Promise<void>",
+      "fp": "081ae59bf7c7"
+    },
+    {
+      "key": "platform/core/hooks#HookDef",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { handle: (ctx: HookContext, input: DeactivateInput) => Promise<string>; hook: \"user.beforeDeactivate\"; id: string; module: string } | { handle: (ctx: HookContext, input: ReferenceCheckInput) => Promise<string>; hook: \"masterdata.referenceCheck\"; id: string; module: string }",
+      "fp": "422e339f5af5"
+    },
+    {
+      "key": "platform/core/hooks#referenceChecks",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, input: ReferenceCheckInput): Promise<string[]>",
+      "fp": "42ffcaef9b7e"
+    },
+    {
+      "key": "platform/core/hooks#registerHooks",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(defs: readonly HookDef[]): void",
+      "fp": "d6685513dcdc"
+    },
+    {
+      "key": "platform/core/http#idParamSchema",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ZodObject<{ id: ZodString; }, $strip>",
+      "fp": "c4a1af8cc36c"
+    },
+    {
+      "key": "platform/core/http#idSchema",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ZodString",
+      "fp": "f85d4ea6d65d"
+    },
+    {
+      "key": "platform/core/http#ok",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "<T>(data: T, meta?: Record<string, unknown> | PageMeta): ApiSuccess<T>",
+      "fp": "5d16d990b5b1"
+    },
+    {
+      "key": "platform/core/http#pageMeta",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(q: { page: number; pageSize: number; }, total: number): PageMeta",
+      "fp": "44787c5be846"
+    },
+    {
+      "key": "platform/core/http#pageQuerySchema",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ZodObject<{ page: ZodDefault<ZodCoercedNumber<unknown>>; pageSize: ZodDefault<ZodCoercedNumber<unknown>>; }, $strip>",
+      "fp": "1adb02e88c06"
+    },
+    {
+      "key": "platform/core/http#queryBool",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ZodPipe<ZodOptional<ZodUnion<readonly [ZodBoolean, ZodString]>>, ZodTransform<boolean, string | boolean>>",
+      "fp": "b021372c75e4"
+    },
+    {
       "key": "platform/core/http#registerErrorHandler",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake",
+        "open-ketoan"
       ],
       "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>): void",
       "fp": "e615b947a037"
+    },
+    {
+      "key": "platform/core/http#zodIssueTexts",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(err: ZodError<unknown>): string[]",
+      "fp": "8f4d21525fc5"
     },
     {
       "key": "platform/core/instance#configureInstance",
@@ -961,6 +1861,94 @@
       "fp": "42d7bdb50794"
     },
     {
+      "key": "platform/core/item-events#clearItemStepEvents",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): void",
+      "fp": "5f145f53828e"
+    },
+    {
+      "key": "platform/core/item-events#listItemStepEventTypes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): string[]",
+      "fp": "c56dbdacb838"
+    },
+    {
+      "key": "platform/core/item-events#registerItemStepEvent",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(module: string): string",
+      "fp": "a8723ad38be5"
+    },
+    {
+      "key": "platform/core/item-record#recordItemSteps",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ctx: ActionContext, steps: readonly unknown[]): Promise<ItemStepResult[]>",
+      "fp": "7581178b6b57"
+    },
+    {
+      "key": "platform/core/item-serials#assignSerialItemTx",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tx: Tx, tenantId: string, actor: string, seriItemId: string, itemId: string, opts?: AssignItemOptions, master?: ItemMasterPort): Promise<AssignedSerial>",
+      "fp": "f6c2ed3625af"
+    },
+    {
+      "key": "platform/core/item-serials#registerSerialsTx",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tx: Tx, tenantId: string, actor: string, raw: readonly unknown[], opts?: RegisterOptions, master?: ItemMasterPort): Promise<RegisteredSerial[]>",
+      "fp": "70820b033d6f"
+    },
+    {
+      "key": "platform/core/item-serials#serialsByIdTx",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tx: Tx, tenantId: string, ids: readonly string[]): Promise<Map<string, ItemSerial>>",
+      "fp": "9a10280816c6"
+    },
+    {
+      "key": "platform/core/item-types#clearItemTypes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(g?: GoldenProfiles): void",
+      "fp": "a1e8052082c5"
+    },
+    {
+      "key": "platform/core/item-types#getItemType",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(key: string, version?: number): RegisteredItemType",
+      "fp": "2cd096285ad9"
+    },
+    {
+      "key": "platform/core/item-types#listItemProfiles",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): readonly UifProfile[]",
+      "fp": "94132c809f13"
+    },
+    {
+      "key": "platform/core/item-types#loadItemTypesFile",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(file: string, opts?: { module?: string; }): string[]",
+      "fp": "1bd63e2fca09"
+    },
+    {
       "key": "platform/core/jobs#registerJobs",
       "usedBy": [
         "examples"
@@ -969,12 +1957,504 @@
       "fp": "aea879f4312e"
     },
     {
+      "key": "platform/core/libraries/context#resetModuleLibraryDecls",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): void",
+      "fp": "5f145f53828e"
+    },
+    {
+      "key": "platform/core/libraries/index#checkLibraryConfig",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(lib: Library, cfg: LibraryConfig, basisKeys?: Set<string>): string[]",
+      "fp": "f9eac9a27277"
+    },
+    {
+      "key": "platform/core/libraries/index#checkSchema",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(schema: JsonSchema, v: unknown, path?: string): { path: string; message: string; }[]",
+      "fp": "3c388a641439"
+    },
+    {
+      "key": "platform/core/libraries/index#currentLibraryConfig",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(db: Db, tenantId: string | number, libraryId: string): Promise<LibraryConfigVersion>",
+      "fp": "f2a8fd6257e4"
+    },
+    {
+      "key": "platform/core/libraries/index#flushLibraryUsage",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(db: Db): Promise<{ rows: number; error?: string; }>",
+      "fp": "5c38ae0ea114"
+    },
+    {
+      "key": "platform/core/libraries/index#getLibrary",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(id: string): Library",
+      "fp": "e68c4a886abb"
+    },
+    {
+      "key": "platform/core/libraries/index#hashItems",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(items: unknown): string",
+      "fp": "0200e980b5db"
+    },
+    {
+      "key": "platform/core/libraries/index#itemHash",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(lib: Library, code: string): string",
+      "fp": "46f1343354bd"
+    },
+    {
+      "key": "platform/core/libraries/index#Library",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ changelog: { version: string; date: string; hash: string; notes: string; }[]; codePrefix?: string; contentHash: string; contract: \"bizcity_library@1\"; description: string; generatedBy?: string; id: string; itemSchema: JsonSchema; items: LibraryItem[]; kind: LibraryKind; optional?: boolean; owner: string; released: string; rules?: LibraryRule[]; selector: Selector; sources: { title: string; kind: \"law\" | \"internal\" | \"reference\" | \"generated\"; date?: string; license?: string; note?: string; }[]; title: string; version: string }",
+      "fp": "9674276f7b3e"
+    },
+    {
+      "key": "platform/core/libraries/index#libraryAttestations",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(db: Db, tenantId: string | number, lib: Library): Promise<Attestation[]>",
+      "fp": "34fa2270866f"
+    },
+    {
+      "key": "platform/core/libraries/index#LibraryConfig",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ atPolicy?: \"docDate\" | \"today\"; bindings?: Record<string, \"info\" | \"off\">; enabled?: boolean; overrides?: Record<string, OverrideEntry[]>; ruleLevels?: Record<string, \"info\" | \"warn\"> }",
+      "fp": "043783d1e74f"
+    },
+    {
+      "key": "platform/core/libraries/index#libraryLoadErrors",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): { id: string; message: string; }[]",
+      "fp": "1294b265b066"
+    },
+    {
+      "key": "platform/core/libraries/index#libraryRuleFindings",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): { code: string; gate: \"L\"; level: FindingLevel; step: string; title: string; why: string; fix: string; rule: string; learn: string; status: \"approved\"; basis: { key: string; title: string; page: string; }[]; source: `bizcity_library:${string}`; }[]",
+      "fp": "8d478911132d"
+    },
+    {
+      "key": "platform/core/libraries/index#normalizeSource",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(s: unknown): string",
+      "fp": "dbc99de0b543"
+    },
+    {
+      "key": "platform/core/libraries/index#outcomeOf",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(r: Pick<ValidateResult, \"findings\">): { outcome: UsageOutcome; findingCode: string; }",
+      "fp": "c49a78998258"
+    },
+    {
+      "key": "platform/core/libraries/index#pendingUsageRows",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): number",
+      "fp": "dfc19201cbac"
+    },
+    {
+      "key": "platform/core/libraries/index#recordLibraryUsage",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string | number, result: ValidateResult, input: unknown, source?: unknown, now?: Date): void",
+      "fp": "371b8636c799"
+    },
+    {
+      "key": "platform/core/libraries/index#resetLibraryUsage",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): void",
+      "fp": "5f145f53828e"
+    },
+    {
+      "key": "platform/core/libraries/index#saveLibraryConfig",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(db: Db, tenantId: string | number, lib: Library, cfg: LibraryConfig, reason: string, actor: string, basisKeys?: Set<string>): Promise<LibraryConfigVersion>",
+      "fp": "7f2740b6b278"
+    },
+    {
+      "key": "platform/core/libraries/index#selectorRows",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(lib: Library, opts?: { q?: string; at?: string; group?: string; status?: \"active\" | \"deprecated\" | \"removed\" | \"all\"; limit?: number; config?: LibraryConfig; }): { rows: SelectorRow[]; total: number; }",
+      "fp": "637903b337db"
+    },
+    {
+      "key": "platform/core/libraries/index#shouldFlush",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(now?: number): boolean",
+      "fp": "4513c94dcab0"
+    },
+    {
+      "key": "platform/core/libraries/index#validateAgainstLibrary",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(lib: Library, raw: LibraryInput, opts?: { at?: string; lookup?: (id: string) => Library; config?: LibraryConfig; }): ValidateResult",
+      "fp": "0fe9dba9db26"
+    },
+    {
+      "key": "platform/core/libraries/index#validateInLibrary",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(id: string, input: LibraryInput, opts?: { at?: string; config?: LibraryConfig; }): ValidateResult",
+      "fp": "86db85a853b9"
+    },
+    {
+      "key": "platform/core/libraries/usage#flushLibraryUsage",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(db: Db): Promise<{ rows: number; error?: string; }>",
+      "fp": "5c38ae0ea114"
+    },
+    {
+      "key": "platform/core/libraries/usage#libraryUsageRows",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string | number, q: UsageQuery): Promise<UsageData[]>",
+      "fp": "666d3addec5c"
+    },
+    {
+      "key": "platform/core/libraries/usage#recordLibraryUsage",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string | number, result: ValidateResult, input: unknown, source?: unknown, now?: Date): void",
+      "fp": "371b8636c799"
+    },
+    {
+      "key": "platform/core/libraries/usage#resetLibraryUsage",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): void",
+      "fp": "5f145f53828e"
+    },
+    {
+      "key": "platform/core/library-actions#libraryActions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(o?: LibraryActionOptions): readonly AnyActionDef[]",
+      "fp": "83452cd2b283"
+    },
+    {
+      "key": "platform/core/library-actions#moduleVerdict",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(m: { decls: { id: string; required: boolean; exists: boolean; enabled: boolean; deprecatedOnly: boolean; calls: number; }[]; total: number; block: number; deprecated: number; undeclaredUse: string[]; }): { status: ModuleVerdictStatus; reasons: string[]; }",
+      "fp": "bbb0ac77bc09"
+    },
+    {
+      "key": "platform/core/library-actions#mountLibraryRoutes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>, actions?: readonly AnyActionDef[]): Promise<void>",
+      "fp": "330dc8438d23"
+    },
+    {
       "key": "platform/core/list-query#parseListQuery",
       "usedBy": [
         "examples"
       ],
       "sig": "(input: string | URLSearchParams | Record<string, string | string[]>): ListQuery",
       "fp": "9a9cf65ab22b"
+    },
+    {
+      "key": "platform/core/logger#baseFields",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(service: string): { service: string; version: string; commit: string; }",
+      "fp": "159029f15664"
+    },
+    {
+      "key": "platform/core/logger#classifyStartError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(err: unknown): StartFailReason",
+      "fp": "48f01f0f8c4e"
+    },
+    {
+      "key": "platform/core/logger#dailyFile",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(thuMuc: \"api\" | \"db-migrate\" | \"web-client\", dir?: string): DailyFile",
+      "fp": "5802ec435cbc"
+    },
+    {
+      "key": "platform/core/logger#DailyFile",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ broken: any; dir: string; don: (t?: number) => void; donLuc: any; file: string; giuNgay: number; kichThuoc: any; moNgay: any; ngay: any; now: any; phan: any; size: any; tran: { tep: number; thuMuc: number; }; write: (line: string) => void } & (dir: string, tran: { tep: number; thuMuc: number; }, giuNgay?: number, now?: () => number): DailyFile",
+      "fp": "1700b03cbed7"
+    },
+    {
+      "key": "platform/core/logger#donTepKieuCu",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(dir?: string, now?: number): string[]",
+      "fp": "d921389ce72b"
+    },
+    {
+      "key": "platform/core/logger#errFp",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(err: unknown): string",
+      "fp": "f083cff40262"
+    },
+    {
+      "key": "platform/core/logger#installProcessHandlers",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(opts: { service: string; thuMuc?: \"api\" | \"db-migrate\" | \"web-client\"; dir?: string; exit?: (code: number) => void; }): void",
+      "fp": "be641029be9e"
+    },
+    {
+      "key": "platform/core/logger#LEVELS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ readonly trace: 10; readonly debug: 20; readonly info: 30; readonly warn: 40; readonly error: 50; readonly fatal: 60; }",
+      "fp": "ca58e6277717"
+    },
+    {
+      "key": "platform/core/logger#logError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(log: LoggerLike, err: unknown, ctx?: { [k: string]: unknown; evt?: string; level?: \"warn\" | \"error\" | \"fatal\"; }, msg?: string): void",
+      "fp": "a73c24f6c229"
+    },
+    {
+      "key": "platform/core/logger#loggerOptions",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(opts: { service: string; level: string; silent?: boolean; dir?: string; fileLevel?: string; }): { level: \"silent\"; base?: undefined; stream?: undefined; serializers?: undefined; mixin?: undefined; redact?: undefined; } | { level: \"info\" | \"warn\" | \"error\" | \"fatal\" | \"debug\" | \"trace\"; base: { service: string; version: string; commit: string; pid: number; }; stream: { write(line: string): void; }; serializers: { err: (e: unknown) => { [k: string]: unknown; type: string; message: string; stack: string; }; }; mixin: (obj: object, level: number) => { errFp: string; } | { errFp?: undefined; }; redact: { paths: string[]; censor: string; }; }",
+      "fp": "ac94cf4ed9cf"
+    },
+    {
+      "key": "platform/core/logger#logStartFailure",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(err: unknown, opts: { service: string; thuMuc?: \"api\" | \"db-migrate\" | \"web-client\"; dir?: string; }): StartFailReason",
+      "fp": "d86f9140d256"
+    },
+    {
+      "key": "platform/core/logger#ngayVN",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ms?: number): string",
+      "fp": "1af6904a3b80"
+    },
+    {
+      "key": "platform/core/logger#ownFrames",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(stack: string, n?: number): string[]",
+      "fp": "47b28140d988"
+    },
+    {
+      "key": "platform/core/logger#REDACT_PATHS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "string[]",
+      "fp": "5444db161839"
+    },
+    {
+      "key": "platform/core/logger#RotatingFile",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ broken: any; file: string; keep: number; maxBytes: number; rotate: any; size: any; write: (line: string) => void } & (file: string, maxBytes?: number, keep?: number): RotatingFile",
+      "fp": "dc52b71b863b"
+    },
+    {
+      "key": "platform/core/logger#serializeError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(err: unknown, depth?: number): Record<string, unknown>",
+      "fp": "18476c4085b5"
+    },
+    {
+      "key": "platform/core/logger#siteField",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): { site?: string; }",
+      "fp": "54e7e4a2278f"
+    },
+    {
+      "key": "platform/core/logger#teeStream",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(opts: { file: { write(line: string): void; }; fileLevel: number; out?: { write(s: string): unknown; }; }): { write(line: string): void; }",
+      "fp": "85e275d60545"
+    },
+    {
+      "key": "platform/core/logger#ThuMucNhatKy",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = \"api\" | \"db-migrate\" | \"web-client\"",
+      "fp": "9f0786f6f60b"
+    },
+    {
+      "key": "platform/core/logger#writeSync",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(level: \"info\" | \"warn\" | \"error\" | \"fatal\" | \"debug\" | \"trace\", fields: Record<string, unknown>, opts: { service: string; thuMuc?: \"api\" | \"db-migrate\" | \"web-client\"; dir?: string; }): string",
+      "fp": "701361d226f8"
+    },
+    {
+      "key": "platform/core/masterdata-port#MASTERDATA",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "PortKey<MasterdataPort>",
+      "fp": "2aa09d437726"
+    },
+    {
+      "key": "platform/core/masterdata-port#MasterdataPort",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ orgScopes: (ids: OrgScopeIds) => Promise<OrgScopeInfo> }",
+      "fp": "3688c07dbc7f"
+    },
+    {
+      "key": "platform/core/masterdata-port#OrgScopeInfo",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ branch: Record<string, { code: string; path?: string; }>; orgUnit: Record<string, { code: string; path: string; branchIds: string[]; branchCodes: string[]; }>; warehouse: Record<string, { branchId: string; branchCode: string; }> }",
+      "fp": "71ddadddff1e"
+    },
+    {
+      "key": "platform/core/mcp#mountMcpRoutes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>, opts?: McpOptions): Promise<void>",
+      "fp": "b5d007ac5d5b"
+    },
+    {
+      "key": "platform/core/mcp#zodToJson",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(s: ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>): Json",
+      "fp": "6e8d9efc1c0f"
+    },
+    {
+      "key": "platform/core/metrics#COLLECTOR_TIMEOUT_MS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "5000",
+      "fp": "0f8eb4b72b6e"
+    },
+    {
+      "key": "platform/core/metrics#Counter",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "{ help: string; inc: (labels?: Labels, n?: number) => void; name: string; render: () => string[]; type: \"counter\"; values: any } & (name: string, help: string): Counter",
+      "fp": "c58d537ef6d7"
+    },
+    {
+      "key": "platform/core/metrics#Gauge",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "{ help: string; name: string; render: () => string[]; set: (labels: Labels, v: number) => void; type: \"gauge\"; values: any } & (name: string, help: string): Gauge",
+      "fp": "8dc3ed146ecc"
+    },
+    {
+      "key": "platform/core/metrics#metrics",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "{ buildInfo: Gauge; httpRequests: Counter; httpDuration: Histogram; httpErrors: Counter; dbDuration: Histogram; dbErrors: Counter; dbPool: Gauge; actions: Counter; mcpCalls: Counter; ledgerEvents: Gauge; ledgerOldestPending: Gauge; ledgerEntries24h: Gauge; diagnosticsErrors: Gauge; diagnosticsChecks: Gauge; diagnosticsLastRun: Gauge; diagnosticsLastSuccess: Gauge; dbPoolMax: Gauge; postings: Counter; postingFailures: Counter; outboxDeliveries: Gauge; outboxOldestPending: Gauge; outboxAttempts: Counter; idempotency: Counter; tenants: Gauge; tenantsWithBacklog: Gauge; sites: Gauge; sitesAttention: Gauge; authzShadow: Counter; collectorErrors: Counter; heapUsed: Gauge; heapTotal: Gauge; eventLoopLag: Gauge; rss: Gauge; cpu: Counter; startTime: Gauge; }",
+      "fp": "0d85f75a67a6"
+    },
+    {
+      "key": "platform/core/metrics#registerCollector",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(name: string, fn: () => Promise<void>, everyMs?: number): void",
+      "fp": "cb43ac9261e8"
+    },
+    {
+      "key": "platform/core/metrics#renderMetrics",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(): string",
+      "fp": "42d7bdb50794"
     },
     {
       "key": "platform/core/module-lifecycle#installModules",
@@ -1017,17 +2497,99 @@
       "fp": "cdf33e2b3f0d"
     },
     {
+      "key": "platform/core/module-registry#decideLoad",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(key: string, hash: string, registry: Map<string, RegistryRow>, enforceHash: boolean): LoadDecision",
+      "fp": "4b15ff77d6a0"
+    },
+    {
+      "key": "platform/core/module-registry#disabledModules",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string, trx?: Db): Promise<Set<string>>",
+      "fp": "fc69dde45a0c"
+    },
+    {
+      "key": "platform/core/module-registry#forgetTenantModules",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId?: string, after?: AfterCommit): void",
+      "fp": "07cdb79e1218"
+    },
+    {
       "key": "platform/core/module-registry#hashModuleDir",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-ketoan"
       ],
       "sig": "(dir: string): string",
       "fp": "e4f7d5b5ec63"
     },
     {
+      "key": "platform/core/module-registry#LoadDecision",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ hash: string; key: string; load: boolean; result: LoadResult; warning?: string }",
+      "fp": "a54a7c6aaa32"
+    },
+    {
+      "key": "platform/core/module-registry#moduleGate",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(owners: string[]): (req: FastifyRequest<RouteGenericInterface, RawServerDefault, IncomingMessage, FastifySchema, FastifyTypeProviderDefault, unknown, FastifyBaseLogger, ResolveFastifyRequestType<FastifyTypeProviderDefault, FastifySchema, RouteGenericInterface>>, _reply: FastifyReply<RouteGenericInterface, RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, unknown, FastifySchema, FastifyTypeProviderDefault, unknown>) => Promise<void>",
+      "fp": "4fe1e8d59611"
+    },
+    {
+      "key": "platform/core/module-registry#readRegistry",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): Promise<Map<string, RegistryRow>>",
+      "fp": "1e5468b8ae83"
+    },
+    {
+      "key": "platform/core/module-registry#recordLoad",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(decisions: LoadDecision[], missingInCode?: string[]): Promise<void>",
+      "fp": "d2eda9f0c465"
+    },
+    {
+      "key": "platform/core/module-registry#RegistryRow",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ build_hash: string; key: string; kind: \"module\" | \"addin\"; source: \"bundled\" | \"local\"; status: \"active\" | \"installed\" | \"disabled\"; version: string }",
+      "fp": "9cd5d43de22c"
+    },
+    {
+      "key": "platform/core/nhat-ky-kiem#docKiem",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string, f?: { since?: Date; entity?: string; code?: string; key?: string; user?: string; onlyFailed?: boolean; limit?: number; }): Promise<RunLogEntry<KiemRow>[]>",
+      "fp": "3a2d14ff0fb3"
+    },
+    {
+      "key": "platform/core/nhat-ky-kiem#ghiKiem",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string, row: KiemRow): Promise<void>",
+      "fp": "05633a57aa31"
+    },
+    {
       "key": "platform/core/notify-rules#notifyMineAction",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-ketoan"
       ],
       "sig": "ActionDef<ZodObject<{}, $strip>, ZodObject<{ items: ZodArray<ZodObject<{ id: ZodString; source: ZodString; title: ZodString; body: ZodNullable<ZodString>; link: ZodNullable<ZodString>; createdAt: ZodString; read: ZodBoolean; }, $strip>>; unread: ZodNumber; }, $strip>>",
       "fp": "36c05a03701f"
@@ -1035,15 +2597,57 @@
     {
       "key": "platform/core/notify-rules#notifyReadAction",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-ketoan"
       ],
       "sig": "ActionDef<ZodObject<{ ids: ZodArray<ZodString>; }, $strip>, ZodObject<{ marked: ZodNumber; }, $strip>>",
       "fp": "6e29ee58b724"
     },
     {
+      "key": "platform/core/notify#audiencesOf",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, can: (p: never) => boolean): Promise<string[]>",
+      "fp": "bee62eeb55dd"
+    },
+    {
+      "key": "platform/core/notify#markNotificationsRead",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, userId: string, permissions: readonly string[], ids: readonly string[]): Promise<number>",
+      "fp": "ac3739ccf294"
+    },
+    {
+      "key": "platform/core/notify#myNotifications",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, userId: string, permissions: readonly string[]): Promise<{ items: NotificationRow[]; unread: number; }>",
+      "fp": "526030855d4a"
+    },
+    {
+      "key": "platform/core/notify#notifyFinding",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, source: string, to: { userId: string; } | { permission: string; }, f: FindingForNotify, opts?: { link?: string; dedupeKey?: string; }): Promise<string>",
+      "fp": "7f209cf55b0b"
+    },
+    {
+      "key": "platform/core/notify#sendNotification",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, source: string, n: NotifyInput): Promise<string>",
+      "fp": "b9c20a3268c3"
+    },
+    {
       "key": "platform/core/peer-delivery#dispatchPeersOnce",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-ketoan"
       ],
       "sig": "(opts?: { instances?: string[]; channels?: string[]; }): Promise<PeerDispatchResult>",
       "fp": "08b45cda96e9"
@@ -1057,12 +2661,766 @@
       "fp": "b45b41f4e9d8"
     },
     {
+      "key": "platform/core/policies#getPolicyVersion",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, policyId: string, version: number): Promise<PublishedPolicy>",
+      "fp": "692ecfbb8bab"
+    },
+    {
+      "key": "platform/core/policies#inlinePolicyId",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ownerModule: string, policyKey: string): string",
+      "fp": "5002760dfa68"
+    },
+    {
+      "key": "platform/core/policies#listPolicyVersions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, policyId: string): Promise<PolicyEnvelope[]>",
+      "fp": "16d3ace06739"
+    },
+    {
+      "key": "platform/core/policies#listPublishedPolicies",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, opts: { at: string; ruleContractPrefix?: string; }): Promise<PublishedPolicy[]>",
+      "fp": "88a0c878ab7c"
+    },
+    {
+      "key": "platform/core/policies#PolicyEnvelope",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ contentHash: string; effectiveFrom: string; effectiveTo: string; legalRef: string; ownerModule: string; policyId: string; policyKey: string; publishedAt: string; publishedBy: string; reason: string; ruleContract: string; scope: Record<string, unknown>; status: \"published\" | \"retired\"; store: PolicyStore; storeRef: string; version: number }",
+      "fp": "958cbcde2864"
+    },
+    {
+      "key": "platform/core/policies#policyRecompute",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): PolicyRecompute",
+      "fp": "443b407bedc1"
+    },
+    {
+      "key": "platform/core/policies#publishInlinePolicy",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, input: PublishInlineInput): Promise<PolicyEnvelope>",
+      "fp": "7851b0765e44"
+    },
+    {
+      "key": "platform/core/policies#RecomputeLine",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ itemId?: string; lineKey?: string; qty: number; sku: string }",
+      "fp": "0d6c2c6e5eb3"
+    },
+    {
+      "key": "platform/core/policies#RecomputeRequest",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ branchCode?: string; channel?: string; docDate: string; envelope: PolicyEnvelope; lines: RecomputeLine[]; tenantId: string }",
+      "fp": "f942a33955ce"
+    },
+    {
+      "key": "platform/core/policies#RecomputeResult",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ gifts: { sku: string; itemId?: string; qty: number; }[] }",
+      "fp": "243769f7def0"
+    },
+    {
+      "key": "platform/core/policies#registerPolicyRecompute",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(fn: PolicyRecompute): void",
+      "fp": "fa8b2d3e371b"
+    },
+    {
+      "key": "platform/core/policies#registerPolicyVersion",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, input: RegisterPolicyInput): Promise<PolicyEnvelope>",
+      "fp": "e592b474110e"
+    },
+    {
+      "key": "platform/core/policies#resolvePolicy",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, policyId: string, at: string): Promise<PolicyEnvelope>",
+      "fp": "c4e46b48e72a"
+    },
+    {
+      "key": "platform/core/policies#retirePolicy",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, policyId: string, actor?: string, effectiveTo?: string): Promise<number>",
+      "fp": "e39db91b7ce3"
+    },
+    {
+      "key": "platform/core/ports#corePort",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<K extends keyof CorePorts>(name: K): CorePorts[K]",
+      "fp": "c076e65c076e"
+    },
+    {
+      "key": "platform/core/ports#definePort",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(name: string): PortKey<T>",
+      "fp": "3d6eecd1f0d1"
+    },
+    {
+      "key": "platform/core/ports#hasPort",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(key: string | PortKey<unknown>): boolean",
+      "fp": "9684b87073f2"
+    },
+    {
+      "key": "platform/core/ports#PortCall",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ actionId: string; auth: AuthContext; dryRun: boolean; effect: \"read\" | \"write\"; tenantId: string; tx: Db }",
+      "fp": "6a662eef88b8"
+    },
+    {
+      "key": "platform/core/ports#provideCorePorts",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(p: Partial<CorePorts>): void",
+      "fp": "0f0b0b883fa6"
+    },
+    {
+      "key": "platform/core/ports#providePort",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(key: PortKey<T>, make: (c: PortCall) => T, opts?: { replaces?: string; }): void",
+      "fp": "5bdb09c6dab0"
+    },
+    {
+      "key": "platform/core/presence#agentLabel",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ua: string): string",
+      "fp": "efb826095f62"
+    },
+    {
+      "key": "platform/core/presence#mountPresenceRoutes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>): Promise<void>",
+      "fp": "80028215887b"
+    },
+    {
+      "key": "platform/core/presence#readPresence",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string, withList: boolean, now?: number): { online: number; devices: number; accounts: number; tabs: number; today: number; todayAccounts: number; users: { name: string; role: string; devices: { agent: string; since: string; lastSeen: string; screen: string; path: string; tabs: number; }[]; }[]; }",
+      "fp": "6a80eb3f8182"
+    },
+    {
+      "key": "platform/core/presence#touchPresence",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId: string, actor: string, name: string, role: string, agent: string, tab: PresenceTab, now?: number): void",
+      "fp": "e202b58f3599"
+    },
+    {
+      "key": "platform/core/print#mountPrintRoutes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>, o?: PrintOptions, actions?: readonly AnyActionDef[]): Promise<void>",
+      "fp": "b06151263566"
+    },
+    {
+      "key": "platform/core/print#PrintOptions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ branch?: (trx: Db, tenantId: string, code: string) => Promise<PrintBranch>; profile?: { schema?: ZodType<object, unknown, $ZodTypeInternals<object, unknown>>; merge?: (...layers: object[]) => unknown; compact?: (p: object) => object; } }",
+      "fp": "f0f3c328df6d"
+    },
+    {
+      "key": "platform/core/print#printProfileActions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(o?: PrintOptions): AnyActionDef[]",
+      "fp": "675820eb2629"
+    },
+    {
+      "key": "platform/core/quy-tac#quyTac",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(code: string, vars?: Record<string, string | number>, kind?: \"validation\" | \"conflict\"): AppError",
+      "fp": "809fc9677816"
+    },
+    {
+      "key": "platform/core/request-context#currentRequest",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(): RequestContext",
+      "fp": "39bf823235ce"
+    },
+    {
       "key": "platform/core/request-context#registerRequestContext",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake"
       ],
       "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>): void",
       "fp": "e615b947a037"
+    },
+    {
+      "key": "platform/core/request-context#withRequestContext",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "<T>(ctx: RequestContext, fn: () => T): T",
+      "fp": "f6d09a5c3f27"
+    },
+    {
+      "key": "platform/core/role-actions#registerRoleScopeCheck",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(fn: RoleScopeCheck): void",
+      "fp": "82fceeedbe20"
+    },
+    {
+      "key": "platform/core/role-actions#rolesArchiveAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ key: ZodString; reason: ZodString; }, $strip>, ZodObject<{ key: ZodString; label: ZodString; type: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; kind: ZodEnum<{ system: \"system\"; job: \"job\"; privilege: \"privilege\"; restriction: \"restriction\"; }>; app: ZodOptional<ZodString>; admin: ZodBoolean; baseRole: ZodNullable<ZodString>; isActive: ZodBoolean; version: ZodNullable<ZodNumber>; holders: ZodNumber; assignments: ZodNumber; rules: ZodArray<ZodObject<{ id: ZodString; permission: ZodString; effect: ZodEnum<{ allow: \"allow\"; deny: \"deny\"; }>; note: ZodNullable<ZodString>; createdBy: ZodString; createdAt: ZodString; }, $strict>>; permissions: ZodArray<ZodObject<{ key: ZodString; label: ZodString; module: ZodString; risk: ZodEnum<{ low: \"low\"; high: \"high\"; }>; granted: ZodBoolean; from: ZodNullable<ZodEnum<{ base: \"base\"; allow: \"allow\"; role: \"role\"; }>>; deniedBy: ZodNullable<ZodString>; }, $strict>>; }, $strict>>",
+      "fp": "ed1ec3673983"
+    },
+    {
+      "key": "platform/core/role-actions#rolesAssignAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; role: ZodString; scope: ZodOptional<ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strip>>; purpose: ZodOptional<ZodEnum<{ report: \"report\"; operate: \"operate\"; approve: \"approve\"; export: \"export\"; }>>; validFrom: ZodOptional<ZodString>; validTo: ZodOptional<ZodString>; validFromAt: ZodOptional<ZodString>; validUntil: ZodOptional<ZodString>; amountMax: ZodOptional<ZodNumber>; reason: ZodString; confirmPassword: ZodOptional<ZodString>; }, $strip>, ZodObject<{ id: ZodString; userId: ZodString; role: ZodString; roleType: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strict>; purpose: ZodEnum<{ report: \"report\"; operate: \"operate\"; approve: \"approve\"; export: \"export\"; }>; validFrom: ZodString; validTo: ZodNullable<ZodString>; reason: ZodString; grantedBy: ZodString; grantedAt: ZodString; revokedBy: ZodNullable<ZodString>; revokedAt: ZodNullable<ZodString>; revokeReason: ZodNullable<ZodString>; validFromAt: ZodOptional<ZodString>; validUntil: ZodOptional<ZodString>; amountMax: ZodOptional<ZodNumber>; active: ZodBoolean; created: ZodOptional<ZodBoolean>; alreadyRevoked: ZodOptional<ZodBoolean>; }, $strict>>",
+      "fp": "f96d6ba84173"
+    },
+    {
+      "key": "platform/core/role-actions#rolesCreateAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ code: ZodString; label: ZodString; kind: ZodEnum<{ job: \"job\"; privilege: \"privilege\"; restriction: \"restriction\"; }>; baseRole: ZodOptional<ZodString>; rules: ZodOptional<ZodArray<ZodObject<{ permission: ZodString; effect: ZodEnum<{ allow: \"allow\"; deny: \"deny\"; }>; note: ZodOptional<ZodString>; }, $strip>>>; reason: ZodOptional<ZodString>; }, $strip>, ZodObject<{ key: ZodString; label: ZodString; type: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; kind: ZodEnum<{ system: \"system\"; job: \"job\"; privilege: \"privilege\"; restriction: \"restriction\"; }>; app: ZodOptional<ZodString>; admin: ZodBoolean; baseRole: ZodNullable<ZodString>; isActive: ZodBoolean; version: ZodNullable<ZodNumber>; holders: ZodNumber; assignments: ZodNumber; rules: ZodArray<ZodObject<{ id: ZodString; permission: ZodString; effect: ZodEnum<{ allow: \"allow\"; deny: \"deny\"; }>; note: ZodNullable<ZodString>; createdBy: ZodString; createdAt: ZodString; }, $strict>>; permissions: ZodArray<ZodObject<{ key: ZodString; label: ZodString; module: ZodString; risk: ZodEnum<{ low: \"low\"; high: \"high\"; }>; granted: ZodBoolean; from: ZodNullable<ZodEnum<{ base: \"base\"; allow: \"allow\"; role: \"role\"; }>>; deniedBy: ZodNullable<ZodString>; }, $strict>>; }, $strict>>",
+      "fp": "d6c7450ee9de"
+    },
+    {
+      "key": "platform/core/role-actions#rolesGetAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ key: ZodString; }, $strip>, ZodObject<{ key: ZodString; label: ZodString; type: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; kind: ZodEnum<{ system: \"system\"; job: \"job\"; privilege: \"privilege\"; restriction: \"restriction\"; }>; app: ZodOptional<ZodString>; admin: ZodBoolean; baseRole: ZodNullable<ZodString>; isActive: ZodBoolean; version: ZodNullable<ZodNumber>; holders: ZodNumber; assignments: ZodNumber; rules: ZodArray<ZodObject<{ id: ZodString; permission: ZodString; effect: ZodEnum<{ allow: \"allow\"; deny: \"deny\"; }>; note: ZodNullable<ZodString>; createdBy: ZodString; createdAt: ZodString; }, $strict>>; permissions: ZodArray<ZodObject<{ key: ZodString; label: ZodString; module: ZodString; risk: ZodEnum<{ low: \"low\"; high: \"high\"; }>; granted: ZodBoolean; from: ZodNullable<ZodEnum<{ base: \"base\"; allow: \"allow\"; role: \"role\"; }>>; deniedBy: ZodNullable<ZodString>; }, $strict>>; }, $strict>>",
+      "fp": "1834acfa788b"
+    },
+    {
+      "key": "platform/core/role-actions#rolesHistoryAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ userId: ZodOptional<ZodString>; role: ZodOptional<ZodString>; scopeType: ZodOptional<ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>>; scopeId: ZodOptional<ZodString>; kind: ZodOptional<ZodEnum<{ revoked: \"revoked\"; assigned: \"assigned\"; rule_added: \"rule_added\"; rule_removed: \"rule_removed\"; role_created: \"role_created\"; role_updated: \"role_updated\"; role_archived: \"role_archived\"; primary_role_changed: \"primary_role_changed\"; }>>; from: ZodOptional<ZodString>; to: ZodOptional<ZodString>; cursor: ZodOptional<ZodString>; limit: ZodOptional<ZodCoercedNumber<unknown>>; }, $strip>, ZodObject<{ data: ZodArray<ZodObject<{ id: ZodString; at: ZodString; kind: ZodEnum<{ revoked: \"revoked\"; assigned: \"assigned\"; rule_added: \"rule_added\"; rule_removed: \"rule_removed\"; role_created: \"role_created\"; role_updated: \"role_updated\"; role_archived: \"role_archived\"; primary_role_changed: \"primary_role_changed\"; }>; source: ZodEnum<{ audit_logs: \"audit_logs\"; user_role_assignments: \"user_role_assignments\"; tenant_role_rules: \"tenant_role_rules\"; }>; actor: ZodObject<{ kind: ZodEnum<{ user: \"user\"; system: \"system\"; }>; id: ZodString; name: ZodOptional<ZodString>; }, $strict>; userId: ZodOptional<ZodString>; role: ZodOptional<ZodString>; previousRole: ZodOptional<ZodString>; scope: ZodOptional<ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strict>>; purpose: ZodOptional<ZodEnum<{ report: \"report\"; operate: \"operate\"; approve: \"approve\"; export: \"export\"; }>>; validFrom: ZodOptional<ZodString>; validTo: ZodOptional<ZodString>; permission: ZodOptional<ZodString>; effect: ZodOptional<ZodEnum<{ allow: \"allow\"; deny: \"deny\"; }>>; reason: ZodOptional<ZodString>; receipt: ZodOptional<ZodString>; }, $strict>>; meta: ZodObject<{ nextCursor: ZodNullable<ZodString>; }, $strict>; }, $strip>>",
+      "fp": "d1d2464daf32"
+    },
+    {
+      "key": "platform/core/role-actions#rolesPermissionsAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{}, $strip>, ZodObject<{ permissions: ZodArray<ZodObject<{ key: ZodString; label: ZodString; module: ZodString; risk: ZodEnum<{ low: \"low\"; high: \"high\"; }>; impliedBy: ZodArray<ZodString>; }, $strict>>; }, $strip>>",
+      "fp": "6f3e3a7c9f84"
+    },
+    {
+      "key": "platform/core/role-actions#rolesRevokeAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; assignmentId: ZodString; reason: ZodString; }, $strip>, ZodObject<{ id: ZodString; userId: ZodString; role: ZodString; roleType: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; scope: ZodObject<{ type: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; id: ZodOptional<ZodString>; }, $strict>; purpose: ZodEnum<{ report: \"report\"; operate: \"operate\"; approve: \"approve\"; export: \"export\"; }>; validFrom: ZodString; validTo: ZodNullable<ZodString>; reason: ZodString; grantedBy: ZodString; grantedAt: ZodString; revokedBy: ZodNullable<ZodString>; revokedAt: ZodNullable<ZodString>; revokeReason: ZodNullable<ZodString>; validFromAt: ZodOptional<ZodString>; validUntil: ZodOptional<ZodString>; amountMax: ZodOptional<ZodNumber>; active: ZodBoolean; created: ZodOptional<ZodBoolean>; alreadyRevoked: ZodOptional<ZodBoolean>; }, $strict>>",
+      "fp": "af2cf3d325f9"
+    },
+    {
+      "key": "platform/core/role-actions#rolesUpdateAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ key: ZodString; version: ZodOptional<ZodNumber>; label: ZodOptional<ZodString>; addRules: ZodOptional<ZodArray<ZodObject<{ permission: ZodString; effect: ZodEnum<{ allow: \"allow\"; deny: \"deny\"; }>; note: ZodOptional<ZodString>; }, $strip>>>; removeRules: ZodOptional<ZodArray<ZodObject<{ ruleId: ZodString; reason: ZodString; }, $strip>>>; reason: ZodOptional<ZodString>; }, $strip>, ZodObject<{ key: ZodString; label: ZodString; type: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; kind: ZodEnum<{ system: \"system\"; job: \"job\"; privilege: \"privilege\"; restriction: \"restriction\"; }>; app: ZodOptional<ZodString>; admin: ZodBoolean; baseRole: ZodNullable<ZodString>; isActive: ZodBoolean; version: ZodNullable<ZodNumber>; holders: ZodNumber; assignments: ZodNumber; rules: ZodArray<ZodObject<{ id: ZodString; permission: ZodString; effect: ZodEnum<{ allow: \"allow\"; deny: \"deny\"; }>; note: ZodNullable<ZodString>; createdBy: ZodString; createdAt: ZodString; }, $strict>>; permissions: ZodArray<ZodObject<{ key: ZodString; label: ZodString; module: ZodString; risk: ZodEnum<{ low: \"low\"; high: \"high\"; }>; granted: ZodBoolean; from: ZodNullable<ZodEnum<{ base: \"base\"; allow: \"allow\"; role: \"role\"; }>>; deniedBy: ZodNullable<ZodString>; }, $strict>>; }, $strict>>",
+      "fp": "9f1d6de250be"
+    },
+    {
+      "key": "platform/core/role-actions#TENANT_ROLE_CODE_RE",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "RegExp",
+      "fp": "eefd1c8d7e79"
+    },
+    {
+      "key": "platform/core/roles#isKnownRole",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(key: string): boolean",
+      "fp": "1d80d9d4c6c1"
+    },
+    {
+      "key": "platform/core/roles#listApiScopes",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(): string[]",
+      "fp": "c56dbdacb838"
+    },
+    {
+      "key": "platform/core/roles#listRoles",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(): (RoleDef & { app: string; })[]",
+      "fp": "54354d440d65"
+    },
+    {
+      "key": "platform/core/roles#OWNER_ROLE",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "string",
+      "fp": "473287f8298d"
+    },
+    {
+      "key": "platform/core/roles#registerApiScopes",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(app: string, map: Readonly<Record<string, readonly string[]>>): void",
+      "fp": "8c591bddea5f"
+    },
+    {
+      "key": "platform/core/roles#registerRoles",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(app: string, defs: readonly RoleDef[]): void",
+      "fp": "888c5fdd78a1"
+    },
+    {
+      "key": "platform/core/roles#roleDef",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(key: string): RoleDef & { app: string; }",
+      "fp": "7909f81592e9"
+    },
+    {
+      "key": "platform/core/roles#scopePermissionKeys",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(scope: string): readonly string[]",
+      "fp": "4a2f8deef307"
+    },
+    {
+      "key": "platform/core/run-log#appendRunLog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(stream: string, tenantId: string, data: T, at?: Date, opts?: { site?: string; }): Promise<RunLogEntry<T>>",
+      "fp": "c576c8687946"
+    },
+    {
+      "key": "platform/core/run-log#pruneRunLog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(stream: string, keepMonths: number, opts?: { site?: string; }): Promise<void>",
+      "fp": "aa396a0f5171"
+    },
+    {
+      "key": "platform/core/run-log#readRunLog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T = Record<string, unknown>>(stream: string, opts?: { tenantId?: string; since?: Date; site?: string; }): Promise<RunLogEntry<T>[]>",
+      "fp": "61b2eebd4bfd"
+    },
+    {
+      "key": "platform/core/run-log#RunLogEntry",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ at: string; data: T; id: string; tenantId: string }",
+      "fp": "4e5579052a4f"
+    },
+    {
+      "key": "platform/core/run-log#runLogSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(explicit?: string): string",
+      "fp": "6f72583ebd8a"
+    },
+    {
+      "key": "platform/core/schema-inspector#readSchema",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(conn?: Db): Promise<{ groups: SchemaGroup[]; tables: SchemaTable[]; }>",
+      "fp": "4f5213e58987"
+    },
+    {
+      "key": "platform/core/schema-inspector#registerSchemaCatalog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(c: SchemaCatalog): void",
+      "fp": "83def1a8446b"
+    },
+    {
+      "key": "platform/core/secrets#defineSecretsReadAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(moduleKey: string): AnyActionDef",
+      "fp": "3673ea0e5179"
+    },
+    {
+      "key": "platform/core/secrets#rotateSecretsMasterKey",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(conn: Db, oldRaw: string, newRaw: string): Promise<{ rewrapped: number; skipped: number; foreign: number; }>",
+      "fp": "2f9c12a0fd74"
+    },
+    {
+      "key": "platform/core/secrets#SecretDecl",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ label: string; name: string; scope: SecretScopeType }",
+      "fp": "9b8f6d95f82f"
+    },
+    {
+      "key": "platform/core/secrets#secretsFor",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(conn: Db, o: SecretsOptions): SecretsApi",
+      "fp": "bf2289d109a2"
+    },
+    {
+      "key": "platform/core/secrets#secretsReadPermission",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(moduleKey: string): `${string}:${string}`",
+      "fp": "5a3c67f3bda5"
+    },
+    {
+      "key": "platform/core/secrets#useSecretsMasterKey",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(raw: string): void",
+      "fp": "8e310ea98de7"
+    },
+    {
+      "key": "platform/core/security/password#generateApiKey",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): { key: string; prefix: string; hash: string; }",
+      "fp": "16ecd7aad91d"
+    },
+    {
+      "key": "platform/core/security/password#hashApiKey",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(key: string): string",
+      "fp": "4a0d0f76bf01"
+    },
+    {
+      "key": "platform/core/security/password#hashPassword",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(password: string): Promise<string>",
+      "fp": "2aeaeacc11c0"
+    },
+    {
+      "key": "platform/core/security/password#verifyPassword",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(password: string, stored: string): Promise<boolean>",
+      "fp": "a22cb67ba8d1"
+    },
+    {
+      "key": "platform/core/security/role-assignments#extraAuthz",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(userId: string, conn?: Db, authzVersion?: number): Promise<ExtraAuthz>",
+      "fp": "e710614b6841"
+    },
+    {
+      "key": "platform/core/security/role-assignments#forgetAllRoles",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(after?: AfterCommit): void",
+      "fp": "c28e331de583"
+    },
+    {
+      "key": "platform/core/security/role-assignments#forgetRoles",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(userId: string, after?: AfterCommit): void",
+      "fp": "fe5c02048cce"
+    },
+    {
+      "key": "platform/core/security/tokens#signSession",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(claims: SessionClaims): Promise<string>",
+      "fp": "9a4adb115206"
+    },
+    {
+      "key": "platform/core/security/tokens#verifySession",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(token: string): Promise<SessionClaims>",
+      "fp": "2c61145a7044"
+    },
+    {
+      "key": "platform/core/security/tool-password#checkConfigPassword",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Q, tenantId: string, given: string, what: string, field: \"wipePassword\" | \"seedPassword\" | \"costingPassword\", envs: readonly string[]): Promise<void>",
+      "fp": "48c558c59971"
+    },
+    {
+      "key": "platform/core/security/tool-password#checkEnvPassword",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(given: string, what: string, envs: readonly string[]): void",
+      "fp": "d6d08a6260ad"
+    },
+    {
+      "key": "platform/core/security/tool-password#checkToolPassword",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(given: string, what?: string): void",
+      "fp": "5d04d3066f45"
+    },
+    {
+      "key": "platform/core/security/tool-password#CongCuConfig",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ alertmanagerUrl?: string; costingPassword?: string; grafanaPassword?: string; grafanaUrl?: string; grafanaUser?: string; ketNoiIps?: string; ketNoiKey?: string; lokiUrl?: string; note?: string; prometheusUrl?: string; seedPassword?: string; tempoUrl?: string; tuSua?: boolean; wipePassword?: string }",
+      "fp": "b315471dedb9"
+    },
+    {
+      "key": "platform/core/security/tool-password#congCuOf",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Q, tenantId: string): Promise<CongCuConfig>",
+      "fp": "685c7a712703"
+    },
+    {
+      "key": "platform/core/security/tool-password#envPassword",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(envs: readonly string[]): string",
+      "fp": "6238d5cc14af"
+    },
+    {
+      "key": "platform/core/security/tool-password#toolPasswordSet",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): boolean",
+      "fp": "e43eb567fa68"
+    },
+    {
+      "key": "platform/core/settings-actions#SETTINGS_ACTIONS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "readonly AnyActionDef[]",
+      "fp": "40ecd92383c7"
+    },
+    {
+      "key": "platform/core/settings#checkSettingBasis",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(b: unknown): string",
+      "fp": "4b05bbfbe538"
+    },
+    {
+      "key": "platform/core/settings#getSetting",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, key: string, scope?: SettingScope): Promise<SettingRead>",
+      "fp": "7e374c4b527e"
+    },
+    {
+      "key": "platform/core/settings#registerModuleSettings",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(module: string, entries: SettingEntry[], declared: readonly string[]): void",
+      "fp": "53cdacb3b0e5"
+    },
+    {
+      "key": "platform/core/settings#registerSettingImpactSource",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(src: SettingImpactSource): void",
+      "fp": "ac3f50897b47"
+    },
+    {
+      "key": "platform/core/settings#registerSettingScopes",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(defs: SettingScopeDef[]): void",
+      "fp": "ec610cef6dcf"
+    },
+    {
+      "key": "platform/core/settings#registerSettingsGroups",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(fn: SettingsGroupFn): void",
+      "fp": "dd3859642e98"
+    },
+    {
+      "key": "platform/core/settings#setSetting",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, who: { tenantId: string; actor: string; can: (permission: string) => boolean; }, key: string, input: SetSettingInput): Promise<SettingRead & { before: unknown; }>",
+      "fp": "1629f5e326f4"
+    },
+    {
+      "key": "platform/core/settings#SettingBasis",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ article?: string; clause?: string; doc: string; effectiveFrom?: string; point?: string; url?: string }",
+      "fp": "5a4f6c1da4b8"
+    },
+    {
+      "key": "platform/core/settings#SettingEntry",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ basis?: SettingBasis; class?: \"A\" | \"B\" | \"C\"; default?: string; key: string; label?: string; owner: string; permission?: string; scopes: string[]; storage: string; usedBy?: SettingUse[]; valueType?: string }",
+      "fp": "7f1f3b98d1f9"
+    },
+    {
+      "key": "platform/core/settings#settingHistory",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, key: string): Promise<SettingVersion[]>",
+      "fp": "d7e62dca7adf"
+    },
+    {
+      "key": "platform/core/settings#settingImpact",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, key: string, input: { scope?: SettingScopeType; scopeId?: string; validFrom?: string; }): Promise<SettingImpact>",
+      "fp": "3cc078643e1e"
+    },
+    {
+      "key": "platform/core/settings#SettingScope",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ accountingUnitId?: string; branchId?: string; date?: string; scopes?: Record<string, string>; userId?: string }",
+      "fp": "444c55993449"
+    },
+    {
+      "key": "platform/core/settings#settingsRegistry",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): Map<string, SettingEntry>",
+      "fp": "0fb3185aaec9"
+    },
+    {
+      "key": "platform/core/settings#settingsToday",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): string",
+      "fp": "42d7bdb50794"
+    },
+    {
+      "key": "platform/core/settings#writeTenantSection",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Db, tenantId: string, section: string, value: unknown): Promise<void>",
+      "fp": "984ac22f400a"
     },
     {
       "key": "platform/core/setup-receipt#registerSetupSources",
@@ -1121,12 +3479,77 @@
       "fp": "794c297acce4"
     },
     {
+      "key": "platform/core/tracing#currentTraceId",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(): string",
+      "fp": "42d7bdb50794"
+    },
+    {
+      "key": "platform/core/tracing#endServerSpan",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(scope: TraceScope, status: number, errCode?: string): void",
+      "fp": "14a137a5e4f8"
+    },
+    {
       "key": "platform/core/tracing#initTracing",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake"
       ],
       "sig": "(opts?: TracingOptions): TracerProvider",
       "fp": "8e6d0d39e596"
+    },
+    {
+      "key": "platform/core/tracing#runInScope",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "<T>(scope: TraceScope, fn: () => T): T",
+      "fp": "2848b61965b9"
+    },
+    {
+      "key": "platform/core/tracing#shutdownTracing",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(): Promise<void>",
+      "fp": "345688d5798b"
+    },
+    {
+      "key": "platform/core/tracing#startServerSpan",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(method: string, route: string, headers: Record<string, unknown>, requestId: string): TraceScope",
+      "fp": "d574216c48f4"
+    },
+    {
+      "key": "platform/core/tracing#TRACE_ATTRIBUTES",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ReadonlySet<string>",
+      "fp": "1225f8c14434"
+    },
+    {
+      "key": "platform/core/tracing#TraceScope",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "{ ctx: Context; span: Span }",
+      "fp": "94b86e18598e"
+    },
+    {
+      "key": "platform/core/tracing#withSpan",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "<T>(name: string, opts: SpanOptions, fn: (span: Span) => Promise<T>): Promise<T>",
+      "fp": "afbbbde83b94"
     },
     {
       "key": "platform/core/trust-summary#registerTrustProbes",
@@ -1161,12 +3584,225 @@
       "fp": "d83d6d6818b9"
     },
     {
+      "key": "platform/core/users-admin-actions#usersClearLockoutAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; }, $strip>, ZodObject<{ user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; status: ZodEnum<{ active: \"active\"; pending_approval: \"pending_approval\"; must_change_password: \"must_change_password\"; invited: \"invited\"; temporarily_locked: \"temporarily_locked\"; locked: \"locked\"; }>; isActive: ZodBoolean; lastLoginAt: ZodNullable<ZodString>; createdAt: ZodString; invitedAt: ZodNullable<ZodString>; }, $strict>; }, $strict>>",
+      "fp": "0ef9e651a8c7"
+    },
+    {
+      "key": "platform/core/users-admin-actions#usersCreateAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ email: ZodString; fullName: ZodString; role: ZodString; confirmPassword: ZodOptional<ZodString>; }, $strip>, ZodObject<{ user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; status: ZodEnum<{ active: \"active\"; pending_approval: \"pending_approval\"; must_change_password: \"must_change_password\"; invited: \"invited\"; temporarily_locked: \"temporarily_locked\"; locked: \"locked\"; }>; isActive: ZodBoolean; lastLoginAt: ZodNullable<ZodString>; createdAt: ZodString; invitedAt: ZodNullable<ZodString>; }, $strict>; temporaryPassword: ZodString; }, $strict>>",
+      "fp": "437b350dc685"
+    },
+    {
+      "key": "platform/core/users-admin-actions#usersGetAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; }, $strip>, ZodObject<{ user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; status: ZodEnum<{ active: \"active\"; pending_approval: \"pending_approval\"; must_change_password: \"must_change_password\"; invited: \"invited\"; temporarily_locked: \"temporarily_locked\"; locked: \"locked\"; }>; isActive: ZodBoolean; lastLoginAt: ZodNullable<ZodString>; createdAt: ZodString; invitedAt: ZodNullable<ZodString>; }, $strict>; assignments: ZodArray<ZodObject<{ id: ZodString; kind: ZodEnum<{ tenant: \"tenant\"; system: \"system\"; }>; role: ZodString; label: ZodString; scopeType: ZodString; scopeId: ZodNullable<ZodString>; purpose: ZodString; validFrom: ZodString; validTo: ZodNullable<ZodString>; }, $strict>>; sessions: ZodArray<ZodObject<{ id: ZodString; createdAt: ZodString; lastUsedAt: ZodString; expiresAt: ZodString; current: ZodOptional<ZodBoolean>; userAgent: ZodOptional<ZodString>; ipPrefix: ZodOptional<ZodString>; }, $strict>>; }, $strict>>",
+      "fp": "0bc6cb2d7f09"
+    },
+    {
+      "key": "platform/core/users-admin-actions#usersInviteResendAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; }, $strip>, ZodObject<{ user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; status: ZodEnum<{ active: \"active\"; pending_approval: \"pending_approval\"; must_change_password: \"must_change_password\"; invited: \"invited\"; temporarily_locked: \"temporarily_locked\"; locked: \"locked\"; }>; isActive: ZodBoolean; lastLoginAt: ZodNullable<ZodString>; createdAt: ZodString; invitedAt: ZodNullable<ZodString>; }, $strict>; inviteExpiresAt: ZodString; }, $strict>>",
+      "fp": "4dab15b8685a"
+    },
+    {
+      "key": "platform/core/users-admin-actions#usersInviteRevokeAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; }, $strip>, ZodObject<{ user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; status: ZodEnum<{ active: \"active\"; pending_approval: \"pending_approval\"; must_change_password: \"must_change_password\"; invited: \"invited\"; temporarily_locked: \"temporarily_locked\"; locked: \"locked\"; }>; isActive: ZodBoolean; lastLoginAt: ZodNullable<ZodString>; createdAt: ZodString; invitedAt: ZodNullable<ZodString>; }, $strict>; }, $strict>>",
+      "fp": "0ef9e651a8c7"
+    },
+    {
+      "key": "platform/core/users-admin-actions#usersLockAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; reason: ZodString; confirmPassword: ZodOptional<ZodString>; }, $strip>, ZodObject<{ user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; status: ZodEnum<{ active: \"active\"; pending_approval: \"pending_approval\"; must_change_password: \"must_change_password\"; invited: \"invited\"; temporarily_locked: \"temporarily_locked\"; locked: \"locked\"; }>; isActive: ZodBoolean; lastLoginAt: ZodNullable<ZodString>; createdAt: ZodString; invitedAt: ZodNullable<ZodString>; }, $strict>; }, $strict>>",
+      "fp": "24dc69e35f0c"
+    },
+    {
+      "key": "platform/core/users-admin-actions#usersResetPasswordAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; mode: ZodEnum<{ email: \"email\"; temporary: \"temporary\"; }>; confirmPassword: ZodOptional<ZodString>; }, $strip>, ZodObject<{ ok: ZodLiteral<true>; mode: ZodEnum<{ email: \"email\"; temporary: \"temporary\"; }>; expiresAt: ZodOptional<ZodString>; temporaryPassword: ZodOptional<ZodString>; mustChangePassword: ZodOptional<ZodBoolean>; }, $strict>>",
+      "fp": "ff087e300542"
+    },
+    {
+      "key": "platform/core/users-admin-actions#usersSessionsRevokeAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; sessionId: ZodOptional<ZodString>; }, $strip>, ZodObject<{ revoked: ZodNumber; }, $strict>>",
+      "fp": "d1eb5be217eb"
+    },
+    {
+      "key": "platform/core/users-admin-actions#usersUnlockAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; reason: ZodString; }, $strip>, ZodObject<{ user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; status: ZodEnum<{ active: \"active\"; pending_approval: \"pending_approval\"; must_change_password: \"must_change_password\"; invited: \"invited\"; temporarily_locked: \"temporarily_locked\"; locked: \"locked\"; }>; isActive: ZodBoolean; lastLoginAt: ZodNullable<ZodString>; createdAt: ZodString; invitedAt: ZodNullable<ZodString>; }, $strict>; }, $strict>>",
+      "fp": "5d0b74a88f5e"
+    },
+    {
+      "key": "platform/core/users-admin-actions#usersUpdateAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ id: ZodString; fullName: ZodOptional<ZodString>; role: ZodOptional<ZodString>; }, $strip>, ZodObject<{ user: ZodObject<{ id: ZodString; email: ZodString; fullName: ZodString; role: ZodString; status: ZodEnum<{ active: \"active\"; pending_approval: \"pending_approval\"; must_change_password: \"must_change_password\"; invited: \"invited\"; temporarily_locked: \"temporarily_locked\"; locked: \"locked\"; }>; isActive: ZodBoolean; lastLoginAt: ZodNullable<ZodString>; createdAt: ZodString; invitedAt: ZodNullable<ZodString>; }, $strict>; }, $strict>>",
+      "fp": "17406d8b06af"
+    },
+    {
+      "key": "platform/core/version#BUILD_VERSION",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ readonly version: string; readonly kernel: string; readonly standard: string; }",
+      "fp": "26e6ab3e8006"
+    },
+    {
+      "key": "platform/core/version#STANDARD",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "Record<string, unknown>",
+      "fp": "00831351dc53"
+    },
+    {
+      "key": "platform/core/workflow#noteSelfApproval",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(n: { objectType: string; objectId?: string; verb: string; from?: string; to?: string; createdBy: string; }): boolean",
+      "fp": "b304efaf4f2f"
+    },
+    {
+      "key": "platform/core/workflow#parseWorkflow",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(text: string, source: string): Workflow",
+      "fp": "d870ab158271"
+    },
+    {
+      "key": "platform/core/workflow#SELF_APPROVE_NOTE",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "\"workflow.sod.self_approve\"",
+      "fp": "74321f8d9ade"
+    },
+    {
+      "key": "platform/db/client#closeDb",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): Promise<void>",
+      "fp": "345688d5798b"
+    },
+    {
       "key": "platform/db/client#db",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake",
+        "open-ketoan"
       ],
       "sig": "Kysely<Database>",
       "fp": "2ba8b1b9687c"
+    },
+    {
+      "key": "platform/db/client#Db",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "type = { #private: any; #private: any; #private: any; __@asyncDispose: () => Promise<void>; case: { (): CaseBuilder<Database, keyof Database, unknown, never>; <V>(value: Expression<V>): CaseBuilder<Database, keyof Database, V, never>; }; connection: () => ConnectionBuilder<Database>; deleteFrom: <TE extends TableExpressionOrList<Database, never>>(from: TE) => DeleteFrom<Database, TE>; destroy: () => Promise<void>; dynamic: DynamicModule<Database>; executeQuery: <R>(query: CompiledQuery<R> | Compilable<R>, queryId?: QueryId) => Promise<QueryResult<R>>; fn: FunctionModule<Database, keyof Database>; getExecutor: () => QueryExecutor; insertInto: <T extends \"users\" | \"audit_logs\" | \"tenants\" | \"api_keys\" | \"app_installations\" | \"module_registry\" | \"tenant_modules\" | \"action_requests\" | \"mcp_confirm_tokens\" | \"event_outbox\" | \"event_deliveries\" | \"document_signatures\" | \"notifications\" | \"notification_reads\" | \"document_sequences\" | \"business_documents\" | \"document_activities\" | \"entity_links\" | \"data_authority\" | \"user_meta_values\" | \"document_versions\" | \"document_links\" | \"document_attachments\" | \"schema_migrations\" | \"user_sessions\" | \"user_tokens\" | \"auth_throttle\" | \"help_cards\" | \"help_places\" | \"print_profiles\" | \"print_template_settings\" | \"item_serials\" | \"item_serial_lines\">(table: T) => InsertQueryBuilder<Database, T, InsertResult>; introspection: DatabaseIntrospector; isTransaction: true; mergeInto: <TR extends SimpleTableReference<Database>>(targetTable: TR) => MergeInto<Database, TR>; replaceInto: <T extends \"users\" | \"audit_logs\" | \"tenants\" | \"api_keys\" | \"app_installations\" | \"module_registry\" | \"tenant_modules\" | \"action_requests\" | \"mcp_confirm_tokens\" | \"event_outbox\" | \"event_deliveries\" | \"document_signatures\" | \"notifications\" | \"notification_reads\" | \"document_sequences\" | \"business_documents\" | \"document_activities\" | \"entity_links\" | \"data_authority\" | \"user_meta_values\" | \"document_versions\" | \"document_links\" | \"document_attachments\" | \"schema_migrations\" | \"user_sessions\" | \"user_tokens\" | \"auth_throttle\" | \"help_cards\" | \"help_places\" | \"print_profiles\" | \"print_template_settings\" | \"item_serials\" | \"item_serial_lines\">(table: T) => InsertQueryBuilder<Database, T, InsertResult>; schema: SchemaModule; selectFrom: <TE extends TableExpressionOrList<Database, never>>(from: TE) => SelectFrom<Database, never, TE>; selectNoFrom: { <SE extends SelectExpression<Database, never>>(selections: readonly SE[]): SelectQueryBuilder<Database, never, { [E in FlattenSelectExpression<SE> as ExtractAliasFromSelectExpression<E>]: SelectType<ExtractTypeFromSelectExpression<Database, never, E>>; }>; <CB extends SelectCallback<Database, never>>(callback: CB): SelectQueryBuilder<Database, never, CallbackSelection<Database, never, CB>>; <SE extends SelectExpression<Database, never>>(selection: SE): SelectQueryBuilder<Database, never, { [E in FlattenSelectExpression<SE> as ExtractAliasFromSelectExpression<E>]: SelectType<ExtractTypeFromSelectExpression<Database, never, E>>; }>; }; startTransaction: () => ControlledTransactionBuilder<Database>; transaction: () => TransactionBuilder<Database>; updateTable: <TE extends TableExpressionOrList<Database, never>>(tables: TE) => UpdateTable<Database, TE>; with: <N extends string, E extends CommonTableExpression<Database, N>>(nameOrBuilder: N | CTEBuilderCallback<N>, expression: E) => QueryCreatorWithCommonTableExpression<Database, N, E>; withPlugin: (plugin: KyselyPlugin) => Transaction<Database>; withRecursive: <N extends string, E extends RecursiveCommonTableExpression<Database, N>>(nameOrBuilder: N | CTEBuilderCallback<N>, expression: E) => QueryCreatorWithCommonTableExpression<Database, N, E>; withSchema: (schema: string) => Transaction<Database>; withTables: <T extends Record<string, Record<string, any>>>() => Transaction<DrainOuterGeneric<Database & T>>; withoutPlugins: () => Transaction<Database> } | { #private: any; #private: any; __@asyncDispose: () => Promise<void>; case: { (): CaseBuilder<Database, keyof Database, unknown, never>; <V>(value: Expression<V>): CaseBuilder<Database, keyof Database, V, never>; }; connection: () => ConnectionBuilder<Database>; deleteFrom: <TE extends TableExpressionOrList<Database, never>>(from: TE) => DeleteFrom<Database, TE>; destroy: () => Promise<void>; dynamic: DynamicModule<Database>; executeQuery: <R>(query: CompiledQuery<R> | Compilable<R>, queryId?: QueryId) => Promise<QueryResult<R>>; fn: FunctionModule<Database, keyof Database>; getExecutor: () => QueryExecutor; insertInto: <T extends \"users\" | \"audit_logs\" | \"tenants\" | \"api_keys\" | \"app_installations\" | \"module_registry\" | \"tenant_modules\" | \"action_requests\" | \"mcp_confirm_tokens\" | \"event_outbox\" | \"event_deliveries\" | \"document_signatures\" | \"notifications\" | \"notification_reads\" | \"document_sequences\" | \"business_documents\" | \"document_activities\" | \"entity_links\" | \"data_authority\" | \"user_meta_values\" | \"document_versions\" | \"document_links\" | \"document_attachments\" | \"schema_migrations\" | \"user_sessions\" | \"user_tokens\" | \"auth_throttle\" | \"help_cards\" | \"help_places\" | \"print_profiles\" | \"print_template_settings\" | \"item_serials\" | \"item_serial_lines\">(table: T) => InsertQueryBuilder<Database, T, InsertResult>; introspection: DatabaseIntrospector; isTransaction: boolean; mergeInto: <TR extends SimpleTableReference<Database>>(targetTable: TR) => MergeInto<Database, TR>; replaceInto: <T extends \"users\" | \"audit_logs\" | \"tenants\" | \"api_keys\" | \"app_installations\" | \"module_registry\" | \"tenant_modules\" | \"action_requests\" | \"mcp_confirm_tokens\" | \"event_outbox\" | \"event_deliveries\" | \"document_signatures\" | \"notifications\" | \"notification_reads\" | \"document_sequences\" | \"business_documents\" | \"document_activities\" | \"entity_links\" | \"data_authority\" | \"user_meta_values\" | \"document_versions\" | \"document_links\" | \"document_attachments\" | \"schema_migrations\" | \"user_sessions\" | \"user_tokens\" | \"auth_throttle\" | \"help_cards\" | \"help_places\" | \"print_profiles\" | \"print_template_settings\" | \"item_serials\" | \"item_serial_lines\">(table: T) => InsertQueryBuilder<Database, T, InsertResult>; schema: SchemaModule; selectFrom: <TE extends TableExpressionOrList<Database, never>>(from: TE) => SelectFrom<Database, never, TE>; selectNoFrom: { <SE extends SelectExpression<Database, never>>(selections: readonly SE[]): SelectQueryBuilder<Database, never, { [E in FlattenSelectExpression<SE> as ExtractAliasFromSelectExpression<E>]: SelectType<ExtractTypeFromSelectExpression<Database, never, E>>; }>; <CB extends SelectCallback<Database, never>>(callback: CB): SelectQueryBuilder<Database, never, CallbackSelection<Database, never, CB>>; <SE extends SelectExpression<Database, never>>(selection: SE): SelectQueryBuilder<Database, never, { [E in FlattenSelectExpression<SE> as ExtractAliasFromSelectExpression<E>]: SelectType<ExtractTypeFromSelectExpression<Database, never, E>>; }>; }; startTransaction: () => ControlledTransactionBuilder<Database>; transaction: () => TransactionBuilder<Database>; updateTable: <TE extends TableExpressionOrList<Database, never>>(tables: TE) => UpdateTable<Database, TE>; with: <N extends string, E extends CommonTableExpression<Database, N>>(nameOrBuilder: N | CTEBuilderCallback<N>, expression: E) => QueryCreatorWithCommonTableExpression<Database, N, E>; withPlugin: (plugin: KyselyPlugin) => Kysely<Database>; withRecursive: <N extends string, E extends RecursiveCommonTableExpression<Database, N>>(nameOrBuilder: N | CTEBuilderCallback<N>, expression: E) => QueryCreatorWithCommonTableExpression<Database, N, E>; withSchema: (schema: string) => Kysely<Database>; withTables: <T extends Record<string, Record<string, any>>>() => Kysely<DrainOuterGeneric<Database & T>>; withoutPlugins: () => Kysely<Database> }",
+      "fp": "5e413e70f169"
+    },
+    {
+      "key": "platform/db/client#pool",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "Pool",
+      "fp": "f13024272c38"
+    },
+    {
+      "key": "platform/db/client#readWithTimeout",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(ms: number, fn: (tx: Transaction<Database>) => Promise<T>): Promise<T>",
+      "fp": "b5b8fcf7fd01"
+    },
+    {
+      "key": "platform/db/client#toNumber",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(value: string | number): number",
+      "fp": "173e0a7ccfd7"
+    },
+    {
+      "key": "platform/db/migrate#MigrationClient",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ query: <R extends pg.QueryResultRow = QueryResultRow>(text: string, values?: unknown[]) => Promise<QueryResult<R>> }",
+      "fp": "bf4ea88a13a4"
+    },
+    {
+      "key": "platform/db/migrate#MigrationHooks",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ acceptChecksumChange?: (file: string, source: string) => string; afterApply?: (c: MigrationClient, log: (m: string) => void) => Promise<void>; beforeApply?: (c: MigrationClient, done: Set<string>, log: (m: string) => void) => Promise<void>; coveredBy?: (file: string, source: string) => string; deferred?: (file: string, source: string) => string; isApplied?: (file: string, done: Set<string>) => boolean; runLast?: (file: string, source: string) => boolean }",
+      "fp": "ca0a793587c5"
+    },
+    {
+      "key": "platform/db/migrate#MigrationSource",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "{ dir: string; name: string }",
+      "fp": "db9ac078c43a"
+    },
+    {
+      "key": "platform/db/migrate#pendingMigrations",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(q?: MigrationClient, given?: MigrationSet & { hooks?: MigrationHooks; connectionString?: string; }): Promise<string[]>",
+      "fp": "7a6f71d66560"
+    },
+    {
+      "key": "platform/db/migrate#planMigrations",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(o?: MigrationSet): PlannedMigration[]",
+      "fp": "4bc2dd417b12"
+    },
+    {
+      "key": "platform/db/migrate#registerMigrationDefaults",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(d: { sources?: MigrationSource[]; hooks?: MigrationHooks; }): void",
+      "fp": "afc195d6b197"
     },
     {
       "key": "platform/db/migrate#registerMigrationSources",
@@ -1177,20 +3813,120 @@
       "fp": "4e13731e0bab"
     },
     {
+      "key": "platform/db/migrate#requiredSchemaVersion",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(set?: string | MigrationSet): string",
+      "fp": "96ea4e21c3e3"
+    },
+    {
       "key": "platform/db/migrate#runMigrations",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake",
+        "open-ketoan"
       ],
       "sig": "(log?: (msg: string) => void, given?: RunMigrationsOptions): Promise<string[]>",
       "fp": "253811769042"
     },
     {
-      "key": "platform/db/paths#PLATFORM_MIGRATIONS_DIR",
+      "key": "platform/db/module-db#ensureModuleDb",
       "usedBy": [
-        "examples"
+        "open-ketoan"
+      ],
+      "sig": "(c: Q, key: string, reads?: string[]): Promise<void>",
+      "fp": "5d54c7ac5b39"
+    },
+    {
+      "key": "platform/db/module-db#moduleRoles",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(key: string): { schema: string; owner: string; rw: string; }",
+      "fp": "26360d06c4fa"
+    },
+    {
+      "key": "platform/db/module-db#runModuleMigrations",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(key: string, dir: string, opts?: { reads?: string[]; log?: (m: string) => void; connectionString?: string; }): Promise<string[]>",
+      "fp": "ec935774644b"
+    },
+    {
+      "key": "platform/db/paths#DB_DIR",
+      "usedBy": [
+        "open-ketoan"
       ],
       "sig": "string",
       "fp": "473287f8298d"
+    },
+    {
+      "key": "platform/db/paths#MIGRATIONS_DIR",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "string",
+      "fp": "473287f8298d"
+    },
+    {
+      "key": "platform/db/paths#PACKS_DIR",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "string",
+      "fp": "473287f8298d"
+    },
+    {
+      "key": "platform/db/paths#PLATFORM_MIGRATIONS_DIR",
+      "usedBy": [
+        "examples",
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "string",
+      "fp": "473287f8298d"
+    },
+    {
+      "key": "platform/db/paths#PRESETS_DIR",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "string",
+      "fp": "473287f8298d"
+    },
+    {
+      "key": "platform/db/paths#SEEDS_CUSTOM",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "boolean",
+      "fp": "bf84d3d60e93"
+    },
+    {
+      "key": "platform/db/paths#SEEDS_DIR",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "string",
+      "fp": "473287f8298d"
+    },
+    {
+      "key": "platform/db/runtime-role#ensureRuntimeRole",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(connectionString: string, role: string, log?: (msg: string) => void): Promise<{ role: string; created: boolean; granted: boolean; }>",
+      "fp": "0106751ca13f"
+    },
+    {
+      "key": "platform/db/site-backup#backupSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref: string, opts?: BackupSiteOptions): Promise<BackupRecord & { pruned: string[]; }>",
+      "fp": "e23a00e2ca2e"
     },
     {
       "key": "platform/db/site-backup#compareFingerprints",
@@ -1207,6 +3943,544 @@
       ],
       "sig": "(c: Client): Promise<Pick<BackupManifest, \"tables\" | \"schemaFingerprint\">>",
       "fp": "3015322212bb"
+    },
+    {
+      "key": "platform/db/site-backup#importBackup",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref: string, file: string): Promise<BackupRecord>",
+      "fp": "7c70836b41c4"
+    },
+    {
+      "key": "platform/db/site-backup#listBackups",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref?: string): Promise<BackupRecord[]>",
+      "fp": "38486277919d"
+    },
+    {
+      "key": "platform/db/site-backup#localPgTools",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "PgTools",
+      "fp": "c8910625849a"
+    },
+    {
+      "key": "platform/db/site-backup#PgTools",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ available: () => Promise<boolean>; dump: (connectionString: string, file: string) => Promise<void>; dumpAt?: (connectionString: string, file: string, snapshot: string) => Promise<void>; list: (file: string) => Promise<string>; restore: (connectionString: string, file: string) => Promise<void> }",
+      "fp": "590571d8ed65"
+    },
+    {
+      "key": "platform/db/site-backup#registerBackupRequiredTables",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(list: BackupRequiredTable[]): void",
+      "fp": "639172274e27"
+    },
+    {
+      "key": "platform/db/site-backup#restoreSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref: string, backupId: string, opts?: RestoreSiteOptions): Promise<RestoreResult>",
+      "fp": "2203ce52362d"
+    },
+    {
+      "key": "platform/db/site-backup#runTool",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(cmd: string, args: string[], opts?: { env?: ProcessEnv; }): Promise<{ code: number; out: string; err: string; }>",
+      "fp": "9780c7542a41"
+    },
+    {
+      "key": "platform/db/site-backup#setPgToolsForTest",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(t: PgTools): void",
+      "fp": "e8b88fc90b0b"
+    },
+    {
+      "key": "platform/db/site-backup#SiteBackupError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cause?: unknown; code: SiteBackupCode; message: string; name: string; stack?: string } & (code: SiteBackupCode, message: string, options?: { cause?: unknown; }): SiteBackupError",
+      "fp": "f03604416f56"
+    },
+    {
+      "key": "platform/db/site-backup#SiteRestoreNewerDataError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cause?: unknown; code: SiteBackupCode; message: string; name: string; newerData: string[]; stack?: string } & (newerData: string[], message: string): SiteRestoreNewerDataError",
+      "fp": "841d0b379439"
+    },
+    {
+      "key": "platform/db/site-lifecycle#addSiteDomain",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref: string, domain: string, primary?: boolean): Promise<SiteState>",
+      "fp": "9a7d87bb0e94"
+    },
+    {
+      "key": "platform/db/site-lifecycle#deleteSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref: string, now?: number): Promise<SiteState & { deletedDb: string; purgeAfter: string; }>",
+      "fp": "f052aa472641"
+    },
+    {
+      "key": "platform/db/site-lifecycle#removeSiteDomain",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref: string, domain: string): Promise<SiteState>",
+      "fp": "418a99899182"
+    },
+    {
+      "key": "platform/db/site-lifecycle#resumeSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref: string): Promise<SiteState>",
+      "fp": "83d0199ef1a3"
+    },
+    {
+      "key": "platform/db/site-lifecycle#SiteLifecycleError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cause?: unknown; code: SiteLifecycleCode; message: string; name: string; stack?: string } & (code: SiteLifecycleCode, message: string, options?: { cause?: unknown; }): SiteLifecycleError",
+      "fp": "7cf485bb780e"
+    },
+    {
+      "key": "platform/db/site-lifecycle#suspendSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref: string, reason?: string): Promise<SiteState>",
+      "fp": "8c1b11c31336"
+    },
+    {
+      "key": "platform/db/site-lifecycle#sweepSites",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(opts?: { now?: number; dryRun?: boolean; }): Promise<SweepAction[]>",
+      "fp": "16cb69edfbb1"
+    },
+    {
+      "key": "platform/db/site-lifecycle#undeleteSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ref: string): Promise<SiteState>",
+      "fp": "83d0199ef1a3"
+    },
+    {
+      "key": "platform/db/site-migrate#migrateSites",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(opts?: MigrateSitesOptions): Promise<SiteMigrateReport>",
+      "fp": "b02abd5f26b2"
+    },
+    {
+      "key": "platform/db/site-migrate#SiteBackup",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = (site: { siteId: string; slug: string; dbName: string; connectionString: string; }) => Promise<string>",
+      "fp": "fbfab7ffd473"
+    },
+    {
+      "key": "platform/db/site-migrate#SiteMigrateError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cause?: unknown; code: SiteMigrateCode; message: string; name: string; stack?: string } & (code: SiteMigrateCode, message: string, options?: { cause?: unknown; }): SiteMigrateError",
+      "fp": "392ae5d1e714"
+    },
+    {
+      "key": "platform/db/site-migrate#SiteMigrateReport",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ failed: number; required: string; sites: SiteMigrateResult[]; template: { db: string; applied: string[]; } }",
+      "fp": "2e6863097cc9"
+    },
+    {
+      "key": "platform/db/site-provisioner#adminUrlFor",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(dbName: string): string",
+      "fp": "aefaaf62d74f"
+    },
+    {
+      "key": "platform/db/site-provisioner#configureProvisionerForTest",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(next: Partial<{ templateDb: string; adminUrl: string; parentRole: string; }>): void",
+      "fp": "32583c09b826"
+    },
+    {
+      "key": "platform/db/site-provisioner#createSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T = undefined>(input: CreateSiteInput, initialize?: SiteInitializer<T>): Promise<CreatedSite & { initialized?: T; }>",
+      "fp": "d39c2cdb0110"
+    },
+    {
+      "key": "platform/db/site-provisioner#newSiteId",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(now?: number): string",
+      "fp": "30bdf9357d5b"
+    },
+    {
+      "key": "platform/db/site-provisioner#siteDbNames",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(slug: string): { dbName: string; appRole: string; }",
+      "fp": "2ef00fa56e69"
+    },
+    {
+      "key": "platform/db/site-provisioner#SiteProvisionError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cause?: unknown; code: SiteProvisionCode; message: string; name: string; stack?: string } & (code: SiteProvisionCode, message: string, options?: { cause?: unknown; }): SiteProvisionError",
+      "fp": "9dbf5a96734c"
+    },
+    {
+      "key": "platform/db/site-provisioner#SiteStepKey",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = \"activate\" | \"create_database\" | \"seed_owner\" | \"validate\"",
+      "fp": "9a87f4d65770"
+    },
+    {
+      "key": "platform/db/site-registry#appSchemaVersion",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): string",
+      "fp": "42d7bdb50794"
+    },
+    {
+      "key": "platform/db/site-registry#closeSiteRegistry",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): Promise<void>",
+      "fp": "345688d5798b"
+    },
+    {
+      "key": "platform/db/site-registry#configureSiteRegistryForTest",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(url: string, key?: string): Promise<void>",
+      "fp": "0742fc97bd9c"
+    },
+    {
+      "key": "platform/db/site-registry#controlPool",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): Pool",
+      "fp": "1ce49d02ec8f"
+    },
+    {
+      "key": "platform/db/site-registry#decryptSiteSecret",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(stored: string): string",
+      "fp": "7366b27cf833"
+    },
+    {
+      "key": "platform/db/site-registry#encryptSiteSecret",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(plain: string): string",
+      "fp": "373b904e755e"
+    },
+    {
+      "key": "platform/db/site-registry#ensureControlSchema",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): Promise<void>",
+      "fp": "345688d5798b"
+    },
+    {
+      "key": "platform/db/site-registry#gatedSiteIds",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(now?: number): Promise<Set<string>>",
+      "fp": "3e4cb9a889e5"
+    },
+    {
+      "key": "platform/db/site-registry#invalidateSiteCache",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): void",
+      "fp": "5f145f53828e"
+    },
+    {
+      "key": "platform/db/site-registry#normalizeHost",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(host: string): string",
+      "fp": "4869185b3d3d"
+    },
+    {
+      "key": "platform/db/site-registry#resolveSiteByHost",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(host: string): Promise<SiteResolution>",
+      "fp": "329ac7505370"
+    },
+    {
+      "key": "platform/db/site-registry#resolveSiteIdByHost",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(host: string): Promise<string>",
+      "fp": "a85bdd2f6161"
+    },
+    {
+      "key": "platform/db/site-registry#setRequiredSchemaVersionForTest",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(v: string): void",
+      "fp": "f4070f60ce94"
+    },
+    {
+      "key": "platform/db/site#backgroundSiteIds",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): string[]",
+      "fp": "c56dbdacb838"
+    },
+    {
+      "key": "platform/db/site#currentSiteId",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): string",
+      "fp": "42d7bdb50794"
+    },
+    {
+      "key": "platform/db/site#DEFAULT_SITE_ID",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "\"default\"",
+      "fp": "1080a60800d9"
+    },
+    {
+      "key": "platform/db/site#forEachSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(fn: (siteId: string) => Promise<void>, onError?: (siteId: string, err: unknown) => void): Promise<void>",
+      "fp": "6353d033fac4"
+    },
+    {
+      "key": "platform/db/site#listSiteIds",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): string[]",
+      "fp": "c56dbdacb838"
+    },
+    {
+      "key": "platform/db/site#poolOf",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(siteId?: string): Pool",
+      "fp": "602b17766c99"
+    },
+    {
+      "key": "platform/db/site#registerSitePool",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(siteId: string, pool: Pool): void",
+      "fp": "e955dd866691"
+    },
+    {
+      "key": "platform/db/site#setSiteModeForTest",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(next: SiteMode): void",
+      "fp": "e7158b0a1d71"
+    },
+    {
+      "key": "platform/db/site#siteMode",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "(): SiteMode",
+      "fp": "4d3464fe03a3"
+    },
+    {
+      "key": "platform/db/site#SiteRoutingError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cause?: unknown; code: SiteErrorCode; message: string; name: string; stack?: string } & (code: SiteErrorCode, message: string): SiteRoutingError",
+      "fp": "2d7940b48fa5"
+    },
+    {
+      "key": "platform/db/site#siteScopedKey",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(key: string): string",
+      "fp": "4a0d0f76bf01"
+    },
+    {
+      "key": "platform/db/site#unregisterSitePool",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(siteId: string): Promise<void>",
+      "fp": "fb9cf004dd48"
+    },
+    {
+      "key": "platform/db/site#withSite",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(siteId: string, fn: () => T): T",
+      "fp": "1b65e3ebdd82"
+    },
+    {
+      "key": "platform/db/types#Database",
+      "usedBy": [
+        "open-cake",
+        "open-ketoan"
+      ],
+      "sig": "{ action_requests: ActionRequestsTable; api_keys: ApiKeysTable; app_installations: AppInstallationsTable; audit_logs: AuditLogsTable; auth_throttle: AuthThrottleTable; business_documents: BusinessDocumentsTable; data_authority: DataAuthorityTable; document_activities: DocumentActivitiesTable; document_attachments: DocumentAttachmentsTable; document_links: DocumentLinksTable; document_sequences: DocumentSequencesTable; document_signatures: DocumentSignaturesTable; document_versions: DocumentVersionsTable; entity_links: EntityLinksTable; event_deliveries: EventDeliveriesTable; event_outbox: EventOutboxTable; help_cards: HelpCardsTable; help_places: HelpPlacesTable; item_serial_lines: ItemSerialLinesTable; item_serials: ItemSerialsTable; mcp_confirm_tokens: McpConfirmTokensTable; module_registry: ModuleRegistryTable; notification_reads: NotificationReadsTable; notifications: NotificationsTable; print_profiles: PrintProfilesTable; print_template_settings: PrintTemplateSettingsTable; schema_migrations: SchemaMigrationsTable; tenant_modules: TenantModulesTable; tenants: TenantsTable; user_meta_values: UserMetaValuesTable; user_sessions: UserSessionsTable; user_tokens: UserTokensTable; users: UsersTable }",
+      "fp": "ad0fc41a5848"
+    },
+    {
+      "key": "platform/db/types#DateOnly",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { readonly __select__: string; readonly __insert__: string; readonly __update__: string; }",
+      "fp": "bcfca0a232dd"
+    },
+    {
+      "key": "platform/db/types#HelpCardsTable",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ body: Generated<string>; created_at: TimestampDefault; created_by: Generated<string>; format: Generated<string>; id: Generated<string>; source_key: Generated<string>; tenant_id: string; title: Generated<string>; updated_at: TimestampDefault; updated_by: Generated<string> }",
+      "fp": "6ef53f974dd8"
+    },
+    {
+      "key": "platform/db/types#HelpPlacesTable",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ card_id: string; label: Generated<string>; place_key: string; tenant_id: string; updated_at: TimestampDefault; updated_by: Generated<string> }",
+      "fp": "a5d8f00bca49"
+    },
+    {
+      "key": "platform/db/types#Json",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { readonly __select__: T; readonly __insert__: string; readonly __update__: string; }",
+      "fp": "1a9ce5e83f19"
+    },
+    {
+      "key": "platform/db/types#JsonDefault",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { readonly __select__: T; readonly __insert__: string; readonly __update__: string; }",
+      "fp": "1a9ce5e83f19"
+    },
+    {
+      "key": "platform/db/types#JsonNullable",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { readonly __select__: T; readonly __insert__: string; readonly __update__: string; }",
+      "fp": "1a9ce5e83f19"
+    },
+    {
+      "key": "platform/db/types#Numeric",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { readonly __select__: string; readonly __insert__: string | number; readonly __update__: string | number; }",
+      "fp": "bb85aa1cc23d"
+    },
+    {
+      "key": "platform/db/types#PrintProfilesTable",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ branch_code: Generated<string>; id: Generated<string>; profile: ColumnType<Record<string, unknown>, string, string>; tenant_id: string; updated_at: TimestampDefault; updated_by: Generated<string> }",
+      "fp": "1fa7fc32aade"
+    },
+    {
+      "key": "platform/db/types#PrintTemplateSettingsTable",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ id: Generated<string>; is_default: Generated<boolean>; is_enabled: Generated<boolean>; overrides: ColumnType<Record<string, unknown>, string, string>; scope: string; scope_ref: Generated<string>; template_code: string; tenant_id: string; updated_at: TimestampDefault; updated_by: Generated<string> }",
+      "fp": "6ac8e01b594f"
+    },
+    {
+      "key": "platform/db/types#Timestamp",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { readonly __select__: Date; readonly __insert__: string | Date; readonly __update__: string | Date; }",
+      "fp": "46cc59e6f096"
+    },
+    {
+      "key": "platform/db/types#TimestampDefault",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { readonly __select__: Date; readonly __insert__: string | Date; readonly __update__: string | Date; }",
+      "fp": "46cc59e6f096"
     },
     {
       "key": "platform/entity/authority#AUTHORITY_ACTIONS",
@@ -1307,10 +4581,116 @@
     {
       "key": "platform/inspect/actions#INSPECTOR_ACTIONS",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-cake",
+        "open-ketoan"
       ],
       "sig": "readonly AnyActionDef[]",
       "fp": "40ecd92383c7"
+    },
+    {
+      "key": "platform/inspect/collector#disableInspector",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): void",
+      "fp": "5f145f53828e"
+    },
+    {
+      "key": "platform/inspect/collector#enableInspector",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(opts?: Partial<InspectorLimits> & { mode?: InspectorMode; }): void",
+      "fp": "981750d4d59e"
+    },
+    {
+      "key": "platform/system/diagnostics#CloseCondition",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cadence: DiagCadence[]; checkedElsewhere?: string; code: `PC-${string}`; stage: DiagStage; title: string }",
+      "fp": "c2c9808b0bd1"
+    },
+    {
+      "key": "platform/system/diagnostics#DiagCheck",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ cadence?: DiagCadence[]; closeRef?: \"none\" | `PC-${string}`; code: string; fix: string; layer: DiagLayer; level: DiagLevel; remedy?: Remedy; replaces?: string; run: (trx: Transaction<Database>, scope: DiagScope) => Promise<{ examined: number; count: number; sample: string[]; }>; scoped: boolean; severityAtClose?: (r: { count: number; sample: string[]; }) => CloseSeverity; stage?: DiagStage; title: string }",
+      "fp": "5955b84897f9"
+    },
+    {
+      "key": "platform/system/diagnostics#DiagLayer",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = \"L1\" | \"L3\" | \"L5\"",
+      "fp": "36c7d6903945"
+    },
+    {
+      "key": "platform/system/diagnostics#DiagResult",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ atClose?: CloseSeverity; cadence?: DiagCadence[]; closeRef?: string; closeTitle?: string; code: string; count: number; examined: number; fix: string; level: DiagOutcome; ran?: boolean; reason?: string; remedy?: Remedy; sample: string[]; stage?: DiagStage; status?: CheckStatus; title: string }",
+      "fp": "584d29408613"
+    },
+    {
+      "key": "platform/system/diagnostics#DiagScope",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ branchId?: string; from?: string; tenantId: string; to?: string }",
+      "fp": "1e62a02c7848"
+    },
+    {
+      "key": "platform/system/diagnostics#listDiagnostics",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(layer?: DiagLayer): DiagCheck[]",
+      "fp": "a3b38c95c47b"
+    },
+    {
+      "key": "platform/system/diagnostics#readDiagnosticRuns",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tenantId?: string): Promise<DiagnosticRun[]>",
+      "fp": "3896fe0b5413"
+    },
+    {
+      "key": "platform/system/diagnostics#registerDiagnostics",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(checks: DiagCheck[]): void",
+      "fp": "c835f92a0656"
+    },
+    {
+      "key": "platform/system/diagnostics#runDiagnostics",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(scope: DiagScope, opts: { layer: DiagLayer; codes?: string[]; branchCode?: string; db?: Kysely<Database>; }): Promise<DiagReport>",
+      "fp": "0e37f18e5e19"
+    },
+    {
+      "key": "platform/system/diagnostics#saveDiagnosticRun",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(report: DiagReport, meta: { tenantId: string; actor: string; trigger: \"manual\" | \"period-lock\" | \"schedule\" | \"release\"; }): Promise<string>",
+      "fp": "f6d36870a899"
+    },
+    {
+      "key": "platform/system/diagnostics#sqlCounts",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(trx: Transaction<Database>, examined: RawBuilder<unknown>, bad: RawBuilder<unknown>): Promise<{ examined: number; count: number; sample: string[]; }>",
+      "fp": "0732c610054f"
     }
   ]
 }

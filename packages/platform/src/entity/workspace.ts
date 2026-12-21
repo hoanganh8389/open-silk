@@ -27,7 +27,10 @@ import { escalationsHeld, locateSeats, resolveRole, type EscalationColumns, type
 
 type Row = Record<string, any>;
 const any = (tx: unknown) => tx as Kysely<any>;
-/** User-meta key remembering the last chosen seat. */
+/**
+ * User-meta key remembering the last chosen seat.
+ * @bizcity-role CTR
+ */
 export const WORKSPACE_SEAT_KEY = 'bizcity.workspace.seat';
 registerUserMetaKeys('bizcity', [{ key: WORKSPACE_SEAT_KEY, label: 'Ghế làm việc đang chọn', type: 'string' }]);
 

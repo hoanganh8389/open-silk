@@ -29,7 +29,10 @@ export function workspaceError(kind: 'forbidden' | 'conflict' | 'validation' | '
   return new AppError(code, message, ERROR_CATALOG[code].http, { reason, ...more });
 }
 
-/** Seat plus what the engine needs; the extra fields stay on the server. */
+/**
+ * Seat plus what the engine needs; the extra fields stay on the server.
+ * @bizcity-role GRD
+ */
 export interface ServerSeat extends WorkspaceSeat {
   roleCode: string;
   roleId: string;
@@ -40,7 +43,10 @@ export interface ServerSeat extends WorkspaceSeat {
   branchCodes: string[] | null;
 }
 
-/** The person's seats at one moment, with one of them possibly chosen. */
+/**
+ * The person's seats at one moment, with one of them possibly chosen.
+ * @bizcity-role GRD
+ */
 export interface Workspace {
   conn: Db; auth: AuthContext; tenantId: string; userId: string; now: Date; businessDate: string;
   snapshot: AuthzSnapshot; treeVersion: string; seats: ServerSeat[]; current: ServerSeat | null;
@@ -59,15 +65,24 @@ let primaryPolicy = defaultPolicy;
 export function definePrimarySeatPolicy(policy: PrimaryPolicy | null): void { primaryPolicy = policy ?? defaultPolicy; }
 
 const sha = (x: unknown): string => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 24);
-/** Calendar day in Vietnam, the platform's business day. */
+/**
+ * Calendar day in Vietnam, the platform's business day.
+ * @bizcity-role FND
+ */
 export const businessDay = (d: Date): string => new Date(d.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
 /** Role key without the engine's `system:` prefix (`tenant:<id>` stays). */
 const roleKeyOf = (roleId: string): string => roleId.replace(/^system:/, '');
-/** Seat id of a role at a place. */
+/**
+ * Seat id of a role at a place.
+ * @bizcity-role FND
+ */
 export const seatIdOf = (role: string, place: WorkspacePlace): string => `${role}@${place.type}${place.id ? `:${place.id}` : ''}`;
 const PREVIEW = 'preview:';
 
-/** Run a read that may fail (another owner's code) without breaking the caller's transaction. */
+/**
+ * Run a read that may fail (another owner's code) without breaking the caller's transaction.
+ * @bizcity-role FND DAT
+ */
 export async function guarded<T>(conn: Db, fn: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; error: unknown }> {
   if (!conn.isTransaction) { try { return { ok: true, value: await fn() }; } catch (error) { return { ok: false, error }; } }
   const name = sql.id(`ws_${randomUUID().replaceAll('-', '')}`);
@@ -204,10 +219,16 @@ export function contextOf(ws: Workspace): WorkspaceContextInfo {
     asOf: ws.now.toISOString(), seatEndsAt: ws.current?.validTo ?? null,
     contextId: sha([ws.tenantId, ws.userId, ws.current?.id ?? null, ws.snapshot.authzVersion, ws.treeVersion, ws.businessDate, usable]) };
 }
-/** Seat without the fields that stay on the server. */
+/**
+ * Seat without the fields that stay on the server.
+ * @bizcity-role FND
+ */
 export function publicSeat({ roleCode: _c, roleId: _r, assignments: _a, where: _w, branchCodes: _b, ...s }: ServerSeat): WorkspaceSeat { return s; }
 
-/** The chosen seat, or the error that says why there is none. */
+/**
+ * The chosen seat, or the error that says why there is none.
+ * @bizcity-role GRD
+ */
 export function requireSeatOf(ws: Workspace): ServerSeat {
   if (ws.current) return ws.current;
   const reason = ws.issue ?? R.SEAT_REQUIRED;
@@ -233,7 +254,10 @@ const located = (r: AuthzResourceContext): boolean => !!(r.branchId || r.warehou
 /** A session without its role list (a ticket with its own, smaller right set) may not get more than that set through a seat. */
 const sessionAllows = (ws: Workspace, p: string): boolean => !!ws.auth.roles || ws.auth.permissions.has(p as Permission);
 
-/** Decision taken with one seat. */
+/**
+ * Decision taken with one seat.
+ * @bizcity-role GRD
+ */
 export interface SeatDecision { allowed: boolean; reason: WorkspaceReason | null; reasonCode: string; seatId: string; failed?: { condition: string; need: unknown; have: unknown }; record: AuthzRecord | null }
 /**
  * Decide one permission on one stored record with ONE seat. The person's other seats add nothing; their deny rules still apply. The resource comes from the database, never from the client.
@@ -304,7 +328,10 @@ export async function seatScope(ws: Workspace, seat: ServerSeat | null, permissi
   return branchIds.length || warehouseIds.length || orgPaths.length ? { kind: 'some', branchIds, warehouseIds, orgPaths, except: ex } : { kind: 'empty', reason: R.NOT_ALLOWED };
 }
 
-/** Column names of the places a row belongs to. A two-sided document (transfer) gives one entry per side. */
+/**
+ * Column names of the places a row belongs to. A two-sided document (transfer) gives one entry per side.
+ * @bizcity-role DAT
+ */
 export interface PlaceColumns { branch?: string; warehouse?: string; orgPath?: string }
 const under = (path: string, root: string): boolean => path === root || path.startsWith(`${root}${ORG_PATH_SEP}`);
 /**
@@ -363,5 +390,8 @@ export async function seatViewer(ws: Workspace, seat: ServerSeat, permissions: r
   return { can: (p) => ok.has(p) };
 }
 
-/** Cache key for a computed read. Contains everything the answer depends on, so a seat switch or a permission change can never hit an old entry. */
+/**
+ * Cache key for a computed read. Contains everything the answer depends on, so a seat switch or a permission change can never hit an old entry.
+ * @bizcity-role FND
+ */
 export const workspaceCacheKey = (ws: Workspace, scope: WorkspaceScope, query: unknown): string => sha([contextOf(ws).contextId, scope, query]);
