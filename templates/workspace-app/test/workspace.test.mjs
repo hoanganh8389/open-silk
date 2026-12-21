@@ -190,5 +190,5 @@ test('AC04 a store whose day is still running shows and stamps that day, whateve
   const desk = await ok(get('lead', '/workspace')); assert.deepEqual([desk.context.businessDate, desk.context.calendar], [yesterday, { state: 'place', timeZone: 'Asia/Ho_Chi_Minh', cutoff: ahead, version: null }]);
   assert.equal((await ok(get('all', '/workspace'))).context.businessDate, today, 'the tenant keeps its own day');
   const o = await ok(post('dual', '/m/store/orders', { warehouse: '70', customer: 'Em', amount: '5' }, { seat: S.dualKeeper.seat }));
-  assert.equal((await q('SELECT business_date::text AS d FROM store_orders WHERE tenant_id = $1 AND id = $2', [A, o.id])).rows[0].d, yesterday);
+  assert.equal((await q('SELECT business_date::text AS d FROM store_orders WHERE tenant_id = $1 AND id = $2', [A, o.id]))[0].d, yesterday);
 });
