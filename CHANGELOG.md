@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-21 11:17 PM Johnny Chu - Chu Hoàng Anh] L-227 -->
+- **Platform (authorization, behaviour change, L-227):** `allowedScope` no longer answers with an empty list when it means something else. A deny at one branch, warehouse or unit removes that place only (before: everything). A branch holding a denied warehouse is removed whole. If the unit tree cannot answer, it throws `NOT_READY` with `WS-SCOPE-SOURCE-UNAVAILABLE`. "The whole tenant except some places" is refused with `VALIDATION_ERROR`: use `workspaceWhere`. Without a deny, answers are the same. The pure `scopeOf` is unchanged.
+
 <!-- [2026-12-21 07:40 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-4a -->
 - **Runner:** `// @bizcity-impact imports <dir>` names the directory a computed `import(variable)` loads from, so the file is no longer `broad`; the edge is the directory plus every code file under it, followed through their imports. Not in the tree ⇒ still `broad`.
 <!-- [2026-12-21 10:12 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024) -->

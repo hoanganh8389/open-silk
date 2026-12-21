@@ -17,14 +17,15 @@ import type { Role } from '../roles.js';
 import { db, type Db } from '../../db/client.js';
 import { Errors } from '../errors.js';
 import { type AuthContext, type Permission } from '../auth.js';
-import { authorize, explain, scopeOf } from './engine.js';
+import { WORKSPACE_REASONS } from '@bizcity/contracts';
+import { authorize, explain, ORG_PATH_SEP, scopeOf } from './engine.js';
 import { buildCatalog, codePermissions, type CatalogEntry } from './catalog.js';
 import { loadAuthzSnapshot } from './store.js';
 import { masterdataFor } from '../masterdata-port.js';
 import { assignmentInWindow } from '../security/assignment-window.js';
 import { apiKeyLegacy } from './legacy.js';
 import { AUTHZ_REASONS } from './types.js';
-import type { AuthzDecision, AuthzPurpose, AuthzRecord, AuthzResourceContext, AuthzScopeResult } from './types.js';
+import type { AuthzAssignment, AuthzDecision, AuthzPurpose, AuthzRecord, AuthzResourceContext, AuthzScopeResult } from './types.js';
 
 /**
  * How a scoped decision was reached: `tenant` (tenant-wide permission), `scope` (scoped assignment rule) or `none` (denied).
@@ -173,8 +174,14 @@ export function requireScope(permission: Permission, resolve: ScopeResolver, opt
   };
 }
 
+// [2026-12-21 11:15 PM Johnny Chu - Chu Hoàng Anh] L-227 (owner decision 2026-12-21) — a deny at one place removes that place only; "cannot tell" is an error, never an empty list
+const cannotTell = () => Errors.notReady('Chưa đọc được cây đơn vị / kho nên chưa xác định được phạm vi dữ liệu — thử lại sau', { reason: WORKSPACE_REASONS.SCOPE_SOURCE_UNAVAILABLE });
 /**
- * Phạm vi được phép cho báo cáo / xuất: toàn đơn vị nếu có quyền toàn đơn vị, không thì hợp các phạm vi của lần gán có luật Cho (Cấm → rỗng).
+ * Places a report or export may cover for one permission: the whole tenant for a tenant-wide holder, otherwise the places of the assignments that allow it.
+ * A deny over the tenant empties the result. A deny at a branch, warehouse or unit removes that place only; a branch holding a denied warehouse is removed whole,
+ * because a list of branches cannot say "except this warehouse" (`workspaceWhere` can).
+ * Throws `NOT_READY` when the unit tree cannot answer, and `VALIDATION_ERROR` when the answer would be "everything except some places", which this result cannot carry.
+ * An empty result therefore always means "no right".
  * @bizcity-role GRD
  */
 export async function allowedScope(auth: AuthContext, permission: Permission, purpose: AuthzPurpose = 'report', conn: Db = db): Promise<AuthzScopeResult> {
@@ -182,8 +189,43 @@ export async function allowedScope(auth: AuthContext, permission: Permission, pu
   const none: AuthzScopeResult = { all: false, branchIds: [], warehouseIds: [], orgPaths: [] };
   const userId = userIdOf(auth);
   if (!userId) return none;
-  const snap = await loadAuthzSnapshot(conn, auth.tenantId, userId);
-  return scopeOf({ principal: { kind: 'user', id: userId }, permission, purpose, now: new Date(), authzVersion: snap.authzVersion, catalog: await catalog(), assignments: snap.assignments, roles: snap.roles });
+  const ask = async <T>(fn: () => Promise<T>): Promise<T> => { try { return await fn(); } catch { throw cannotTell(); } };
+  const snap = await loadAuthzSnapshot(conn, auth.tenantId, userId, ask);
+  const base = { principal: { kind: 'user' as const, id: userId }, permission, purpose, now: new Date(), authzVersion: snap.authzVersion, catalog: await catalog(), roles: snap.roles };
+  // Ask the engine what each assignment says about this permission, as if it held everywhere: no second copy of the rule matching.
+  const anywhere = (a: AuthzAssignment) => ({ ...base, assignments: [{ ...a, scopes: [{ kind: 'all' as const }] }] });
+  const denying = snap.assignments.filter((a) => explain(anywhere(a)).reasonCode === AUTHZ_REASONS.DENIED_BY_RULE);
+  const granting = snap.assignments.filter((a) => !denying.includes(a) && scopeOf(anywhere(a)).all);
+  if (!granting.length || denying.some((a) => a.scopes.some((s) => s.kind === 'all'))) return none;
+
+  const md = () => masterdataFor(conn, auth.tenantId, 'core.authz.scope');
+  if (denying.some((a) => !a.scopes.length)) throw cannotTell(); // a deny whose place cannot be found must not disappear
+  if (granting.some((a) => a.scopes.some((s) => s.kind === 'all'))) {
+    if (!denying.length) return { all: true };
+    throw Errors.validation(`allowedScope: người này xem được toàn đơn vị trừ một số nơi bị cấm (${permission}) — dùng workspaceWhere, kết quả này không diễn đạt được phần loại trừ`);
+  }
+  if (granting.some((a) => !a.scopes.length) && !md()) throw cannotTell(); // no source at all; a unit that no longer exists simply grants nothing
+  const own = scopeOf({ ...base, assignments: granting });
+  if (own.all || !denying.length) return own;
+
+  const no = { branch: new Set<string>(), warehouse: new Set<string>(), paths: [] as string[] };
+  for (const s of denying.flatMap((a) => a.scopes)) { if (s.kind === 'branch') no.branch.add(s.id); else if (s.kind === 'warehouse') no.warehouse.add(s.id); else if (s.kind === 'org_unit') no.paths.push(s.path); }
+  const wanted = [...new Set([...own.warehouseIds, ...no.warehouse])];
+  const info = wanted.length ? await ask(async () => md()?.orgScopes({ branch: [], warehouse: wanted, orgUnit: [] })) : undefined;
+  if (wanted.length && !info) throw cannotTell();
+  const branchOf = (w: string) => info?.warehouse[w]?.branchId;
+  const holdsDenied = new Set<string>();
+  for (const w of no.warehouse) { const b = branchOf(w); if (!b) throw cannotTell(); holdsDenied.add(b); }
+  const branchOk = (b: string) => !no.branch.has(b) && !holdsDenied.has(b);
+  const under = (path: string, root: string) => path === root || path.startsWith(`${root}${ORG_PATH_SEP}`);
+  // A unit stays only when nothing in it is denied; otherwise its remaining branches are listed one by one.
+  const paths = granting.flatMap((a) => (a.scopes.every((s) => s.kind !== 'branch' || branchOk(s.id)) ? a.scopes.flatMap((s) => (s.kind === 'org_unit' ? [s.path] : [])) : []));
+  return {
+    all: false,
+    branchIds: own.branchIds.filter(branchOk),
+    warehouseIds: own.warehouseIds.filter((w) => { const b = branchOf(w); return !no.warehouse.has(w) && !!b && !no.branch.has(b); }),
+    orgPaths: [...new Set(paths)].filter((p) => !no.paths.some((d) => under(p, d) || under(d, p))),
+  };
 }
 
 /**

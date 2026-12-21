@@ -93,7 +93,7 @@ test('F03 a transfer is visible from either side, and hidden when one side is de
 
 test('reproduced: a deny at one store used to empty the other store too; now only that store is removed', { skip }, async () => {
   await W.give(7, viewer, 'org_unit', 1, { purpose: 'report' }); await W.give(7, viewer, 'branch', 8, { purpose: 'report' }); await W.give(7, ban, 'branch', 8, { purpose: 'report' });
-  assert.deepEqual((await allowedScope(W.auth(7), 'wst:read')).branchIds, [], 'the older helper still answers this way');
+  assert.deepEqual((await allowedScope(W.auth(7), 'wst:read')).branchIds, ['7'], 'the report helper agrees since L-227');
   const a = await open(7, `tenant:${viewer}@org_unit:1`); assert.deepEqual((await S.seatScope(a, a.current, 'wst:read')).branchIds, ['7']);
   const b = await open(7, `tenant:${viewer}@branch:8`); assert.equal((await S.seatScope(b, b.current, 'wst:read')).kind, 'empty');
   assert.equal(b.seats.some((s) => s.id.startsWith(`tenant:${ban}`)), false, 'a restriction is not a seat');
