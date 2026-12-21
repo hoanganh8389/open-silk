@@ -7,6 +7,9 @@
 <!-- [2026-12-21 10:50 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.9 -->
 Over 0.9.8: apps on 0.9.x move their pins straight up. Signed like 0.9.8 (`release-manifest.json.sig`). Carries the lane 1 work for open-ketoan: optional contract fields `internalPurpose`, `shiftCode`, `bankStatementLineSchema`, `originalLineRef` and `collectionId`; role assignments by the hour and with an amount limit (core migrations 0028, 0029); document authorization with separation of duties and evidence (L1-03, L1-05); server-side field masking (L1-06); tasks given to a seat with escalation (core migrations 0030, 0031); and the Failure Ledger tooling. Note: `ActionContext.authz` is a new required member (L1-03); code that hand-builds a fake context must add it.
 
+<!-- [2026-12-21 09:13 PM Johnny Chu - Chu Hoàng Anh] L-224 -->
+- **Testing:** `bizcity-evidence compare` and `gate` no longer merge same-named cases of different files on Node 22, whose JUnit report names no test file. The file is taken from the command when it names exactly one; otherwise the comparison is `UNKNOWN` instead of `CLEAR`.
+
 <!-- [2026-12-21 11:52 AM Johnny Chu - Chu Hoàng Anh] L1-12 -->
 - **Platform (ADR-0023):** unfinished documents are kept on the server, per person (`core.draft.save / mine / get / discard / handover / accept`, `DRAFT_ACTIONS`, core migration 0032). Versioned, the place is fixed at the first save, a changed source is reported, and a handover moves the draft only when the other person accepts. A draft is not a document: no number, stock or ledger. New `canUserDo(tenantId, userId, permission, place)` asks whether another user may do something at a place.
 <!-- [2026-12-21 09:37 AM Johnny Chu - Chu Hoàng Anh] L1-09 -->
