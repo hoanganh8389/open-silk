@@ -5,10 +5,14 @@
 //   Modal (chế độ xem trước rồi Sửa, Ctrl+S, Esc chỉ hộp trên cùng, "Ghi và thoát", khung chứng từ), Field, NumInput, dấu ? / !, useViewAgain, openNextInEdit.
 //   Cùng props vẽ với open-ketoan (Modal 110 tệp, Field 60, NumInput 23, Money 25). Phần dính app thành chỗ cắm: ngăn hướng dẫn (onHelp), thu nhỏ xuống
 //   thanh dưới (minimized / headRef / headExtra), báo lỗi tại ô khi bấm Ghi đang khoá (footBanner / onBlockedSave). Lõi không kéo lucide / router (ADR-0005).
+// [2026-12-21 10:16 PM Võ Hoàng] PHASE-008 SUC-04 (VFER-027 #883, VFER-028 #884) — Modal: `dirty` / `trackDirty` (Esc, bấm nền đi qua closeDecision; ✕ / Thoát hỏi khi `askOnClose`),
+//   `bodyProps` / `bodyRef` / `footProps`, `buttonClass`, `className` / `maskClassName`, `titleWrap`, `isTopDialog` (thuộc tính `data-bz-dialog`). Chỉ thêm tham số tuỳ chọn (K1) (đóng góp)
 import {
   Children, Fragment, isValidElement, useCallback, useEffect, useRef, useState,
-  type InputHTMLAttributes, type ReactElement, type ReactNode, type SyntheticEvent,
+  type HTMLAttributes, type InputHTMLAttributes, type ReactElement, type ReactNode, type Ref, type SyntheticEvent,
 } from 'react';
+import { closeDecision, type CloseVia } from './dialog-model.js';
+import { confirmDialog } from './dialog-host.js';
 import { useFormat, useT } from './i18n.js';
 import { money, parseNum, price, type FormatOptions } from './format.js';
 import { styleEl } from './style-el.js';
@@ -200,6 +204,46 @@ function keepInView(node: ReactNode): ReactNode[] {
 }
 
 const VIEW_OK = '[data-view-ok], [role="tab"], [role="tablist"], .bz-tabs, .bz-modal-help, a[href]';
+
+// [2026-12-21 10:16 PM Võ Hoàng] PHASE-008 SUC-04 — một quy ước "hộp trên cùng" cho hộp của lõi và hộp / ngăn của app (VFER-028) (đóng góp)
+/**
+ * Attribute an app dialog / sheet mask carries to share the keyboard with core `Modal` (whose `.bz-modal-mask` counts already). Value `"min"` = minimized, never on top.
+ * @bizcity-role CTR UIX
+ */
+export const DIALOG_ATTR = 'data-bz-dialog';
+const OPEN_DIALOG = `.bz-modal-mask:not(.bz-modal-min), [${DIALOG_ATTR}]:not([${DIALOG_ATTR}="min"])`;
+/**
+ * Whether `el` is the top open dialog mask: the last one in document order among core `Modal` masks (not minimized) and elements carrying `data-bz-dialog` (not `"min"`). Only that one takes Esc.
+ * @bizcity-role UIX
+ */
+export function isTopDialog(el: Element | null, doc: Pick<Document, 'querySelectorAll'> | undefined = typeof document === 'undefined' ? undefined : document): boolean {
+  if (!el || !doc) return false;
+  const all = doc.querySelectorAll(OPEN_DIALOG);
+  return all.length > 0 && all[all.length - 1] === el;
+}
+
+// [2026-12-21 10:16 PM Võ Hoàng] PHASE-008 SUC-04 — ô nào tính là "đang sửa dữ liệu" (VFER-027; cùng luật Modal của open-ketoan S047-48 đợt 1) (đóng góp)
+const EDITABLE = 'input, select, textarea, [contenteditable="true"]';
+const NOT_AN_EDIT = '[data-no-dirty], [type="search"], [role="searchbox"], .bz-grid-filter, .bz-grid-picker';
+/**
+ * Whether an input / change event on `target` makes the dialog `box` dirty: an editable element of that dialog itself
+ * (not a nested dialog), not a search box, grid filter row or picker, not inside `[data-no-dirty]`.
+ * @bizcity-role UIX GRD
+ */
+export function isDialogEdit(target: Pick<Element, 'closest'> | null, box: Element | null): boolean {
+  if (!target?.closest || !box || !target.closest(EDITABLE)) return false;
+  if (target.closest(NOT_AN_EDIT)) return false;
+  return target.closest('[role="dialog"], [role="alertdialog"]') === box;
+}
+/**
+ * What a close request does to a `Modal`: `close`, `block` (Esc / backdrop while dirty: stay open, show the hint) or `ask`
+ * (✕ / Exit while dirty and `askOnClose`). Same rule as `useDialogState` (`closeDecision`).
+ * @bizcity-role UIX GRD
+ */
+export function modalCloseAction(dirty: boolean, via: CloseVia, opts: { askOnClose?: boolean } = {}): 'close' | 'block' | 'ask' {
+  const d = closeDecision({ phase: dirty ? 'dirty' : 'ready', dirty }, via);
+  return d === 'ask' && !opts.askOnClose ? 'close' : d;
+}
 const INTERACTIVE = 'input, select, textarea, button, label, [role="button"], [role="option"], [contenteditable="true"], [data-pick]';
 
 /**
@@ -230,6 +274,76 @@ export interface ModalProps {
   /** Thu nhỏ xuống thanh dưới của app: ẩn bằng CSS, không gỡ — dữ liệu đang nhập còn nguyên. */ minimized?: boolean;
   /** Chỗ cắm ở đầu, trước nút ✕ (vd nút thu nhỏ). */ headExtra?: ReactNode; headRef?: (el: HTMLDivElement | null) => void;
   format?: FormatOptions;
+  // [2026-12-21 10:16 PM Võ Hoàng] PHASE-008 SUC-04 — các tham số tuỳ chọn dưới đây không truyền ⇒ hành vi như cũ (đóng góp)
+  /** Form đang có dữ liệu chưa lưu (app tự biết). Esc / bấm nền khi đang sửa: không đóng, hiện lời nhắc. Có `dirty` thì bỏ qua `trackDirty`. */ dirty?: boolean;
+  /** Lõi tự đánh dấu đang sửa khi có input / change trong thân hộp (trừ ô tìm, hàng lọc, hộp con, `[data-no-dirty]`); `viewAgain` xoá dấu. */ trackDirty?: boolean;
+  /** ✕ / Thoát khi đang sửa: hỏi "Bỏ thay đổi?" bằng `confirmDialog` (cần `DialogHost`). Không bật ⇒ đóng ngay như cũ. */ askOnClose?: boolean;
+  /** Thuộc tính / ref thêm cho thân và chân hộp (vd móc tô lỗi tại ô của app). Handler của app chạy sau handler của lõi. */
+  bodyProps?: HTMLAttributes<HTMLDivElement>; bodyRef?: Ref<HTMLDivElement>; footProps?: HTMLAttributes<HTMLDivElement>;
+  /** Lớp của các nút dựng sẵn (Sửa / Ghi và thoát = primary, Thoát = secondary). Mặc định `bz-btn bz-btn-primary` / `bz-btn`. */ buttonClass?: { primary?: string; secondary?: string };
+  /** Lớp thêm vào hộp / lớp nền, giữ cùng lớp của lõi (vd app còn CSS theo `.modal` / `.modal-mask`). */ className?: string; maskClassName?: string;
+  /** Tiêu đề xuống dòng, không cắt một dòng bằng dấu "…". */ titleWrap?: boolean;
+}
+
+// [2026-12-21 10:16 PM Võ Hoàng] PHASE-008 SUC-04 — đang sửa: Esc / bấm nền không đóng (nhắc 4 giây), ✕ / Thoát hỏi khi askOnClose; lưu xong (viewAgain) hết đang sửa (đóng góp)
+/** Đóng hộp có giữ dữ liệu đang sửa: `requestClose(via)` cho Esc / nền / ✕ / Thoát, `markEdit` gắn vào input / change của thân hộp, `held` > 0 khi đang hiện lời nhắc. */
+function useCloseGuard(p: ModalProps, locked: boolean, viewSignal: number) {
+  const { t } = useT();
+  const tracked = useRef(false);
+  const asking = useRef(false);
+  const [held, setHeld] = useState(0);
+  useEffect(() => { if (!held) return; const x = window.setTimeout(() => setHeld(0), 4000); return () => window.clearTimeout(x); }, [held]);
+  useEffect(() => { tracked.current = false; }, [viewSignal]);
+  const discard = () => {
+    if (asking.current) return;
+    asking.current = true;
+    void confirmDialog({ title: t('dlg.discard_title'), body: t('dlg.discard_body'), confirmLabel: t('dlg.discard'), cancelLabel: t('dlg.keep_editing'), danger: true })
+      .then((yes) => { asking.current = false; if (yes) p.onClose(); });
+  };
+  const requestClose = (via: CloseVia) => {
+    const dirty = !locked && (p.dirty ?? (!!p.trackDirty && tracked.current));
+    const act = modalCloseAction(dirty, via, { askOnClose: p.askOnClose });
+    if (act === 'close') p.onClose();
+    else if (act === 'block') setHeld(Date.now());
+    else discard();
+  };
+  const markEdit = (e: SyntheticEvent) => {
+    if (p.trackDirty && isDialogEdit(e.target as Element, (e.currentTarget as HTMLElement).closest('[role="dialog"]'))) tracked.current = true;
+  };
+  return { requestClose, markEdit, hint: held > 0 && !locked };
+}
+
+/** Lớp của lớp nền, hộp, tiêu đề và nút dựng sẵn: lớp lõi + cỡ hộp + lớp thêm của app (`maskClassName`, `className`, `titleWrap`, `buttonClass`). */
+function modalLook(p: ModalProps, locked: boolean) {
+  return {
+    mask: cx('bz-modal-mask', p.minimized && 'bz-modal-min', p.maskClassName),
+    box: boxClass(p, locked),
+    title: cx('bz-modal-title', p.titleWrap && 'bz-modal-title-wrap'),
+    primary: p.buttonClass?.primary ?? 'bz-btn bz-btn-primary',
+    secondary: p.buttonClass?.secondary ?? 'bz-btn',
+  };
+}
+
+/** Handler của lõi trước, của app sau (bỏ qua khi lõi đã chặn lan truyền). */
+const both = <E extends SyntheticEvent>(ours: (e: E) => void, theirs?: (e: E) => void) => (e: E) => { ours(e); if (!e.isPropagationStopped()) theirs?.(e); };
+/** Lớp của hộp: cỡ (rộng / nhỏ / chứng từ), đang xem, lớp thêm của app. */
+function boxClass(p: ModalProps, locked: boolean) {
+  const big = !!(p.wide || p.voucher);
+  return cx('bz-modal', big && 'bz-modal-wide', !big && p.small && 'bz-modal-small', p.voucher && 'bz-modal-voucher', locked && 'bz-modal-locked', p.className);
+}
+/** Thuộc tính của `.bz-modal-foot`: footProps của app + bắt bấm của lõi trước. */
+function footAttrs(fp: HTMLAttributes<HTMLDivElement> = {}, ours: (e: SyntheticEvent) => void): HTMLAttributes<HTMLDivElement> {
+  return { ...fp, className: cx('bz-modal-foot', fp.className), onClickCapture: both(ours, fp.onClickCapture) };
+}
+/** Thuộc tính của `.bz-modal-body`: bodyProps của app + ref + chặn khi đang xem + đánh dấu đang sửa. */
+function bodyAttrs(bp: HTMLAttributes<HTMLDivElement> = {}, ref: Ref<HTMLDivElement> | undefined, guard: (e: SyntheticEvent) => void, markEdit: (e: SyntheticEvent) => void): HTMLAttributes<HTMLDivElement> & { ref: (el: HTMLDivElement | null) => void } {
+  const setRef = (el: HTMLDivElement | null) => { if (typeof ref === 'function') ref(el); else if (ref) (ref as { current: HTMLDivElement | null }).current = el; };
+  return {
+    ...bp, className: cx('bz-modal-body', bp.className), ref: setRef,
+    onClickCapture: both(guard, bp.onClickCapture), onMouseDownCapture: both(guard, bp.onMouseDownCapture), onKeyDownCapture: both(guard, bp.onKeyDownCapture),
+    onPasteCapture: both(guard, bp.onPasteCapture), onDropCapture: both(guard, bp.onDropCapture), onCutCapture: both(guard, bp.onCutCapture),
+    onInputCapture: both(markEdit, bp.onInputCapture), onChangeCapture: both(markEdit, bp.onChangeCapture),
+  };
 }
 
 /**
@@ -257,19 +371,20 @@ export function Modal(p: ModalProps) {
     return false;
   };
   const edit = () => { setLocked(false); p.onEdit?.(); };
+  const { requestClose, markEdit, hint } = useCloseGuard(p, locked, viewSignal); const look = modalLook(p, locked); // [2026-12-21 10:16 PM Võ Hoàng] PHASE-008 SUC-04 (đóng góp)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // hộp thoại lồng nhau: chỉ hộp trên cùng (đang hiện) nhận phím
-      if (mask.current !== [...document.querySelectorAll('.bz-modal-mask:not(.bz-modal-min)')].pop()) return;
+      // hộp thoại lồng nhau: chỉ hộp trên cùng (đang hiện) nhận phím — cùng quy ước data-bz-dialog với hộp / ngăn của app
+      if (!isTopDialog(mask.current)) return;
       const tg = e.target as HTMLElement | null;
       const act = modalKey({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, inButtonOrText: !!tg?.closest?.('button, a, textarea') }, locked);
-      if (act === 'close') onClose();
+      if (act === 'close') requestClose('escape');
       else if (act === 'save') { if (pressSave(false)) e.preventDefault(); }
       else if (act === 'edit') { e.preventDefault(); edit(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [onClose, locked, p.dirty, p.trackDirty, p.askOnClose]); // eslint-disable-line react-hooks/exhaustive-deps
   const guard = (e: SyntheticEvent) => {
     if (!locked) return;
     const tg = e.target as HTMLElement;
@@ -287,30 +402,28 @@ export function Modal(p: ModalProps) {
   const help = () => p.onHelp?.(p.helpKey ? { key: p.helpKey, label: modalHelpKey(title, '').label } : modalHelpKey(title, p.helpPath ?? (typeof window === 'undefined' ? '' : window.location.pathname), { key: 'hop-thoai', label: t('modal.dialog') }));
   const totalLabel = voucher?.totalLabel ?? t('modal.total');
   return (
-    <div className={cx('bz-modal-mask', p.minimized && 'bz-modal-min')} ref={mask} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={cx('bz-modal', (p.wide || voucher) && 'bz-modal-wide', !p.wide && !voucher && p.small && 'bz-modal-small', voucher && 'bz-modal-voucher', locked && 'bz-modal-locked')}
-        role="dialog" aria-modal="true" aria-label={nodeText(title) || undefined}>
+    <div className={look.mask} ref={mask} onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose('backdrop'); }}>
+      <div className={look.box} role="dialog" aria-modal="true" aria-label={nodeText(title) || undefined}>
         <div className="bz-modal-head" ref={p.headRef}>
-          <span className="bz-modal-title">{title}</span>
+          <span className={look.title}>{title}</span>
           {locked && <span className="bz-badge bz-badge-info bz-modal-viewing">{t('modal.viewing')}</span>}
           {voucher && voucher.total !== undefined && <span className="bz-modal-total" title={totalLabel}><small>{totalLabel}</small><b>{money(voucher.total ?? 0, fmt)}</b></span>}
           {p.onHelp && <button type="button" className="bz-modal-help" data-view-ok onClick={help} title={t('modal.help_title')}>? {t('ui.help')}</button>}
           {p.headExtra}
-          <button type="button" className="bz-modal-x" data-view-ok onClick={onClose} aria-label={t('ui.close')} title={t('modal.close_title')}>✕</button>
+          <button type="button" className="bz-modal-x" data-view-ok onClick={() => requestClose('button')} aria-label={t('ui.close')} title={t('modal.close_title')}>✕</button>
         </div>
-        <div className="bz-modal-body" onClickCapture={guard} onMouseDownCapture={guard} onKeyDownCapture={guard} onPasteCapture={guard} onDropCapture={guard} onCutCapture={guard}>
-          {p.children}
-        </div>
+        <div {...bodyAttrs(p.bodyProps, p.bodyRef, guard, markEdit)}>{p.children}</div>
         {voucher && <div className="bz-modal-keys">{voucher.keys ?? t('modal.keys')}</div>}
-        <div className="bz-modal-foot" onClickCapture={(e) => { if ((e.target as HTMLElement).closest?.(`${primary}:not(.bz-save-close)`)) closeAfterSave.current = false; }}>
+        <div {...footAttrs(p.footProps, (e) => { if ((e.target as HTMLElement).closest?.(`${primary}:not(.bz-save-close)`)) closeAfterSave.current = false; })}>
           {p.footBanner}
+          {hint && <span className="bz-modal-nudge bz-modal-dirty" role="status">{t('modal.dirty_hint')}</span>}
           {locked ? <>
             {p.viewActions}{keepInView(footer)}
             {nudge > 0 && <span className="bz-modal-nudge" role="status">{t('modal.edit_hint')}</span>}
-            <button key={nudge} type="button" className={cx('bz-btn', 'bz-btn-primary', nudge > 0 && 'bz-blink')} onClick={edit} autoFocus title={t('modal.edit_title')}>{t('modal.edit')}</button>
-            <button type="button" className="bz-btn" onClick={onClose}>{t('modal.exit')}</button>
+            <button key={nudge} type="button" className={cx(look.primary, nudge > 0 && 'bz-blink')} onClick={edit} autoFocus title={t('modal.edit_title')}>{t('modal.edit')}</button>
+            <button type="button" className={look.secondary} onClick={() => requestClose('button')}>{t('modal.exit')}</button>
           </> : <>
-            {viewFirst && viewAgain && <button type="button" className="bz-btn bz-btn-primary bz-save-close" title={t('modal.save_close_title')} onClick={() => pressSave(true)}>{t('modal.save_close')}</button>}
+            {viewFirst && viewAgain && <button type="button" className={cx(look.primary, 'bz-save-close')} title={t('modal.save_close_title')} onClick={() => pressSave(true)}>{t('modal.save_close')}</button>}
             {footer}
           </>}
         </div>
@@ -344,6 +457,7 @@ export const FORM_KIT_CSS = `
 .bz-modal-voucher{width:100%;height:100%;max-height:none}
 .bz-modal-head{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border);font-weight:600}
 .bz-modal-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bz-modal-title-wrap{white-space:normal;overflow-wrap:anywhere}
 .bz-modal-total{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
 .bz-modal-total small{font-size:var(--fs-xs);font-weight:400;color:var(--muted-foreground)}
 .bz-modal-total b{font-size:var(--fs-2xl);color:var(--primary);font-variant-numeric:tabular-nums}

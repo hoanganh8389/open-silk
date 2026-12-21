@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-21 10:16 PM Võ Hoàng] PHASE-008 SUC-04 (đóng góp) -->
+- **@bizcity/web-shell (additive, VFER-026 #882 / VFER-027 #883 / VFER-028 #884):** `form-kit` `Modal` can protect unsaved input. `dirty?: boolean` (the app knows), or `trackDirty?: boolean` (the core marks the dialog dirty on the first input / change in its body; search boxes, grid filter rows, pickers, nested dialogs and `[data-no-dirty]` do not count; `viewAgain` clears it). While dirty, Esc and a backdrop click go through `closeDecision` and keep the dialog open with a footer hint (`modal.dirty_hint`); ✕ / Exit still close, or ask "Discard changes?" with `confirmDialog` when `askOnClose` is set. New hooks: `bodyProps` / `bodyRef` / `footProps` (app handlers run after the core ones), `buttonClass { primary, secondary }` for the built-in Edit / Exit / Save-and-close buttons, `className` / `maskClassName` added to the core classes, `titleWrap`. `isTopDialog(el)` and `DIALOG_ATTR` (`data-bz-dialog`, value `"min"` = minimized): app sheets that carry the attribute and core modals agree on which one takes Esc. New helpers `isDialogEdit`, `modalCloseAction`. `promptDialog` takes `minLength` (counted after trimming; until met the confirm button is disabled, Enter does nothing, a hint says how many characters are missing, i18n `dlg.min_length`) and `danger` (red confirm button that Enter does not press); `promptShortBy` exported. Nothing changes when the new options are not passed: markup and behaviour stay the same.
+
 ## [0.9.9] — 2026-12-21
 
 <!-- [2026-12-21 10:50 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.9 -->
