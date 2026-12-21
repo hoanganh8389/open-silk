@@ -110,7 +110,8 @@ export interface AuthzSnapshot { authzVersion: number; roles: Map<string, AuthzR
  * Dữ liệu bộ tính cần để quyết định cho một người dùng của đơn vị. Người không thuộc đơn vị → không lần gán nào.
  * @bizcity-role GRD DAT
  */
-export async function loadAuthzSnapshot(conn: Db, tenantId: string, userId: string): Promise<AuthzSnapshot> {
+// [2026-12-21 07:30 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — `ask` lets a caller survive a failing unit tree and report it; default: the error goes through as before
+export async function loadAuthzSnapshot(conn: Db, tenantId: string, userId: string, ask: <T>(fn: () => Promise<T>) => Promise<T | undefined> = (fn) => fn()): Promise<AuthzSnapshot> {
   const [ver, user, rows] = await Promise.all([
     sql<{ v: string }>`SELECT authz_version::text AS v FROM tenants WHERE id = ${tenantId}`.execute(conn),
     sql<{ role: Role }>`SELECT role FROM users WHERE tenant_id = ${tenantId} AND id = ${userId}`.execute(conn),
@@ -126,7 +127,7 @@ export async function loadAuthzSnapshot(conn: Db, tenantId: string, userId: stri
     const nodeIds = [...new Set(rows.rows.filter((r) => r.scope_type === 'org_unit' && r.scope_id).map((r) => String(r.scope_id)))];
     // [2026-11-29 12:55 AM Johnny Chu - Chu Hoàng Anh] S004-W2-9 (B-15) — đường dẫn + chi nhánh của nút hỏi CHỦ qua cổng MASTERDATA (trước: SQL đọc branches). Không có nhà cấp / nút không có ⇒ lần gán org_unit không có phạm vi.
     if (nodeIds.length) {
-      const info = await masterdataFor(conn, tenantId, 'core.authz.snapshot')?.orgScopes({ branch: [], warehouse: [], orgUnit: nodeIds });
+      const info = await ask(async () => masterdataFor(conn, tenantId, 'core.authz.snapshot')?.orgScopes({ branch: [], warehouse: [], orgUnit: nodeIds }));
       for (const r of rows.rows) {
         const n = r.scope_type === 'org_unit' ? info?.orgUnit[String(r.scope_id)] : undefined;
         if (n) { r.org_path = n.path; r.org_branch_ids = n.branchIds; }
