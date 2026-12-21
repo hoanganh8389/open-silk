@@ -198,6 +198,13 @@
       "reversible": true,
       "sha256": "d04aedc346efadad88c2720e69a9bcf51f0e00ce9e0d3e4a1b87758fb518b7a6",
       "down": "down/0032_platform_phieu_lam_do.sql"
+    },
+    {
+      "file": "0033_platform_ban_lam_viec.sql",
+      "since": "0.9.9",
+      "reversible": true,
+      "sha256": "c606dfe82fa49b03d4e8f4bd1a2f8df383cf8c6ebfb47830ecf3173267573db0",
+      "down": "down/0033_platform_ban_lam_viec.sql"
     }
   ]
 }

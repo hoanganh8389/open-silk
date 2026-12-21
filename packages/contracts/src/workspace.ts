@@ -313,6 +313,8 @@ export const DutyViewSchema = z.object({
   source: SourceStateSchema, check: z.enum(['not_run', 'pending', 'match', 'mismatch']), state: z.enum(['open', 'blocked', 'ready', 'signed', 'needs_recheck']), signable: z.boolean(), reasons: z.array(Reason),
   run: z.object({ revision: z.number().int().min(1), ruleVersion: z.number().int(), asOf: Instant, knownAt: Instant, check: DutyCheckSchema }).nullable(),
   decisions: z.array(z.object({ id: Id, kind: z.enum(['signed', 'reopened', 'recheck']), revision: z.number().int(), seatId: z.string().nullable(), by: z.string(), reason: z.string().nullable(), carriedForward: z.array(z.string()), at: Instant })),
+  /** What the chosen seat may do now. A hint for buttons; the server decides again on every write. */
+  can: z.object({ check: z.boolean(), sign: z.boolean(), reopen: z.boolean() }),
 });
 /**
  * Duty as returned to a screen.

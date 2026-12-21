@@ -15,7 +15,7 @@ import { currentActionScope } from '../audit.js';
 import { ADMIN_ROLES, type AuthContext, type Permission } from '../auth.js';
 import { explain, ORG_PATH_SEP, scopeContains, scopeOf } from '../authz/engine.js';
 import { permissionCatalog } from '../authz/scope.js';
-import { loadAuthzSnapshot, type AuthzSnapshot } from '../authz/store.js';
+import { loadAuthzSnapshots, type AuthzSnapshot } from '../authz/store.js';
 import type { AuthzAssignment, AuthzPurpose, AuthzRecord, AuthzResourceContext, AuthzRole } from '../authz/types.js';
 import { AppError, Errors } from '../errors.js';
 import { EMPTY_ORG_SCOPES, masterdataFor, type OrgScopeInfo } from '../masterdata-port.js';
@@ -108,6 +108,8 @@ export async function locatePlace(conn: Db, tenantId: string, place: WorkspacePl
   return whereIs(info, place);
 }
 
+/** Only the part of the tree the seats stand on, so another person's place does not change this person's context. */
+const treePart = (info: OrgScopeInfo, seats: readonly ServerSeat[]) => seats.map((s) => [s.id, s.where, s.branchCodes, s.assignments.map((a) => a.scopes)]);
 const placeOf = (a: AuthzAssignment, raw: Map<string, WorkspacePlace>): WorkspacePlace => raw.get(a.id) ?? { type: 'tenant' };
 
 /**
@@ -117,17 +119,37 @@ const placeOf = (a: AuthzAssignment, raw: Map<string, WorkspacePlace>): Workspac
 export async function openWorkspace(conn: Db, auth: AuthContext, opts: { seat?: string | null | undefined; businessDate?: string | undefined; now?: Date } = {}): Promise<Workspace> {
   const userId = /^user:(\d{1,18})$/.exec(auth.actor)?.[1];
   if (auth.kind !== 'user' || !userId) throw workspaceError('forbidden', R.NO_SEAT, 'Ghế làm việc chỉ dành cho người dùng đã đăng nhập, không dùng khoá API');
-  const now = opts.now ?? new Date();
+  const facts = await loadFacts(conn, auth.tenantId, [userId]);
+  return build(conn, auth, userId, facts, opts);
+}
+/**
+ * Seats of several people, for reports: the number of queries does not grow with the number of people. Inactive accounts are left out.
+ * @bizcity-role GRD
+ */
+export async function openWorkspaces(conn: Db, tenantId: string, userIds: readonly string[], now?: Date): Promise<Map<string, Workspace>> {
+  if (!userIds.length) return new Map();
+  const { rows } = await sql<{ id: string; role: string }>`SELECT id::text, role FROM users WHERE tenant_id = ${tenantId} AND is_active AND id = ANY(${[...userIds]}::bigint[]) ORDER BY id`.execute(conn);
+  const facts = await loadFacts(conn, tenantId, rows.map((r) => r.id));
+  return new Map(rows.map((u) => [u.id, build(conn, { tenantId, actor: `user:${u.id}`, actorName: '', kind: 'user', role: u.role, roles: [u.role], permissions: new Set() }, u.id, facts, now ? { now } : {})]));
+}
+
+interface AssignmentFact { user_id: string; id: string; scope_type: WorkspacePlace['type']; scope_id: string | null; revoked: boolean; role: string | null; tenant_role_id: string | null }
+interface Facts { snaps: Map<string, AuthzSnapshot>; rows: AssignmentFact[]; info: OrgScopeInfo | null }
+const rawPlace = (r: AssignmentFact): WorkspacePlace => (r.scope_type === 'tenant' ? { type: 'tenant' } : { type: r.scope_type, id: String(r.scope_id) });
+async function loadFacts(conn: Db, tenantId: string, userIds: readonly string[]): Promise<Facts> {
   const got = await guarded(conn, async () => {
-    const snap = await loadAuthzSnapshot(conn, auth.tenantId, userId, async (fn) => { const r = await guarded(conn, fn); return r.ok ? r.value : undefined; });
-    const { rows } = await sql<{ id: string; scope_type: WorkspacePlace['type']; scope_id: string | null; revoked: boolean; role: string | null; tenant_role_id: string | null }>`
-      SELECT id::text, scope_type, scope_id::text, revoked_at IS NOT NULL AS revoked, role, tenant_role_id::text
-        FROM user_role_assignments WHERE tenant_id = ${auth.tenantId} AND user_id = ${userId}`.execute(conn);
-    return { snap, rows };
+    const snaps = await loadAuthzSnapshots(conn, tenantId, userIds, async (fn) => { const r = await guarded(conn, fn); return r.ok ? r.value : undefined; });
+    const { rows } = await sql<AssignmentFact>`
+      SELECT user_id::text, id::text, scope_type, scope_id::text, revoked_at IS NOT NULL AS revoked, role, tenant_role_id::text
+        FROM user_role_assignments WHERE tenant_id = ${tenantId} AND user_id = ANY(${[...userIds]}::bigint[])`.execute(conn);
+    return { snaps, rows };
   });
   if (!got.ok) throw workspaceError('not_ready', R.PERMISSION_SOURCE_UNAVAILABLE, 'Chưa đọc được quyền của bạn — thử lại sau');
-  const { snap, rows } = got.value;
-  const raw = new Map(rows.map((r): [string, WorkspacePlace] => [`ura:${r.id}`, r.scope_type === 'tenant' ? { type: 'tenant' } : { type: r.scope_type, id: String(r.scope_id) }]));
+  return { ...got.value, info: await treeOf(conn, tenantId, got.value.rows.filter((r) => !r.revoked).map(rawPlace)) };
+}
+function build(conn: Db, auth: AuthContext, userId: string, facts: Facts, opts: { seat?: string | null | undefined; businessDate?: string | undefined; now?: Date }): Workspace {
+  const now = opts.now ?? new Date(), snap = facts.snaps.get(userId)!, rows = facts.rows.filter((r) => r.user_id === userId), info = facts.info;
+  const raw = new Map(rows.map((r): [string, WorkspacePlace] => [`ura:${r.id}`, rawPlace(r)]));
   const scoped = rows.filter((r) => r.scope_type !== 'tenant').length;
 
   const groups = new Map<string, { place: WorkspacePlace; roleId: string; list: AuthzAssignment[] }>();
@@ -138,7 +160,6 @@ export async function openWorkspace(conn: Db, auth: AuthContext, opts: { seat?: 
     const g = groups.get(id) ?? { place, roleId: a.roleId, list: [] };
     g.list.push(a); groups.set(id, g);
   }
-  const info = await treeOf(conn, auth.tenantId, [...groups.values()].map((g) => g.place));
   const seats: ServerSeat[] = [...groups].map(([id, g]) => {
     const role = snap.roles.get(g.roleId);
     const live = g.list.filter((a) => (!a.validFrom || new Date(a.validFrom) <= now) && (!a.validTo || new Date(a.validTo) > now));
@@ -170,7 +191,7 @@ export async function openWorkspace(conn: Db, auth: AuthContext, opts: { seat?: 
     issue = asked.startsWith(PREVIEW) ? R.PREVIEW_READ_ONLY
       : rows.some((r) => r.revoked && (r.id === asked || seatIdOf(r.role ?? `tenant:${r.tenant_role_id}`, raw.get(`ura:${r.id}`)!) === asked)) ? R.SEAT_REVOKED : R.SEAT_UNKNOWN;
   } else if (hit && !hit.selectable) issue = hit.reason;
-  return { conn, auth, tenantId: auth.tenantId, userId, now, businessDate: opts.businessDate ?? businessDay(now), snapshot: snap, treeVersion: info ? sha(info) : 'unavailable', seats, current: hit?.selectable ? hit : null, issue };
+  return { conn, auth, tenantId: auth.tenantId, userId, now, businessDate: opts.businessDate ?? businessDay(now), snapshot: snap, treeVersion: info ? sha(treePart(info, seats)) : 'unavailable', seats, current: hit?.selectable ? hit : null, issue };
 }
 
 /**
