@@ -29,6 +29,9 @@ Three gaps were reproduced on that commit before any change:
 
 The workspace path closes all three. `allowedScope` itself is left as it is: correcting gaps 1 and 2 there changes what existing tenants see, so that is a separate decision for the owner.
 
+<!-- [2026-12-21 11:17 PM Johnny Chu - Chu Hoàng Anh] L-227 — owner decision -->
+**Update 2026-12-21:** the owner decided to correct `allowedScope` as well (L-227). A deny at one place now removes that place only, an unavailable unit tree raises `NOT_READY`, and "everything except some places" is refused with a pointer to `workspaceWhere`, because its result has no field for exceptions.
+
 ## Decision
 
 1. **A seat is one role at one place**, `<role>@<type>[:<id>]`. It is computed from live assignments, never stored, so renewing an assignment keeps the same seat.
