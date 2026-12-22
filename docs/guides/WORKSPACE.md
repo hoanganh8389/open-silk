@@ -72,7 +72,7 @@ What each answer means:
 
 <!-- [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024) -->
 
-Needs the release after 0.9.9. Your staff list (`WORKSPACE_ROSTER`) is also how the core knows who signs. Keep each account on one person at a time:
+Needs 0.9.10. Your staff list (`WORKSPACE_ROSTER`) is also how the core knows who signs. Keep each account on one person at a time:
 
 - Two people with the same `userId` cannot sign, reopen, hand on a remainder or close it (`WS-PERSON-AMBIGUOUS`). Coverage shows both as `PERSON_AMBIGUOUS`. Fix the link in your list; nothing else needs to change.
 - These steps write `notes.person` into their evidence: `{ state: 'one', ref }`, or `none` / `unknown` / `not_connected` with `ref: null`.
@@ -82,7 +82,7 @@ Needs the release after 0.9.9. Your staff list (`WORKSPACE_ROSTER`) is also how 
 
 <!-- [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) -->
 
-Needs the release after 0.9.9. Give each place its time zone and cut-off:
+Needs 0.9.10. Give each place its time zone and cut-off:
 
 ```js
 import { WORKSPACE_CALENDAR } from '@bizcity/platform/core/workspace/calendar';
@@ -121,7 +121,7 @@ defineDuty({ /* … */ seatRole: 'lead', escalateRole: 'region', carryForward: [
 3. The signer signs with `carryForward` and a reason. Without step 2, or after new figures, the answer is `WS-CARRY-NOT-ACCEPTED`.
 4. The task stays open. Whoever took it closes it with `core.duty.settle`, which runs your `check` again. **Your check must stop reporting the code once the matter is resolved**, for example when the shortage has been booked.
 
-Everything in this section needs the release after 0.9.9: 0.9.9 signs with `carryForward` without a taker and has no `escalateRole`.
+Everything in this section needs 0.9.10: 0.9.9 signs with `carryForward` without a taker and has no `escalateRole`.
 
 Run three operations on a schedule: `core.duty.sync` (create the duties of the day), `core.duty.reevaluate` (late data) and `core.task.escalate` (delays). The workspace mounts all three. Overdue duties and remainders then move to the nearest unit above where someone holds `escalateRole`. Coverage lists `NO_ESCALATION` where nobody does.
 
@@ -182,7 +182,7 @@ node --test                                          # your own tests, on a test
 
 | | 0.9.8 | 0.9.9 |
 |---|---|---|
-| Core migrations | up to 0027 | adds 0028 … 0033 (0034 comes with the release after 0.9.9) |
+| Core migrations | up to 0027 | adds 0028 … 0033 (0034 comes with 0.9.10) |
 | Existing actions and routes | — | unchanged; `core.task.*` may return `assignee: null` (ADR-0022) |
 | Workspace routes | none | only with `workspace: true` |
 | Roles and rights of a tenant | — | unchanged |
