@@ -125,3 +125,12 @@ test('promptDialog danger: nút xác nhận màu nguy hiểm và không phải n
   assert.match(out, /<button[^>]*class="[^"]*danger[^"]*"[^>]*type="button"|<button[^>]*type="button"[^>]*class="[^"]*danger/);
   assert.doesNotMatch(out, /type="submit"/);
 });
+
+// [2026-12-22 02:47 PM Johnny Chu - Chu Hoàng Anh] L1-15 — gửi form (Enter) không xác nhận hộp nguy hiểm; hộp thường vẫn xác nhận bằng Enter như cũ
+test('L1-15 promptDialog / confirmDialog danger: gửi form (Enter) không xác nhận; không danger ⇒ Enter vẫn xác nhận', () => {
+  assert.equal(D.submitConfirms({ kind: 'prompt', danger: true }), false);
+  assert.equal(D.submitConfirms({ kind: 'confirm', danger: true }), false);
+  assert.equal(D.submitConfirms({ kind: 'prompt' }), true);
+  assert.equal(D.submitConfirms({ kind: 'confirm', danger: false }), true);
+  assert.equal(D.submitConfirms({ kind: 'alert' }), true);
+});

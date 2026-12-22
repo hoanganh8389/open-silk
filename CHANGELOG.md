@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 02:48 PM Johnny Chu - Chu Hoàng Anh] L1-15 -->
+- **@bizcity/web-shell (fix):** `promptDialog({ danger: true })` no longer confirms when the user presses Enter in its text field; a dangerous confirm or prompt is confirmed only by clicking its button. Before, the one-field form was still submitted by Enter even though the button was no longer a submit button. New helper `submitConfirms(req)`.
+
 <!-- [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024) -->
 - **Workspace (ADR-0024 amendment 3, behaviour change):** when the app's staff list (`WORKSPACE_ROSTER`) links one account to two people, that account can no longer sign, reopen, hand on a remainder or close it (`WS-PERSON-AMBIGUOUS`), and coverage marks both people `PERSON_AMBIGUOUS`. These steps now write the person into their evidence (`notes.person`: `one`, `none`, `unknown` or `not_connected`). An account not on the list, or a list that cannot answer, does not stop the step. No migration.
 
