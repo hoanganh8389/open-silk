@@ -45,6 +45,10 @@ export type { SubscriberDef, SubscriberContext, EventEnvelope } from '@bizcity/p
 /** Declare a desk template, a data source for its blocks, and a duty with its check. None of them grants a permission. */
 export { defineDesk, defineWorkspaceSource, defineDuty, workspaceRegistry, WORKSPACE_ROSTER } from '@bizcity/platform/core/workspace/registry';
 export type { DutyDef, WorkspaceProviderContext, WorkspaceRoster, WorkspaceSourceContext, WorkspaceSourceDef, WorkspaceSourceResult } from '@bizcity/platform/core/workspace/registry';
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024)
+/** Business day of a place: the port through which the app gives time zone and cut-off, and the same rule for the module's own `business_date`. */
+export { WORKSPACE_CALENDAR, placeDay, businessDayOf, businessDayStart } from '@bizcity/platform/core/workspace/calendar';
+export type { BusinessDayRule, WorkspaceCalendar } from '@bizcity/platform/core/workspace/calendar';
 /** Use a signed duty as a source of a wider one (region from stores). */
 export { dutyAsSource, dutyRef } from '@bizcity/platform/entity/workspace-duty';
 /** Filter for the module's own lists, searches and exports: only the places the person's seats reach. */

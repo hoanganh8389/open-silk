@@ -181,3 +181,14 @@ test('F09 a person without a desk and a store without a person are found on a da
   const c = await ok(get('boss', '/workspace/coverage?businessDate=2027-03-01')); assert.deepEqual([c.people.total, c.people.covered, c.people.gaps.map((g) => [g.ref, g.reasons])], [3, 1, [['E1', ['NO_ACCOUNT']], ['E2', ['NO_SEAT']]]]);
   const s8 = c.duties.gaps.find((g) => g.identity.type === 'store.close-day' && g.identity.place.id === '8'); assert.ok(s8.reasons.includes('NO_HOLDER')); assert.equal((await q("SELECT count(*)::int AS n FROM workspace_duties WHERE business_date = '2027-03-01'"))[0].n, 0);
 });
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — last: it changes the store's cut-off
+test('AC04 a store whose day is still running shows and stamps that day, whatever the date on the wall', { skip }, async () => {
+  // A cut-off two minutes ahead: the store is still in yesterday. Around midnight two minutes ahead is tomorrow, and the case would prove nothing.
+  const vn = new Date(Date.now() + 7 * 3_600_000), ahead = new Date(vn.getTime() + 120_000).toISOString().slice(11, 16); if (ahead < vn.toISOString().slice(11, 16)) return;
+  const yesterday = new Date(vn.getTime() - 86_400_000).toISOString().slice(0, 10), today = vn.toISOString().slice(0, 10);
+  await q('UPDATE store_places SET day_cutoff = $2 WHERE tenant_id = $1 AND id = 7', [A, ahead]);
+  const desk = await ok(get('lead', '/workspace')); assert.deepEqual([desk.context.businessDate, desk.context.calendar], [yesterday, { state: 'place', timeZone: 'Asia/Ho_Chi_Minh', cutoff: ahead, version: null }]);
+  assert.equal((await ok(get('all', '/workspace'))).context.businessDate, today, 'the tenant keeps its own day');
+  const o = await ok(post('dual', '/m/store/orders', { warehouse: '70', customer: 'Em', amount: '5' }, { seat: S.dualKeeper.seat }));
+  assert.equal((await q('SELECT business_date::text AS d FROM store_orders WHERE tenant_id = $1 AND id = $2', [A, o.id]))[0].d, yesterday);
+});

@@ -19,6 +19,7 @@ import { scopeContains } from '../core/authz/engine.js';
 import type { AuthzResourceContext } from '../core/authz/types.js';
 import { authorizeSeat, businessDay, guarded, locatePlace, openWorkspaces, requireSeatAccess, requireSeatOf, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
 import { findDuty, workspaceRegistry, type DutyDef, type WorkspaceProviderContext } from '../core/workspace/registry.js';
+import { dayEnds } from '../core/workspace/calendar.js';
 import { resolveSeat, type SeatColumns, type TaskSeat } from './task-seat.js';
 
 type Row = Record<string, any>;
@@ -107,14 +108,18 @@ export async function expectedDuties(tx: Db, tenantId: string, def: DutyDef, bus
 
 /**
  * Create the duties of a day and one task for each. Safe to run any number of times: the identity decides, not the caller or the holder. Types that cannot tell are returned, not skipped silently.
+ * A duty without its own hour is due when the business day of its place ends. A due time once given is never moved by a later calendar change.
  * @bizcity-role EVT
  */
-export async function syncDuties(tx: Db, tenantId: string, businessDate: string, actor: string): Promise<{ created: number; existing: number; withoutSeat: number; unknownTypes: string[] }> {
-  const out = { created: 0, existing: 0, withoutSeat: 0, unknownTypes: [] as string[] };
+export async function syncDuties(tx: Db, tenantId: string, businessDate: string, actor: string): Promise<{ created: number; existing: number; withoutSeat: number; withoutCalendar: number; unknownTypes: string[] }> {
+  const out = { created: 0, existing: 0, withoutSeat: 0, withoutCalendar: 0, unknownTypes: [] as string[] };
   for (const def of await dutyDefs(tx, tenantId)) {
     const list = await expectedDuties(tx, tenantId, def, businessDate);
     if (!list) { out.unknownTypes.push(def.type); continue; }
     const seat = await dutySeatRole(tx, tenantId, def.seatRole), up = await escalateOf(tx, tenantId, def);
+    // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024), L-232
+    const open = list.filter((d) => !d.dueAt), ends = open.length ? await dayEnds(tx, tenantId, open.map((d) => d.place), businessDate) : undefined;
+    if (ends) open.forEach((d, i) => { d.dueAt = ends[i]!; if (!ends[i]) out.withoutCalendar++; });
     for (const d of list) {
       const ins = await sql<{ id: string }>`INSERT INTO workspace_duties (tenant_id, duty_type, place_type, place_id, business_date, time_window, object_key, step, created_by)
         VALUES (${tenantId}, ${d.type}, ${d.place.type}, ${d.place.id ?? null}, ${businessDate}, ${d.window}, ${d.object}, ${d.step}, ${actor}) ON CONFLICT DO NOTHING RETURNING id::text`.execute(tx);
@@ -124,8 +129,11 @@ export async function syncDuties(tx: Db, tenantId: string, businessDate: string,
       const title = [t('vi', def.titleKey), d.object, d.window, businessDate].filter(Boolean).join(' · ').slice(0, 200);
       await sql`INSERT INTO entity_tasks (tenant_id, ref, title, duty_id, seat_role, seat_tenant_role_id, seat_scope_type, seat_scope_id, escalate_role, escalate_tenant_role_id, due_date, due_at, created_by)
         VALUES (${tenantId}, ${dutyRef(id)}, ${title}, ${id}, ${seat.seat_role}, ${seat.seat_tenant_role_id}, ${d.place.type}, ${d.place.id ?? null}, ${up.escalate_role}, ${up.escalate_tenant_role_id}, ${businessDate}, ${d.dueAt}, ${actor})
-        ON CONFLICT (duty_id) WHERE duty_id IS NOT NULL DO UPDATE SET escalate_role = EXCLUDED.escalate_role, escalate_tenant_role_id = EXCLUDED.escalate_tenant_role_id
-          WHERE entity_tasks.status = 'open' AND entity_tasks.escalate_role IS NULL AND entity_tasks.escalate_tenant_role_id IS NULL AND (EXCLUDED.escalate_role IS NOT NULL OR EXCLUDED.escalate_tenant_role_id IS NOT NULL)`.execute(tx);
+        ON CONFLICT (duty_id) WHERE duty_id IS NOT NULL DO UPDATE SET due_at = coalesce(entity_tasks.due_at, EXCLUDED.due_at),
+          escalate_role = CASE WHEN entity_tasks.escalate_tenant_role_id IS NULL THEN coalesce(entity_tasks.escalate_role, EXCLUDED.escalate_role) END,
+          escalate_tenant_role_id = CASE WHEN entity_tasks.escalate_role IS NULL THEN coalesce(entity_tasks.escalate_tenant_role_id, EXCLUDED.escalate_tenant_role_id) END
+          WHERE entity_tasks.status = 'open' AND ((entity_tasks.due_at IS NULL AND EXCLUDED.due_at IS NOT NULL)
+            OR (entity_tasks.escalate_role IS NULL AND entity_tasks.escalate_tenant_role_id IS NULL AND (EXCLUDED.escalate_role IS NOT NULL OR EXCLUDED.escalate_tenant_role_id IS NOT NULL)))`.execute(tx);
     }
   }
   return out;

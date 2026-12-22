@@ -55,6 +55,8 @@ export const WORKSPACE_REASONS = {
   // [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024) — a remainder needs someone who took it, and closes when the check no longer finds it
   CARRY_NOT_ACCEPTED: 'WS-CARRY-NOT-ACCEPTED',
   CARRY_NOT_SETTLED: 'WS-CARRY-NOT-SETTLED',
+  // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — the app's calendar did not say which business day it is there
+  CALENDAR_UNAVAILABLE: 'WS-CALENDAR-UNAVAILABLE',
 } as const;
 /**
  * One of the `WORKSPACE_REASONS` codes.
@@ -113,6 +115,18 @@ export const WorkspaceScopeSchema = z.discriminatedUnion('kind', [
  */
 export type WorkspaceScope = z.infer<typeof WorkspaceScopeSchema>;
 
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024)
+/**
+ * How the business day was worked out: `place` = the app's rule for that place, `default` = no calendar connected (Vietnam, 00:00), `unknown` = the calendar could not answer, so the date is only a label.
+ * @bizcity-role CTR
+ */
+export const WorkspaceCalendarSchema = z.object({ state: z.enum(['place', 'default', 'unknown']), timeZone: z.string().nullable(), cutoff: z.string().nullable(), version: z.string().nullable() });
+/**
+ * Calendar behind a business date.
+ * @bizcity-role CTR
+ */
+export type WorkspaceCalendarInfo = z.infer<typeof WorkspaceCalendarSchema>;
+
 /**
  * Travels with every read. `contextId` tells whether two results belong to the same person, seat, permissions, unit tree and day; it is not an access licence.
  * @bizcity-role CTR
@@ -120,6 +134,8 @@ export type WorkspaceScope = z.infer<typeof WorkspaceScopeSchema>;
 export const WorkspaceContextSchema = z.object({
   contract: z.literal(WORKSPACE_CONTRACT), contextId: z.string(), permissionVersion: z.number().int(), treeVersion: z.string(),
   seatId: z.string().nullable(), businessDate: Day, asOf: Instant, seatEndsAt: Instant.nullable(),
+  /** Absent when the caller named the day. */
+  calendar: WorkspaceCalendarSchema.optional(),
 });
 /**
  * Context of a workspace read result.

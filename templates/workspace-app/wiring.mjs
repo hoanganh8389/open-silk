@@ -5,6 +5,7 @@ import { registerModulePermissions } from '@bizcity/platform/core/auth';
 import { MASTERDATA } from '@bizcity/platform/core/masterdata-port';
 import { providePort } from '@bizcity/platform/core/ports';
 import { registerRoles } from '@bizcity/platform/core/roles';
+import { WORKSPACE_CALENDAR } from '@bizcity/platform/core/workspace/calendar';
 import { WORKSPACE_ROSTER } from '@bizcity/platform/core/workspace/registry';
 import store from './modules/store/module.mjs';
 
@@ -22,6 +23,14 @@ providePort(MASTERDATA, ({ tx, tenantId }) => ({
       warehouse: pick(ids.warehouse, 'warehouse', (r) => ({ branchId: r.parent_id, branchCode: by.get(r.parent_id)?.code ?? '' })),
       orgUnit: pick(ids.orgUnit, 'org_unit', (r) => ({ code: r.code, path: r.path, branchIds: under(r).map((x) => x.id), branchCodes: under(r).map((x) => x.code) })),
     };
+  },
+}));
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — when the business day of each place begins. A warehouse follows its store; a region and the whole tenant use 00:00 here.
+providePort(WORKSPACE_CALENDAR, ({ tx, tenantId }) => ({
+  async rules(places) {
+    const { rows } = await sql`SELECT p.id::text, coalesce(b.day_cutoff, p.day_cutoff) AS cutoff FROM store_places p LEFT JOIN store_places b ON b.tenant_id = p.tenant_id AND b.id = p.parent_id AND p.kind = 'warehouse'
+      WHERE p.tenant_id = ${tenantId}`.execute(tx), by = new Map(rows.map((r) => [r.id, r.cutoff]));
+    return places.map((p) => { const cutoff = p.type === 'tenant' ? '00:00' : by.get(p.id); return cutoff ? { timeZone: 'Asia/Ho_Chi_Minh', cutoff } : null; });
   },
 }));
 providePort(WORKSPACE_ROSTER, ({ tx, tenantId }) => ({
