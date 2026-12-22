@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 09:12 PM Johnny Chu - Chu Hoàng Anh] DONG-GOP -->
+- **tools: `do-dong-gop.mjs` — đo PR nào thật sự đóng góp (read-only).** Mỗi PR đã merge được chấm bằng chính diff của nó: **góp** = thêm dòng L-xx mới vào `docs/LOI-DA-GAP.md`; **kế thừa** = mã, test hay tài liệu nhắc một bài học đã có trước PR (không tính CHANGELOG, CLAIMS, tệp sinh ở `docs/trust` / `docs/scoreboard`; trong test chỉ tính chú thích và tên test, vì test hay tự dựng dòng sổ giả); **chặn lỗi cũ** = thêm / sửa một test mà sổ ghi là chốt chặn của một lỗi đã có. Repo khác (open-ketoan, open-cake) đo bằng `--so docs/LOI-DA-GAP.md --ten <repo>`: chỉ nhận mã ghi rõ `open-silk L-xx` và chốt chặn `<repo>:<đường>`; sổ đưa vào là bản hiện tại nên mã cũ đã đổi số vẫn có thể bị tính nhầm. Ngày 20–22/12: open-silk 14 / 68 PR, open-ketoan 4 / 295 PR (từ 19/12). Test: `packages/platform/test/do-dong-gop.test.mjs`.
+
 <!-- [2026-12-22 08:42 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024) -->
 - **Workspace (ADR-0024 amendment 5):** each sign and reopen has a confirmation code, its evidence receipt. `core.duty.get` shows `receipt: {evidenceId, hash, at}` on each decision a person made (`null` for recheck). The evidence notes now name the decision, revision and `inputHash` of the check, also on reopen. The closing card of `@bizcity/web-shell` shows the code ("Mã xác nhận") and reads the duty again after a sign or reopen, so the new code appears.
 
