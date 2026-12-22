@@ -50,7 +50,7 @@ test('AT-33 cài mới từ bản đã phát hành → nâng cấp lên bộ ph�
   const pack = spawnSync(process.execPath, [path.join(REPO, 'tools', 'dong-goi.mjs'), VER, tgz, '--goc', goc], { cwd: REPO, encoding: 'utf8', timeout: 400_000 });
   assert.equal(pack.status, 0, (pack.stdout + pack.stderr).slice(-1500));
   // [2026-12-16 03:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b — bộ vừa đóng chưa ký (chữ ký do chủ dự án thêm khi phát hành) ⇒ kiểm trước khi ký
-  const chk = spawnSync(process.execPath, [path.join(REPO, 'tools', 'kiem-ban-phat-hanh.mjs'), tgz, '--json', '--chua-ky'], { encoding: 'utf8' });
+  const chk = spawnSync(process.execPath, [path.join(REPO, 'tools', 'kiem-ban-phat-hanh.mjs'), tgz, '--json', '--chua-ky', '--chua-mig'], { encoding: 'utf8' }); // [2026-12-22 09:52 PM Johnny Chu - Chu Hoàng Anh] BIEN-NHAN-MIG — chưa chạy cổng migration app
   assert.equal(chk.status, 0, chk.stdout + chk.stderr);
   const got = JSON.parse(chk.stdout);
   assert.deepEqual({ ok: got.ok, errors: got.errors, state: got.signature.state }, { ok: true, errors: [], state: 'UNSIGNED' });

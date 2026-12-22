@@ -12,6 +12,7 @@
  *   3. Trỏ mọi phụ thuộc @bizcity/* của app (gốc + workspace + overrides) sang tgz ứng viên, npm install, npm run build, `npm run db:migrate` trên CSDL mới.
  *   4. Hỏng ⇒ chạy lại y hệt trên lõi app đang ghim (mốc nền) để phân loại: hỏng MỚI do lõi ứng viên (thoát 1) hay app hỏng sẵn (thoát 3).
  *   Thoát 0 = ĐẠT · 1 = KHÔNG ĐẠT (hỏng mới) · 2 = dùng sai / thiếu điều kiện · 3 = KHÔNG KẾT LUẬN (hỏng cả trên lõi đang ghim).
+ *   Có --tgz ⇒ ghi biên nhận <thư mục tgz>/migration-app-receipt.json (kết quả + sha256 từng tgz); kiem-ban-phat-hanh đòi biên nhận ĐẠT khi bộ có migration lõi mới.
  *   Lần chạy bị bỏ qua (thiếu CSDL, thiếu app) KHÔNG phải đạt: thoát 2.
  */
 import { spawnSync } from 'node:child_process';
@@ -20,6 +21,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RECEIPT, makeReceipt, tgzHashes } from '../packages/cli/src/release-migration-receipt.mjs';
 
 const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -228,6 +230,12 @@ async function main() {
   const k = classify(a, b);
   const word = { dat: 'ĐẠT', 'hong-moi': 'KHÔNG ĐẠT — hỏng MỚI do lõi ứng viên', 'hong-chua-so': 'KHÔNG ĐẠT (chưa so mốc nền)', 'hong-san': 'KHÔNG KẾT LUẬN — app hỏng cả trên lõi đang ghim' }[k];
   console.log(`KẾT LUẬN: ${word}`);
+  // [2026-12-22 09:50 PM Johnny Chu - Chu Hoàng Anh] BIEN-NHAN-MIG (L-236) — biên nhận cho kiem-ban-phat-hanh (chỉ khi kiểm một bộ đã đóng gói)
+  if (arg('tgz')) {
+    const rec = makeReceipt({ app: path.basename(appRepo), ref, appCommit: sha, coreCommit: coreSha, result: k === 'dat' ? 'ĐẠT' : word, applied: a.applied ?? null, tgz: tgzHashes(tgzDir) });
+    writeFileSync(path.join(tgzDir, RECEIPT), JSON.stringify(rec, null, 2) + '\n');
+    console.log(`  biên nhận: ${path.join(tgzDir, RECEIPT)}`);
+  }
   if (k === 'hong-moi' && a.failing?.source !== 'app') console.log(`  Gợi ý (L-203): tệp lõi ${a.failing?.file ?? '?'} chạy trên CSDL app trước migration app nó cần — app "phủ" migration lõi phải khai tệp này là "chạy" (runLast), hoặc lõi bỏ phụ thuộc đó.`);
   process.exit(EXIT[k]);
 }

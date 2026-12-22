@@ -35,10 +35,11 @@ test('AT-33 ① bộ phát hành tự kiểm ĐẠT; manifest đúng commit, đ�
   assert.deepEqual(readdirSync(A).filter((f) => !f.endsWith('.tgz')).sort(), ['SHA256SUMS', 'release-manifest.json', 'sbom.cdx.json']);
   assert.deepEqual(B.checkRelease(A, { expect: PKGS }), []);
   // [2026-12-16 03:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b — bộ vừa đóng chưa ký: kiểm trước khi ký (--chua-ky) ĐẠT; không cờ ⇒ từ 0.9.1 thiếu chữ ký là lỗi duy nhất
-  const ok = cli(A, '--json', '--chua-ky');
+  // [2026-12-22 09:52 PM Johnny Chu - Chu Hoàng Anh] BIEN-NHAN-MIG — bộ vừa đóng chưa chạy cổng migration app ⇒ --chua-mig (bản có migration lõi mới đòi biên nhận)
+  const ok = cli(A, '--json', '--chua-ky', '--chua-mig');
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
   assert.equal(JSON.parse(ok.stdout).signature.state, 'UNSIGNED');
-  const unsigned = cli(A, '--json');
+  const unsigned = cli(A, '--json', '--chua-mig');
   assert.equal(unsigned.status, 1, unsigned.stdout + unsigned.stderr);
   assert.deepEqual(JSON.parse(unsigned.stdout).errors, ['release signature required from 0.9.1 on: UNSIGNED — no release-manifest.json.sig']);
   const m = JSON.parse(readFileSync(path.join(A, 'release-manifest.json'), 'utf8'));
