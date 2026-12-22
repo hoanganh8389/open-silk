@@ -175,6 +175,16 @@ defineMessages('core', {
     'state.error': 'Error: {message}', 'state.forbidden': 'You do not have permission to view this', 'list.more': '{count} more rows' },
 });
 
+// [2026-12-21 08:31 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — shared with `core.workspace.labels`
+/**
+ * Registered messages of a locale, by namespace; a key without a translation falls back to Vietnamese. `want` null = every namespace.
+ * @bizcity-role UIX
+ */
+export function messagesOf(locale: Locale, want: ReadonlySet<string> | null): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  for (const [name, c] of catalogs) if (!want || want.has(name)) out[name] = { ...(c.vi ?? {}), ...(c[locale] ?? {}) };
+  return out;
+}
 /**
  * Action `core.i18n.catalog` (`GET /api/v1/i18n`) returning UI message catalogs for the resolved locale (requested, user, tenant or default) and namespaces.
  * @bizcity-role UIX
@@ -187,12 +197,7 @@ export const i18nCatalogAction = defineAction({
   async handler(ctx, { locale, ns }) {
     const { locale: chosen, source } = await callerLocale(ctx, locale); // [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — cùng một cách chọn ngôn ngữ với core.meta.* (đóng góp)
     const want = ns === undefined ? null : new Set(Array.isArray(ns) ? ns : ns.split(','));
-    const messages: Record<string, Catalog> = {};
-    for (const [name, c] of catalogs) {
-      if (want && !want.has(name)) continue;
-      messages[name] = { ...(c.vi ?? {}), ...(c[chosen] ?? {}) }; // khoá chưa dịch ⇒ tiếng Việt
-    }
-    return { locale: chosen, source, messages };
+    return { locale: chosen, source, messages: messagesOf(chosen, want) };
   },
 });
 /**

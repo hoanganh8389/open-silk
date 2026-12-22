@@ -41,6 +41,22 @@ export type { NotificationRuleDef, NotifyChannel, ChannelSender, ChannelMessage 
 import type { HookDef } from '@bizcity/platform/core/hooks';
 export type { SubscriberDef, SubscriberContext, EventEnvelope } from '@bizcity/platform/core/events';
 
+// [2026-12-21 07:48 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — Workspace Framework (opensilk_workspace@1): a module declares its desk, data sources and duties; seats, scope, queue, signing and coverage stay in the core
+/** Declare a desk template, a data source for its blocks, and a duty with its check. None of them grants a permission. */
+export { defineDesk, defineWorkspaceSource, defineDuty, workspaceRegistry, WORKSPACE_ROSTER } from '@bizcity/platform/core/workspace/registry';
+export type { DutyDef, WorkspaceProviderContext, WorkspaceRoster, WorkspaceSourceContext, WorkspaceSourceDef, WorkspaceSourceResult } from '@bizcity/platform/core/workspace/registry';
+// [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024)
+/** Business day of a place: the port through which the app gives time zone and cut-off, and the same rule for the module's own `business_date`. */
+export { WORKSPACE_CALENDAR, placeDay, businessDayOf, businessDayStart } from '@bizcity/platform/core/workspace/calendar';
+export type { BusinessDayRule, WorkspaceCalendar } from '@bizcity/platform/core/workspace/calendar';
+/** Use a signed duty as a source of a wider one (region from stores). */
+export { dutyAsSource, dutyRef } from '@bizcity/platform/entity/workspace-duty';
+/** Filter for the module's own lists, searches and exports: only the places the person's seats reach. */
+export { workspaceWhere } from '@bizcity/platform/core/workspace/bind';
+export type { BoundSeat } from '@bizcity/platform/core/workspace/bind';
+export { closingState, dutyKey, overallSourceState, WORKSPACE_CONTRACT, WORKSPACE_FIXTURES, WORKSPACE_REASONS, WORKSPACE_SEAT_HEADER } from '@bizcity/contracts';
+export type { DeskTemplate, DeskTemplateInput, DutyCheckInput, DutyIdentity, DutyView, QueueItem, WorkspaceBlockResult, WorkspaceFigure, WorkspacePlace, WorkspaceReason, WorkspaceScope, WorkspaceSeat, WorkspaceSource } from '@bizcity/contracts';
+
 // ── Lỗi chuẩn (bizcity_errors@1): module ném Errors.*, không tự đặt mã HTTP ────────────────────────────────────────────────
 export { Errors, AppError } from '@bizcity/platform/core/errors';
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G1): máy trạng thái khai báo (documents.workflow) cho chứng từ của module — tệp <loại>.workflow.yaml cạnh mã

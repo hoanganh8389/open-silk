@@ -3,14 +3,14 @@
 // [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — web-shell lớp hiện (ADR-0005): ListScreen / FormSheet / DetailScreen / ScreenRenderer vẽ từ metadata
 // defineScreen (mockup f1 danh sách, f3 tấm form, f2 chi tiết). Mọi đọc / ghi qua `call(actionId, input)` của app; không fetch, không router riêng — trạng thái
 // danh sách nằm trên URL (`search`, `onSearch`). className tiền tố `bz-` để app gắn CSS / token bizcity_ux@1.
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
 // [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — sheet "Nhập từ tệp"
 import { ImportSheet } from './import-sheet.js';
 import { fieldKind } from './field-kinds.js';
 import { extChanged, extEmpty, extInfo, extInitial, extSaveError, isMasked, sourceLabel, type ExtValues } from './extension-model.js';
-import { currentView, normSearch, SAVED_VIEW_NAME_MAX, savedViewsOf, sharedDeleteState, sharedOverwriteWarning, sharedSameName, sharedViewLine, sharedViewsError, sharedViewsOfResult, sharedViewsOff, viewNameError, withoutView, withView, type SharedView, type SharedViews, type ViewAudience } from './saved-views-model.js';
+import { currentView, normSearch, SAVED_VIEW_NAME_MAX, savedViewsOf, sharedDeleteState, sharedOverwriteWarning, sharedSameName, sharedViewLine, sharedViewsError, sharedViewsOfResult, sharedViewsOff, sharedRolesLabel, viewNameError, withoutView, withView, type RoleOption, type SharedView, type SharedViews, type ViewAudience } from './saved-views-model.js';
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — mọi chữ người dùng thấy trong file này đi qua useT() (khoá `shell`); không provider ⇒ tiếng Việt như cũ
 import { shellT, useT, type ShellT } from './i18n.js';
 // [2026-12-08 12:36 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3c — bảng danh sách = DataGrid (chế độ máy chủ)
@@ -831,13 +831,15 @@ export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskR
   const { t } = useT();
   const [tasks, setTasks] = useState<TaskRow[] | null>(initial ?? null);
   const [error, setError] = useState<Err>(null);
-  const load = () => call('core.task.mine', {}).then((r) => setTasks(r?.tasks ?? []), setError);
+  const [cut, setCut] = useState(false);
+  const load = () => call('core.task.mine', {}).then((r) => { setTasks(r?.tasks ?? []); setCut(!!r?.truncated); }, setError);
   useEffect(() => { if (!initial) void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const state = viewState({ rows: tasks, error });
   return (
     <section className="bz-tasks" aria-label={t('tasks.title')}>
       <h1>{t('tasks.title')}</h1>
       <StateBox state={state} error={error} empty={t('tasks.empty')} />
+      {cut && <p className="bz-meta" role="status">{t('ws.queue_truncated')}</p>}
       {state === 'ready' && <ul>{tasks!.map((task) => (
         <li key={task.id} className={task.overdue ? 'bz-task bz-overdue' : 'bz-task'}>
           <button type="button" className="bz-link" onClick={() => onOpen?.(task.ref)}>{task.title}</button>
@@ -985,12 +987,72 @@ export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin, 
 
 // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi ▾" + "💾 Lưu bộ lọc" (mockup f1, f16): bộ lọc đã lưu theo NGƯỜI qua core.me.meta.
 //   App truyền khoá tuỳ chọn cá nhân đã khai (registerUserMetaKeys, kiểu json). Lõi chưa gắn core.me.meta (NOT_FOUND) ⇒ không vẽ phần "Của tôi"; phần dùng chung: G4 bên dưới.
+// [2026-12-22 08:50 AM Võ Hoàng] BL-28 — bộ lọc dùng chung theo vai: ô chọn vai trong khung lưu (app đưa danh sách vai qua SharedRolesProvider), nhãn vai trên danh sách (đóng góp)
+/**
+ * Role checkboxes shown when saving a shared filter: none ticked = the whole organization. Controlled (`value`, `onChange`).
+ * @bizcity-role UIX
+ */
+export function SharedRolePicker({ roles, value, onChange }: { roles: readonly RoleOption[]; value: readonly string[]; onChange: (next: string[]) => void }): ReactElement {
+  const { t } = useT();
+  const flip = (key: string) => onChange(value.includes(key) ? value.filter((k) => k !== key) : [...value, key]);
+  return (
+    <fieldset className="bz-views-roles-pick"><legend>{t('views.roles_legend')}</legend>
+      {roles.map((r) => <label key={r.key}><input type="checkbox" value={r.key} checked={value.includes(r.key)} onChange={() => flip(r.key)} /> {r.label}</label>)}
+      <small className="bz-hint">{t('views.roles_hint')}</small>
+    </fieldset>
+  );
+}
+
+const SharedRolesCtx = createContext<readonly RoleOption[] | undefined>(undefined);
+/**
+ * Roles offered by every `SavedViews` below it when sharing a filter (app loads its role list once, near the root); none = no role choice.
+ * @bizcity-role UIX RNT
+ */
+export function SharedRolesProvider({ roles, children }: { roles: readonly RoleOption[] | undefined; children?: ReactNode }): ReactElement {
+  return <SharedRolesCtx.Provider value={roles}>{children}</SharedRolesCtx.Provider>;
+}
+
+/** Vai đang chọn trong khung lưu: danh sách vai của provider, phần thêm vào lời gọi lưu, đặt lại khi mở menu. */
+function useRolePick(): { roles: readonly RoleOption[] | undefined; pick: string[]; setPick: (v: string[]) => void; extra: { roles?: string[] } } {
+  const roles = useContext(SharedRolesCtx);
+  const [pick, setPick] = useState<string[]>([]);
+  return { roles, pick, setPick, extra: roles?.length && pick.length ? { roles: pick } : {} };
+}
+
+/** Ô chọn vai chỉ khi đang lưu dùng chung, có quyền, và app có đưa vai. */
+function SharedRoleChoice({ aud, canShare, rp }: { aud: ViewAudience; canShare: boolean; rp: ReturnType<typeof useRolePick> }): ReactElement | null {
+  return aud === 'tenant' && canShare && rp.roles?.length ? <SharedRolePicker roles={rp.roles} value={rp.pick} onChange={rp.setPick} /> : null;
+}
+
+/** "Ai thấy" trong khung lưu (Q-V-1: một nút, chọn ở khung lưu; chi nhánh khoá kèm lý do — Q-V-3), rồi ô chọn vai khi lưu dùng chung. */
+function AudienceChoice({ mine, aud, setAud, canShare, ready, rp }: { mine: boolean; aud: ViewAudience; setAud: (a: ViewAudience) => void; canShare: boolean; ready: boolean; rp: ReturnType<typeof useRolePick> }): ReactElement {
+  const { t } = useT();
+  const writeLock = t('views.write_lock'), branchLock = t('views.branch_lock');
+  return (<>
+    <fieldset className="bz-views-aud"><legend>{t('views.audience')}</legend>
+      {mine && <label><input type="radio" name="bz-views-aud" checked={aud === 'me'} onChange={() => setAud('me')} /> {t('views.audience_me')}</label>}
+      <label className={canShare ? undefined : 'bz-off'} title={canShare ? undefined : writeLock}><input type="radio" name="bz-views-aud" checked={aud === 'tenant'} disabled={!canShare} onChange={() => setAud('tenant')} /> {t('views.audience_tenant')}{!canShare && <small> — {ready ? writeLock : t('views.shared_unread')}</small>}</label>
+      <label className="bz-off" title={branchLock}><input type="radio" name="bz-views-aud" disabled /> {t('views.audience_branch')} <small>— {branchLock}</small></label>
+    </fieldset>
+    <SharedRoleChoice aud={aud} canShare={canShare} rp={rp} />
+  </>);
+}
+
+/** Nhãn vai của một bộ lọc dùng chung trên danh sách; không vai ⇒ không vẽ. */
+function SharedRolesTag({ view, roles }: { view: SharedView; roles?: readonly RoleOption[] }): ReactElement | null {
+  const { t } = useT();
+  const line = sharedRolesLabel(view.roles, roles);
+  return line ? <span className="bz-views-br bz-views-roles">{t('views.roles_tag', { roles: line })}</span> : null;
+}
+
 /**
  * Saved-filters menu: personal views stored under `viewsKey` via `core.me.meta` and shared tenant views from `core.views.shared.list`, with save and apply.
+ * Roles offered when sharing come from `SharedRolesProvider`; without one there is no role choice (as before).
  * @bizcity-role UIX DAT
  */
 export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: ScreenMeta; call: Call; viewsKey: string; search: string; onSearch: (s: string) => void }): ReactElement | null {
   const { t } = useT();
+  const rp = useRolePick();
   const [value, setValue] = useState<unknown>(undefined);
   const [state, setState] = useState<'loading' | 'ready' | 'off' | 'error'>('loading');
   const [open, setOpen] = useState(false);
@@ -1040,7 +1102,7 @@ export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: S
     if (wantAud === 'me') { const r = withView(value, meta.key, naming, normSearch(search, meta), t); if ('error' in r) { setErr(r.error); return; } save(r.value, () => { setNaming(null); setOpen(false); }); return; }
     const bad = viewNameError(naming, t); if (bad) { setErr(bad); return; }
     setBusy(true); setErr(null);
-    call('core.views.shared.save', { screen: meta.key, name: naming.trim(), search: normSearch(search, meta), scope: 'tenant' })
+    call('core.views.shared.save', { screen: meta.key, name: naming.trim(), search: normSearch(search, meta), scope: 'tenant', ...rp.extra })
       .then(() => { setBusy(false); setNaming(null); setOpen(false); setSTick((t) => t + 1); }, failed('lưu'));
   };
   const removeShared = (v: SharedView) => {
@@ -1053,10 +1115,9 @@ export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: S
   //   tên bộ lọc, mã chi nhánh, mã quyền và câu của máy chủ giữ nguyên
   const label = hasShared ? t('views.button_shared') : t('views.button');
   const apply = (s: string) => { setOpen(false); onSearch(s ? `?${s}` : ''); };
-  const writeLock = t('views.write_lock'), branchLock = t('views.branch_lock');
   return (
     <span className="bz-views">
-      <button type="button" className="bz-views-btn" aria-haspopup="true" aria-expanded={open} disabled={loading} onClick={() => { setOpen(!open); setNaming(null); setErr(null); setDelShared(null); setAud('me'); }}>
+      <button type="button" className="bz-views-btn" aria-haspopup="true" aria-expanded={open} disabled={loading} onClick={() => { setOpen(!open); setNaming(null); setErr(null); setDelShared(null); setAud('me'); rp.setPick([]); }}>
         {label}{loading ? ' …' : mine && state === 'error' && !hasShared ? t('views.read_failed_suffix') : cur ? `: ${cur.name}` : ''} ▾</button>
       {open && <div className="bz-views-pop" role="menu" aria-label={hasShared ? t('views.menu_label_shared') : t('views.menu_label')}>
         {mine && <div className="bz-views-sec" data-part="mine">
@@ -1078,7 +1139,7 @@ export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: S
             const del = sharedDeleteState(x, shared.canWrite, t);
             return (
               <li key={`${x.scope}:${x.branchId ?? ''}:${x.name}`} data-scope={x.scope} aria-current={curShared === x || undefined}>
-                <button type="button" role="menuitem" onClick={() => apply(x.search)}>{x.name}<small>{x.scope === 'branch' && <span className="bz-views-br">{t('views.branch_tag', { code: x.branchCode ?? '' })}</span>}{sharedViewLine(x, t)}</small></button>
+                <button type="button" role="menuitem" onClick={() => apply(x.search)}>{x.name}<small>{x.scope === 'branch' && <span className="bz-views-br">{t('views.branch_tag', { code: x.branchCode ?? '' })}</span>}<SharedRolesTag view={x} roles={rp.roles} />{sharedViewLine(x, t)}</small></button>
                 {del === 'del'
                   ? <button type="button" className="bz-views-del" aria-label={t('views.shared_delete', { name: x.name })} disabled={busy} onClick={() => { setDelShared(x); setNaming(null); setErr(null); }}>✕</button>
                   : del !== null && <button type="button" className="bz-views-del" aria-label={t('views.delete', { name: x.name })} disabled title={del}>✕</button>}
@@ -1095,11 +1156,7 @@ export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: S
           : <form className="bz-views-form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
               <label htmlFor="bz-views-name">{t('views.name_label')}</label>
               <input id="bz-views-name" value={naming} maxLength={SAVED_VIEW_NAME_MAX} onChange={(e) => setNaming(e.target.value)} />
-              {hasShared && <fieldset className="bz-views-aud"><legend>{t('views.audience')}</legend>
-                {mine && <label><input type="radio" name="bz-views-aud" checked={wantAud === 'me'} onChange={() => setAud('me')} /> {t('views.audience_me')}</label>}
-                <label className={canShare ? undefined : 'bz-off'} title={canShare ? undefined : writeLock}><input type="radio" name="bz-views-aud" checked={wantAud === 'tenant'} disabled={!canShare} onChange={() => setAud('tenant')} /> {t('views.audience_tenant')}{!canShare && <small> — {sState === 'ready' ? writeLock : t('views.shared_unread')}</small>}</label>
-                <label className="bz-off" title={branchLock}><input type="radio" name="bz-views-aud" disabled /> {t('views.audience_branch')} <small>— {branchLock}</small></label>
-              </fieldset>}
+              {hasShared && <AudienceChoice mine={mine} aud={wantAud} setAud={setAud} canShare={canShare} ready={sState === 'ready'} rp={rp} />}
               {same && <p className="bz-views-warn" role="status">{sharedOverwriteWarning(same, t)}</p>}
               <span><button type="button" onClick={() => { setNaming(null); setErr(null); }}>{t('common.cancel')}</button><button type="submit" className="bz-primary" disabled={busy || (wantAud === 'tenant' && !canShare)} aria-busy={busy}>{wantAud === 'tenant' ? t('views.save_shared') : t('common.save')}</button></span>
             </form>)}

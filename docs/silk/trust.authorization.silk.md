@@ -57,6 +57,7 @@ action trái quyền bị từ chối và không có hiệu ứng. Trust Silk g�
 - Test nền liên quan: `packages/platform/test/l1-14-quyen-nem-dung-buoc.test.mjs`
 - Test nền liên quan: `packages/platform/test/l1-02-uy-quyen-theo-gio.test.mjs`
 - Test nền liên quan: `packages/platform/test/l1-05-bang-chung-tham-quyen.test.mjs`
+- Test nền liên quan: `packages/platform/test/wsf-1-cua-ghe.test.mjs`
 
 ## Dùng lại
 

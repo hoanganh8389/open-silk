@@ -102,7 +102,23 @@ export function currentView(views: SavedView[], search: string, meta: ScreenMeta
  * Shared saved view from `core.views.shared.list`: name, query string, tenant or branch scope with branch id / code, author and save time.
  * @bizcity-role CTR UIX
  */
-export interface SharedView { name: string; search: string; scope: 'tenant' | 'branch'; branchId: string | null; branchCode: string | null; by: string | null; at: string | null }
+// [2026-12-22 08:50 AM Võ Hoàng] BL-28 — `roles`: mã vai được dùng bộ lọc (trống / không có = mọi người trong phạm vi) (đóng góp)
+export interface SharedView { name: string; search: string; scope: 'tenant' | 'branch'; branchId: string | null; branchCode: string | null; roles?: string[]; by: string | null; at: string | null }
+
+/**
+ * A role the app offers when sharing a filter by role: key (as stored on the user) and display label.
+ * @bizcity-role CTR UIX
+ */
+export interface RoleOption { key: string; label: string }
+
+/**
+ * Display line for the roles of a shared filter ("Kế toán, Thủ kho"); unknown keys show as the key; no roles = ''.
+ * @bizcity-role UIX
+ */
+export function sharedRolesLabel(roles: readonly string[] | undefined, options: readonly RoleOption[] = []): string {
+  const name = new Map(options.map((o) => [o.key, o.label]));
+  return (roles ?? []).map((r) => name.get(r) ?? r).join(', ');
+}
 /**
  * Shared saved views list with whether the current user may write shared views.
  * @bizcity-role CTR UIX
@@ -135,7 +151,8 @@ export function sharedViewsOfResult(r: unknown): SharedViews {
   const items = (Array.isArray(o.items) ? o.items : []).flatMap((x): SharedView[] => {
     const v = (x ?? {}) as Record<string, unknown>;
     if (typeof v.name !== 'string' || typeof v.search !== 'string') return [];
-    return [{ name: v.name, search: v.search, scope: v.scope === 'branch' ? 'branch' : 'tenant', branchId: str(v.branchId), branchCode: str(v.branchCode), by: str(v.by), at: str(v.at) }];
+    const roles = Array.isArray(v.roles) ? v.roles.filter((r): r is string => typeof r === 'string') : [];
+    return [{ name: v.name, search: v.search, scope: v.scope === 'branch' ? 'branch' : 'tenant', branchId: str(v.branchId), branchCode: str(v.branchCode), roles, by: str(v.by), at: str(v.at) }];
   });
   return { items, canWrite: o.canWrite === true };
 }

@@ -1,0 +1,20 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "sample.store",
+  "key": "store",
+  "kind": "module",
+  "version": "1.0.0",
+  "label": "Store",
+  "description": "Sample module of the Workspace Framework: orders of two stores, a stock count and a day closing.",
+  "owners": ["@opensilk-examples"],
+  "standard": "^1.0",
+  "requires": { "capabilities": [] },
+  "permissions": [
+    { "key": "store:read", "label": "See orders" },
+    { "key": "store:cost-read", "label": "See cost" },
+    { "key": "store:order-create", "label": "Create orders", "operation": "create" },
+    { "key": "store:sign", "label": "Sign a closing", "operation": "approve", "separation": "not_creator" },
+    { "key": "store:reopen", "label": "Reopen a closing", "operation": "approve" }
+  ],
+  "actions": ["store.order.create", "store.order.list", "store.order.export"]
+}

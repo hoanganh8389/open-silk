@@ -1895,6 +1895,9 @@
           "names": [
             "L1-C04"
           ]
+        },
+        {
+          "file": "packages/platform/test/wsf-1-cua-ghe.test.mjs"
         }
       ],
       "plan": "P2 lát 1: đột biến khai nhầm quyền lập phiếu",

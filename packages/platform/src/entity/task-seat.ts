@@ -1,8 +1,8 @@
 // @bizcity-layer P view
 // [2026-12-20 11:20 PM Johnny Chu - Chu Hoàng Anh] L1-07 (ADR-0022) — "ghế" = vai trò @ phạm vi: ai đang giữ ghế tính từ lần gán còn hiệu lực, không có bảng vị trí
-import { sql, type Kysely } from 'kysely';
+import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { ORG_PATH_SEP, scopeContains } from '../core/authz/engine.js';
-import { loadAuthzSnapshot, TENANT_ROLE_PREFIX, type AuthzSnapshot } from '../core/authz/store.js';
+import { loadAuthzSnapshot, loadAuthzSnapshots, TENANT_ROLE_PREFIX, type AuthzSnapshot } from '../core/authz/store.js';
 import { SYSTEM_ROLE_PREFIX } from '../core/authz/legacy.js';
 import type { AuthzResourceContext } from '../core/authz/types.js';
 import type { Db } from '../db/client.js';
@@ -37,6 +37,13 @@ async function locate(tx: unknown, tenantId: string, seats: readonly SeatColumns
     return n?.path && !n.path.endsWith(ORG_PATH_SEP) ? { orgPath: n.path } : null;
   };
 }
+
+// [2026-12-21 07:38 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024) — the workspace queue locates seats by the same rule
+/**
+ * Where each seat is, for a list of tasks; a seat that cannot be located maps to null.
+ * @bizcity-role GRD
+ */
+export const locateSeats = (tx: unknown, tenantId: string, seats: readonly SeatColumns[]): Promise<(c: SeatColumns) => AuthzResourceContext | null> => locate(tx, tenantId, seats);
 
 /** Holds the seat now: an active role, an assignment inside its window with purpose `operate` or `approve`, whose scope contains the seat. */
 function holds(snap: AuthzSnapshot, seat: SeatColumns, where: AuthzResourceContext | null, now: Date): boolean {
@@ -131,16 +138,46 @@ export async function levelsOf(tx: unknown, tenantId: string, c: SeatColumns): P
  * Holds the role AT a level. Judged by the assignment's OWN scope (the first in its list: the unit, branch or warehouse it was given for),
  * so a regional manager does not count as the branch's manager just because the region contains the branch.
  */
-function holdsAtLevel(snap: AuthzSnapshot, roleId: string, level: string, now: Date): boolean {
-  if (!snap.roles.get(roleId)?.isActive) return false;
-  return snap.assignments.some((a) => {
+const holdsAtLevel = (snap: AuthzSnapshot, roleId: string, level: string, now: Date): boolean => levelsHeld(snap, now).some((x) => x.roleId === roleId && x.level === level);
+/** An assignment that lets the person do or approve work now. */
+const working = (snap: AuthzSnapshot, a: AuthzSnapshot['assignments'][number], now: Date): boolean => !!snap.roles.get(a.roleId)?.isActive && !a.revokedAt
+  && (!a.validFrom || new Date(a.validFrom) <= now) && (!a.validTo || new Date(a.validTo) > now) && a.purposes.some((p) => p === 'operate' || p === 'approve');
+/** Every (role, level) pair the person holds now; the level is spelled as in `escalated_level`. */
+function levelsHeld(snap: AuthzSnapshot, now: Date): { roleId: string; level: string }[] {
+  return snap.assignments.flatMap((a) => {
     const own = a.scopes[0];
-    if (a.roleId !== roleId || !own || a.revokedAt || (a.validFrom && new Date(a.validFrom) > now) || (a.validTo && new Date(a.validTo) <= now)) return false;
-    if (!a.purposes.some((p) => p === 'operate' || p === 'approve')) return false;
-    if (level === 'all') return own.kind === 'all';
-    const [kind, ...rest] = level.split(':'), v = rest.join(':');
-    return (kind === 'org' && own.kind === 'org_unit' && own.path === v) || (kind === 'branch' && own.kind === 'branch' && own.id === v) || (kind === 'warehouse' && own.kind === 'warehouse' && own.id === v);
+    if (!own || !working(snap, a, now)) return [];
+    const level = own.kind === 'all' ? 'all' : own.kind === 'org_unit' ? `org:${own.path}` : own.kind === 'branch' || own.kind === 'warehouse' ? `${own.kind}:${own.id}` : null;
+    return level ? [{ roleId: a.roleId, level }] : [];
   });
+}
+
+// [2026-12-21 10:09 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024), L-230 — the person's own conditions go into the query. Reading the first N rows of everybody and filtering afterwards lost work without a word.
+/**
+ * SQL conditions on `entity_tasks` for one person: `role` = tasks of a role they hold somewhere (check the place with `seatsHeld`), `escalated` = exactly the escalated tasks they receive.
+ * @bizcity-role GRD
+ */
+export async function heldFilters(tx: unknown, tenantId: string, userId: string): Promise<{ role: RawBuilder<boolean>; escalated: RawBuilder<boolean> }> {
+  const snap = await loadAuthzSnapshot(tx as Db, tenantId, userId), now = new Date(), up = levelsHeld(snap, now);
+  const keys = (prefix: string) => [...new Set(snap.assignments.filter((a) => a.roleId.startsWith(prefix) && working(snap, a, now)).map((a) => a.roleId.slice(prefix.length)))];
+  return {
+    role: sql<boolean>`(seat_role = ANY(${keys(SYSTEM_ROLE_PREFIX)}::text[]) OR seat_tenant_role_id = ANY(${keys(TENANT_ROLE_PREFIX)}::bigint[]))`,
+    escalated: sql<boolean>`EXISTS (SELECT 1 FROM unnest(${up.map((x) => x.roleId)}::text[], ${up.map((x) => x.level)}::text[]) AS h(role, level)
+      WHERE h.level = escalated_level AND h.role = COALESCE(${SYSTEM_ROLE_PREFIX}::text || escalate_role, ${TENANT_ROLE_PREFIX}::text || escalate_tenant_role_id))`,
+  };
+}
+/**
+ * Is there anybody among `userIds` who would receive an escalation of this role from this seat? Answers for many seats with one read of the people.
+ * @bizcity-role GRD
+ */
+export async function escalationReach(tx: unknown, tenantId: string, userIds: readonly string[]): Promise<(role: EscalationColumns, seat: SeatColumns) => Promise<boolean>> {
+  const now = new Date(), held = new Set([...(await loadAuthzSnapshots(tx as Db, tenantId, userIds)).values()].flatMap((s) => levelsHeld(s, now).map((x) => `${x.roleId}|${x.level}`)));
+  const levels = new Map<string, string[] | null>();
+  return async (role, seat) => {
+    const k = `${seat.seat_scope_type}:${seat.seat_scope_id}`;
+    if (!levels.has(k)) levels.set(k, await levelsOf(tx, tenantId, seat));
+    return (levels.get(k) ?? []).some((l) => held.has(`${escRoleId(role)}|${l}`));
+  };
 }
 
 /** Active users holding the escalation role at `level` now (at most `limit`). */

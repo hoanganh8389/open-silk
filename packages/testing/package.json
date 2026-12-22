@@ -20,6 +20,10 @@
       "types": "./dist/conformance/index.d.ts",
       "import": "./dist/conformance/index.js"
     },
+    "./workspace": {
+      "types": "./dist/workspace/index.d.ts",
+      "import": "./dist/workspace/index.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -50,6 +54,7 @@
   ],
   "bin": {
     "bizcity-evidence": "./bin/bizcity-evidence.mjs",
-    "bizcity-test": "./bin/bizcity-test.mjs"
+    "bizcity-test": "./bin/bizcity-test.mjs",
+    "bizcity-workspace": "./bin/bizcity-workspace.mjs"
   }
 }
