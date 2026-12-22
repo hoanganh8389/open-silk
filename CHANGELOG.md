@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024) -->
+- **Workspace (ADR-0024 amendment 4):** `core.workspace.day` counts one business day of a duty type over the places that should close it and that the chosen seat can see: clean, carried, blocked, waiting, recheck, and never created. The rules are those of `day` in the `bizcity_accountability@1` standard. The denominator is the app's `expected`, not what arrived. A schedule that cannot tell, names a place twice, or both opens and closes it, gives `measured: false` with the reason. `expected` may mark a place `off` with a reason: no duty is created for it, and the count lists it apart. Read only; no migration.
+
 <!-- [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024) -->
 - **Workspace (ADR-0024 amendment 3, behaviour change):** when the app's staff list (`WORKSPACE_ROSTER`) links one account to two people, that account can no longer sign, reopen, hand on a remainder or close it (`WS-PERSON-AMBIGUOUS`), and coverage marks both people `PERSON_AMBIGUOUS`. These steps now write the person into their evidence (`notes.person`: `one`, `none`, `unknown` or `not_connected`). An account not on the list, or a list that cannot answer, does not stop the step. No migration.
 

@@ -7,7 +7,7 @@
  */
 import { createHash } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
-import { closingState, DutyCheckSchema, dutyKey, overallSourceState, WORKSPACE_REASONS as R, type DutyCheck, type DutyIdentity, type DutyView, type WorkspacePlace } from '@bizcity/contracts';
+import { closingState, DutyCheckSchema, dutyKey, type DayCount, overallSourceState, WORKSPACE_REASONS as R, type DutyCheck, type DutyIdentity, type DutyView, type WorkspacePlace } from '@bizcity/contracts';
 import { asModuleRole } from '../db/module-db.js';
 import type { Db } from '../db/client.js';
 import { Errors } from '../core/errors.js';
@@ -17,7 +17,7 @@ import { isKnownRole } from '../core/roles.js';
 import { t } from '../core/i18n.js';
 import { scopeContains } from '../core/authz/engine.js';
 import type { AuthzResourceContext } from '../core/authz/types.js';
-import { authorizeSeat, businessDay, guarded, locatePlace, openWorkspaces, requireSeatAccess, requireSeatOf, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
+import { authorizeSeat, businessDay, guarded, locatePlace, locatePlaces, openWorkspaces, seatScope, seatSees, requireSeatAccess, requireSeatOf, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
 import { findDuty, workspaceRegistry, type DutyDef, type WorkspaceProviderContext } from '../core/workspace/registry.js';
 import { dayEnds } from '../core/workspace/calendar.js';
 import { resolveSeat, type SeatColumns, type TaskSeat } from './task-seat.js';
@@ -102,7 +102,7 @@ export async function escalateOf(tx: Db, tenantId: string, def: DutyDef): Promis
 export async function expectedDuties(tx: Db, tenantId: string, def: DutyDef, businessDate: string): Promise<(DutyIdentity & { dueAt: string | null })[] | null> {
   const got = await guarded(tx, () => def.expected(providerContext(tx, tenantId, businessDate, def.type.split('.')[0]!)));
   if (!got.ok || !got.value) return null;
-  const list = got.value.map((x) => ({ type: def.type, place: x.place, businessDate, window: x.window ?? '', object: x.object ?? '', step: x.step ?? '', dueAt: x.dueAt ?? null }));
+  const list = got.value.filter((x) => !x.off).map((x) => ({ type: def.type, place: x.place, businessDate, window: x.window ?? '', object: x.object ?? '', step: x.step ?? '', dueAt: x.dueAt ?? null }));
   return [...new Map(list.map((x) => [dutyKey(x), x])).values()];
 }
 
@@ -303,6 +303,52 @@ async function sees(ws: Workspace, def: DutyDef, where: AuthzResourceContext): P
   for (const s of ws.current ? [ws.current] : ws.seats.filter((x) => x.selectable)) for (const p of ['operate', 'approve', 'report'] as const) if ((await authorizeSeat(ws, s, def.permission, where, p)).allowed) return true;
   return false;
 }
+// [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024)
+const NOT_COUNTED = { expected: null, counts: null, followUp: null, notEffective: null, green: false, excluded: [], points: [], missing: [], unexpected: [] };
+/** Place of the day count: the five states of the standard, from the Workspace state. */
+function dayState(st: ReturnType<typeof closingState>['state'], carried: readonly string[] | null): DayCount['points'][number]['state'] {
+  return st === 'signed' ? (carried?.length ? 'carried' : 'clean') : st === 'ready' ? 'waiting' : st === 'needs_recheck' ? 'recheck' : 'blocked';
+}
+/**
+ * Count one business day of a duty type over the places the chosen seat can see (purpose `report`). The denominator is the app's schedule (`expected`), never what arrived:
+ * a schedule that cannot tell, names a place twice, or both opens and closes one, gives no count. Each place counts once. Duties that are no longer in the schedule are named, not counted.
+ * @bizcity-role EVT TRS
+ */
+export async function countDay(ws: Workspace, type: string, businessDate: string): Promise<Omit<DayCount, 'context'>> {
+  const seat = requireSeatOf(ws), def = await defOf(ws.conn, ws.tenantId, type), base = { type, businessDate };
+  const scope = await seatScope(ws, seat, def.permission, 'report');
+  if (scope.kind === 'empty') throw workspaceError('forbidden', scope.reason, 'Ghế này không xem được loại nghĩa vụ này');
+  const no = (why: string) => ({ ...base, ...NOT_COUNTED, measured: false, why });
+  if (scope.kind === 'unknown') return no('Chưa xác định được phạm vi của ghế');
+  const got = await guarded(ws.conn, () => def.expected(providerContext(ws.conn, ws.tenantId, businessDate, def.type.split('.')[0]!)));
+  if (!got.ok || !got.value) return no('Lịch của app chưa trả lời được những nơi phải chốt ngày này');
+  const items = got.value.map((x) => ({ x, key: dutyKey({ type, place: x.place, businessDate, window: x.window ?? '', object: x.object ?? '', step: x.step ?? '' }) }));
+  const open = items.filter((i) => !i.x.off), off = items.filter((i) => i.x.off);
+  const twice = open.filter((i, n) => open.findIndex((j) => j.key === i.key) !== n).map((i) => i.key);
+  if (twice.length) return no(`Lịch nêu một nơi hai lần: ${[...new Set(twice)].join(', ')}`);
+  const both = off.filter((i) => open.some((j) => j.key === i.key)).map((i) => i.key);
+  if (both.length) return no(`Lịch vừa mở vừa nghỉ một nơi: ${both.join(', ')}`);
+  const rows = await sql<Row>`SELECT d.*, r.source_state, r.check_state, x.kind, x.carried_forward FROM workspace_duties d
+    LEFT JOIN LATERAL (SELECT source_state, check_state FROM workspace_check_runs WHERE duty_id = d.id ORDER BY id DESC LIMIT 1) r ON true
+    LEFT JOIN LATERAL (SELECT kind, carried_forward FROM workspace_decisions WHERE duty_id = d.id ORDER BY id DESC LIMIT 1) x ON true
+    WHERE d.tenant_id = ${ws.tenantId} AND d.duty_type = ${type} AND d.business_date = ${businessDate} ORDER BY d.id`.execute(ws.conn).then((r) => r.rows.map((d) => ({ d, key: dutyKey(identityOf(d)) })));
+  const placeKey = (p: WorkspacePlace) => `${p.type}:${p.id ?? ''}`;
+  let where: Map<string, AuthzResourceContext | null>;
+  try { where = await locatePlaces(ws.conn, ws.tenantId, [...items.map((i) => i.x.place), ...rows.map((r) => identityOf(r.d).place)]); } catch { return no('Chưa đọc được cây đơn vị / kho'); }
+  // A place the tree does not know is seen only by a seat over the whole tenant: it must not vanish from the head office's count.
+  const visible = (p: WorkspacePlace) => { const w = where.get(placeKey(p)); return w ? seatSees(scope, w) : scope.kind === 'all'; };
+  const byKey = new Map(rows.map((r) => [r.key, r.d]));
+  const points = open.filter((i) => visible(i.x.place)).map((i) => {
+    const d = byKey.get(i.key), st = d && closingState({ source: d.source_state ?? 'unknown', check: d.check_state ?? 'not_run', decision: d.kind ?? 'none' }).state;
+    return { key: i.key, place: i.x.place, state: d ? dayState(st!, d.carried_forward) : 'unknown' as const, dutyId: d ? String(d.id) : null };
+  });
+  const counts = Object.fromEntries(['clean', 'carried', 'blocked', 'waiting', 'recheck', 'unknown'].map((s) => [s, points.filter((p) => p.state === s).length])) as DayCount['counts'] & {};
+  const listed = new Set(items.map((i) => i.key)), n = points.length;
+  const unexpected = rows.filter((r) => !listed.has(r.key) && visible(identityOf(r.d).place)).map((r) => r.key);
+  return { ...base, measured: true, why: null, green: n > 0 && counts.clean === n && !unexpected.length, expected: n, counts, followUp: n - counts.clean, notEffective: n - counts.clean - counts.carried,
+    excluded: off.filter((i) => visible(i.x.place)).map((i) => ({ key: i.key, place: i.x.place, reason: i.x.off! })), points, missing: points.filter((p) => p.state === 'unknown').map((p) => p.key), unexpected };
+}
+
 /**
  * Read one duty with its history, for someone allowed to see it.
  * @bizcity-role DOC

@@ -60,7 +60,9 @@ export interface DutyDef {
   /** Right to reopen after signing. Without it nobody can. */
   reopenPermission?: string;
   /** Duties due that day, from the organisation (stores, warehouses), not from documents. `null` = cannot be told now: reported as not measured. */
-  expected(ctx: WorkspaceProviderContext): Promise<readonly { place: WorkspacePlace; window?: string; object?: string; step?: string; dueAt?: string }[] | null>;
+  expected(ctx: WorkspaceProviderContext): Promise<readonly { place: WorkspacePlace; window?: string; object?: string; step?: string; dueAt?: string; off?: string }[] | null>;
+  // [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024)
+  /* `off`: this place does not have to close that day, and why (closed for a holiday, not open yet). No duty is created; the day count lists it apart, with the reason. */
   /** Compare the real records. Runs on the server for every check, and again inside the signing transaction. */
   check(ctx: WorkspaceProviderContext, duty: DutyIdentity & { id: string }): Promise<DutyCheckInput>;
   /** Codes of differences that may be carried forward when signing, each named by the signer with a reason, after someone has taken the remainder (`core.duty.carry`). `check` must stop reporting the code once it is resolved: that is what closes the remainder. Default: none. */
