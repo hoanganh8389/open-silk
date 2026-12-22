@@ -89,6 +89,16 @@ GET /api/v1/workspace/day?type=store.close-day&seat=<seat>&businessDate=2026-12-
 
 To leave a place out for a day, return it from `expected` with a reason: `{ place, step: 'close', off: 'closed for Tết' }`. Leaving it out silently makes it disappear from the count.
 
+### The confirmation code of a closing
+
+<!-- [2026-12-22 08:42 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024) -->
+
+Needs the release after 0.9.9. Every signature and every reopening has a confirmation code: the evidence receipt of that write. The signer gets it in `meta.receipt`; `core.duty.get` shows it on each decision as `receipt: {evidenceId, hash, at}`. The closing card shows "Mã xác nhận #<evidence>·<first 12 characters of the hash>", with the full hash on hover.
+
+To check a code, read the evidence: `GET /api/v1/evidence/<evidenceId>`. The `hash` must equal the code, and `verify.hashValid` must be true. Its notes say what was confirmed: decision, revision, `inputHash` of the check, seat and person.
+
+A decision the system marked ("data changed after signing") has no code. The code is a hash in the evidence chain; do not call it a digital signature.
+
 ### One account, one person
 
 <!-- [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024) -->
