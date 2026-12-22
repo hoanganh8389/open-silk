@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 10:56 PM Johnny Chu - Chu Hoàng Anh] SCALE-10K lát 1 -->
+- **Test: one business day over 10,000 places (SCALE-10K, slice 1 of the 10,000-store test).** `packages/platform/test/scale-10k-workspace-day.test.mjs` builds 10,000 branches in 10 regions, creates the day's duties with `core.duty.sync`, and counts it with `core.workspace.day` for the head office (9,900 places to close, 100 off with a reason) and for one region (only its own 990). Each place is counted once. First measurement, from Windows against Postgres in Docker: sync 27.7 s, second sync 41.8 s (one row at a time), head-office count 1.4 s, region count 1.0 s. The time limit (60 s per step) catches quadratic growth, not a slow machine. `S10K_N` runs a smaller tree.
+
 <!-- [2026-12-22 10:47 PM Johnny Chu - Chu Hoàng Anh] TRUST-PREFLIGHT (L-237) -->
 - **tools: `trust-scoreboard --run` stops before running when the environment is incomplete (L-237).** It collects `TEST_DATABASE_URL` and every `requires.env` of the rubric; if any is missing it prints the variable and the checks that need it, and exits 2 without measuring. `--cho-phep-thieu` measures anyway (missing checks are SKIPPED, as before). Before this, a half-copied command ran for ten minutes and produced a low score.
 
