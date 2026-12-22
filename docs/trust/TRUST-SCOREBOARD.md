@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.7-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `41c13f9a1e` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-22T13:57:05.657Z.
+Thước đo **0.7-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `8e89526b77` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-22T15:44:28.174Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
@@ -65,7 +65,7 @@ Không có.
 | `T04.vectors` Vector hợp đồng đồng bộ + định danh (chép từ bizcity-platform) | core | có | 5 | PASS | `packages/platform/test/sync-vectors.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
 | `T04.identity` Vector định danh | core | có | 2 | PASS | `packages/platform/test/identity-vectors.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `T04.matrix-cake` Tương thích với open-cake: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only cake) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only cake --cake ${OPENSILK_CAKE_DIR} --cake-ref origin/main` | mã thoát 0 · open-cake@3b254a02f8 |
-| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 0 · open-ketoan@a004ffe66b |
+| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 0 · open-ketoan@7621b55be8 |
 | `T05.restore` Diễn tập sao lưu → khôi phục, đối soát dữ liệu + lược đồ (TE0-5) | core | có | 6 | PASS | `packages/platform/test/dien-tap-khoi-phuc.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `T05.rehearsal` Diễn tập nâng cấp có đo bất biến (sổ, danh mục, chứng từ) | core | có | 6 | PASS | `packages/platform/test/dien-tap.test.mjs` | 12 ca: 12 qua · 0 trượt · 0 bỏ qua |
 | `T06.reconcile` Đối chiếu trục giữa hai bản cài | core | có | 4 | PASS | `packages/platform/test/sync-reconcile.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
