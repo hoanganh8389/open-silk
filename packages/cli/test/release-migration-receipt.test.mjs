@@ -40,6 +40,14 @@ test('newCoreMigrations: chỉ tệp có since = bản này, cả lõi lẫn con
   try { assert.deepEqual(newCoreMigrations(d, manifest), ['0034_b.sql', 'control/0002_c.sql']); } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
+test('tgz platform hỏng ⇒ không ném, trả rỗng (checkRelease báo lỗi tgz)', () => {
+  const { d, manifest } = bundle('0.9.10', [{ file: '0034_b.sql', since: '0.9.10' }]);
+  try {
+    writeFileSync(path.join(d, manifest.packages[0].file), Buffer.from('không phải gzip'));
+    assert.deepEqual(newCoreMigrations(d, manifest), []);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
 test('không có migration lõi mới ⇒ không đòi biên nhận', () => {
   const { d, manifest } = bundle('0.9.11', [{ file: '0034_b.sql', since: '0.9.10' }]);
   try {

@@ -32,7 +32,8 @@ export function newCoreMigrations(dir, manifest) {
   if (!existsSync(tgz)) return [];
   const out = [];
   for (const inner of META) {
-    const body = readFromTgz(tgz, inner);
+    // [2026-12-22 09:56 PM Johnny Chu - Chu Hoàng Anh] BIEN-NHAN-MIG — tgz hỏng: checkRelease đã báo lỗi, ở đây không ném (CLI phải in được kết quả)
+    let body = null; try { body = readFromTgz(tgz, inner); } catch { return out; }
     if (!body) continue;
     let meta; try { meta = JSON.parse(body.toString('utf8')); } catch { continue; }
     for (const f of meta.files ?? []) if (f?.since === manifest.version) out.push(`${inner.includes('control') ? 'control/' : ''}${f.file}`);
