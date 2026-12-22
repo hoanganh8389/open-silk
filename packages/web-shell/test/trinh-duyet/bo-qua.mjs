@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 05:58 PM Võ Hoàng] VFER-024 (ADR-0025 D2) — chạy thay node --test khi không có trình duyệt: in SKIP và (nếu có đường) ghi JUnit 0 ca
+// [2026-12-22 03:42 PM Võ Hoàng] VFER-024 (ADR-0025 D2) — chạy thay node --test khi không có trình duyệt: in SKIP và (nếu có đường) ghi JUnit 0 ca
 //   ⇒ Sổ bằng chứng ghi SKIPPED (NO_TESTS). node --test đếm mỗi tệp là một ca, nên chạy nó trên tệp không đăng ký ca nào sẽ thành "PASS" giả.
 import { writeFileSync } from 'node:fs';
 

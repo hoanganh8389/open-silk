@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 05:50 PM Võ Hoàng] VFER-024 (ADR-0025 D3, D7) — một lệnh chạy mọi test trình duyệt của web-shell và ghi MỘT lượt vào Sổ bằng chứng (@bizcity/testing, ADR-0016).
+// [2026-12-22 03:42 PM Võ Hoàng] VFER-024 (ADR-0025 D3, D7) — một lệnh chạy mọi test trình duyệt của web-shell và ghi MỘT lượt vào Sổ bằng chứng (@bizcity/testing, ADR-0016).
 //   node packages/web-shell/test/trinh-duyet/chay.mjs              # build dist nếu thiếu, chạy, ghi lượt `web-shell-browser` (LOCAL_ONLY — CI chưa chạy)
 //   node packages/web-shell/test/trinh-duyet/chay.mjs --khong-ghi  # chỉ chạy, không ghi sổ
 //   Không có trình duyệt ⇒ các tệp không đăng ký ca nào ⇒ lượt SKIPPED (NO_TESTS), không bao giờ PASS. Không thuộc `pnpm test` (chưa quyết, ADR-0025 Q-0025-2).

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 05:10 PM Võ Hoàng] VFER-024 (ADR-0025 D1) — SplitPane bằng chuột và phím thật: kéo thanh chia, phím mũi tên / Shift / Home / End, nhớ cỡ theo máy, nhấp đúp về cỡ đầu, màn hẹp xếp chồng.
+// [2026-12-22 03:42 PM Võ Hoàng] VFER-024 (ADR-0025 D1) — SplitPane bằng chuột và phím thật: kéo thanh chia, phím mũi tên / Shift / Home / End, nhớ cỡ theo máy, nhấp đúp về cỡ đầu, màn hẹp xếp chồng.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chuanBi, VE } from './bo-thu.mjs';

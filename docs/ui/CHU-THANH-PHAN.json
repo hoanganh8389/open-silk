@@ -1,5 +1,5 @@
 {
-  "$comment": "[2026-12-22 06:12 PM Võ Hoàng] VFER-024 (ADR-0025 D5) — chủ từng thành phần web-shell; nguồn của khối web-shell trong .github/CODEOWNERS (sinh bằng tools/kiem-chu-thanh-phan.mjs --write). Chủ = người / lane rà PR chạm tệp; không thay quyền duyệt của chủ dự án. github null = chưa có tài khoản đã xác nhận, chỉ ghi lane (không đoán tài khoản). (đóng góp)",
+  "$comment": "[2026-12-22 03:46 PM Võ Hoàng] VFER-024 (ADR-0025 D5) — chủ từng thành phần web-shell; nguồn của khối web-shell trong .github/CODEOWNERS (sinh bằng tools/kiem-chu-thanh-phan.mjs --write). Chủ = người / lane rà PR chạm tệp; không thay quyền duyệt của chủ dự án. github null = chưa có tài khoản đã xác nhận, chỉ ghi lane (không đoán tài khoản). (đóng góp)",
   "phien_ban": 1,
   "pham_vi": "packages/web-shell/src — mọi tệp .tsx phải có dòng (CTP-1); tệp .ts chỉ ghi khi chủ khác lane mặc định",
   "chu": [
