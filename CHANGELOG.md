@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.11] — 2026-12-22
+
+<!-- [2026-12-22 10:41 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.11 -->
+Over 0.9.9. **0.9.10 was never published:** its draft failed the app-migration gate (core 0034 broke a new open-ketoan database, L-236), so it was withdrawn and everything in it ships here, listed under "From the withdrawn 0.9.10" below. Apps on 0.9.x move their pins straight up after reading the behaviour changes (marked below). New in 0.9.11: migrations can name the files they need (`after`), so an app that defers core 0010 no longer has to defer 0034 by hand; and the release check asks for the app-migration receipt. Signed like 0.9.9 (`release-manifest.json.sig`); the bundle carries `migration-app-receipt.json`.
+
 <!-- [2026-12-22 09:53 PM Johnny Chu - Chu Hoàng Anh] BIEN-NHAN-MIG (L-236) -->
 - **Release check asks for the app-migration receipt when a bundle has new core migrations (L-236, repeat of L-203).** `tools/migration-app-tren-ung-vien.mjs --tgz <dir>` now writes `<dir>/migration-app-receipt.json` (app, ref, commits, result, sha256 of every tgz). `tools/kiem-ban-phat-hanh.mjs` reads the migrations of the platform package whose `since` equals the bundle version; if there are any, it fails unless the receipt says ĐẠT and matches every package's sha256 (`--bien-nhan <file>` for a receipt kept elsewhere; `--chua-mig` before the gate has run: a missing receipt prints the command instead of failing, a wrong receipt still fails). The receipt is not in SHA256SUMS or the manifest, so the signature does not change; attach it to the Release. Re-checking an older bundle that had new migrations needs `--chua-mig` or its receipt. Before this, the gate only ran in `release.yml`, which never runs while Actions is locked, so 0.9.10 passed every local check with a broken 0034.
 
@@ -17,13 +22,13 @@
 <!-- [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024) -->
 - **Workspace (ADR-0024 amendment 4):** `core.workspace.day` counts one business day of a duty type over the places that should close it and that the chosen seat can see: clean, carried, blocked, waiting, recheck, and never created. The rules are those of `day` in the `bizcity_accountability@1` standard. The denominator is the app's `expected`, not what arrived. A schedule that cannot tell, names a place twice, or both opens and closes it, gives `measured: false` with the reason. `expected` may mark a place `off` with a reason: no duty is created for it, and the count lists it apart. Read only; no migration.
 
-## [0.9.10] — 2026-12-22
+### From the withdrawn 0.9.10 <!-- [2026-12-22 10:41 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.11 — 0.9.10 không phát hành, gộp vào 0.9.11 -->
 
 <!-- [2026-12-22 08:07 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.10 -->
 Over 0.9.9: apps on 0.9.x move their pins straight up after reading the three behaviour changes below. Signed like 0.9.9 (`release-manifest.json.sig`). Carries the lane 2 UI work open-ketoan waits for (PHASE-008 SUC-02, SUC-04, SUC-06a; shared filters by role BL-28; VFER-024 focus fixes and browser tests), reviewed under L1-15, with one fix from that review (`promptDialog({ danger })` and Enter); the Workspace amendments 1–3 (ADR-0024: a remainder needs a taker, escalation, business day per place, one account per person; core migration 0034); `allowedScope` (L-227); and the Failure Ledger ↔ Trust Silk links. **Behaviour changes:** `allowedScope` removes only the denied place and throws `NOT_READY` instead of answering empty (L-227); `carryForward` needs a taker (`core.duty.carry` / `core.duty.claim`); an account linked to two people in `WORKSPACE_ROSTER` can no longer sign (`WS-PERSON-AMBIGUOUS`). `ActionDef.icon` of `list-actions` widened from `string` to `ReactNode`: code that reads it as a string must change.
 
 <!-- [2026-12-22 09:33 PM Johnny Chu - Chu Hoàng Anh] L-236 -->
-> **Upgrade note — core migration 0034.** `0034_platform_chuyen_tiep.sql` adds columns to `entity_tasks`, the table of core 0010. An app that **defers** core 0010 (open-ketoan defers 0010, 0030, 0031 and 0033) must defer 0034 too before pinning 0.9.10; otherwise `db:migrate` / `db:seed` on a new database stops at `relation "entity_tasks" does not exist`. Apps that ran 0010 move straight up. See L-236.
+> **Upgrade note — core migration 0034.** `0034_platform_chuyen_tiep.sql` adds columns to `entity_tasks`, the table of core 0010. In 0.9.11 the file declares `after` 0010 and 0033, so an app that defers core 0010 (open-ketoan defers 0010, 0030, 0031, 0033) gets 0034 deferred with them, with no change on its side (L-236). The 0.9.10 draft lacked this and stopped `db:migrate` / `db:seed` at `relation "entity_tasks" does not exist`.
 
 <!-- [2026-12-22 05:29 PM Võ Hoàng] VFER-024 (đóng góp) -->
 - **@bizcity/web-shell — fix: first focus of `confirmDialog` / `alertDialog` (VFER-024).** The dialog opened with focus on its title, so Enter did nothing until the user tabbed to a button. A dialog without a field now focuses the button marked `data-dialog-autofocus`: the confirm button of an ordinary confirm (Enter confirms at once), the Cancel button of a `danger` confirm (WAI-ARIA alertdialog: the least destructive action; Enter cancels, never confirms) and the Close button of an alert. `promptDialog` still focuses its field; the Tab trap and the return of focus on close are unchanged. Found by the real-input browser tests; the `todo` case is now a real test, plus a static test.
