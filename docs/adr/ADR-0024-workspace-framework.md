@@ -103,6 +103,17 @@ The head office had no number for "how many stores closed today". Counting signa
 25. **No count without a trustworthy schedule.** If the schedule cannot answer, names a place twice, or both opens and closes it, the answer is `measured: false` with the reason, never 0. A unit tree that cannot be read gives the same answer.
 26. **A place that does not have to close says why.** `expected` returns it with `off: '<reason>'`. No duty is created; the count lists it under `excluded`.
 
+## Amendment 5: each confirmation has one code
+
+<!-- [2026-12-22 08:42 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024) -->
+
+A signature said who and when, but nobody could point at it from outside: a manager could not quote it, and an auditor could not check it.
+
+27. **The code is the evidence receipt of the write.** Each `core.duty.sign` and `core.duty.reopen` returns `meta.receipt = {evidenceId, hash, at}`, and `core.duty.get` shows the same receipt on that decision. Anyone with it checks it with `core.evidence.get`: `verify.hashValid` and `verify.linked`.
+28. **The receipt holds what was confirmed.** Its notes name the decision, the revision, `inputHash` (the data hash of that check), the seat and the person (amendment 3). A reopening names its own decision, and the earlier signature keeps its code.
+29. **Only what a person confirmed has a code.** A decision the system marked (`recheck`) has `receipt: null`.
+30. **It is a hash in the evidence chain, not a digital signature.** Screens say "confirmation code", never "digitally signed". No key is derived from the code or from any id.
+
 ## Not decided here
 
 Opening hours and days off, time windows inside a store day, limits on how late data may arrive, and what a difference means. The app supplies them through `expected` and `check`.

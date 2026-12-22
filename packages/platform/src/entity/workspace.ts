@@ -23,7 +23,7 @@ import { registerUserMetaKeys } from '../core/user-meta.js';
 import { calendarUnavailable } from '../core/workspace/calendar.js';
 import { authorizeSeat, businessDay, contextOf, guarded, locatePlace, onItsDay, openWorkspace, openWorkspaces, publicSeat, requireSeatOf, seatIdOf, seatScope, seatViewer, seatWhere, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
 import { findWorkspaceSource, resolveDesk, WORKSPACE_ROSTER, workspaceRegistry } from '../core/workspace/registry.js';
-import { countDay, answerHandover, checkDuty, claimTask, dutyDefs, dutySeatRole, escalateOf, expectedDuties, findDutyRow, offerCarry, offerHandover, providerContext, reevaluateDuties, reopenDuty, seatHolds, settleCarry, signDuty, syncDuties, viewDuty } from './workspace-duty.js';
+import { type Confirmed, countDay, answerHandover, checkDuty, claimTask, dutyDefs, dutySeatRole, escalateOf, expectedDuties, findDutyRow, offerCarry, offerHandover, providerContext, reevaluateDuties, reopenDuty, seatHolds, settleCarry, signDuty, syncDuties, viewDuty } from './workspace-duty.js';
 import { taskEscalateAction } from './collab.js';
 import { escalationReach, heldFilters, locateSeats, resolveRole, seatHolders, type SeatColumns } from './task-seat.js';
 
@@ -241,6 +241,8 @@ export const dutyAnswerAction = defineAction({
 const DutyOut = DutyViewSchema.extend({ context: WorkspaceContextSchema });
 const DutyIn = z.object({ id: z.string().regex(/^\d{1,18}$/), seat: z.string().min(1).max(120) });
 const dutyEvidence = { objectType: 'duty', objectId: (i: { id: string }) => i.id };
+// [2026-12-22 08:40 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024 amendment 5) — the receipt of this write is the confirmation code; its notes say what was confirmed
+const noteConfirmed = (ctx: { evidence: { note(k: string, v: unknown): void } }, c: Confirmed) => { ctx.evidence.note('seat', c.seat); ctx.evidence.note('decision', c.decision); ctx.evidence.note('revision', c.revision); ctx.evidence.note('inputHash', c.inputHash); };
 /**
  * `core.duty.get` — one duty: state, latest check, history, and what the chosen seat may do.
  * @bizcity-role DOC UIX
@@ -267,7 +269,7 @@ export const dutySignAction = defineAction({
   async handler(ctx, { id, seat, revision, reason, carryForward }) {
     await identify(ctx, 'core.duty.sign');
     const ws = await opened(ctx, seat), done = await signDuty(ws, id, { revision, reason, carryForward });
-    ctx.evidence.note('seat', done.seat); ctx.evidence.note('decision', done.decision);
+    noteConfirmed(ctx, done);
     return { ...await viewDuty(ws, id), context: contextOf(ws) };
   },
 });
@@ -304,7 +306,7 @@ export const dutySettleAction = defineAction({
  */
 export const dutyReopenAction = defineAction({
   id: 'core.duty.reopen', title: 'Mở lại nghĩa vụ đã ký', permission: SIGNED_IN, effect: 'write', idempotency: 'required', sideEffects: ['documents'], input: DutyIn.extend({ reason: z.string().trim().min(3).max(500) }), output: DutyOut, expose: { http: { method: 'POST', path: '/api/v1/workspace/duties/:id/reopen' } }, evidence: dutyEvidence,
-  async handler(ctx, { id, seat, reason }) { await identify(ctx, 'core.duty.reopen'); const ws = await opened(ctx, seat); ctx.evidence.note('seat', seat); await reopenDuty(ws, id, reason); return { ...await viewDuty(ws, id), context: contextOf(ws) }; },
+  async handler(ctx, { id, seat, reason }) { await identify(ctx, 'core.duty.reopen'); const ws = await opened(ctx, seat); noteConfirmed(ctx, await reopenDuty(ws, id, reason)); return { ...await viewDuty(ws, id), context: contextOf(ws) }; },
 });
 /**
  * `core.duty.sync` — create the duties of a day; run it on a schedule.

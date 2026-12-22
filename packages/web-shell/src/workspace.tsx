@@ -142,8 +142,13 @@ type Duty = {
   id: string; titleKey: string; source: string; check: string; state: string; signable: boolean; reasons: string[]; can: { check: boolean; sign: boolean; reopen: boolean; carry?: boolean };
   carry?: { taskId: string; revision: number; codes: string[]; reason: string; dueAt: string; state: 'waiting' | 'accepted' | 'stale' } | null;
   run: { revision: number; asOf: string; check: { figures: Figure[]; findings: { code: string; severity: string; messageKey?: string }[]; sources: Source[] } } | null;
-  decisions: { id: string; kind: string; by: string; at: string; reason: string | null; revision: number; carriedForward: string[] }[];
+  decisions: { id: string; kind: string; by: string; at: string; reason: string | null; revision: number; carriedForward: string[]; receipt?: { evidenceId: string; hash: string; at: string } | null }[];
 };
+// [2026-12-22 08:40 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024 amendment 5) — a decision a person made shows its confirmation code: the evidence receipt. It is a hash in the evidence chain; the screen never calls it a digital signature.
+/** Writes whose receipt is a confirmation code: the code exists once the write is committed, so the card reads the duty again. */
+const CONFIRMS = new Set(['core.duty.sign', 'core.duty.reopen']);
+/** Short form of a confirmation code: evidence number and the first 12 characters of its hash. The full hash is in the title. */
+export const codeOf = (r: { evidenceId: string; hash: string }): string => `#${r.evidenceId}·${r.hash.replace(/^sha256:/, '').slice(0, 12)}`;
 /**
  * Closing card of one duty: sources, check, findings, signatures. Each write keeps the seat the card was opened with, and one idempotency key per intent, so sending twice signs once.
  * @bizcity-role UIX EVT
@@ -159,7 +164,7 @@ export function ClosingCard({ session, dutyId, initial }: { session: WorkspaceSe
     const intent = `${action}|${JSON.stringify(input)}`, key = keys.get(intent) ?? globalThis.crypto.randomUUID();
     keys.set(intent, key); setBusy(true);
     // No HTTP status = nobody knows whether it arrived: the same key is used for the next try. An answer, good or bad, ends the intent.
-    void bound.run(action, { id: dutyId, seat: bound.seat, ...input }, { idempotencyKey: key }).then((r) => { keys.delete(intent); setD(r); setError(null); }, (e) => { if ((e as { status?: number }).status) keys.delete(intent); show(e); }).finally(() => setBusy(false));
+    void bound.run(action, { id: dutyId, seat: bound.seat, ...input }, { idempotencyKey: key }).then((r) => { keys.delete(intent); setD(r); setError(null); if (CONFIRMS.has(action)) void session.read('core.duty.get', { id: dutyId, seat: bound.seat }).then((x) => { if (bound.live) setD(x); }, () => undefined); }, (e) => { if ((e as { status?: number }).status) keys.delete(intent); show(e); }).finally(() => setBusy(false));
   };
   if (!d) return error ? <ErrorBox error={error} /> : <Note role="status">{t('state.loading')}</Note>;
   // [2026-12-21 10:12 PM Johnny Chu - Chu Hoàng Anh] BA-1 (ADR-0024) — what is left goes to somebody first; the card then signs with exactly what was accepted
@@ -180,7 +185,7 @@ export function ClosingCard({ session, dutyId, initial }: { session: WorkspaceSe
       {d.can.reopen && ['signed', 'needs_recheck'].includes(d.state) && <><input aria-label={t('ws.reason_label')} placeholder={t('ws.reason_label')} value={note} onChange={(e) => setNote(e.target.value)} />
         <Btn size="sm" busy={busy} disabled={note.trim().length < 3} onClick={() => go('core.duty.reopen', { reason: note.trim() })}>{t('ws.do.reopen')}</Btn></>}
     </div>
-    <ol className="bz-wd-queue">{d.decisions.map((x) => <li key={x.id}><Badge>{t(`ws.decision.${x.kind}`)}</Badge> {x.by} · {dateTime(x.at, fmt)}{x.reason ? ` · ${x.reason}` : ''}{x.carriedForward.length ? ` · ${x.carriedForward.join(', ')}` : ''}</li>)}</ol></section>;
+    <ol className="bz-wd-queue">{d.decisions.map((x) => <li key={x.id}><Badge>{t(`ws.decision.${x.kind}`)}</Badge> {x.by} · {dateTime(x.at, fmt)}{x.reason ? ` · ${x.reason}` : ''}{x.carriedForward.length ? ` · ${x.carriedForward.join(', ')}` : ''}{x.receipt ? <> · {t('ws.confirm_code')} <code title={x.receipt.hash}>{codeOf(x.receipt)}</code></> : null}</li>)}</ol></section>;
 }
 
 /**

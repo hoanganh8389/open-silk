@@ -358,6 +358,7 @@ export async function viewDuty(ws: Workspace, id: string): Promise<DutyView> {
   if (!await sees(ws, def, where)) throw workspaceError('forbidden', ws.issue ?? (ws.seats.some((s) => s.selectable) ? R.OUT_OF_SCOPE : R.NO_SEAT), 'Bạn không xem được nghĩa vụ này');
   const run = await latest(ws.conn, 'workspace_check_runs', id), task = await any(ws.conn).selectFrom('entity_tasks').selectAll().where('duty_id', '=', id).executeTakeFirst() as Row | undefined;
   const history = await any(ws.conn).selectFrom('workspace_decisions as d').innerJoin('workspace_check_runs as r', 'r.id', 'd.run_id').selectAll('d').select('r.revision').where('d.duty_id', '=', id).orderBy('d.id', 'desc').limit(100).execute() as Row[];
+  const codes = await receiptsOf(ws.conn, ws.tenantId, id, history);
   const st = stateOf(run, history[0]), check = run ? DutyCheckSchema.parse(run.output) : null, claimer = task?.claimed_by_user_id ? String(task.claimed_by_user_id) : null;
   const left = await openCarry(ws.conn, id), leftRun = left && await any(ws.conn).selectFrom('workspace_check_runs').select('revision').where('id', '=', left.carry_run_id).executeTakeFirstOrThrow() as Row | undefined;
   const may = async (p: string | undefined) => !!p && !!ws.current && (await authorizeSeat(ws, ws.current, p, signRecord(where, check), 'approve')).allowed;
@@ -368,7 +369,7 @@ export async function viewDuty(ws: Workspace, id: string): Promise<DutyView> {
     handover: task?.handover_to_user_id ? { from: claimer!, to: String(task.handover_to_user_id), reason: task.handover_reason, at: iso(task.handover_at) } : null,
     source: run?.source_state ?? 'unknown', check: run?.check_state ?? 'not_run', ...st,
     run: run && check ? { revision: run.revision, ruleVersion: run.rule_version, asOf: iso(run.as_of), knownAt: iso(run.known_at), check } : null,
-    decisions: history.map((d) => ({ id: String(d.id), kind: d.kind, revision: d.revision, seatId: d.seat_id, by: d.decided_by, reason: d.reason, carriedForward: d.carried_forward, at: iso(d.decided_at) })),
+    decisions: history.map((d) => ({ id: String(d.id), kind: d.kind, revision: d.revision, seatId: d.seat_id, by: d.decided_by, reason: d.reason, carriedForward: d.carried_forward, at: iso(d.decided_at), receipt: codes.get(String(d.id)) ?? null })),
     can: { check: !!ws.current, sign, reopen: st.state === 'signed' && await may(def.reopenPermission), carry: sign && !!carryable(def, st, check) },
     carry: left ? { taskId: String(left.id), revision: leftRun!.revision, codes: left.carry_codes, reason: left.carry_reason, dueAt: iso(left.due_at), seat: { role: left.seat_role ?? `tenant:${left.seat_tenant_role_id}`, place: placeOfTask(left as SeatColumns) },
       state: await carryState(ws, left), acceptedBy: left.claimed_by_user_id ? String(left.claimed_by_user_id) : null } : null };
@@ -391,7 +392,7 @@ export async function checkDuty(ws: Workspace, id: string): Promise<void> {
  * Sign one duty with one seat, on exactly the revision the person saw. The check runs again inside this transaction, so stale data cannot be signed.
  * @bizcity-role EVT GRD
  */
-export async function signDuty(ws: Workspace, id: string, o: { revision: number; reason?: string | undefined; carryForward?: string[] | undefined }): Promise<{ decision: string; seat: string }> {
+export async function signDuty(ws: Workspace, id: string, o: { revision: number; reason?: string | undefined; carryForward?: string[] | undefined }): Promise<Confirmed> {
   const seat = requireSeatOf(ws), duty = await dutyRow(ws.conn, ws.tenantId, id, true), def = await defOf(ws.conn, ws.tenantId, duty.duty_type), where = await whereOf(ws.conn, ws.tenantId, duty);
   const run = await latest(ws.conn, 'workspace_check_runs', id), dec = await latest(ws.conn, 'workspace_decisions', id);
   // Right first: someone without it learns nothing about the state.
@@ -415,21 +416,37 @@ export async function signDuty(ws: Workspace, id: string, o: { revision: number;
   const row = await decide(ws.conn, ws.tenantId, duty, run, 'signed', { actor: ws.auth.actor, seat: seat.id, reason: o.reason?.trim() || null, carried });
   if (!carried.length) await closeCarry(ws, id, 'done'); // a clean signature: the check found nothing left, so no remainder stays behind either
   await parentsOf(ws.conn, ws.tenantId, id, ws.auth.actor, new Set([id]), tally());
-  return { decision: String(row.id), seat: seat.id };
+  return confirmed(row, seat.id, run);
+}
+// [2026-12-22 08:40 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024 amendment 5)
+/** What a person confirmed, as noted in the evidence of the sign / reopen: decision, revision, and the data hash of that check. */
+export interface Confirmed { decision: string; seat: string; revision: number; inputHash: string }
+const confirmed = (row: Row, seat: string, run: Row): Confirmed => ({ decision: String(row.id), seat, revision: run.revision, inputHash: run.input_hash });
+/** Confirmation code of each decision a person made: the evidence row of the sign / reopen that noted that decision. */
+async function receiptsOf(tx: Db, tenantId: string, id: string, history: Row[]): Promise<Map<string, { evidenceId: string; hash: string; at: string }>> {
+  const ids = history.filter((d) => d.kind !== 'recheck').map((d) => String(d.id)), out = new Map<string, { evidenceId: string; hash: string; at: string }>();
+  if (!ids.length) return out;
+  const rows = await sql<{ id: string; hash: string | null; created_at: Date; decision: string }>`
+    SELECT id, hash, created_at, after_data->'notes'->>'decision' AS decision FROM audit_logs
+     WHERE tenant_id = ${tenantId} AND object_type = 'duty' AND object_id = ${id} AND action IN ('core.duty.sign', 'core.duty.reopen') AND result_ok
+       AND after_data->'notes'->>'decision' = ANY(${ids}::text[])`.execute(tx);
+  for (const r of rows.rows) if (r.hash) out.set(r.decision, { evidenceId: String(r.id), hash: r.hash, at: iso(r.created_at) });
+  return out;
 }
 /**
  * Reopen a signed duty. The old signature stays in the history; duties that relied on it are evaluated again.
  * @bizcity-role EVT GRD
  */
-export async function reopenDuty(ws: Workspace, id: string, reason: string): Promise<void> {
+export async function reopenDuty(ws: Workspace, id: string, reason: string): Promise<Confirmed> {
   const seat = requireSeatOf(ws), duty = await dutyRow(ws.conn, ws.tenantId, id, true), def = await defOf(ws.conn, ws.tenantId, duty.duty_type), where = await whereOf(ws.conn, ws.tenantId, duty);
   const run = await latest(ws.conn, 'workspace_check_runs', id);
   if (!def.reopenPermission) throw workspaceError('forbidden', R.NOT_ALLOWED, 'Loại nghĩa vụ này không cho mở lại');
   await requireSeatAccess(ws, def.reopenPermission, signRecord(where, run ? DutyCheckSchema.parse(run.output) : null), 'approve');
   if (reason.trim().length < 3) throw workspaceError('validation', R.REASON_REQUIRED, 'Mở lại phải nêu lý do');
   if (!run || kindOf(await latest(ws.conn, 'workspace_decisions', id)) !== 'signed') throw workspaceError('conflict', R.NOT_SIGNED, 'Nghĩa vụ chưa ký nên không có gì để mở lại');
-  await decide(ws.conn, ws.tenantId, duty, run, 'reopened', { actor: ws.auth.actor, seat: seat.id, reason: reason.trim() });
+  const row = await decide(ws.conn, ws.tenantId, duty, run, 'reopened', { actor: ws.auth.actor, seat: seat.id, reason: reason.trim() });
   await parentsOf(ws.conn, ws.tenantId, id, ws.auth.actor, new Set([id]), tally());
+  return confirmed(row, seat.id, run);
 }
 
 /**
