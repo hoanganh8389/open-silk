@@ -28,7 +28,7 @@ test('FL-SILK: hai chiều khớp nhau trên sổ thật — sợi nào liệt k
 });
 
 test('FL-SILK: UAT49 và BL-08 tra được từ cả hai đầu', () => {
-  for (const [id, silk] of [['L-228', 'trust.idempotency'], ['L-229', 'trust.verification-completeness']]) {
+  for (const [id, silk] of [['L-233', 'trust.idempotency'], ['L-234', 'trust.verification-completeness']]) {
     assert.deepEqual(L.discover(recs, id).matched_cases[0].trust_silks, [silk]);
     const r = cli('--silk', silk); assert.equal(r.status, 0, r.stderr);
     assert.ok(JSON.parse(r.stdout)[0].lessons.some((x) => x.failureId === `open-silk:${id}`));
