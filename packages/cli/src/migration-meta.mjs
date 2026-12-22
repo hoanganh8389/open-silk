@@ -93,6 +93,8 @@ const ENTRY_RULES = [
   (e) => typeof e.reversible !== 'boolean' && err(`${e.file}: reversible must be true or false`),
   (e, c) => e.reversible === true && !downOk(e.down, c.dir) && err(`${e.file}: reversible: true needs "down", an existing undo script the runner never picks up (in a subfolder, e.g. down/${e.file})`),
   (e, c) => shaProblem(e, c),
+  // [2026-12-22 09:36 PM Johnny Chu - Chu Hoàng Anh] MIG-AFTER (L-236) — `after`: tệp phải chạy trước (bộ chạy hoãn theo khi tệp đó bị app hoãn); sai tên thì luật âm thầm không có tác dụng
+  (e, c) => afterProblem(e, c),
   (e, c) => e.reversible === false && !isReleased(e, c.released) && c.released !== undefined && !approvalOk(e, c) && (c.strict ? err : warn)(`${e.file}: irreversible and not released yet — needs an owner-approved plan: "approval": { "plan": "<file>", "approved_by": "…", "approved_at": "YYYY-MM-DD" }`),
 ];
 /** Dấu vân lệch: chưa phát hành ⇒ cũ, ghi lại; đã phát hành ⇒ lỗi, trừ khi `accepted_changes` có đúng dấu vân hiện tại kèm lý do (như acceptChecksumChange của runner). */
@@ -103,6 +105,13 @@ function shaProblem(e, c) {
   const ok = (Array.isArray(e.accepted_changes) ? e.accepted_changes : []).find((a) => a?.sha256 === now && typeof a.reason === 'string' && a.reason.trim());
   if (ok) return warn(`${e.file}: changed after its release ${e.since}, accepted: ${ok.reason.trim()}`);
   return err(`${e.file}: released in ${e.since} but its content changed — released migrations are never edited, add a new file (a deliberate change the runner accepts goes in "accepted_changes": [{ "sha256": "${now}", "reason": "…" }])`);
+}
+/** `after` (tuỳ chọn): danh sách tên tệp NNNN_*.sql có thật cùng thư mục, đứng TRƯỚC tệp này theo tên. */
+function afterProblem(e, c) {
+  if (e.after === undefined) return null;
+  if (!Array.isArray(e.after) || !e.after.length || e.after.some((x) => typeof x !== 'string')) return err(`${e.file}: after must be a non-empty list of migration file names`);
+  const bad = e.after.find((x) => !FILE_RE.test(x) || !existsSync(path.join(c.dir, x)) || x.localeCompare(String(e.file)) >= 0);
+  return bad ? err(`${e.file}: after "${bad}" is not an earlier migration file in this folder`) : null;
 }
 /** Tệp đảo: có thật, nằm trong thư mục migration, và không phải tệp NNNN_*.sql ở tầng trên cùng (trình chạy chỉ đọc tầng đó). */
 function downOk(down, dir) {
