@@ -9,8 +9,8 @@ keywords: [TS-03, thử lại, retry, ghi trùng giao dịch, idempotency, hết
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: b67bffcfa8e6902c6a6d43ea06373f45a3b1e689
-updated: 2026-12-21
+commit: 77ebbfe829156fa9108ee21d5bdf2c0f8c8459a2
+updated: 2026-12-22
 origin: retrospective
 spec: proposed
 implementation: partial
@@ -47,7 +47,7 @@ retry sau lỗi, hết giờ hay sập không nhân đôi hiệu ứng nghiệp 
 
 ## Cảnh báo
 
-- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-228` (HD · P0, mở)
+- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-233` (HD · P0, mở)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests

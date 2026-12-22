@@ -9,8 +9,8 @@ keywords: [RL-02, kiểm bắt buộc, bỏ qua test, release gate, skipped test
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: b67bffcfa8e6902c6a6d43ea06373f45a3b1e689
-updated: 2026-12-21
+commit: 77ebbfe829156fa9108ee21d5bdf2c0f8c8459a2
+updated: 2026-12-22
 origin: retrospective
 spec: proposed
 implementation: partial
@@ -49,7 +49,7 @@ mọi phép kiểm bắt buộc được chạy; bỏ qua hay một phần khôn
 
 - exec giả lập biên nhận — không chạy lệnh thật của từng bước (đã có ở release-gate.test)
 - Lỗi đã gặp `docs/LOI-DA-GAP.md#L-213` (KG · P2, đã sửa)
-- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-229` (SO · P0, mở)
+- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-234` (SO · P2, đã sửa)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
