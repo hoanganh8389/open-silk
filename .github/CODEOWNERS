@@ -1,0 +1,14 @@
+# [2026-12-22 06:14 PM Võ Hoàng] VFER-024 (ADR-0025 D5) — chủ thành phần: GitHub tự mời người duyệt cho tệp khớp; main chưa bắt buộc duyệt của chủ mã nên không chặn PR (đóng góp)
+
+# >>> web-shell — sinh từ docs/ui/CHU-THANH-PHAN.json (node tools/kiem-chu-thanh-phan.mjs --write), không sửa tay
+# Tệp không có tài khoản GitHub đã xác nhận (chủ là lane, xem bảng) không ghi ở đây.
+/packages/web-shell/src/dialog-host.tsx @H-Joyy
+/packages/web-shell/src/dialog-model.ts @H-Joyy
+/packages/web-shell/src/dock-kit.tsx @H-Joyy
+/packages/web-shell/src/form-kit.tsx @H-Joyy
+/packages/web-shell/src/list-actions-model.ts @H-Joyy
+/packages/web-shell/src/list-actions.tsx @H-Joyy
+/packages/web-shell/src/nav-kit.tsx @H-Joyy
+/packages/web-shell/src/page-header-bar.tsx @H-Joyy
+/packages/web-shell/src/saved-views-model.ts @H-Joyy
+# <<< web-shell
