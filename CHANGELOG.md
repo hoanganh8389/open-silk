@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 08:42 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024) -->
+- **Workspace (ADR-0024 amendment 5):** each sign and reopen has a confirmation code, its evidence receipt. `core.duty.get` shows `receipt: {evidenceId, hash, at}` on each decision a person made (`null` for recheck). The evidence notes now name the decision, revision and `inputHash` of the check, also on reopen. The closing card of `@bizcity/web-shell` shows the code ("Mã xác nhận") and reads the duty again after a sign or reopen, so the new code appears.
+
+<!-- [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024) -->
+- **Workspace (ADR-0024 amendment 4):** `core.workspace.day` counts one business day of a duty type over the places that should close it and that the chosen seat can see: clean, carried, blocked, waiting, recheck, and never created. The rules are those of `day` in the `bizcity_accountability@1` standard. The denominator is the app's `expected`, not what arrived. A schedule that cannot tell, names a place twice, or both opens and closes it, gives `measured: false` with the reason. `expected` may mark a place `off` with a reason: no duty is created for it, and the count lists it apart. Read only; no migration.
+
 ## [0.9.10] — 2026-12-22
 
 <!-- [2026-12-22 08:07 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.10 -->

@@ -336,7 +336,10 @@ export const DutyViewSchema = z.object({
   claimedBy: z.object({ userId: Id, seatId: z.string(), stale: z.boolean() }).nullable(), handover: z.object({ from: Id, to: Id, reason: z.string(), at: Instant }).nullable(),
   source: SourceStateSchema, check: z.enum(['not_run', 'pending', 'match', 'mismatch']), state: z.enum(['open', 'blocked', 'ready', 'signed', 'needs_recheck']), signable: z.boolean(), reasons: z.array(Reason),
   run: z.object({ revision: z.number().int().min(1), ruleVersion: z.number().int(), asOf: Instant, knownAt: Instant, check: DutyCheckSchema }).nullable(),
-  decisions: z.array(z.object({ id: Id, kind: z.enum(['signed', 'reopened', 'recheck']), revision: z.number().int(), seatId: z.string().nullable(), by: z.string(), reason: z.string().nullable(), carriedForward: z.array(z.string()), at: Instant })),
+  // [2026-12-22 08:40 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024 amendment 5)
+  /** `receipt`: the confirmation code of a decision a person made (sign, reopen) = its evidence receipt; check it with `core.evidence.get`. A hash in the evidence chain, not a digital signature. `null` for what the system marked (recheck). */
+  decisions: z.array(z.object({ id: Id, kind: z.enum(['signed', 'reopened', 'recheck']), revision: z.number().int(), seatId: z.string().nullable(), by: z.string(), reason: z.string().nullable(), carriedForward: z.array(z.string()), at: Instant,
+    receipt: z.object({ evidenceId: Id, hash: z.string(), at: Instant }).nullable() })),
   /** What the chosen seat may do now. A hint for buttons; the server decides again on every write. */
   can: z.object({ check: z.boolean(), sign: z.boolean(), reopen: z.boolean(), carry: z.boolean() }),
   /** Open remainder of this duty: which differences of which revision, given to which seat, due when, and who took it. `stale`: whoever took it no longer holds that seat. */
@@ -364,6 +367,31 @@ export const QueueItemSchema = z.object({
  * @bizcity-role CTR
  */
 export type QueueItem = z.infer<typeof QueueItemSchema>;
+
+// [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024) — one day over the places that should close it; the rules of `day` in the bizcity_accountability@1 standard
+/**
+ * State of one expected place in a day count. `clean` signed without a remainder, `carried` signed with one somebody took, `blocked` not checked or not matching, `waiting` ready to sign,
+ * `recheck` data changed after the signature, `unknown` expected but never created.
+ * @bizcity-role CTR
+ */
+export const DAY_POINT_STATES = ['clean', 'carried', 'blocked', 'waiting', 'recheck', 'unknown'] as const;
+const DayPoint = z.enum(DAY_POINT_STATES);
+/**
+ * A day counted for one duty type, over the places the seat can see. `measured: false` (no trustworthy schedule, scope unknown) comes with `why` and no numbers: never shown as 0.
+ * @bizcity-role CTR
+ */
+export const DayCountSchema = z.object({
+  context: WorkspaceContextSchema, type: z.string(), businessDate: Day, measured: z.boolean(), why: z.string().nullable(), green: z.boolean(),
+  expected: z.number().int().nullable(), counts: z.record(DayPoint, z.number().int()).nullable(), followUp: z.number().int().nullable(), notEffective: z.number().int().nullable(),
+  excluded: z.array(z.object({ key: z.string(), place: WorkspacePlaceSchema, reason: z.string() })),
+  points: z.array(z.object({ key: z.string(), place: WorkspacePlaceSchema, state: DayPoint, dutyId: Id.nullable() })),
+  missing: z.array(z.string()), unexpected: z.array(z.string()),
+});
+/**
+ * Count of one business day.
+ * @bizcity-role CTR
+ */
+export type DayCount = z.infer<typeof DayCountSchema>;
 
 /**
  * Coverage: who has no usable desk, and which duty has nobody. `measured: false` (list of people or duties unknown) is never shown as 0.

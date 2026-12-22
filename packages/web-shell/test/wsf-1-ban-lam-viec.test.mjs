@@ -96,6 +96,9 @@ test('closing card: the sign button follows the server; a card of another seat s
   assert.ok(draw(gap).includes(give)); for (const c of [null, { ...took, state: 'waiting' }, { ...took, state: 'stale' }, { ...took, revision: 2 }, { ...took, dueAt: '2020-01-01T00:00:00Z' }]) assert.ok(!draw({ ...gap, carry: c }).includes(carry), JSON.stringify(c));
   assert.ok(draw({ ...gap, carry: took }).includes(carry)); assert.ok(!draw({ ...gap, carry: took }).includes(give)); assert.ok(!draw({}).includes(give));
   assert.doesNotMatch(sign(draw({})), /disabled/); assert.match(sign(draw({ signable: false })), /disabled/); assert.match(sign(draw({ can: { check: true, sign: false, reopen: false } })), /disabled/);
+  // BA-C7: what a person confirmed shows its code; what the system marked has none; never "digital signature"
+  const code = { evidenceId: '77', hash: 'sha256:0123456789abcdef0123', at: '' }, hist = draw({ state: 'signed', decisions: [{ id: '2', kind: 'recheck', by: 'system', at: '', reason: null, revision: 3, carriedForward: [], receipt: null }, { id: '1', kind: 'signed', by: '5', at: '', reason: null, revision: 3, carriedForward: [], receipt: code }] });
+  assert.equal(hist.split(vi['ws.confirm_code']).length, 2); assert.ok(hist.includes('#77·0123456789ab') && hist.includes(code.hash)); assert.doesNotMatch(hist, /ký số|digital signature/i);
   const gone = draw({}, { ...fixed({}), handle: () => ({ seat: 'A', live: false }) }); assert.ok(gone.includes(vi['ws.card_closed']) && !gone.includes('DIFF'));
 });
 test('preview has no button and no data; every reason code has a sentence in both languages', () => {
