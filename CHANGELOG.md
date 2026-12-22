@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024) -->
+- **Workspace (ADR-0024 amendment 4):** `core.workspace.day` counts one business day of a duty type over the places that should close it and that the chosen seat can see: clean, carried, blocked, waiting, recheck, and never created. The rules are those of `day` in the `bizcity_accountability@1` standard. The denominator is the app's `expected`, not what arrived. A schedule that cannot tell, names a place twice, or both opens and closes it, gives `measured: false` with the reason. `expected` may mark a place `off` with a reason: no duty is created for it, and the count lists it apart. Read only; no migration.
 <!-- [2026-12-22 05:29 PM Võ Hoàng] VFER-024 (đóng góp) -->
 - **@bizcity/web-shell — fix: first focus of `confirmDialog` / `alertDialog` (VFER-024).** The dialog opened with focus on its title, so Enter did nothing until the user tabbed to a button. A dialog without a field now focuses the button marked `data-dialog-autofocus`: the confirm button of an ordinary confirm (Enter confirms at once), the Cancel button of a `danger` confirm (WAI-ARIA alertdialog: the least destructive action; Enter cancels, never confirms) and the Close button of an alert. `promptDialog` still focuses its field; the Tab trap and the return of focus on close are unchanged. Found by the real-input browser tests; the `todo` case is now a real test, plus a static test.
 - **@bizcity/web-shell — fix: `SplitPane` separator takes focus on mouse press (VFER-024).** `onPointerDown` called `preventDefault()`, which also blocked focus, so after clicking the separator the arrow keys did nothing. The separator now focuses itself on press; dragging is unchanged.

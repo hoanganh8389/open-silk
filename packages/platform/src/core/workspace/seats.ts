@@ -102,6 +102,17 @@ export async function locatePlace(conn: Db, tenantId: string, place: WorkspacePl
   return whereIs(info, place);
 }
 
+// [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024)
+/**
+ * Locate several places with one question to the owner of the tree, keyed by `<type>:<id>`. `null` = no such place; throws when the source cannot answer.
+ * @bizcity-role GRD
+ */
+export async function locatePlaces(conn: Db, tenantId: string, places: readonly WorkspacePlace[]): Promise<Map<string, AuthzResourceContext | null>> {
+  const info = await treeOf(conn, tenantId, places);
+  if (!info) throw workspaceError('not_ready', R.SCOPE_SOURCE_UNAVAILABLE, 'Chưa đọc được cây đơn vị / kho — thử lại sau, chưa kết luận được phạm vi');
+  return new Map(places.map((p) => [`${p.type}:${p.id ?? ''}`, whereIs(info, p)]));
+}
+
 /** Only the part of the tree the seats stand on, so another person's place does not change this person's context. */
 const treePart = (info: OrgScopeInfo, seats: readonly ServerSeat[]) => seats.map((s) => [s.id, s.where, s.branchCodes, s.assignments.map((a) => a.scopes)]);
 const placeOf = (a: AuthzAssignment, raw: Map<string, WorkspacePlace>): WorkspacePlace => raw.get(a.id) ?? { type: 'tenant' };

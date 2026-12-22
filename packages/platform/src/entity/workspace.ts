@@ -7,7 +7,7 @@
  */
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
-import { CoverageSchema, dutyKey, DutyViewSchema, overallSourceState, QueueItemSchema, WORKSPACE_REASONS as R, WorkspaceBlockResultSchema, WorkspaceContextSchema, WorkspaceFigureSchema, WorkspaceSeatSchema, WorkspaceSourceSchema,
+import { CoverageSchema, DayCountSchema, dutyKey, DutyViewSchema, overallSourceState, QueueItemSchema, WORKSPACE_REASONS as R, WorkspaceBlockResultSchema, WorkspaceContextSchema, WorkspaceFigureSchema, WorkspaceSeatSchema, WorkspaceSourceSchema,
   type Coverage, type DeskTemplate, type QueueItem, type WorkspaceBlockResult, type WorkspacePlace, type WorkspaceReason } from '@bizcity/contracts';
 import { defineAction, SIGNED_IN, type ActionContext, type AnyActionDef } from '../core/actions.js';
 import type { Permission } from '../core/auth.js';
@@ -23,7 +23,7 @@ import { registerUserMetaKeys } from '../core/user-meta.js';
 import { calendarUnavailable } from '../core/workspace/calendar.js';
 import { authorizeSeat, businessDay, contextOf, guarded, locatePlace, onItsDay, openWorkspace, openWorkspaces, publicSeat, requireSeatOf, seatIdOf, seatScope, seatViewer, seatWhere, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
 import { findWorkspaceSource, resolveDesk, WORKSPACE_ROSTER, workspaceRegistry } from '../core/workspace/registry.js';
-import { answerHandover, checkDuty, claimTask, dutyDefs, dutySeatRole, escalateOf, expectedDuties, findDutyRow, offerCarry, offerHandover, providerContext, reevaluateDuties, reopenDuty, seatHolds, settleCarry, signDuty, syncDuties, viewDuty } from './workspace-duty.js';
+import { countDay, answerHandover, checkDuty, claimTask, dutyDefs, dutySeatRole, escalateOf, expectedDuties, findDutyRow, offerCarry, offerHandover, providerContext, reevaluateDuties, reopenDuty, seatHolds, settleCarry, signDuty, syncDuties, viewDuty } from './workspace-duty.js';
 import { taskEscalateAction } from './collab.js';
 import { escalationReach, heldFilters, locateSeats, resolveRole, seatHolders, type SeatColumns } from './task-seat.js';
 
@@ -346,6 +346,22 @@ async function identify(ctx: ActionContext, actionId: string): Promise<void> {
   ctx.evidence.note('person', list === undefined ? { state: 'not_connected', ref: null } : list === null ? { state: 'unknown', ref: null } : { state: refs.length ? 'one' : 'none', ref: refs[0] ?? null });
 }
 
+// [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024)
+/**
+ * `core.workspace.day` — one business day of a duty type, counted over the places that should close it and that the chosen seat can see: how many closed clean, with a remainder, are blocked,
+ * wait for a signature, need a new check, or were never created. Read only. Without a named day: the day of the seat's place.
+ * @bizcity-role TRS UIX
+ */
+export const workspaceDayAction = defineAction({
+  id: 'core.workspace.day', title: 'Đếm chốt một ngày', permission: SIGNED_IN, effect: 'read', idempotency: 'natural',
+  input: z.object({ type: z.string().min(3).max(80), seat: z.string().min(1).max(120), businessDate: Day }), output: DayCountSchema, expose: { http: { method: 'GET', path: '/api/v1/workspace/day' } },
+  async handler(ctx, { type, seat, businessDate }) {
+    const ws = await opened(ctx, seat, { businessDate });
+    if (ws.calendar?.state === 'unknown') throw calendarUnavailable();
+    return { ...await countDay(ws, type, ws.businessDate), context: contextOf(ws) };
+  },
+});
+
 // ── coverage ─────────────────────────────────────────────────────────────────────────────
 type PersonGap = Coverage['people']['gaps'][number]['reasons'][number];
 /**
@@ -434,4 +450,4 @@ export const workspaceLabelsAction = defineAction({
  * @bizcity-role RNT
  */
 export const WORKSPACE_ACTIONS = [workspaceOpenAction, workspaceSwitchAction, workspaceBlockAction, workspacePreviewAction, workspaceQueueAction, dutyClaimAction, dutyHandoverAction, dutyAnswerAction, dutyGetAction, dutyCheckAction, dutySignAction, dutyCarryAction, dutySettleAction, dutyReopenAction,
-  dutySyncAction, dutyReevaluateAction, taskEscalateAction, workspaceCoverageAction, workspaceLabelsAction] as unknown as readonly AnyActionDef[];
+  dutySyncAction, dutyReevaluateAction, taskEscalateAction, workspaceCoverageAction, workspaceDayAction, workspaceLabelsAction] as unknown as readonly AnyActionDef[];

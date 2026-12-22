@@ -365,6 +365,31 @@ export const QueueItemSchema = z.object({
  */
 export type QueueItem = z.infer<typeof QueueItemSchema>;
 
+// [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024) — one day over the places that should close it; the rules of `day` in the bizcity_accountability@1 standard
+/**
+ * State of one expected place in a day count. `clean` signed without a remainder, `carried` signed with one somebody took, `blocked` not checked or not matching, `waiting` ready to sign,
+ * `recheck` data changed after the signature, `unknown` expected but never created.
+ * @bizcity-role CTR
+ */
+export const DAY_POINT_STATES = ['clean', 'carried', 'blocked', 'waiting', 'recheck', 'unknown'] as const;
+const DayPoint = z.enum(DAY_POINT_STATES);
+/**
+ * A day counted for one duty type, over the places the seat can see. `measured: false` (no trustworthy schedule, scope unknown) comes with `why` and no numbers: never shown as 0.
+ * @bizcity-role CTR
+ */
+export const DayCountSchema = z.object({
+  context: WorkspaceContextSchema, type: z.string(), businessDate: Day, measured: z.boolean(), why: z.string().nullable(), green: z.boolean(),
+  expected: z.number().int().nullable(), counts: z.record(DayPoint, z.number().int()).nullable(), followUp: z.number().int().nullable(), notEffective: z.number().int().nullable(),
+  excluded: z.array(z.object({ key: z.string(), place: WorkspacePlaceSchema, reason: z.string() })),
+  points: z.array(z.object({ key: z.string(), place: WorkspacePlaceSchema, state: DayPoint, dutyId: Id.nullable() })),
+  missing: z.array(z.string()), unexpected: z.array(z.string()),
+});
+/**
+ * Count of one business day.
+ * @bizcity-role CTR
+ */
+export type DayCount = z.infer<typeof DayCountSchema>;
+
 /**
  * Coverage: who has no usable desk, and which duty has nobody. `measured: false` (list of people or duties unknown) is never shown as 0.
  * @bizcity-role CTR

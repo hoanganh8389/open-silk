@@ -68,6 +68,27 @@ What each answer means:
 | `madeBy: ['user:12']` | that person cannot sign, if the permission declares `separation: 'not_creator'` |
 | `madeBy: []` with separation | nobody can sign: the maker is unknown. Return `['system']` when no person made it |
 
+### How many places closed today
+
+<!-- [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024) -->
+
+Needs the release after 0.9.9. One read per duty type, with the seat of the person asking:
+
+```
+GET /api/v1/workspace/day?type=store.close-day&seat=<seat>&businessDate=2026-12-21
+```
+
+| Field | Meaning |
+|---|---|
+| `expected` | places in your `expected` for that day that this seat can see |
+| `counts` | `clean`, `carried` (signed, somebody took the rest), `blocked`, `waiting` (ready to sign), `recheck`, `unknown` (never created) |
+| `followUp` / `notEffective` | expected − clean / expected − clean − carried |
+| `excluded` | places your schedule marked `off`, with the reason |
+| `unexpected` | duties of that day that your schedule no longer lists |
+| `measured: false` + `why` | no count: show the reason, never 0 |
+
+To leave a place out for a day, return it from `expected` with a reason: `{ place, step: 'close', off: 'closed for Tết' }`. Leaving it out silently makes it disappear from the count.
+
 ### One account, one person
 
 <!-- [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024) -->
