@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 11:04 PM Johnny Chu - Chu Hoàng Anh] SCALE-10K lát 2 -->
+- **`core.duty.sync` writes in batches (SCALE-10K, slice 2).** Duties and their tasks are inserted 500 places at a time (`unnest`), three statements per batch instead of two or three per place. Same conflict rules: an existing duty is not created again, a due time once given is not moved, escalation fills only when empty. 10,000 places, measured from Windows against Postgres in Docker: first sync 27.7 s → 2.1 s, second sync 41.8 s → 1.1 s. The 43 workspace tests that call it pass unchanged.
+
 <!-- [2026-12-22 10:56 PM Johnny Chu - Chu Hoàng Anh] SCALE-10K lát 1 -->
 - **Test: one business day over 10,000 places (SCALE-10K, slice 1 of the 10,000-store test).** `packages/platform/test/scale-10k-workspace-day.test.mjs` builds 10,000 branches in 10 regions, creates the day's duties with `core.duty.sync`, and counts it with `core.workspace.day` for the head office (9,900 places to close, 100 off with a reason) and for one region (only its own 990). Each place is counted once. First measurement, from Windows against Postgres in Docker: sync 27.7 s, second sync 41.8 s (one row at a time), head-office count 1.4 s, region count 1.0 s. The time limit (60 s per step) catches quadratic growth, not a slow machine. `S10K_N` runs a smaller tree.
 
