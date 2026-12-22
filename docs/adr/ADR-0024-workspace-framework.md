@@ -82,6 +82,16 @@ The first version worked out "today" as UTC+7 from midnight for everyone. At 02:
 
 Tasks that people date by hand keep the platform's day. A region has one answer of its own, which the app chooses.
 
+## Amendment 3: a step that needs a person names one
+
+<!-- [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024) -->
+
+The staff list could link one account to two people. Coverage did not see it, and a signature then stood for an account, not for a person.
+
+20. **The HR app owns the link** between an account and a person, with its validity (owner, 2026-12-21, Q-BA-2). The core reads it through `WORKSPACE_ROSTER` and never stores it.
+21. **Two people on one account stops the steps that must name a person**: sign, reopen, hand on a remainder, close a remainder (`WS-PERSON-AMBIGUOUS`). Coverage shows `PERSON_AMBIGUOUS` for each of them.
+22. **Every such step writes the person into its evidence** (`notes.person`). An account not on the list (`none`), a list that cannot answer (`unknown`) or no list (`not_connected`) lets the step go on and is recorded as such. The core does not guess, and does not block on what it does not know.
+
 ## Not decided here
 
 Opening hours and days off, time windows inside a store day, limits on how late data may arrive, and what a difference means. The app supplies them through `expected` and `check`.

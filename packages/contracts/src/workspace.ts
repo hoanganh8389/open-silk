@@ -57,6 +57,8 @@ export const WORKSPACE_REASONS = {
   CARRY_NOT_SETTLED: 'WS-CARRY-NOT-SETTLED',
   // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) — the app's calendar did not say which business day it is there
   CALENDAR_UNAVAILABLE: 'WS-CALENDAR-UNAVAILABLE',
+  // [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024) — the staff list links this account to more than one person
+  PERSON_AMBIGUOUS: 'WS-PERSON-AMBIGUOUS',
 } as const;
 /**
  * One of the `WORKSPACE_REASONS` codes.
@@ -370,7 +372,7 @@ export type QueueItem = z.infer<typeof QueueItemSchema>;
 export const CoverageSchema = z.object({
   context: WorkspaceContextSchema,
   people: z.object({ measured: z.boolean(), total: z.number().int().nullable(), covered: z.number().int().nullable(),
-    gaps: z.array(z.object({ ref: z.string(), name: z.string(), userId: Id.nullable(), reasons: z.array(z.enum(['NO_ACCOUNT', 'ACCOUNT_INACTIVE', 'NO_SEAT', 'SEAT_INACTIVE', 'DESK_MISSING', 'DESK_AMBIGUOUS', 'MISSING_PERMISSION'])) })) }),
+    gaps: z.array(z.object({ ref: z.string(), name: z.string(), userId: Id.nullable(), reasons: z.array(z.enum(['NO_ACCOUNT', 'ACCOUNT_INACTIVE', 'NO_SEAT', 'SEAT_INACTIVE', 'DESK_MISSING', 'DESK_AMBIGUOUS', 'MISSING_PERMISSION', 'PERSON_AMBIGUOUS'])) })) }),
   duties: z.object({ measured: z.boolean(), unknownTypes: z.array(z.string()), total: z.number().int().nullable(), covered: z.number().int().nullable(),
     gaps: z.array(z.object({ key: z.string(), identity: DutyIdentitySchema, reasons: z.array(z.enum(['NO_HOLDER', 'NO_SIGNER', 'NOT_CREATED', 'CLAIM_STALE', 'NO_ESCALATION'])) })) }),
 });
