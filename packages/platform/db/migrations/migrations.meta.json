@@ -219,7 +219,7 @@
     },
     {
       "file": "0034_platform_chuyen_tiep.sql",
-      "since": "0.9.10",
+      "since": "0.9.11",
       "reversible": true,
       "sha256": "e6d671ba33e38d35113167fa2aeb0726fc23a2755d6d61bd4c20f602818c99c2",
       "down": "down/0034_platform_chuyen_tiep.sql",
