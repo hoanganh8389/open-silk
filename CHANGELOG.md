@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 05:29 PM Võ Hoàng] VFER-024 (đóng góp) -->
+- **@bizcity/web-shell — fix: first focus of `confirmDialog` / `alertDialog` (VFER-024).** The dialog opened with focus on its title, so Enter did nothing until the user tabbed to a button. A dialog without a field now focuses the button marked `data-dialog-autofocus`: the confirm button of an ordinary confirm (Enter confirms at once), the Cancel button of a `danger` confirm (WAI-ARIA alertdialog: the least destructive action; Enter cancels, never confirms) and the Close button of an alert. `promptDialog` still focuses its field; the Tab trap and the return of focus on close are unchanged. Found by the real-input browser tests; the `todo` case is now a real test, plus a static test.
+- **@bizcity/web-shell — fix: `SplitPane` separator takes focus on mouse press (VFER-024).** `onPointerDown` called `preventDefault()`, which also blocked focus, so after clicking the separator the arrow keys did nothing. The separator now focuses itself on press; dragging is unchanged.
+
 <!-- [2026-12-22 03:58 PM Võ Hoàng] VFER-024 (ADR-0025 D4) (đóng góp) -->
 - **@bizcity/web-shell (tests only, VFER-024, ADR-0025 proposed):** visual comparison, warning only. Three small baselines for Windows (dialog, document header, attachments; 15 KB in total) in `test/anh-moc/win32/`; differences are counted on a canvas in the same browser, no image library. Above 0.5 % of pixels the run prints a warning and still passes; a missing baseline for another operating system is a warning too. `chay.mjs --ghi-anh-moc` rewrites the baselines on purpose (200 KB per image, 1 MB in total).
 

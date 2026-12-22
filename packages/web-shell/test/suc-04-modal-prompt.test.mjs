@@ -134,3 +134,12 @@ test('L1-15 promptDialog / confirmDialog danger: gửi form (Enter) không xác 
   assert.equal(D.submitConfirms({ kind: 'confirm', danger: false }), true);
   assert.equal(D.submitConfirms({ kind: 'alert' }), true);
 });
+
+// [2026-12-22 05:21 PM Võ Hoàng] VFER-024 — tiêu điểm đầu của hộp không có ô nhập: nút đánh dấu `data-dialog-autofocus` (đóng góp)
+test('VFER-024 tiêu điểm đầu: hộp thường ở nút đồng ý (Enter đồng ý ngay), hộp nguy hiểm ở nút Huỷ, hộp báo ở nút Đóng — chỉ một nút được đánh dấu', () => {
+  const nut = (req) => [...html(h(D.DialogView, { req, top: true })).matchAll(/<button[^>]*>[^<]*<\/button>/g)].map((m) => m[0]);
+  const dau = (req) => nut(req).filter((b) => /data-dialog-autofocus/.test(b)).map((b) => b.replace(/<[^>]+>/g, ''));
+  assert.deepEqual(dau({ id: 91, kind: 'confirm', title: 'Lưu?', confirmLabel: 'Lưu', cancelLabel: 'Thôi' }), ['Lưu']);
+  assert.deepEqual(dau({ id: 92, kind: 'confirm', title: 'Huỷ phiếu?', danger: true, confirmLabel: 'Huỷ phiếu', cancelLabel: 'Không' }), ['Không']);
+  assert.deepEqual(dau({ id: 93, kind: 'alert', title: 'Xong', closeLabel: 'Đóng' }), ['Đóng']);
+});

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-22 03:38 PM Võ Hoàng] VFER-024 (ADR-0025 D1) — DialogHost bằng phím và chuột thật: tiêu điểm, bẫy Tab, Esc, Enter, nền, hộp lồng trên Modal, cây trợ năng.
+// [2026-12-22 05:17 PM Võ Hoàng] VFER-024 — 2 ca theo bản sửa: hộp thường mở với tiêu điểm ở nút đồng ý (Enter đồng ý ngay), hộp nguy hiểm ở nút Huỷ (Enter = huỷ, an toàn) (đóng góp)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chuanBi, VE } from './bo-thu.mjs';
@@ -27,39 +28,38 @@ if (mt) {
   const dangMo = (t) => t.eval('document.querySelectorAll(".bz-dlg-layer").length');
   const tieuDiem = (t) => t.eval('(() => { const a = document.activeElement; if (!a) return null; if (a.hasAttribute("data-dialog-title")) return "tieu-de"; return a.id || a.textContent.trim() || a.tagName; })()');
 
-  test('xác nhận nguy hiểm: tiêu điểm ở tiêu đề, Esc thật không đóng, Tab bị giữ trong hộp, Huỷ trả false và trả tiêu điểm về nút mở', async () => {
+  test('xác nhận nguy hiểm: tiêu điểm ở nút Huỷ, Esc thật không đóng, Tab bị giữ trong hộp, Huỷ trả false và trả tiêu điểm về nút mở', async () => {
     const t = await mt.mo('hop');
     await t.bam('#mo');
     await t.eval('hoi("a", confirmDialog({ title: "Huỷ phiếu PX-1?", danger: true, confirmLabel: "Huỷ phiếu", cancelLabel: "Không" }))');
     await t.cho('document.querySelector("[role=alertdialog]")');
-    assert.equal(await tieuDiem(t), 'tieu-de');
+    assert.equal(await tieuDiem(t), 'Không', 'hộp nguy hiểm mở với tiêu điểm ở nút ít hại nhất (WAI-ARIA alertdialog)');
     await t.phim('Escape');
     assert.equal(await dangMo(t), 1, 'Esc không được đóng xác nhận nguy hiểm');
     assert.equal(await t.eval('kq.a'), 'chờ');
     const thuTu = [];
     for (let i = 0; i < 3; i++) { await t.phim('Tab'); thuTu.push(await tieuDiem(t)); }
-    assert.deepEqual(thuTu, ['Không', 'Huỷ phiếu', 'Không'], 'Tab chỉ đi vòng trong hộp');
+    assert.deepEqual(thuTu, ['Huỷ phiếu', 'Không', 'Huỷ phiếu'], 'Tab chỉ đi vòng trong hộp');
     await t.phim('Tab', { shift: true });
-    assert.equal(await tieuDiem(t), 'Huỷ phiếu', 'Shift+Tab đi ngược');
-    await t.phim('Tab', { shift: true });
+    assert.equal(await tieuDiem(t), 'Không', 'Shift+Tab đi ngược');
     await t.phim('Enter');
     await t.cho('kq.a !== "chờ"');
     assert.equal(await t.eval('kq.a'), false);
     assert.equal(await tieuDiem(t), 'mo', 'tiêu điểm về nút đã mở hộp');
   });
 
-  // phát hiện khi chạy phím thật (22/12): hộp mở với tiêu điểm ở tiêu đề (h3), Enter trên tiêu đề không gửi form ⇒ phải Tab tới nút rồi mới Enter.
-  // Không sửa mã chạy trong VFER-024; ghi lại để chủ thành phần quyết (dialog-host, SUC-04).
-  test('xác nhận thường: Enter ngay khi hộp vừa mở thì đồng ý', { todo: 'tiêu điểm đầu ở tiêu đề nên Enter chưa đồng ý — chờ chủ thành phần quyết' }, async () => {
+  // phát hiện khi chạy phím thật (22/12): hộp mở với tiêu điểm ở tiêu đề (h3), Enter trên tiêu đề không gửi form ⇒ phải Tab tới nút rồi mới Enter. Đã sửa: tiêu điểm đầu ở nút đồng ý.
+  test('xác nhận thường: Enter ngay khi hộp vừa mở thì đồng ý', async () => {
     const t = await mt.mo('hop');
-    await t.eval('hoi("x", confirmDialog({ title: "Lưu bản nháp?" }))');
+    await t.eval('hoi("x", confirmDialog({ title: "Lưu bản nháp?", confirmLabel: "Lưu" }))');
     await t.cho('document.querySelector("[role=alertdialog]")');
+    assert.equal(await tieuDiem(t), 'Lưu', 'tiêu điểm đầu ở nút đồng ý');
     await t.phim('Enter');
     await t.cho('kq.x !== "chờ"', 1000);
     assert.equal(await t.eval('kq.x'), true);
   });
 
-  test('xác nhận thường: Tab tới nút đồng ý rồi Enter thì đồng ý; bấm nền đóng và trả false', async () => {
+  test('xác nhận thường: Tab vòng về nút đồng ý rồi Enter thì đồng ý; bấm nền đóng và trả false', async () => {
     const t = await mt.mo('hop');
     await t.eval('hoi("b", confirmDialog({ title: "Lưu bản nháp?" }))');
     await t.cho('document.querySelector("[role=alertdialog]")');

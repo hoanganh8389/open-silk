@@ -1,6 +1,7 @@
 // @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-004 (#703) — QuickView chỉ đọc theo dòng đang chọn (khác ô tích) + SplitPane kéo / phím, nhớ theo máy
+// [2026-12-22 05:21 PM Võ Hoàng] VFER-024 — thanh chia nhận tiêu điểm khi nhấn chuột (preventDefault chặn tiêu điểm mặc định) ⇒ nhấp rồi dùng phím mũi tên được (đóng góp)
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
@@ -56,8 +57,9 @@ export function SplitPane({ direction = 'vertical', storageKey, initial = 60, mi
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => { setSize(loadSplit(deviceStore(), storageKey, { initial, min, max })); }, [storageKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const keep = (v: number) => { setSize(v); saveSplit(deviceStore(), storageKey, v); };
-  const drag = (start: { preventDefault: () => void }) => {
+  const drag = (start: { preventDefault: () => void; currentTarget: HTMLElement }) => {
     start.preventDefault();
+    start.currentTarget.focus();
     const box = root.current?.getBoundingClientRect();
     if (!box) return;
     let last = size;
