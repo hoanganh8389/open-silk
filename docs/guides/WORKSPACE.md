@@ -68,6 +68,16 @@ What each answer means:
 | `madeBy: ['user:12']` | that person cannot sign, if the permission declares `separation: 'not_creator'` |
 | `madeBy: []` with separation | nobody can sign: the maker is unknown. Return `['system']` when no person made it |
 
+### One account, one person
+
+<!-- [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024) -->
+
+Needs the release after 0.9.9. Your staff list (`WORKSPACE_ROSTER`) is also how the core knows who signs. Keep each account on one person at a time:
+
+- Two people with the same `userId` cannot sign, reopen, hand on a remainder or close it (`WS-PERSON-AMBIGUOUS`). Coverage shows both as `PERSON_AMBIGUOUS`. Fix the link in your list; nothing else needs to change.
+- These steps write `notes.person` into their evidence: `{ state: 'one', ref }`, or `none` / `unknown` / `not_connected` with `ref: null`.
+- Return only the links in force now. An ended link left in the list counts.
+
 ### When a store's day does not end at midnight
 
 <!-- [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) -->

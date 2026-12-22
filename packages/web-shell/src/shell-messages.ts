@@ -1529,6 +1529,7 @@ const vi = {
   'ws.reason.carry_not_accepted': 'Chưa ai nhận phần còn lại của kết quả này với hạn mới còn hiệu lực.',
   'ws.reason.carry_not_settled': 'Kiểm lại vẫn thấy chênh lệch, hoặc dữ liệu chưa về đủ.',
   'ws.reason.calendar_unavailable': 'Chưa biết ngày kinh doanh của nơi này. Thử lại sau, hoặc chọn rõ ngày.',
+  'ws.reason.person_ambiguous': 'Tài khoản này đang gắn với nhiều hơn một nhân sự. Sửa liên kết ở danh sách nhân sự trước.',
   'ws.reason.seat_changed': 'Ghế đã đổi trong lúc đang mở.',
 } as const;
 
@@ -3026,6 +3027,7 @@ const en: Record<ShellMessageKey, string> = {
   'ws.reason.carry_not_accepted': 'Nobody has taken what is left of this result with a due time still ahead.',
   'ws.reason.carry_not_settled': 'The check still finds the difference, or not all data has arrived.',
   'ws.reason.calendar_unavailable': 'The business day of this place cannot be told now. Try again later, or pick a day.',
+  'ws.reason.person_ambiguous': 'This account belongs to more than one person on the staff list. Fix the link there first.',
   'ws.reason.seat_changed': 'The seat changed while this was open.',
 };
 

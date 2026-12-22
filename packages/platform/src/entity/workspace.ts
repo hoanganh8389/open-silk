@@ -265,6 +265,7 @@ export const dutySignAction = defineAction({
   id: 'core.duty.sign', title: 'Ký chốt nghĩa vụ', permission: SIGNED_IN, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   input: DutyIn.extend({ revision: Version, reason: z.string().max(500).optional(), carryForward: z.array(z.string().max(60)).max(50).optional() }), output: DutyOut, expose: { http: { method: 'POST', path: '/api/v1/workspace/duties/:id/sign' } }, evidence: dutyEvidence,
   async handler(ctx, { id, seat, revision, reason, carryForward }) {
+    await identify(ctx, 'core.duty.sign');
     const ws = await opened(ctx, seat), done = await signDuty(ws, id, { revision, reason, carryForward });
     ctx.evidence.note('seat', done.seat); ctx.evidence.note('decision', done.decision);
     return { ...await viewDuty(ws, id), context: contextOf(ws) };
@@ -282,6 +283,7 @@ export const dutyCarryAction = defineAction({
     to: z.object({ role: z.string().min(1).max(60), scope: z.object({ type: z.enum(['tenant', 'branch', 'warehouse', 'org_unit']), id: z.string().regex(/^\d{1,18}$/).optional() }) }).optional() }),
   output: DutyOut, expose: { http: { method: 'POST', path: '/api/v1/workspace/duties/:id/carry' } }, evidence: dutyEvidence,
   async handler(ctx, { id, seat, ...o }) {
+    await identify(ctx, 'core.duty.carry');
     const ws = await opened(ctx, seat), task = await offerCarry(ws, id, o);
     ctx.evidence.note('seat', seat); ctx.evidence.note('task', String(task.id)); ctx.evidence.note('codes', task.carry_codes);
     for (const userId of await seatHolders(ctx.data.tx, ctx.tenant.id, task as SeatColumns)) await sendNotification(ctx.data.tx, ctx.tenant.id, 'core.task', { to: { userId }, title: `Cần người nhận: ${task.title}`, body: 'Mở bàn làm việc để nhận phần còn lại', dedupeKey: `task:${task.id}:carry:${userId}` });
@@ -294,7 +296,7 @@ export const dutyCarryAction = defineAction({
  */
 export const dutySettleAction = defineAction({
   id: 'core.duty.settle', title: 'Kết thúc phần còn lại', permission: SIGNED_IN, effect: 'write', idempotency: 'required', sideEffects: ['documents'], input: TaskIn, output: TaskOut, expose: { http: { method: 'POST', path: '/api/v1/workspace/tasks/:id/settle' } }, evidence: taskEvidence,
-  async handler(ctx, { id, seat, version }) { ctx.evidence.note('seat', seat); return taskOut(await settleCarry(await opened(ctx, seat), id, version)); },
+  async handler(ctx, { id, seat, version }) { await identify(ctx, 'core.duty.settle'); ctx.evidence.note('seat', seat); return taskOut(await settleCarry(await opened(ctx, seat), id, version)); },
 });
 /**
  * `core.duty.reopen` — reopen a signed duty with a reason; the signature stays in the history.
@@ -302,7 +304,7 @@ export const dutySettleAction = defineAction({
  */
 export const dutyReopenAction = defineAction({
   id: 'core.duty.reopen', title: 'Mở lại nghĩa vụ đã ký', permission: SIGNED_IN, effect: 'write', idempotency: 'required', sideEffects: ['documents'], input: DutyIn.extend({ reason: z.string().trim().min(3).max(500) }), output: DutyOut, expose: { http: { method: 'POST', path: '/api/v1/workspace/duties/:id/reopen' } }, evidence: dutyEvidence,
-  async handler(ctx, { id, seat, reason }) { const ws = await opened(ctx, seat); ctx.evidence.note('seat', seat); await reopenDuty(ws, id, reason); return { ...await viewDuty(ws, id), context: contextOf(ws) }; },
+  async handler(ctx, { id, seat, reason }) { await identify(ctx, 'core.duty.reopen'); const ws = await opened(ctx, seat); ctx.evidence.note('seat', seat); await reopenDuty(ws, id, reason); return { ...await viewDuty(ws, id), context: contextOf(ws) }; },
 });
 /**
  * `core.duty.sync` — create the duties of a day; run it on a schedule.
@@ -323,6 +325,27 @@ export const dutyReevaluateAction = defineAction({
   handler: (ctx, { businessDate, type }) => reevaluateDuties(ctx.data.tx, ctx.tenant.id, { businessDate, ...(type ? { type } : {}) }, ctx.actor.id),
 });
 
+// [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024), L-235 — the HR app owns the link between an account and a person (Q-BA-2); the core reads it and refuses to guess
+type Person = { ref: string; name: string; userId: string | null };
+/** The app's staff list: `undefined` = not connected, `null` = cannot tell now. */
+async function rosterOf(ctx: ActionContext, actionId: string): Promise<readonly Person[] | null | undefined> {
+  const tx = ctx.data.tx, got = await guarded(tx, async () => {
+    const port = findPort<{ people(): Promise<readonly Person[] | null> }>(WORKSPACE_ROSTER.name, { tx, auth: ctx.legacyAuth, tenantId: ctx.tenant.id, actionId, effect: 'read', dryRun: false });
+    return port ? { list: await port.people() } : undefined;
+  });
+  return !got.ok ? null : got.value && got.value.list;
+}
+/**
+ * Name the person behind the caller for a step that must say who did it (sign, reopen, hand on a remainder, close it). Two people on one account refuses the step;
+ * not on the list, or a list that cannot answer, lets it go on and is written into the evidence as such.
+ */
+async function identify(ctx: ActionContext, actionId: string): Promise<void> {
+  const list = await rosterOf(ctx, actionId), me = /^user:(\d+)$/.exec(ctx.actor.id)?.[1];
+  const refs = list ? list.filter((p) => p.userId != null && String(p.userId) === me).map((p) => p.ref) : [];
+  if (refs.length > 1) throw workspaceError('conflict', R.PERSON_AMBIGUOUS, `Tài khoản này đang gắn với ${refs.length} nhân sự (${refs.join(', ')}) — sửa liên kết ở danh sách nhân sự trước khi làm bước cần nêu người`, { people: refs });
+  ctx.evidence.note('person', list === undefined ? { state: 'not_connected', ref: null } : list === null ? { state: 'unknown', ref: null } : { state: refs.length ? 'one' : 'none', ref: refs[0] ?? null });
+}
+
 // ── coverage ─────────────────────────────────────────────────────────────────────────────
 type PersonGap = Coverage['people']['gaps'][number]['reasons'][number];
 /**
@@ -335,8 +358,8 @@ export const workspaceCoverageAction = defineAction({
   async handler(ctx, { businessDate }) {
     const tx = ctx.data.tx, me = await opened(ctx, undefined, { businessDate }), tenantId = ctx.tenant.id, off = await disabledGatedModules(tenantId, tx);
     if (me.calendar?.state === 'unknown') throw calendarUnavailable(); // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024)
-    const roster = await guarded(tx, async () => findPort<{ people(): Promise<readonly { ref: string; name: string; userId: string | null }[] | null> }>(WORKSPACE_ROSTER.name, { tx, auth: ctx.legacyAuth, tenantId, actionId: 'core.workspace.coverage', effect: 'read', dryRun: false })?.people() ?? null);
-    const people = roster.ok ? roster.value : null;
+    const people = (await rosterOf(ctx, 'core.workspace.coverage')) ?? null;
+    const accounts = new Map<string, number>(); for (const p of people ?? []) if (p.userId != null) accounts.set(String(p.userId), (accounts.get(String(p.userId)) ?? 0) + 1);
     const users = await any(tx).selectFrom('users').select('id').where('tenant_id', '=', tenantId).where('is_active', '=', true).orderBy('id').execute() as Row[];
     const all = await openWorkspaces(tx, tenantId, users.map((u) => String(u.id)));
 
@@ -358,7 +381,7 @@ export const workspaceCoverageAction = defineAction({
       return [...why];
     };
     const gaps: Coverage['people']['gaps'] = [];
-    for (const p of people ?? []) { const reasons = await gapOf(p.userId); if (reasons.length) gaps.push({ ref: p.ref, name: p.name, userId: p.userId, reasons }); }
+    for (const p of people ?? []) { const reasons = await gapOf(p.userId); if (p.userId != null && accounts.get(String(p.userId))! > 1) reasons.push('PERSON_AMBIGUOUS'); if (reasons.length) gaps.push({ ref: p.ref, name: p.name, userId: p.userId, reasons }); }
 
     const unknownTypes: string[] = [], dutyGaps: Coverage['duties']['gaps'] = []; let total = 0;
     const places = new Map<string, AuthzResourceContext | null>();
