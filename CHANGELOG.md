@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 09:02 AM Võ Hoàng] BL-28 (đóng góp) -->
+- **Platform + @bizcity/web-shell (additive, open-ketoan BL-28 / UAT80):** a shared saved filter can be limited to roles. `core.views.shared.save` takes optional `roles` (role keys, sorted and de-duplicated, at most 20; unknown keys give `VALIDATION_ERROR` on `roles`); an empty or missing list keeps today's behaviour (everyone in the scope). `core.views.shared.list` returns `roles` on every item and only lists a role-limited filter to a caller holding one of those roles: the primary role, an extra role assignment still in force, or the base role of a tenant role. API keys and people outside the tenant only see filters without roles. Callers with `settings:write` still see every filter, so they can manage them. The `saved-views` value type accepts `roles`. Web-shell: `SharedView.roles`, `RoleOption`, `sharedRolesLabel`, `SharedRolePicker`, and `SharedRolesProvider` (the app loads its role list once; every `SavedViews` below it shows "Only for roles" when saving a shared filter and a role tag on the list). Without the provider, nothing changes. A shared filter still stores only the filter string, so each person sees figures within their own permissions.
+
 <!-- [2026-12-21 11:17 PM Johnny Chu - Chu Hoàng Anh] L-227 -->
 - **Platform (authorization, behaviour change, L-227):** `allowedScope` no longer answers with an empty list when it means something else. A deny at one branch, warehouse or unit removes that place only (before: everything). A branch holding a denied warehouse is removed whole. If the unit tree cannot answer, it throws `NOT_READY` with `WS-SCOPE-SOURCE-UNAVAILABLE`. "The whole tenant except some places" is refused with `VALIDATION_ERROR`: use `workspaceWhere`. Without a deny, answers are the same. The pure `scopeOf` is unchanged.
 
