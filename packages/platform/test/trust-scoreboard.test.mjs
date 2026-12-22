@@ -167,3 +167,23 @@ test('ratchet: chỉ nâng baseline, không ghi thấp hơn; đổi thước đo
   assert.notEqual(h1, T.codeHashOf(['a.mjs', 'b.mjs'], (f) => files[f] + '!'), 'đổi nội dung');
   assert.notEqual(h1, T.codeHashOf(['a.mjs', 'c.mjs'], () => 'x'), 'đổi tên / tập tệp');
 });
+
+// [2026-12-22 10:46 PM Johnny Chu - Chu Hoàng Anh] TRUST-PREFLIGHT — --run kiểm biến môi trường trước khi chạy
+test('TRUST-PREFLIGHT: missingRunEnv gom TEST_DATABASE_URL + requires.env, nêu phép kiểm cần biến; đủ biến ⇒ rỗng', () => {
+  const r = { checks: [
+    { id: 'X1', evidence: { kind: 'tool', cmd: ['node', 'a.mjs', '${APP_DIR}'], requires: { env: ['APP_DIR'] } } },
+    { id: 'X2', evidence: { kind: 'tool', cmd: ['node', 'b.mjs'], requires: { env: ['APP_DIR', 'TEST_DATABASE_URL'] } } },
+    { id: 'X3', evidence: { kind: 'test', file: 'x.test.mjs' } },
+  ] };
+  assert.deepEqual(T.missingRunEnv(r, {}), [{ name: 'TEST_DATABASE_URL', checks: ['test có CSDL', 'X2'] }, { name: 'APP_DIR', checks: ['X1', 'X2'] }]);
+  assert.deepEqual(T.missingRunEnv(r, { TEST_DATABASE_URL: 'postgres://x' }).map((x) => x.name), ['APP_DIR']);
+  assert.deepEqual(T.missingRunEnv(r, { TEST_DATABASE_URL: 'postgres://x', APP_DIR: '/a' }), []);
+});
+
+test('TRUST-PREFLIGHT: thước đo thật — mỗi biến requires.env đều được kiểm trước khi chạy', () => {
+  const rubric = JSON.parse(readFileSync(new URL('../../../docs/trust/trust-rubric.json', import.meta.url), 'utf8'));
+  const declared = new Set(rubric.checks.flatMap((c) => c.evidence?.requires?.env ?? []));
+  const names = new Set(T.missingRunEnv(rubric, {}).map((x) => x.name));
+  for (const v of declared) assert.ok(names.has(v), v);
+  assert.ok(names.has('TEST_DATABASE_URL'));
+});

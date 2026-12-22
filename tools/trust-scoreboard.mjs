@@ -14,6 +14,7 @@
  * Bằng chứng cũ: tệp bằng chứng (test / máy kiểm) đổi sau lần đo (sha256 khác) ⇒ UNKNOWN "bằng chứng cũ".
  *
  *   node tools/trust-scoreboard.mjs --run      chạy bằng chứng (cần pnpm -r build + TEST_DATABASE_URL), ghi trust-evidence.json + TRUST-SCOREBOARD.md
+ *     thiếu biến (TEST_DATABASE_URL, requires.env) ⇒ dừng trước khi chạy, thoát 2; --cho-phep-thieu để vẫn đo
  *   node tools/trust-scoreboard.mjs            dựng lại TRUST-SCOREBOARD.md từ bằng chứng đã lưu
  *   node tools/trust-scoreboard.mjs --check    thước đo hợp lệ + bản .md khớp bản dựng lại (không sửa tay) — thoát 1 nếu sai
  */
@@ -207,6 +208,14 @@ const sameNum = (a, b) => Math.abs(a - b) < 0.05;
 /** Tóm tắt một phạm vi để ghi baseline / so sánh. */
 export function scopeSummary(s) { return { score: Number(r1(s.score)), coverage: Number(r1(s.coverage)), blockers: s.blockers.map((c) => c.id).sort(), debts: s.debts.map((c) => c.id).sort() }; }
 /** Băm mã (đã chuẩn hoá LF bởi .gitattributes) của danh sách tệp: tên + nội dung, tất định. */
+// [2026-12-22 10:46 PM Johnny Chu - Chu Hoàng Anh] TRUST-PREFLIGHT — biến môi trường một lần đo cần: TEST_DATABASE_URL (test có CSDL) + requires.env của mọi máy kiểm.
+//   Thiếu ⇒ --run dừng trước khi chạy (không còn đo 10 phút rồi ra điểm thấp vì bước bị bỏ qua — 0.9.11 lần 1: core 29.4 thay vì 98.4).
+export function missingRunEnv(r, env = process.env) {
+  const need = new Map([['TEST_DATABASE_URL', ['test có CSDL']]]);
+  for (const c of r.checks ?? []) for (const v of c.evidence?.requires?.env ?? []) need.set(v, [...(need.get(v) ?? []), c.id]);
+  return [...need].filter(([v]) => !env[v]).map(([name, checks]) => ({ name, checks }));
+}
+
 export function codeHashOf(files, read) {
   const h = createHash('sha256');
   for (const f of [...files].sort()) { h.update(f); h.update('\0'); h.update(read(f)); h.update('\0'); }
@@ -287,6 +296,13 @@ if (isMain) {
   const current = (f) => (existsSync(path.join(ROOT, f)) ? sha256(readFileSync(path.join(ROOT, f))) : null);
   let evidence = existsSync(path.join(ROOT, EVIDENCE)) ? JSON.parse(readFileSync(path.join(ROOT, EVIDENCE), 'utf8')) : null;
   if (process.argv.includes('--run')) {
+    // [2026-12-22 10:46 PM Johnny Chu - Chu Hoàng Anh] TRUST-PREFLIGHT — thiếu biến ⇒ dừng ngay (thoát 2); --cho-phep-thieu khi cố ý đo thiếu (bước thiếu ghi SKIPPED như trước)
+    const lack = missingRunEnv(rubric);
+    if (lack.length && !process.argv.includes('--cho-phep-thieu')) {
+      for (const l of lack) console.log(`✗ thiếu ${l.name} — cần cho: ${l.checks.join(', ')}`);
+      console.log('Chưa đo gì. Đặt các biến trên rồi chạy lại, hoặc --cho-phep-thieu nếu cố ý đo thiếu (điểm sẽ thấp, cổng --gate sẽ chặn). KẾT LUẬN: KHÔNG ĐẠT (thiếu môi trường)');
+      process.exit(2);
+    }
     const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
     // [2026-12-05 02:36 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — "cây làm việc có thay đổi" không tính hai tệp ĐẦU RA của chính công cụ (bản .md + bằng chứng lần trước)
     const dirty = git('status', '--porcelain').split(/\r?\n/).filter((l) => l.trim() && !/(^|\s)docs\/trust\/(TRUST-SCOREBOARD\.md|trust-evidence\.json)$/.test(l.trim())).length > 0;
