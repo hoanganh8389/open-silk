@@ -23,7 +23,7 @@
  *   Lối ra duy nhất: app khai hook `acceptChecksumChange` trả lý do (có review trong mã) — không có cờ bỏ qua.
  */
 import { createHash } from 'node:crypto';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,7 +61,8 @@ export interface MigrationHooks {
   /** Trả lý do (chuỗi) ⇒ ghi nhận file là đã áp, KHÔNG chạy SQL; null / undefined ⇒ chạy như thường. Gọi cho mọi file chưa có trong schema_migrations. */
   coveredBy?(file: string, source: string): string | null | undefined;
   // [2026-11-29 03:58 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — "chờ" khác "đã có": coveredBy ghi sổ ⇒ bỏ mục đó sau này tệp cũng KHÔNG BAO GIỜ chạy.
-  /** Trả lý do ⇒ HOÃN: lần này không chạy, KHÔNG ghi sổ, không tính là chưa áp. App bỏ hoãn ⇒ lần chạy sau áp như thường. */
+  /** Trả lý do ⇒ HOÃN: lần này không chạy, KHÔNG ghi sổ, không tính là chưa áp. App bỏ hoãn ⇒ lần chạy sau áp như thường.
+   *  Tệp khai `after` (migrations.meta.json) một tệp đang hoãn ⇒ cũng hoãn theo, không cần app khai thêm (MIG-AFTER, L-236). */
   deferred?(file: string, source: string): string | null | undefined;
   // [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b (0.7.7) — tệp lõi cần bảng do APP tạo ở số lớn hơn (open-ketoan: 0012 lõi sửa event_deliveries, bảng sinh ở migration app sau đó)
   /** true ⇒ áp SAU mọi tệp còn lại của lần chạy này (giữ thứ tự cũ giữa chúng), trước afterApply. Ghi sổ và pendingMigrations như thường. */
@@ -190,6 +191,35 @@ export function planMigrations(o: MigrationSet = {}): PlannedMigration[] {
   return out.sort((a, b) => a.file.localeCompare(b.file));
 }
 
+// [2026-12-22 09:36 PM Johnny Chu - Chu Hoàng Anh] MIG-AFTER (L-236, lặp L-203) — app hoãn một tệp (hook `deferred`) nhưng tệp MỚI của lõi sửa cùng bảng vẫn chạy
+//   ⇒ CSDL mới vỡ (0.9.10: 0034 thêm cột vào entity_tasks của 0010 mà open-ketoan hoãn). Tệp khai trong `migrations.meta.json` cạnh nó: `"after": ["0010_….sql"]`
+//   (khai ở meta, KHÔNG ở đầu tệp SQL: sửa tệp đã áp làm lệch dấu vân). Tệp nó cần đang hoãn (và chưa áp) ⇒ tệp này hoãn theo, nêu lý do; bắc cầu theo thứ tự tên.
+/** `after` của từng tệp, đọc từ migrations.meta.json của thư mục chứa nó; không có meta / meta hỏng ⇒ không khai gì. */
+function afterLists(plan: readonly PlannedMigration[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const dir of new Set(plan.map((m) => path.dirname(m.full)))) {
+    let meta: { files?: Array<{ file?: unknown; after?: unknown }> };
+    try { meta = JSON.parse(readFileSync(path.join(dir, 'migrations.meta.json'), 'utf8')); } catch { continue; } // nuot-loi: thư mục app chưa có meta là bình thường
+    for (const e of meta.files ?? []) {
+      if (typeof e.file === 'string' && Array.isArray(e.after)) out.set(e.file, e.after.filter((x): x is string => typeof x === 'string'));
+    }
+  }
+  return out;
+}
+/** Lý do hoãn theo tệp: hook `deferred` của app, hoặc một tệp trong `after` đang hoãn mà chưa áp. Tệp đã áp (`done`) không bao giờ hoãn. */
+function deferralsOf(plan: readonly PlannedMigration[], hooks: MigrationHooks | undefined, done: ReadonlySet<string>): Map<string, string> {
+  const after = afterLists(plan);
+  const out = new Map<string, string>();
+  for (const m of plan) {
+    if (done.has(m.file)) continue;
+    const own = hooks?.deferred?.(m.file, m.source);
+    if (own) { out.set(m.file, own); continue; }
+    const dep = (after.get(m.file) ?? []).find((d) => out.has(d));
+    if (dep) out.set(m.file, `theo ${dep} đang hoãn (${out.get(dep)})`);
+  }
+  return out;
+}
+
 /**
  * Apply pending migrations on a dedicated connection under an advisory lock, recording name, source and checksum; throws `MIGRATION_CHECKSUM_MISMATCH` if an applied file was edited. Returns applied file names.
  * @bizcity-role DAT RNT
@@ -257,11 +287,12 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
       };
       await opts.hooks?.beforeApply?.(client, done, log);
       const last: typeof plan = []; // [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b — tệp runLast: áp sau dãy chính
+      const waits = deferralsOf(plan, opts.hooks, done); // [2026-12-22 09:36 PM Johnny Chu - Chu Hoàng Anh] MIG-AFTER — hoãn của app + hoãn theo `after`
       for (const m of plan) {
         if (done.has(m.file)) continue;
         if (opts.hooks?.runLast?.(m.file, m.source)) { last.push(m); continue; }
         // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — nội dung đã có ở nguồn khác ⇒ ghi nhận, không chạy lại (chống tạo trùng bảng)
-        const wait = opts.hooks?.deferred?.(m.file, m.source);
+        const wait = waits.get(m.file);
         if (wait) { log(`→ ${m.file} (${m.source}) hoãn: ${wait} — không chạy, không ghi nhận`); continue; }
         const cover = opts.hooks?.coveredBy?.(m.file, m.source);
         if (cover) {
@@ -316,11 +347,13 @@ export async function pendingMigrations(q?: MigrationClient, given: MigrationSet
     try { return await pendingMigrations(client, opts); } finally { await client.end(); }
   }
   // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — bỏ file nguồn khác đã có nội dung (coveredBy)
-  const plan = planMigrations(opts).filter((m) => !opts.hooks?.coveredBy?.(m.file, m.source) && !opts.hooks?.deferred?.(m.file, m.source));
-  const files = plan.map((m) => m.file);
+  // [2026-12-22 09:36 PM Johnny Chu - Chu Hoàng Anh] MIG-AFTER — cùng luật hoãn với runMigrations (kể cả hoãn theo `after`), nếu không cổng lược đồ báo "chưa áp" mãi tệp bộ chạy cố ý hoãn
+  const all = planMigrations(opts);
   const has = await q.query<{ ok: boolean }>("SELECT to_regclass('schema_migrations') IS NOT NULL AS ok");
+  const done = has.rows[0]?.ok ? new Set((await q.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name)) : new Set<string>();
+  const waits = deferralsOf(all, opts.hooks, done);
+  const files = all.filter((m) => !opts.hooks?.coveredBy?.(m.file, m.source) && !waits.has(m.file)).map((m) => m.file);
   if (!has.rows[0]?.ok) return files;
-  const done = new Set((await q.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
   return files.filter((f) => !done.has(f) && !opts.hooks?.isApplied?.(f, done));
 }
 

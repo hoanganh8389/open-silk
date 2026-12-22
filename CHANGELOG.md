@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 09:41 PM Johnny Chu - Chu Hoàng Anh] MIG-AFTER (L-236) -->
+- **Migrations: a file can name the files it needs (`after`), and is deferred with them (L-236).** An entry in `migrations.meta.json` may list `"after": ["0010_….sql"]`. When an app defers one of those files (hook `deferred`) and it is not applied yet, the runner defers this file too and logs why (`theo 0010_… đang hoãn (…)`); this carries on down the chain. `pendingMigrations` follows the same rule, so the schema gate does not wait for a file the runner holds back on purpose. Core declares it for 0030, 0031, 0033 and 0034 (all on `entity_tasks` of 0010): an app that defers 0010 no longer needs to list each newer file — the 0.9.10 upgrade note for 0034 stops being needed from the next release. `bizcity migrate meta` checks `after` (an earlier file in the same folder). Declared in the meta, not in the SQL file, so applied files keep their checksum. Test: `packages/platform/test/mig-after.test.mjs`.
+
 <!-- [2026-12-22 09:12 PM Johnny Chu - Chu Hoàng Anh] DONG-GOP -->
 - **tools: `do-dong-gop.mjs` — đo PR nào thật sự đóng góp (read-only).** Mỗi PR đã merge được chấm bằng chính diff của nó: **góp** = thêm dòng L-xx mới vào `docs/LOI-DA-GAP.md`; **kế thừa** = mã, test hay tài liệu nhắc một bài học đã có trước PR (không tính CHANGELOG, CLAIMS, tệp sinh ở `docs/trust` / `docs/scoreboard`; trong test chỉ tính chú thích và tên test, vì test hay tự dựng dòng sổ giả); **chặn lỗi cũ** = thêm / sửa một test mà sổ ghi là chốt chặn của một lỗi đã có. Repo khác (open-ketoan, open-cake) đo bằng `--so docs/LOI-DA-GAP.md --ten <repo>`: chỉ nhận mã ghi rõ `open-silk L-xx` và chốt chặn `<repo>:<đường>`; sổ đưa vào là bản hiện tại nên mã cũ đã đổi số vẫn có thể bị tính nhầm. Ngày 20–22/12: open-silk 14 / 68 PR, open-ketoan 4 / 295 PR (từ 19/12). Test: `packages/platform/test/do-dong-gop.test.mjs`.
 
