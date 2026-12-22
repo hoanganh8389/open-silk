@@ -106,6 +106,9 @@ export async function expectedDuties(tx: Db, tenantId: string, def: DutyDef, bus
   return [...new Map(list.map((x) => [dutyKey(x), x])).values()];
 }
 
+/** Số nơi mỗi lô khi lập nghĩa vụ (SCALE-10K lát 2). */
+const SYNC_CHUNK = 500;
+
 /**
  * Create the duties of a day and one task for each. Safe to run any number of times: the identity decides, not the caller or the holder. Types that cannot tell are returned, not skipped silently.
  * A duty without its own hour is due when the business day of its place ends. A due time once given is never moved by a later calendar change.
@@ -120,15 +123,27 @@ export async function syncDuties(tx: Db, tenantId: string, businessDate: string,
     // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024), L-232
     const open = list.filter((d) => !d.dueAt), ends = open.length ? await dayEnds(tx, tenantId, open.map((d) => d.place), businessDate) : undefined;
     if (ends) open.forEach((d, i) => { d.dueAt = ends[i]!; if (!ends[i]) out.withoutCalendar++; });
-    for (const d of list) {
+    // [2026-12-22 11:01 PM Johnny Chu - Chu Hoàng Anh] SCALE-10K lát 2 — ghi theo lô (SYNC_CHUNK nơi / lô, unnest) thay cho 2–3 câu SQL mỗi nơi; cùng ON CONFLICT, cùng quy tắc giờ hạn.
+    //   Đo lát 1 (10.000 nơi, từ Windows): 27,7 s; lần hai 41,8 s vì mỗi nơi đã có còn đọc lại dòng.
+    for (let k = 0; k < list.length; k += SYNC_CHUNK) {
+      const part = list.slice(k, k + SYNC_CHUNK);
+      const pt = part.map((d) => d.place.type), pid = part.map((d) => d.place.id ?? null), w = part.map((d) => d.window), o = part.map((d) => d.object), st = part.map((d) => d.step);
       const ins = await sql<{ id: string }>`INSERT INTO workspace_duties (tenant_id, duty_type, place_type, place_id, business_date, time_window, object_key, step, created_by)
-        VALUES (${tenantId}, ${d.type}, ${d.place.type}, ${d.place.id ?? null}, ${businessDate}, ${d.window}, ${d.object}, ${d.step}, ${actor}) ON CONFLICT DO NOTHING RETURNING id::text`.execute(tx);
-      if (ins.rows.length) out.created++; else out.existing++;
-      const id = ins.rows[0]?.id ?? (await findDutyRow(tx, tenantId, d))!.id;
-      if (!seat) { out.withoutSeat++; continue; }
-      const title = [t('vi', def.titleKey), d.object, d.window, businessDate].filter(Boolean).join(' · ').slice(0, 200);
+        SELECT ${tenantId}, ${def.type}, u.pt, u.pid, ${businessDate}, u.w, u.o, u.s, ${actor}
+        FROM unnest(${pt}::text[], ${pid}::bigint[], ${w}::text[], ${o}::text[], ${st}::text[]) WITH ORDINALITY AS u(pt, pid, w, o, s, n) ORDER BY u.n
+        ON CONFLICT DO NOTHING RETURNING id::text`.execute(tx);
+      out.created += ins.rows.length; out.existing += part.length - ins.rows.length;
+      const found = await sql<{ id: string; k: string }>`SELECT d.id::text AS id, d.place_type || ':' || coalesce(d.place_id, 0)::text || '|' || d.time_window || '|' || d.object_key || '|' || d.step AS k
+        FROM workspace_duties d JOIN unnest(${pt}::text[], ${pid}::bigint[], ${w}::text[], ${o}::text[], ${st}::text[]) AS u(pt, pid, w, o, s)
+          ON d.place_type = u.pt AND coalesce(d.place_id, 0) = coalesce(u.pid, 0) AND d.time_window = u.w AND d.object_key = u.o AND d.step = u.s
+        WHERE d.tenant_id = ${tenantId} AND d.business_date = ${businessDate} AND d.duty_type = ${def.type}`.execute(tx);
+      const idOf = new Map(found.rows.map((r) => [r.k, r.id]));
+      const ids = part.map((d) => idOf.get(`${d.place.type}:${d.place.id ?? 0}|${d.window}|${d.object}|${d.step}`)!);
+      if (!seat) { out.withoutSeat += part.length; continue; }
+      const title = part.map((d) => [t('vi', def.titleKey), d.object, d.window, businessDate].filter(Boolean).join(' · ').slice(0, 200));
       await sql`INSERT INTO entity_tasks (tenant_id, ref, title, duty_id, seat_role, seat_tenant_role_id, seat_scope_type, seat_scope_id, escalate_role, escalate_tenant_role_id, due_date, due_at, created_by)
-        VALUES (${tenantId}, ${dutyRef(id)}, ${title}, ${id}, ${seat.seat_role}, ${seat.seat_tenant_role_id}, ${d.place.type}, ${d.place.id ?? null}, ${up.escalate_role}, ${up.escalate_tenant_role_id}, ${businessDate}, ${d.dueAt}, ${actor})
+        SELECT ${tenantId}, u.ref, u.title, u.duty_id, ${seat.seat_role}, ${seat.seat_tenant_role_id}, u.pt, u.pid, ${up.escalate_role}, ${up.escalate_tenant_role_id}, ${businessDate}, u.due_at, ${actor}
+        FROM unnest(${ids.map(dutyRef)}::text[], ${title}::text[], ${ids}::bigint[], ${pt}::text[], ${pid}::bigint[], ${part.map((d) => d.dueAt)}::timestamptz[]) WITH ORDINALITY AS u(ref, title, duty_id, pt, pid, due_at, n) ORDER BY u.n
         ON CONFLICT (duty_id) WHERE duty_id IS NOT NULL DO UPDATE SET due_at = coalesce(entity_tasks.due_at, EXCLUDED.due_at),
           escalate_role = CASE WHEN entity_tasks.escalate_tenant_role_id IS NULL THEN coalesce(entity_tasks.escalate_role, EXCLUDED.escalate_role) END,
           escalate_tenant_role_id = CASE WHEN entity_tasks.escalate_role IS NULL THEN coalesce(entity_tasks.escalate_tenant_role_id, EXCLUDED.escalate_tenant_role_id) END

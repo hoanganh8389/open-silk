@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 11:20 PM Johnny Chu - Chu Hoàng Anh] SCALE-10K lát 1 (việc số 5 chủ giao 21/12: thử 10.000 cửa hàng) — phần lõi:
+// [2026-12-22 10:56 PM Johnny Chu - Chu Hoàng Anh] SCALE-10K lát 1 (việc số 5 chủ giao 21/12: thử 10.000 cửa hàng) — phần lõi:
 //   10.000 cửa hàng chia 10 khu vực. Đồng bộ nghĩa vụ một ngày, rồi `core.workspace.day` của trụ sở (thấy cả 10.000) và của một khu vực (thấy 1.000).
 //   Kiểm đúng số (mỗi nơi đếm một lần, đúng khu vực) và đo thời gian từng bước. Ngưỡng thời gian rộng (chặn chỗ tăng bậc hai, không chặn máy chậm).
 import { test, before, after } from 'node:test';
