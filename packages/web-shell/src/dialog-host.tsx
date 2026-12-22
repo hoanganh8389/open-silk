@@ -186,6 +186,13 @@ function DialogFooter({ req, missing, ok, cancel }: { req: DialogRequest; missin
   </footer>;
 }
 
+// [2026-12-22 02:47 PM Johnny Chu - Chu Hoàng Anh] L1-15 — Enter trong ô chữ của hộp nguy hiểm vẫn gửi form (HTML: form một ô chữ, không nút submit ⇒ Enter gửi), nên chặn ở chính onSubmit
+/**
+ * Whether submitting the dialog form (Enter) may confirm it. A dangerous confirm / prompt is confirmed only by clicking its button.
+ * @bizcity-role UI
+ */
+export const submitConfirms = (req: Pick<DialogRequest, 'kind'> & { danger?: boolean }): boolean => !((req.kind === 'confirm' || req.kind === 'prompt') && req.danger);
+
 const answerOf = (req: DialogRequest, text: string): unknown => (req.kind === 'confirm' ? true : req.kind === 'prompt' ? text.trim() : undefined);
 
 /** Input state and the two ways out of one dialog. */
@@ -216,7 +223,7 @@ export function DialogView({ req, top }: { req: DialogRequest; top: boolean }): 
     onMouseDown={(e) => { if (top && e.target === e.currentTarget) a.escape('backdrop'); }}
     onKeyDown={(e) => { if (top) dialogKey(e, () => a.escape('escape'), () => onTab(e)); }}>
     <section ref={root} className="bz-panel bz-dialog" role={req.kind === 'prompt' ? 'dialog' : 'alertdialog'} aria-modal="true" aria-labelledby={titleId}>
-      <form onSubmit={(e) => { e.preventDefault(); a.ok(); }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (submitConfirms(req)) a.ok(); }}>
         <header><h3 id={titleId} data-dialog-title tabIndex={-1}>{req.title}</h3></header>
         <div className="bz-body">
           {req.body != null && <div>{req.body}</div>}
