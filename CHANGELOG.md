@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 06:00 PM Võ Hoàng] VFER-024 (ADR-0025) (đóng góp) -->
+- **@bizcity/web-shell (tests only, VFER-024 = open-ketoan PHASE-047, ADR-0025 proposed):** browser tests with real input. `test/trinh-duyet/` holds a small DevTools Protocol driver over Node's built-in WebSocket (no dependency): trusted mouse, keys and typing, viewport, screenshots, accessibility tree, file inputs. New cases for `DialogHost`, `SplitPane`, `DocumentHeader` and `AttachmentPanel`; the `thu-vfer` and `thu-luoi-dong` scenarios now use real input. `node packages/web-shell/test/trinh-duyet/chay.mjs` records one `web-shell-browser` run in the Evidence Ledger (`LOCAL_ONLY`); no browser ⇒ `SKIPPED`, never `PASS`. Not part of `pnpm test`. Two behaviours seen only with real input are `todo` cases for the component owners: a plain confirm opens with focus on its title, so Enter does not confirm until Tab; clicking a `SplitPane` bar does not focus it, so arrow keys do nothing after a click. No runtime code changed.
+
 <!-- [2026-12-22 02:48 PM Johnny Chu - Chu Hoàng Anh] L1-15 -->
 - **@bizcity/web-shell (fix):** `promptDialog({ danger: true })` no longer confirms when the user presses Enter in its text field; a dangerous confirm or prompt is confirmed only by clicking its button. Before, the one-field form was still submitted by Enter even though the button was no longer a submit button. New helper `submitConfirms(req)`.
 

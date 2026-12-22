@@ -61,6 +61,8 @@ Totals add up every row that passes the filter, open or not. If a parent row alr
 ```bash
 pnpm --filter @bizcity/web-shell build
 node --test "packages/web-shell/test/*.test.mjs"
-node packages/web-shell/test/chup/thu-vfer.mjs   # real interactions in headless Edge; no Edge ⇒ SKIP
-node packages/web-shell/test/chup/thu-luoi-dong.mjs   # tree, details, merged cells and keyboard in headless Edge
+node packages/web-shell/test/trinh-duyet/chay.mjs   # real input in headless Edge / Chrome (CDP), recorded in the Evidence Ledger; no browser ⇒ SKIPPED
 ```
+
+<!-- [2026-12-22 06:00 PM Võ Hoàng] VFER-024 (ADR-0025) — kiểm trên trình duyệt thật (đóng góp) -->
+Browser checks (ADR-0025, proposed): `packages/web-shell/test/trinh-duyet/` drives the Edge or Chrome already installed over the DevTools Protocol with the WebSocket built into Node, without any dependency. Clicks, keys and typing are trusted input (`Input.dispatchMouseEvent`, `Input.dispatchKeyEvent`, `Input.insertText`), not `dispatchEvent`. `chay.mjs` runs every `*.test.mjs` there and records one `web-shell-browser` run in the Evidence Ledger; runs are `LOCAL_ONLY`. No browser ⇒ the run is `SKIPPED`, never `PASS`. `BIZCITY_BROWSER=<path>` picks the browser (`none` forces the skip). A behaviour found with real input that the component does not do yet is a `todo` case naming who decides; it does not fail the run. `test/chup/thu-vfer.mjs` and `thu-luoi-dong.mjs` now run the same scenarios through the driver.
