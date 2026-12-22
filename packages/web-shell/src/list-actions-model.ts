@@ -1,6 +1,8 @@
 // @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-003 (#702) — thao tác danh sách khai từ metadata; ẩn / khoá chỉ là gợi ý, máy chủ vẫn quyết
+// [2026-12-22 11:26 AM Võ Hoàng] PHASE-008 SUC-02 — icon nhận ReactNode, className; G3 createMenuParts / trạng thái có số; G4 luật bỏ chọn khi lọc / tải lại (= open-ketoan S047-46) (đóng góp)
+import type { ReactNode } from 'react';
 
 /**
  * Toolbar group of an action.
@@ -18,10 +20,11 @@ export interface ActionConfirm { title: string; body?: string; confirmLabel?: st
  * One action of a list. `C` is the context it runs on (a row, the selection, or nothing for the toolbar).
  * `permission` hides the action, or disables it with `deniedReason` when `keepWhenDenied` is set.
  * A disabled action always says why (`disabledReason`).
+ * `icon` is text or an element (the app's own icon set); `className` is added to the drawn button.
  * @bizcity-role CTR UIX
  */
 export interface ActionDef<C = void> {
-  id: string; label: string; icon?: string;
+  id: string; label: string; icon?: ReactNode; className?: string;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   group?: ActionGroup;
   permission?: string; keepWhenDenied?: boolean; deniedReason?: string;
@@ -38,7 +41,11 @@ export interface ActionDef<C = void> {
  */
 export interface ResolvedAction<C = void> { def: ActionDef<C>; disabled: boolean; reason?: string }
 
-type ResolveOptions = { can?: (permission: string) => boolean; denied?: string; unavailable?: string };
+/**
+ * How `resolveActions` checks permissions: `can` answers, `denied` and `unavailable` are the fallback reasons.
+ * @bizcity-role CTR UIX
+ */
+export type ResolveOptions = { can?: (permission: string) => boolean; denied?: string; unavailable?: string };
 
 const denied = <C>(def: ActionDef<C>, opts: ResolveOptions): boolean => !!def.permission && !!opts.can && !opts.can(def.permission);
 const reasonOf = <C>(def: ActionDef<C>, ctx: C): string | undefined => (typeof def.disabledReason === 'function' ? def.disabledReason(ctx) : def.disabledReason);
@@ -116,4 +123,90 @@ export function menuMove(key: string, at: number, disabled: readonly boolean[]):
   let i = menuStart(key, at, n);
   for (let k = 0; k < n; k++, i = (i + step + n) % n) if (!disabled[i]) return i;
   return at;
+}
+
+/**
+ * Parts of a split create button (G3): `main` runs from the text part (null ⇒ the text part opens the list),
+ * `options` are the kinds in the list, `caret` is whether the arrow part is drawn.
+ * @bizcity-role CTR UIX
+ */
+export interface CreateMenuParts<C = void> { main: ResolvedAction<C> | null; options: ResolvedAction<C>[]; caret: boolean }
+
+/**
+ * Resolve a split create button: the primary kind and the listed kinds, each filtered by permission and visibility.
+ * Returns null when nothing is left to draw.
+ * @bizcity-role UIX GRD
+ */
+export function createMenuParts<C>(primary: ActionDef<C> | undefined, options: readonly ActionDef<C>[], ctx: C, opts: ResolveOptions = {}): CreateMenuParts<C> | null {
+  const main = primary ? resolveOne(primary, ctx, opts) : null;
+  const list = resolveActions(options, ctx, opts);
+  if (!main && !list.length) return null;
+  return { main, options: list, caret: list.length > 0 };
+}
+
+/**
+ * One value of a status chip (G3): label, optional count, `warn` marks a value that needs attention.
+ * @bizcity-role CTR UIX
+ */
+export interface StatusItem<K extends string = string> { key: K; label: string; count?: number; warn?: boolean; title?: string }
+
+/**
+ * The selected status item, or the first one when the value is unknown.
+ * @bizcity-role UIX
+ */
+export function currentStatus<K extends string>(items: readonly StatusItem<K>[], value: K): StatusItem<K> | undefined {
+  return items.find((i) => i.key === value) ?? items[0];
+}
+
+/**
+ * Text of a status item: the label, then the count in brackets when there is one.
+ * @bizcity-role UIX
+ */
+export function statusText(item: StatusItem, format: (n: number) => string = String): string {
+  return item.count === undefined ? item.label : `${item.label} (${format(item.count)})`;
+}
+
+/**
+ * Why a list's rows changed (G4): a filter was applied, the list was reloaded, or the rows changed on their own.
+ * @bizcity-role CTR UIX
+ */
+export type SelectionChange = 'filter' | 'reload' | 'rows';
+
+/**
+ * Keep only the selected ids still present. Returns the same set when nothing was dropped.
+ * @bizcity-role UIX
+ */
+export function pruneSelection(selected: ReadonlySet<string>, ids: Iterable<string>): ReadonlySet<string> {
+  if (!selected.size) return selected;
+  const present = ids instanceof Set ? ids : new Set(ids);
+  const keep = new Set([...selected].filter((id) => present.has(id)));
+  return keep.size === selected.size ? selected : keep;
+}
+
+/**
+ * The one selection rule of a list (G4): applying a filter or reloading clears the selection;
+ * otherwise rows that left the list leave the selection.
+ * @bizcity-role UIX GRD
+ */
+export function selectionAfter(change: SelectionChange, selected: ReadonlySet<string>, ids: Iterable<string>): ReadonlySet<string> {
+  if (change === 'rows') return pruneSelection(selected, ids);
+  return selected.size ? new Set<string>() : selected;
+}
+
+/**
+ * Tick or untick one id (`on` omitted ⇒ flip). Never changes the given set.
+ * @bizcity-role UIX
+ */
+export function toggleSelection(selected: ReadonlySet<string>, id: string, on?: boolean): ReadonlySet<string> {
+  const next = new Set(selected);
+  if (on ?? !selected.has(id)) next.add(id); else next.delete(id);
+  return next;
+}
+
+/**
+ * Select every id, or none.
+ * @bizcity-role UIX
+ */
+export function selectAllIds(ids: Iterable<string>, on: boolean): ReadonlySet<string> {
+  return on ? new Set(ids) : new Set<string>();
 }
