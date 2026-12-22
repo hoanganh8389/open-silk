@@ -72,7 +72,7 @@ An open-source framework that accumulates real-world business expertise into reu
 |  | What you reuse | Layer |
 | --- | --- | --- |
 | **Less Rebuilding** | Sign-in, tenants, master data, documents, views, workflow, sync and migrations are already there. | [OpenSilk Framework](https://github.com/hoanganh8389/open-silk) |
-| **Less Rewriting** | The agent looks up existing functions, classes and contracts before it writes new ones. | [Open Library](https://bizcity.vn/open-library/) |
+| **Less Rewriting** | The agent looks up existing functions, classes and contracts before it writes new ones. | [Open BA](https://bizcity.vn/open-library/) |
 | **Less Rediscovery** | Business rules, exceptions and accepted decisions are read back instead of researched again. | [Silk Thread](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-SILK-THREAD-v1.md) |
 
 ### Open Neuralese
@@ -84,7 +84,7 @@ Today it is a draft (open_neuralese@1, 0.1.0-draft): a deterministic, versioned 
 | Asset type | Status | What the agent gets |
 | --- | --- | --- |
 | Business Silk | implemented | business rules, exceptions and decisions (silk.mjs project) |
-| Function | implemented | public functions in Open Library (library-agent.mjs project) |
+| Function | implemented | public functions in Open BA (library-agent.mjs project) |
 | Contract | partial | contract symbols projected; JSON Schema contracts planned |
 | Framework | planned | framework packages and their rules |
 | Workflow | planned | business flows |
@@ -98,7 +98,7 @@ Today it is a draft (open_neuralese@1, 0.1.0-draft): a deterministic, versioned 
 | **OpenSilk** | the framework: the foundation agents do not rebuild, and the project that publishes Open Neuralese |
 | **Open Neuralese** | the semantic standard: how an agent finds an asset, reads what it is and how far to trust it, within a token budget |
 | **Business Silks** | business knowledge assets, the first asset type Open Neuralese describes |
-| **Open Library** | the AI Knowledge & Capability Library that indexes and serves the assets |
+| **Open BA** | the open-source business analysis library (formerly Open Library) that indexes and serves the assets |
 | **AgentLess Skill** | an independent skill that picks the simplest safe route; in an OpenSilk project it sends the agent to the library first |
 
 <sub>Open Neuralese is not latent communication between models, not an embedding format and not an established international standard. The name describes a structured representation written for agents; it says nothing about how models communicate internally. No measured saving, accuracy gain or superiority is claimed until opensilk-benchmarks publishes a controlled agent run. [Read the draft standard](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/OPEN-NEURALESE-v1.md).</sub>
@@ -110,7 +110,7 @@ A Silk Thread is one business capability written down once: the intent, the rule
 | Today | Count |
 | --- | --- |
 | Silk Threads in business repos | 13 |
-| Cards in Open Library | 11 |
+| Cards in Open BA | 11 |
 | Domains | 5 (accounting, catalog, inventory, platform, pricing) |
 | Verification reported by the source repo | 6 |
 | Independently verified | 0 |
