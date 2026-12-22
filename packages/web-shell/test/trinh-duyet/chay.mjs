@@ -3,6 +3,7 @@
 // [2026-12-22 03:42 PM Võ Hoàng] VFER-024 (ADR-0025 D3, D7) — một lệnh chạy mọi test trình duyệt của web-shell và ghi MỘT lượt vào Sổ bằng chứng (@bizcity/testing, ADR-0016).
 //   node packages/web-shell/test/trinh-duyet/chay.mjs              # build dist nếu thiếu, chạy, ghi lượt `web-shell-browser` (LOCAL_ONLY — CI chưa chạy)
 //   node packages/web-shell/test/trinh-duyet/chay.mjs --khong-ghi  # chỉ chạy, không ghi sổ
+//   node packages/web-shell/test/trinh-duyet/chay.mjs --ghi-anh-moc   # ghi lại ảnh mốc so ảnh của hệ điều hành này (có chủ ý; [2026-12-22 03:58 PM Võ Hoàng] VFER-024 (ADR-0025 D4))
 //   Không có trình duyệt ⇒ các tệp không đăng ký ca nào ⇒ lượt SKIPPED (NO_TESTS), không bao giờ PASS. Không thuộc `pnpm test` (chưa quyết, ADR-0025 Q-0025-2).
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -24,6 +25,7 @@ dung('@bizcity/web-shell', 'packages/web-shell/tsconfig.json', path.join(goc, 'p
 
 const tep = readdirSync(here).filter((f) => f.endsWith('.test.mjs')).sort().map((f) => path.join(here, f));
 const ghi = !process.argv.includes('--khong-ghi');
+if (process.argv.includes('--ghi-anh-moc')) process.env.BIZCITY_GHI_ANH_MOC = '1';
 const tam = mkdtempSync(path.join(tmpdir(), 'bz-tdu-junit-'));
 const junit = path.join(tam, 'junit.xml');
 // node --test đếm mỗi tệp là một ca ⇒ không có trình duyệt thì KHÔNG chạy node --test (5 tệp rỗng sẽ thành "5 ca đạt");

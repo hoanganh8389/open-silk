@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 03:58 PM Võ Hoàng] VFER-024 (ADR-0025 D4) (đóng góp) -->
+- **@bizcity/web-shell (tests only, VFER-024, ADR-0025 proposed):** visual comparison, warning only. Three small baselines for Windows (dialog, document header, attachments; 15 KB in total) in `test/anh-moc/win32/`; differences are counted on a canvas in the same browser, no image library. Above 0.5 % of pixels the run prints a warning and still passes; a missing baseline for another operating system is a warning too. `chay.mjs --ghi-anh-moc` rewrites the baselines on purpose (200 KB per image, 1 MB in total).
+
 <!-- [2026-12-22 03:46 PM Võ Hoàng] VFER-024 (ADR-0025 D5) (đóng góp) -->
 - **Owners per web-shell component (VFER-024, ADR-0025 proposed):** `docs/ui/CHU-THANH-PHAN.json` names an owner for each of the 55 `.tsx` files of `@bizcity/web-shell` (lane I by default; the parts changed in PHASE-008 SUC-02, SUC-04, SUC-06a and BL-28 to Võ Hoàng, `H-Joyy`). `.github/CODEOWNERS` (new) carries the rows with a known GitHub account and is generated from the table. `node tools/kiem-chu-thanh-phan.mjs` warns (CTP-1…5) and does not block; `--write` regenerates the CODEOWNERS block.
 
