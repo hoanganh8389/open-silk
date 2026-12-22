@@ -385,6 +385,19 @@
         "platform/entity/collab#myTasksAction"
       ],
       "mat": []
+    },
+    {
+      "date": "2026-12-22",
+      "reason": "VFER-024 (ADR-0025 D5b): thêm gói @bizcity/web-shell vào bề mặt — 96 tên app import thật; mục gói khác giữ nguyên. Chờ lane T duyệt danh sách",
+      "them": 96,
+      "doi": 0,
+      "doiVD": [],
+      "mat": [],
+      "goi": "web-shell",
+      "nguon": {
+        "open-cake": "a039d0628a",
+        "open-ketoan": "e73c003653"
+      }
     }
   ],
   "entries": [
@@ -4701,6 +4714,782 @@
       ],
       "sig": "(trx: Transaction<Database>, examined: RawBuilder<unknown>, bad: RawBuilder<unknown>): Promise<{ examined: number; count: number; sample: string[]; }>",
       "fp": "0732c610054f"
+    },
+    {
+      "key": "web-shell/action-client#ActionRoutes",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "type = { [x: string]: ActionRoute; }",
+      "fp": "17ba789a596f"
+    },
+    {
+      "key": "web-shell/action-client#createHttpCall",
+      "usedBy": [
+        "examples",
+        "open-cake"
+      ],
+      "sig": "(routes: ActionRoutes, opts?: HttpCallOptions): Call",
+      "fp": "68c0ad9b17d8"
+    },
+    {
+      "key": "web-shell/authority-screen#AuthorityStyles",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/authority-screen#DataAuthorityScreen",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed, initialDefined, proposeMapping, onOpenConnections, onOpenMailbox, initialFollow }: DataAuthorityProps): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "2495d85d4d94"
+    },
+    {
+      "key": "web-shell/components#MyTasks",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ call, initial, onOpen }: { call: Call; initial?: TaskRow[]; onOpen?: (ref: string) => void; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "4ea04a89ca6d"
+    },
+    {
+      "key": "web-shell/components#SavedViews",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ meta, call, viewsKey, search, onSearch }: { meta: ScreenMeta; call: Call; viewsKey: string; search: string; onSearch: (s: string) => void; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "4333f79b7df2"
+    },
+    {
+      "key": "web-shell/components#ScreenRenderer",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ meta, call, route, onRoute, viewsKey, columnsKey }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void; viewsKey?: string; columnsKey?: string; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "66f03080d79b"
+    },
+    {
+      "key": "web-shell/dashboard-css#DashboardStyles",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/dashboard#DashboardScreen",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ title, cards, call, initial, toolbar, trust, accounting, onOpenTrust, onOpenReceipt, openEvidence, trustChecks, trustAt }: { title: string; cards: DashboardCard[]; call: Call; initial?: Record<string, CardResult>; toolbar?: ReactElement<any, string | JSXElementConstructor<any>>; trust?: Record<string, TrustStatus>; accounting?: AccountingApplicability; onOpenTrust?: () => void; onOpenReceipt?: (runId: string) => void; openEvidence?: string; trustChecks?: readonly TrustCheck[]; trustAt?: number; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "ea95ff8cbc9e"
+    },
+    {
+      "key": "web-shell/data-grid#Column",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ band?: string; bold?: boolean | ((row: T) => boolean); className?: string; footer?: ReactNode | ((rows: T[]) => ReactNode); footerValue?: (rows: T[]) => number; ghim?: \"phai\" | \"trai\"; header: ReactNode; hidden?: boolean; key: string; kind?: string; kindOptions?: unknown; mergeSame?: boolean | ((a: T, b: T) => boolean); noExport?: boolean; noFilter?: boolean; noSort?: boolean; render?: (row: T) => ReactNode; showZero?: boolean; sum?: boolean; title?: string; type?: ColType; value?: (row: T) => Val; width?: number }",
+      "fp": "65272e926f66"
+    },
+    {
+      "key": "web-shell/data-grid#DataGrid",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(p: DataGridProps<T>): Element",
+      "fp": "18bead688fe1"
+    },
+    {
+      "key": "web-shell/data-grid#DataGridStyles",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/data-grid#ExportSheet",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ fileName: string; headerRows: number[]; merges: [number, number, number, number][]; name: string; numFmt: Record<number, string>; rows: (string | number | Date)[][]; widths: number[] }",
+      "fp": "b707199ddf96"
+    },
+    {
+      "key": "web-shell/dialog-host#alertDialog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(o: AlertOptions): Promise<void>",
+      "fp": "cf6c66827c59"
+    },
+    {
+      "key": "web-shell/dialog-host#confirmDialog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(o: ConfirmOptions): Promise<boolean>",
+      "fp": "5a82b875ba90"
+    },
+    {
+      "key": "web-shell/dialog-host#DialogHost",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/dialog-host#DialogStyles",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/dialog-model#closeDecision",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(s: DialogState, via: CloseVia, opts?: { destructive?: boolean; }): \"block\" | \"close\" | \"ask\"",
+      "fp": "5c28f8c9f1bd"
+    },
+    {
+      "key": "web-shell/dock-kit#closeTabs",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tabs: Tab[], keep: (t: Tab) => boolean, current: string, home?: string): { tabs: Tab[]; goTo?: string; closed: string[]; }",
+      "fp": "f82f5cd7ab72"
+    },
+    {
+      "key": "web-shell/dock-kit#createDockStore",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): { snapshot: () => DockWin[]; subscribe(f: () => void): () => void; add(w: Omit<DockWin, \"order\">): void; update(id: string, patch: Partial<Pick<DockWin, \"restore\" | \"label\" | \"tab\" | \"minimized\" | \"dirty\">>): void; remove(id: string): void; restore(key: string): void; yieldTab(id: string, tab: string): void; }",
+      "fp": "b303c3c62ac2"
+    },
+    {
+      "key": "web-shell/dock-kit#DockWin",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ close: () => void; dirty: boolean; id: string; key?: string; label: string; minimize: () => void; minimized: boolean; order: number; restore: () => void; tab: string }",
+      "fp": "74fe8d2a7571"
+    },
+    {
+      "key": "web-shell/dock-kit#dropParams",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(search: string, keys: readonly string[]): string",
+      "fp": "09fde1febf48"
+    },
+    {
+      "key": "web-shell/dock-kit#moveTab",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tabs: Tab[], from: string, to: string, after: boolean): Tab[]",
+      "fp": "7fb13210ac90"
+    },
+    {
+      "key": "web-shell/dock-kit#tabLabel",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(pathname: string, titles: ReadonlyMap<string, { label: string; code?: string; }>): { label: string; code?: string; }",
+      "fp": "e059e2e53d70"
+    },
+    {
+      "key": "web-shell/evidence#RunReceiptDrawer",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ runId, onClose, load, now }: { runId: string; onClose: () => void; load: (runId: string) => Promise<RunReceiptInput>; now?: () => number; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "003721e17544"
+    },
+    {
+      "key": "web-shell/footer#OpenSilkFooter",
+      "usedBy": [
+        "examples",
+        "open-cake"
+      ],
+      "sig": "({ call, initial, inspector }: { call: Call; initial?: AboutLike; inspector?: boolean; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "0d7c9346d38e"
+    },
+    {
+      "key": "web-shell/format#intlLocale",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(lang: string): string",
+      "fp": "1ad8a4ad69d2"
+    },
+    {
+      "key": "web-shell/grid-model#applyView",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(rows: T[], columns: Column<T>[], s: GridState, rowKind?: (r: T) => RowKind, words?: GridWords, o?: FormatOptions): GridView<T>",
+      "fp": "27d9075a4549"
+    },
+    {
+      "key": "web-shell/grid-model#Column",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ band?: string; bold?: boolean | ((row: T) => boolean); className?: string; footer?: ReactNode | ((rows: T[]) => ReactNode); footerValue?: (rows: T[]) => number; ghim?: \"phai\" | \"trai\"; header: ReactNode; hidden?: boolean; key: string; kind?: string; kindOptions?: unknown; mergeSame?: boolean | ((a: T, b: T) => boolean); noExport?: boolean; noFilter?: boolean; noSort?: boolean; render?: (row: T) => ReactNode; showZero?: boolean; sum?: boolean; title?: string; type?: ColType; value?: (row: T) => Val; width?: number }",
+      "fp": "65272e926f66"
+    },
+    {
+      "key": "web-shell/grid-model#EMPTY_GRID_STATE",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "GridState",
+      "fp": "b9a02c33ac26"
+    },
+    {
+      "key": "web-shell/grid-model#EMPTY_PREFS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "GridPrefs",
+      "fp": "afa08ac2446b"
+    },
+    {
+      "key": "web-shell/grid-model#exportSheet",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(a: { columns: Column<T>[]; prefs: GridPrefs; view: ViewRow<T>[]; dataRows: T[]; title?: string; fileName?: string; footerLabel?: string | false; slim?: boolean; words?: GridWords; format?: FormatOptions; today?: string; }): ExportSheet",
+      "fp": "e4afbedc24c3"
+    },
+    {
+      "key": "web-shell/grid-model#GridState",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ filters: Record<string, string>; groups: string[]; picks: Record<string, ReadonlySet<string>>; sort: { key: string; dir: 1 | -1; } }",
+      "fp": "128540363ed5"
+    },
+    {
+      "key": "web-shell/grid-model#nextSort",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(cur: { key: string; dir: 1 | -1; }, key: string): { key: string; dir: 1 | -1; }",
+      "fp": "98d9c4629959"
+    },
+    {
+      "key": "web-shell/i18n#I18nProvider",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ call, locale, initial, children }: { call?: Call; locale?: ShellLocale; initial?: ShellCatalogState; children?: ReactNode; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "3890064073f9"
+    },
+    {
+      "key": "web-shell/i18n#isShellLocale",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(x: unknown): x is ShellLocale",
+      "fp": "6771115debef"
+    },
+    {
+      "key": "web-shell/i18n#makeT",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(locale: string, catalogs?: Partial<Record<string, Record<string, Record<string, string>>>>): ShellT",
+      "fp": "211aca766932"
+    },
+    {
+      "key": "web-shell/i18n#SHELL_CATALOGS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "Partial<Record<string, Record<string, Record<string, string>>>>",
+      "fp": "93d177557a94"
+    },
+    {
+      "key": "web-shell/i18n#SHELL_LOCALES",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "readonly ShellLocale[]",
+      "fp": "fd4df338c101"
+    },
+    {
+      "key": "web-shell/i18n#ShellCatalogState",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ catalogs: Partial<Record<string, Record<string, Record<string, string>>>>; locale: ShellLocale }",
+      "fp": "5c586b1b8b42"
+    },
+    {
+      "key": "web-shell/i18n#ShellLocale",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = \"en\" | \"vi\"",
+      "fp": "7a3cb785cb1c"
+    },
+    {
+      "key": "web-shell/i18n#useLocale",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): { locale: ShellLocale; setLocale: (next: ShellLocale) => Promise<void>; }",
+      "fp": "7775d46609d9"
+    },
+    {
+      "key": "web-shell/i18n#useT",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): { t: ShellT; locale: ShellLocale; }",
+      "fp": "241ef8d247ea"
+    },
+    {
+      "key": "web-shell/index#Call",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "type = (actionId: string, input: Record<string, unknown>) => Promise<any>",
+      "fp": "b025dcb4d28b"
+    },
+    {
+      "key": "web-shell/inspector-bar#InspectorBar",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ call, initial, limit, auto }: { call: Call; initial?: InspectorInitial; limit?: number; auto?: boolean; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "a9fcf6c78e50"
+    },
+    {
+      "key": "web-shell/inspector-bar#openInspector",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(traceId: string, tab?: TabKey): void",
+      "fp": "852bf56400d5"
+    },
+    {
+      "key": "web-shell/inspector-bar#registerInspectorBar",
+      "usedBy": [
+        "examples",
+        "open-cake"
+      ],
+      "sig": "(reg?: SlotRegistry): void",
+      "fp": "4e7853cc9e13"
+    },
+    {
+      "key": "web-shell/inspector-css#InspectorStyles",
+      "usedBy": [
+        "examples",
+        "open-cake"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/line-grid#LineGridStyles",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/list-actions#ActionDef",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ className?: string; confirm?: ActionConfirm | ((ctx: C) => ActionConfirm); deniedReason?: string; disabledReason?: string | ((ctx: C) => string); disabledWhen?: (ctx: C) => boolean; group?: ActionGroup; icon?: ReactNode; id: string; keepWhenDenied?: boolean; label: string; permission?: string; run: (ctx: C) => unknown; variant?: \"primary\" | \"secondary\" | \"ghost\" | \"danger\"; visibleWhen?: (ctx: C) => boolean }",
+      "fp": "2b4d2e78e0fb"
+    },
+    {
+      "key": "web-shell/list-actions#resolveActions",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<C>(defs: readonly ActionDef<C>[], ctx: C, opts?: ResolveOptions): ResolvedAction<C>[]",
+      "fp": "7856bf734a52"
+    },
+    {
+      "key": "web-shell/list-actions#ResolvedAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ def: ActionDef<C>; disabled: boolean; reason?: string }",
+      "fp": "4006761e87cb"
+    },
+    {
+      "key": "web-shell/list-actions#useActionRunner",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<C>(): { busy: string; run: (def: ActionDef<C>, ctx: C) => Promise<void>; }",
+      "fp": "64141b631ec0"
+    },
+    {
+      "key": "web-shell/model#ScreenMeta",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ actions: ActionMeta[]; bulk: ActionMeta[]; class: string; detail: { action: string; activities: boolean; activityList?: string; note?: string; document?: { transition: string; note: string; states: Record<string, { label: string; group: string; }>; }; }; entity: string; export: { action: string; formats: string[]; }; form: { fields: FieldMeta[]; extension?: { app: string; fields: FieldMeta[]; }; }; import: ActionMeta; key: string; kind?: \"document\" | \"entity\"; label: string; list: { action: string; fixed?: Record<string, string>; columns: { name: string; label: string; type: string; sort?: boolean; sum?: boolean; valueLabels?: Record<string, string>; ref?: { entity: string; display: string; field?: string; }; }[]; search: string[]; filters: { name: string; label: string; type: string; ops: string[]; values?: string[]; valueLabels?: Record<string, string>; }[]; defaultSort: { field: string; dir: \"asc\" | \"desc\"; }[]; archived: boolean; }; menu?: { group: string; label: string; order: number; }; views: (\"list\" | \"form\" | \"detail\")[] }",
+      "fp": "0aa2869966ff"
+    },
+    {
+      "key": "web-shell/nav-kit#NavGroup",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ home?: string; homeLabel?: string; icon?: ReactNode; key: string; label: string; sections: NavSection[] }",
+      "fp": "dc7c8343a53a"
+    },
+    {
+      "key": "web-shell/nav-kit#searchMenu",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(groups: NavGroup[], text: string, limit?: number): FoundItem[]",
+      "fp": "88b609809d4d"
+    },
+    {
+      "key": "web-shell/notify-bell#ImportJobView",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ call, id, onClose, onWritten, initial }: { call: Call; id: string; onClose: () => void; onWritten?: (r: { count: number; at: string; }) => void; initial?: { job: ImportJob; meta: ScreenMeta; } | { error: { code?: string; message?: string; }; }; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "4d93fea25516"
+    },
+    {
+      "key": "web-shell/notify-bell#importLink",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(link: string): string",
+      "fp": "475dbc4721b0"
+    },
+    {
+      "key": "web-shell/notify-bell#NotificationBell",
+      "usedBy": [
+        "examples",
+        "open-ketoan"
+      ],
+      "sig": "({ call, onOpenLink, initial, initialOpen }: { call: Call; onOpenLink?: (link: string) => void; initial?: { items: NotifyItem[]; unread: number; }; initialOpen?: boolean; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "c7262a7df84d"
+    },
+    {
+      "key": "web-shell/notify-bell#refTarget",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(refOrLink: string): { entity: string; id: string; }",
+      "fp": "cc868a4b86fd"
+    },
+    {
+      "key": "web-shell/peer-pair#PeerPairStyles",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/platform-status#PlatformStatus",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ board, load, links }: PlatformStatusProps): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "6951635d6abb"
+    },
+    {
+      "key": "web-shell/platform-status#PlatformStatusStyles",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/saved-views-model#currentView",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(views: SavedView[], search: string, meta: ScreenMeta): SavedView",
+      "fp": "1db39786b1a1"
+    },
+    {
+      "key": "web-shell/saved-views-model#savedViewsOf",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(value: unknown, screen: string): SavedView[]",
+      "fp": "662cdf9abdf8"
+    },
+    {
+      "key": "web-shell/saved-views-model#sharedViewsOff",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(e: unknown): boolean",
+      "fp": "ca9b7c224d55"
+    },
+    {
+      "key": "web-shell/saved-views-model#withoutView",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(value: unknown, screen: string, name: string): SavedViewsValue",
+      "fp": "5dd1dbd27715"
+    },
+    {
+      "key": "web-shell/saved-views-model#withView",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(value: unknown, screen: string, name: string, search: string, t?: ShellT): { value: SavedViewsValue; } | { error: string; }",
+      "fp": "559bcc1c6c48"
+    },
+    {
+      "key": "web-shell/scope-selector#buildScopeTree",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(nodes: readonly ScopeNode[]): ScopeTree",
+      "fp": "d06a70bed28c"
+    },
+    {
+      "key": "web-shell/scope-selector#ScopeAdapter",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ loadTree: () => Promise<ScopeNode[]>; loadWarehouses?: (branchIds: string[]) => Promise<ScopeNode[]> }",
+      "fp": "c8e54c483c0c"
+    },
+    {
+      "key": "web-shell/scope-selector#ScopeNode",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ active: boolean; code: string; id: string; kind: \"branch\" | \"warehouse\"; name: string; parentId?: string }",
+      "fp": "ca1ce8fc7cc4"
+    },
+    {
+      "key": "web-shell/scope-selector#ScopeSelector",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ adapter, value, onChange, nodes, disabled, allowNone }: { adapter: ScopeAdapter; value: ScopeValue; onChange: (v: ScopeValue) => void; nodes?: ScopeNode[]; disabled?: boolean; allowNone?: boolean; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "237cbc9d54b7"
+    },
+    {
+      "key": "web-shell/scope-selector#ScopeStyles",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/scope-selector#ScopeValue",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ branchIds: string[]; includeInactive: boolean; none?: boolean; warehouseIds: string[] }",
+      "fp": "8de1c7029f52"
+    },
+    {
+      "key": "web-shell/scope-selector#toggleNode",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tree: ScopeTree, selected: ReadonlySet<string>, id: string, includeInactive: boolean): Set<string>",
+      "fp": "c5565b43c537"
+    },
+    {
+      "key": "web-shell/screen-css#ScreenStyles",
+      "usedBy": [
+        "examples",
+        "open-ketoan"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/settings-screen#SettingsScreen",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ call, view: v0, onView, initial, initialPersonal, today }: SettingsScreenProps): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "c6c10069eea7"
+    },
+    {
+      "key": "web-shell/settings-screen#SettingsStyles",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/setup-receipt#SetupReceiptDrawer",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ open, onClose, load, accounting }: { open: boolean; onClose: () => void; load: () => Promise<SetupReceiptInput>; accounting?: AccountingApplicability; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "6d09401dc11d"
+    },
+    {
+      "key": "web-shell/slots#Slot",
+      "usedBy": [
+        "examples",
+        "open-cake"
+      ],
+      "sig": "({ name, ctx, registry }: { name: string; ctx?: Omit<SlotContext, \"slot\">; registry?: SlotRegistry; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "67eeb719a072"
+    },
+    {
+      "key": "web-shell/sync-mailbox#SyncMailboxScreen",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ call, peers, canQuarantine, folder: f0, onFolder, peer: p0, onPeer, onOpen, initial, filter: fl0, onFilter }: SyncMailboxProps): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "f6258b4c2496"
+    },
+    {
+      "key": "web-shell/sync-mailbox#SyncMailboxStyles",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/sync-mailbox#SyncPackageView",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ call, dir, pkgRef, peers, canQuarantine, onBack, onTrace, initial }: SyncPackageProps): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "7aa5a93450c2"
+    },
+    {
+      "key": "web-shell/sync-peers#LinkedAppsScreen",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ call, labels, self, quarantined, axisLabels, onOpenMailbox, onSettings, onAdd, initial, initialAuthority, initialReconcile, now }: LinkedAppsProps): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "de596ccc80f4"
+    },
+    {
+      "key": "web-shell/sync-peers#PeerSettingsView",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ peer, label, onBack, self, call, onChanged }: { peer: PeerInfo; label?: string; onBack?: () => void; self?: string; call?: Call; onChanged?: () => void; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "3192dd0d11c3"
+    },
+    {
+      "key": "web-shell/sync-peers#SyncPeersStyles",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/trust-css#TrustStyles",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "802bb9c52cad"
+    },
+    {
+      "key": "web-shell/trust#AppTrustEntry",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ status, onOpen }: { status: TrustStatus; onOpen: () => void; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "4f8eb3808dfd"
+    },
+    {
+      "key": "web-shell/trust#TrustPanel",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "({ open, onClose, trust, applicability, onOpenReceipt, onOpenSetup }: { open: boolean; onClose: () => void; trust: TrustState; applicability?: AccountingApplicability; onOpenReceipt?: (runId: string) => void; onOpenSetup?: () => void; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "7e4ba0009346"
+    },
+    {
+      "key": "web-shell/trust#useTrustChecks",
+      "usedBy": [
+        "examples"
+      ],
+      "sig": "(load: () => Promise<TrustLoad>, applicability?: AccountingApplicability, now?: () => number): TrustState",
+      "fp": "0684650a0585"
+    },
+    {
+      "key": "web-shell/ui-kit#Empty",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ text, desc, actions, labels }: { text?: string; desc?: ReactNode; actions?: ReactNode; labels?: { loading: string; empty: string; error: string; denied: string; hint: string; code: string; request: string; close: string; cancel: string; confirm: string; typeToConfirm: (w: string) => string; page: (p: number, n: number) => string; prev: string; next: string; search: string; refresh: string; refreshTitle: string; print: string; printTitle: string; help: string; about: string; }; }): Element",
+      "fp": "86421eefe160"
+    },
+    {
+      "key": "web-shell/ui-kit#ErrorBox",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ error, fix, action }: { error: unknown; fix?: (e: UiError) => ReactNode; action?: ReactNode; }): Element",
+      "fp": "ba0d660507e9"
+    },
+    {
+      "key": "web-shell/ui-kit#Loading",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ text }: { text?: string; }): Element",
+      "fp": "64d37d020670"
+    },
+    {
+      "key": "web-shell/ui-kit#State",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ kind, title, desc, error, action, text: text0 }: { kind: \"error\" | \"empty\" | \"loading\" | \"denied\"; title?: string; desc?: ReactNode; error?: UiError; action?: ReactNode; text?: { loading: string; empty: string; error: string; denied: string; hint: string; code: string; request: string; close: string; cancel: string; confirm: string; typeToConfirm: (w: string) => string; page: (p: number, n: number) => string; prev: string; next: string; search: string; refresh: string; refreshTitle: string; print: string; printTitle: string; help: string; about: string; }; }): Element",
+      "fp": "19efd166e462"
+    },
+    {
+      "key": "web-shell/ui-kit#UiError",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = { message: string; hint?: string; help_code?: string; code?: string; requestId?: string; }",
+      "fp": "1e0f02b27b65"
+    },
+    {
+      "key": "web-shell/ui-kit#UiKitStyles",
+      "usedBy": [
+        "examples",
+        "open-ketoan"
+      ],
+      "sig": "({ tokens }: { tokens?: boolean; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "db1a7ea65363"
     }
   ]
 }

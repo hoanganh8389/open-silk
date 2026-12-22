@@ -2,10 +2,13 @@
 
 ## [Chưa phát hành]
 
-<!-- [2026-12-22 06:20 PM Võ Hoàng] VFER-024 (ADR-0025 D5) (đóng góp) -->
+<!-- [2026-12-22 03:54 PM Võ Hoàng] VFER-024 (ADR-0025 D5b) (đóng góp) -->
+- **Public surface (VFER-024, ADR-0025 proposed; lane T reviews the list):** `@bizcity/web-shell` is now part of `docs/trust/be-mat-cong-khai.json`. The shared import scanner (`tools/lib/import-scan.mjs`) also follows `@bizcity/web-shell` imports and finds `.tsx` sources; 96 names the apps really import were added with their signatures, so a changed prop type now shows as `ĐỔI` in `node tools/be-mat.mjs --check`. `be-mat --ghi --chi-goi <package>` rewrites the entries of one package and keeps the reviewed entries of the others.
+
+<!-- [2026-12-22 03:46 PM Võ Hoàng] VFER-024 (ADR-0025 D5) (đóng góp) -->
 - **Owners per web-shell component (VFER-024, ADR-0025 proposed):** `docs/ui/CHU-THANH-PHAN.json` names an owner for each of the 55 `.tsx` files of `@bizcity/web-shell` (lane I by default; the parts changed in PHASE-008 SUC-02, SUC-04, SUC-06a and BL-28 to Võ Hoàng, `H-Joyy`). `.github/CODEOWNERS` (new) carries the rows with a known GitHub account and is generated from the table. `node tools/kiem-chu-thanh-phan.mjs` warns (CTP-1…5) and does not block; `--write` regenerates the CODEOWNERS block.
 
-<!-- [2026-12-22 06:00 PM Võ Hoàng] VFER-024 (ADR-0025) (đóng góp) -->
+<!-- [2026-12-22 03:42 PM Võ Hoàng] VFER-024 (ADR-0025) (đóng góp) -->
 - **@bizcity/web-shell (tests only, VFER-024 = open-ketoan PHASE-047, ADR-0025 proposed):** browser tests with real input. `test/trinh-duyet/` holds a small DevTools Protocol driver over Node's built-in WebSocket (no dependency): trusted mouse, keys and typing, viewport, screenshots, accessibility tree, file inputs. New cases for `DialogHost`, `SplitPane`, `DocumentHeader` and `AttachmentPanel`; the `thu-vfer` and `thu-luoi-dong` scenarios now use real input. `node packages/web-shell/test/trinh-duyet/chay.mjs` records one `web-shell-browser` run in the Evidence Ledger (`LOCAL_ONLY`); no browser ⇒ `SKIPPED`, never `PASS`. Not part of `pnpm test`. Two behaviours seen only with real input are `todo` cases for the component owners: a plain confirm opens with focus on its title, so Enter does not confirm until Tab; clicking a `SplitPane` bar does not focus it, so arrow keys do nothing after a click. No runtime code changed.
 
 <!-- [2026-12-22 02:48 PM Johnny Chu - Chu Hoàng Anh] L1-15 -->

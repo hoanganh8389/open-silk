@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 06:16 PM Võ Hoàng] VFER-024 (ADR-0025 D5) — phép kiểm chủ thành phần web-shell: bắt tệp chưa có chủ, dòng trỏ tệp mất, CODEOWNERS lệch bảng; repo thật ĐẠT (đóng góp)
+// [2026-12-22 03:46 PM Võ Hoàng] VFER-024 (ADR-0025 D5) — phép kiểm chủ thành phần web-shell: bắt tệp chưa có chủ, dòng trỏ tệp mất, CODEOWNERS lệch bảng; repo thật ĐẠT (đóng góp)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

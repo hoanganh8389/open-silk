@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 05:40 PM Võ Hoàng] VFER-024 (ADR-0025 D1) — chuyển chup/thu-vfer.mjs sang thao tác THẬT: cùng kịch bản (VFER-001…008: tiêu điểm, phím, hộp lồng nhau, sửa dòng, chọn phạm vi, xem nhanh, thẻ chứng từ),
+// [2026-12-22 03:42 PM Võ Hoàng] VFER-024 (ADR-0025 D1) — chuyển chup/thu-vfer.mjs sang thao tác THẬT: cùng kịch bản (VFER-001…008: tiêu điểm, phím, hộp lồng nhau, sửa dòng, chọn phạm vi, xem nhanh, thẻ chứng từ),
 //   nhưng bấm / phím / gõ đi qua CDP (Input.*) thay cho dispatchEvent; mỗi kiểm là một ca node:test để Sổ bằng chứng đếm được.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
