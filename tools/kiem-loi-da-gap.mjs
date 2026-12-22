@@ -7,6 +7,7 @@
 //   node tools/kiem-loi-da-gap.mjs --check         sai khuôn, hoặc dòng "đã sửa" MỚI mà chưa có test (P1) ⇒ thoát 1
 //   node tools/kiem-loi-da-gap.mjs --ghi           ghi sổ nợ "đã sửa nhưng chưa có test" (chỉ được giảm; tăng cần --cho-phep-tang)
 //   node tools/kiem-loi-da-gap.mjs --tep <md> --no <json>   kiểm tệp khác (test)
+//   node tools/kiem-loi-da-gap.mjs --silk [trust.<tên>]   bài học của một Trust Silk; không nêu mã ⇒ mọi sợi có bài học
 //   node tools/kiem-loi-da-gap.mjs --tang-truong [--tu D --den D] [--ghi-lich-su]   tăng trưởng hằng ngày (docs/trust/failure-ledger-growth.jsonl)
 //   node tools/kiem-loi-da-gap.mjs --json --kho <repo>=<thư mục> --so-bang-chung <repo>=<sổ>   biên nhận xuyên repo
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { silkRefs } from './stability-silk.mjs';
 
 export const GOC = {
   HD: 'Hợp đồng lệch — hai bên hiểu khác API, kiểu, tên, khuôn, quy ước',
@@ -345,6 +347,17 @@ export function confirmationReport(recs, entries = []) {
   };
 }
 /** `opts.resolve(name) → mảng đường dẫn` (từ indexTests), `opts.receipts` = biên nhận chạy. Không truyền ⇒ test `unresolved`, không bản ghi nào thành verified. */
+// [2026-12-21 09:31 PM Johnny Chu - Chu Hoàng Anh] FL-SILK — hai chiều với Trust Silk: dòng sổ nêu mã sợi, hoặc nêu tệp verifier của thuộc tính (cùng luật với tools/stability-silk.mjs).
+/** Trust Silk của một dòng sổ: mã nêu thẳng + sợi có verifier được dòng nhắc tới (cần catalog). */
+export function silksOf(text, catalog) {
+  const byTest = (catalog?.properties ?? []).filter((p) => (p.verifiers ?? []).some((v) => String(text).includes(path.basename(v.file)))).map((p) => p.silk.id);
+  return [...new Set([...silkRefs(text), ...byTest])].sort();
+}
+/** Mã sợi nêu trong sổ mà catalog không có ⇒ lỗi (liên kết gãy). */
+export function badSilkRefs(rows, catalog) {
+  const ids = new Set((catalog?.properties ?? []).map((p) => p.silk.id));
+  return rows.flatMap((r) => silkRefs(r.text).filter((x) => !ids.has(x)).map((x) => `${r.id}: Trust Silk "${x}" không có trong docs/trust/stability-properties.json — Cách sửa: dùng mã có thật (node tools/kiem-loi-da-gap.mjs --silk)`));
+}
 export function knowledge(rows, opts = {}) {
   const rep = repeats(rows);
   return rows.map((r) => {
@@ -367,6 +380,7 @@ export function knowledge(rows, opts = {}) {
       status: r.st ?? null, lifecycle: lifecycleOf(r), legacyLifecycle: lifecycleOf(r),
       rootCauseStatus: ROOT_UNKNOWN.test(r.nguyenNhan) ? 'unknown' : 'hypothesis', preventionTests, testRefs,
       symptom: get('Triệu chứng'), rootCause: get('Nguyên nhân'), fix: get('Đã làm'), preventionRule: get('Cách phòng'), statusText: plain(r.trangThai),
+      silks: silksOf(r.text, opts.catalog), // FL-SILK: chiều sổ ⇒ Trust Silk
       tests: [...new Set(refsIn(all).map(baseName))],
       checkers: [...new Set(all.match(/\bkiem-[a-z-]+(?=\.mjs|\s+--check|\b)/g) ?? [])].filter((x) => x !== 'kiem-' && !/-$/.test(x)),
       prs: [...new Set(all.match(/#\d{2,4}\b/g) ?? [])],
@@ -406,7 +420,7 @@ export function discover(records, query, opts = {}) {
   if (!hits.length) return { ...base, search_status: 'no_match', gate: gate([]), note: 'không có kết quả KHÔNG chứng minh an toàn' };
   if (!app.length) return { ...base, search_status: 'not_applicable', applicability_decisions: decisions.slice(0, k), gate: gate([]) };
   const top = app.slice(0, k);
-  const cases = top.map((r) => ({ failureId: r.failureId, legacyId: r.legacyId, category: r.category, status: r.status, learningState: r.learningState, controlProof: r.controlProof, rootCauseStatus: r.rootCauseStatus, evidenceState: evidenceState(r), summary: clean(r.symptom) }));
+  const cases = top.map((r) => ({ failureId: r.failureId, legacyId: r.legacyId, category: r.category, status: r.status, learningState: r.learningState, controlProof: r.controlProof, rootCauseStatus: r.rootCauseStatus, evidenceState: evidenceState(r), trust_silks: r.silks ?? [], summary: clean(r.symptom) }));
   const blockers = top.filter((r) => evidenceState(r) === 'stale').map((r) => ({ code: 'FL_STALE_EVIDENCE', failureId: r.failureId, blocking: true, text: clean(r.learningNote, 120) }));
   const anyUsable = cases.some((c) => c.evidenceState === 'usable'); const allStale = cases.every((c) => c.evidenceState === 'stale');
   return { ...base, search_status: allStale ? 'stale' : 'matched', verified_usable: anyUsable, matched_cases: cases, applicability_decisions: decisions.slice(0, k),
@@ -479,7 +493,8 @@ export function search(records, query) {
   const scored = [];
   for (const k of records) {
     let s = 0;
-    if (k.id.toLowerCase() === q.toLowerCase() || k.legacyId.toLowerCase() === q.toLowerCase()) s = 100;
+    if (k.silks?.includes(q.toLowerCase())) s = 90;
+    else if (k.id.toLowerCase() === q.toLowerCase() || k.legacyId.toLowerCase() === q.toLowerCase()) s = 100;
     else if (k.category === q.toUpperCase() && GOC[q.toUpperCase()]) s = 60;
     else if ([...k.tests, ...k.checkers].some((t) => t.toLowerCase() === q.toLowerCase() || t.toLowerCase() === `${q.toLowerCase()}.mjs`)) s = 80;
     else if (words.length) {
@@ -630,6 +645,9 @@ if (isMain) {
   let rows = []; let ledgerOk = true;
   try { rows = parse(readFileSync(FILE, 'utf8')); } catch (e) { if (!argv.includes('--tra') && !argv.includes('--thao-tac')) throw e; ledgerOk = false; } // --tra: sổ không đọc được ⇒ unavailable, không sập
   const { errors, fixedNoTest } = check(rows);
+  // catalog Trust Silk đi cùng sổ; đọc tệp khác (--tep) thì không kiểm liên kết sợi
+  const CAT = path.join(here, 'docs/trust/stability-properties.json'); const catalog = existsSync(CAT) ? JSON.parse(readFileSync(CAT, 'utf8')) : null;
+  if (catalog && !argv.includes('--tep')) errors.push(...badSilkRefs(rows, catalog));
   const debt = existsSync(NO) ? JSON.parse(readFileSync(NO, 'utf8')).fixedNoTest ?? [] : [];
   const fresh = fixedNoTest.filter((id) => !debt.includes(id)); const gone = debt.filter((id) => !fixedNoTest.includes(id));
   const note = flag('--json') || flag('--d0') || flag('--tra') || flag('--thao-tac') ? console.error : console.log; // FL-01 G11: --json giữ stdout là JSON thuần
@@ -654,7 +672,7 @@ if (isMain) {
     const shaNow = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
     const XN = path.join(here, 'docs/trust/xac-nhan-nguyen-nhan.json');
     const { entries: confirmations, error: confirmationFileError } = loadConfirmations(XN); // FL-07: tệp hỏng ⇒ KHÔNG ai confirmed (giữ hypothesis), báo lỗi
-    const recs = knowledge(rows, { resolve, receipts, controls, shaOf: shaNow, confirmations });
+    const recs = knowledge(rows, { resolve, receipts, controls, shaOf: shaNow, confirmations, catalog });
     if (flag('--thao-tac')) {
       const op = argv[argv.indexOf('--thao-tac') + 1] ?? ''; const MAP = path.join(here, 'docs/trust/fl-nang-luc.json');
       let map = null; try { map = JSON.parse(readFileSync(MAP, 'utf8')); } catch { map = null; }
@@ -684,6 +702,14 @@ if (isMain) {
     for (const x of res.rows) console.log(`  ${x.ok ? '✓' : '✗'} ${x.id} — ${x.why}`);
     console.log(`kiem-loi-da-gap --app ${app}: ${res.rows.length} bài học · ${res.rows.length - res.bad.length} đạt · ${res.documented} đã ghi nhận (mở / đường vòng) · ${res.bad.length} hỏng — ${res.bad.length || !res.rows.length ? 'KHÔNG ĐẠT' : 'ĐẠT'}`);
     process.exit(res.bad.length || !res.rows.length ? 1 : 0);
+  }
+  if (flag('--silk')) { // chiều Trust Silk ⇒ bài học
+    const want = /^trust\./.test(argv[argv.indexOf('--silk') + 1] ?? '') ? argv[argv.indexOf('--silk') + 1] : null;
+    const ids = (catalog?.properties ?? []).map((p) => p.silk.id);
+    if (want && !ids.includes(want)) { console.error(`Không có Trust Silk "${want}" — Cách sửa: chạy --silk không kèm mã để xem danh sách`); process.exit(2); }
+    const recs = knowledge(rows, { catalog });
+    const out = ids.filter((x) => !want || x === want).map((silk) => ({ silk, lessons: recs.filter((r) => r.silks.includes(silk)).map((r) => ({ failureId: r.failureId, status: r.status, prevention: r.prevention, tests: r.preventionTests, summary: clean(r.symptom) })) })).filter((x) => want || x.lessons.length);
+    console.log(JSON.stringify(out, null, 2)); process.exit(0);
   }
   if (argv.includes('--tim')) {
     const q = argv[argv.indexOf('--tim') + 1] ?? ''; const hits = search(knowledge(rows), q).slice(0, Number(argv[argv.indexOf('--toi-da') + 1]) || 5);

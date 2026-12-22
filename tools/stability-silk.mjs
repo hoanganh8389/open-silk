@@ -41,6 +41,9 @@ export function checkMapping(cat) {
 
 // [2026-12-16 11:27 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK lát B1 — nối Sổ lỗi đã gặp: dòng LOI-DA-GAP nào nêu tệp verifier của thuộc tính thì sợi dẫn tới dòng đó
 //   (mã, loại, trạng thái). Không lập sổ mới: đọc docs/LOI-DA-GAP.md ở commit ghim, khớp theo tên tệp test.
+// [2026-12-21 09:31 PM Johnny Chu - Chu Hoàng Anh] FL-SILK — bài học của app (test nằm ở repo khác) nối bằng mã sợi ghi ngay trong dòng sổ: `trust.<tên>`. Một nguồn (dòng sổ), đọc được hai chiều.
+/** Các Trust Silk mà một dòng sổ lỗi nêu tên trong dấu `…`. */
+export const silkRefs = (text) => [...new Set([...String(text ?? '').matchAll(/`(trust\.[a-z][a-z0-9-]*)`/g)].map((m) => m[1]))];
 /** Dòng sổ lỗi: [{ id, loai, status, text }] từ bảng Markdown của docs/LOI-DA-GAP.md. */
 export function failureRows(md) {
   return String(md ?? '').split('\n').filter((l) => /^\| L-\d+ /.test(l)).map((l) => {
@@ -56,7 +59,7 @@ export function renderSilk(p, cat, { commit, updated, failures = [] }) {
   const related = [...new Set((p.related ?? []).map((r) => r.file))];
   const blocked = !files.length && p.blocked;
   const pillar = cat.pillars.find((g) => g.id === p.pillar);
-  const met = failures.filter((f) => files.some((x) => f.text.includes(path.basename(x)))).sort((a, b) => Number(a.id.slice(2)) - Number(b.id.slice(2)));
+  const met = failures.filter((f) => files.some((x) => f.text.includes(path.basename(x))) || silkRefs(f.text).includes(s.id)).sort((a, b) => Number(a.id.slice(2)) - Number(b.id.slice(2)));
   const gaps = [...(p.known_gaps ?? []).map(prose), ...(blocked ? [`BLOCKED: ${prose(p.blocked.reason)} — cần: ${p.blocked.needs.map(prose).join('; ')} (từ ${p.blocked.since})`] : []),
     ...met.map((f) => `Lỗi đã gặp \`docs/LOI-DA-GAP.md#${f.id}\` (${prose(f.loai)}, ${prose(f.status)})`)];
   const fm = [
