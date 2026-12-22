@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 05:20 PM Võ Hoàng] VFER-024 (ADR-0025 D1) — DocumentHeader và AttachmentPanel trên trình duyệt thật: cây trợ năng của đầu phiếu, màn hẹp không tràn ngang,
+// [2026-12-22 03:42 PM Võ Hoàng] VFER-024 (ADR-0025 D1) — DocumentHeader và AttachmentPanel trên trình duyệt thật: cây trợ năng của đầu phiếu, màn hẹp không tràn ngang,
 //   gắn tệp thật (DOM.setFileInputFiles), báo tệp quá lớn / sai loại / máy chủ từ chối theo từng tệp, gỡ tệp phải xác nhận, Esc không gỡ. Dữ liệu minh hoạ.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';

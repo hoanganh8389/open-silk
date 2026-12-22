@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-22 06:10 PM Võ Hoàng] VFER-024 (ADR-0025 D5) — mỗi thành phần web-shell có chủ: bảng docs/ui/CHU-THANH-PHAN.json là nguồn, .github/CODEOWNERS sinh từ bảng.
+// [2026-12-22 03:46 PM Võ Hoàng] VFER-024 (ADR-0025 D5) — mỗi thành phần web-shell có chủ: bảng docs/ui/CHU-THANH-PHAN.json là nguồn, .github/CODEOWNERS sinh từ bảng.
 //   node tools/kiem-chu-thanh-phan.mjs            # kiểm, chỉ CẢNH BÁO (thoát 0) — chưa là phép kiểm chặn (ADR-0025 Q-0025-2)
 //   node tools/kiem-chu-thanh-phan.mjs --strict   # có phát hiện ⇒ thoát 1 (dùng trong test)
 //   node tools/kiem-chu-thanh-phan.mjs --write    # sinh lại khối web-shell trong .github/CODEOWNERS từ bảng
