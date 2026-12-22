@@ -5,6 +5,7 @@
 //   SideNav (nhóm → bung danh sách màn, thu gọn, ghim), MenuSearch (Ctrl + K, gõ mã hoặc tên), MobileNav (☰ trên màn hẹp), AppFrame (đầu · menu · nội dung).
 //   Q-UI-3: lõi KHÔNG kéo react-router — mục menu là `<a href>` thật (R-ROUTE: F5 / mở tab mới đúng chỗ), bấm thường thì gọi `onNavigate(href)` của app.
 //   Dữ liệu menu: `NavGroup[]` (app tự dựng, hoặc `menuFromMeta()` từ action `core.meta.menu` của lõi). Biểu tượng, nhóm riêng (Báo cáo, Đang phát triển…) là chỗ cắm.
+// [2026-12-22 02:00 PM Võ Hoàng] PHASE-008 SUC-06 — SUC-06a (= open-ketoan S047-50): SideNav kéo rộng được (`width`, `onResize`, `minWidth`, `maxWidth`; tay nắm separator, con trỏ kéo hoặc phím ← →), clampWidth. Chỉ thêm, mặc định như cũ (K1) (đóng góp)
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
@@ -112,15 +113,45 @@ function NavLink({ href, onNavigate, className, title, children, onClick, style 
   return <a href={href} className={className} title={title} style={style} onClick={(e) => { onClick?.(); if (isPlainClick(e, e.currentTarget.getAttribute('target'))) { e.preventDefault(); onNavigate(href); } }}>{children}</a>;
 }
 
+/**
+ * Kẹp bề rộng menu trong [min, max], làm tròn px.
+ * @bizcity-role UIX
+ */
+export function clampWidth(w: number, min: number, max: number): number { return Math.round(Math.min(max, Math.max(min, w))); }
+
+const navWidth = (width: number | undefined, collapsed: boolean): CSSProperties | undefined => (width && !collapsed ? { width } : undefined);
+/** Tay nắm ở mép phải menu: kéo bằng con trỏ, hoặc phím ← → (16 px) khi đang đứng trên tay nắm. Không có `onResize` hoặc menu đang thu gọn ⇒ không vẽ. */
+function NavGrip({ width, onResize, hidden, min = 180, max = 420, label }: { width?: number; onResize?: (w: number) => void; hidden?: boolean; min?: number; max?: number; label: string }) {
+  if (!onResize || hidden) return null;
+  const startOf = (el: HTMLElement) => width ?? el.parentElement?.getBoundingClientRect().width ?? min;
+  return <div className="bz-nav-grip" role="separator" aria-orientation="vertical" aria-label={label} aria-valuenow={width} aria-valuemin={min} aria-valuemax={max} tabIndex={0}
+    onPointerDown={(e) => {
+      e.preventDefault();
+      const x0 = e.clientX; const w0 = startOf(e.currentTarget);
+      const move = (m: PointerEvent) => onResize(clampWidth(w0 + m.clientX - x0, min, max));
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    }}
+    onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); onResize(clampWidth(startOf(e.currentTarget) + (e.key === 'ArrowRight' ? 16 : -16), min, max)); } }} />;
+}
+
+/**
+ * Props của `SideNav`.
+ * @bizcity-role CTR UIX
+ */
+export interface SideNavProps extends Nav {
+  groups: NavGroup[]; current: string; collapsed?: boolean; onCollapse?: (v: boolean) => void;
+  isPinned?: (key: string) => boolean; onTogglePin?: (key: string) => void;
+  /** Mục riêng của app đứng cuối (Báo cáo, Đang phát triển…). */ extra?: ReactNode; /** Khối đầu menu (nút thêm nhanh…). */ top?: ReactNode; preferGroup?: string;
+  /** Bề rộng menu (px) do app nhớ. */ width?: number;
+  /** Có ⇒ mép phải có tay nắm kéo rộng (chuột kéo, phím ← →); app nhận bề rộng mới đã kẹp trong [minWidth (180), maxWidth (420)]. */ onResize?: (width: number) => void; minWidth?: number; maxWidth?: number;
+}
+
 /** Thanh menu bên trái: mỗi nhóm một dòng; bấm tên nhóm vào màn chính của nhóm, rê chuột (hoặc bấm ›) bung danh sách màn sang phải.
  *  `current`: địa chỉ đang mở (pathname + search) để tô mục đang chọn. Ghim màn hay dùng: `isPinned` / `onTogglePin` (không truyền ⇒ không có nút ghim).
  * @bizcity-role UIX
  */
-export function SideNav({ groups, current, onNavigate, collapsed = false, onCollapse, isPinned, onTogglePin, extra, top, preferGroup }: Nav & {
-  groups: NavGroup[]; current: string; collapsed?: boolean; onCollapse?: (v: boolean) => void;
-  isPinned?: (key: string) => boolean; onTogglePin?: (key: string) => void;
-  /** Mục riêng của app đứng cuối (Báo cáo, Đang phát triển…). */ extra?: ReactNode; /** Khối đầu menu (nút thêm nhanh…). */ top?: ReactNode; preferGroup?: string;
-}) {
+export function SideNav({ groups, current, onNavigate, collapsed = false, onCollapse, isPinned, onTogglePin, extra, top, preferGroup, width, onResize, minWidth, maxWidth }: SideNavProps) {
   const { t } = useT();
   const act = useMemo(() => activeOf(groups, current, preferGroup), [groups, current, preferGroup]);
   const [open, setOpen] = useState<{ key: string; top: number; left: number } | null>(null);
@@ -151,7 +182,8 @@ export function SideNav({ groups, current, onNavigate, collapsed = false, onColl
   const toggle = (g: NavGroup, el: Element) => setOpen((o) => (o?.key === g.key ? null : at(g.key, el)));
   const og = groups.find((g) => g.key === open?.key);
   return (
-    <aside className={cx('bz-nav', collapsed && 'bz-nav-collapsed')} aria-label={t('nav.menu')} ref={root}>
+    <aside className={cx('bz-nav', collapsed && 'bz-nav-collapsed')} aria-label={t('nav.menu')} ref={root} style={navWidth(width, collapsed)}>
+      <NavGrip width={width} onResize={onResize} hidden={collapsed} min={minWidth} max={maxWidth} label={t('nav.resize')} />
       <nav className="bz-nav-body">
         {top}
         {groups.map((g) => {
@@ -385,6 +417,8 @@ export const NAV_KIT_CSS = `
 .bz-app-body{display:flex;min-height:0}
 .bz-app-main{flex:1;min-width:0;padding:var(--space-4)}
 .bz-nav{position:sticky;top:0;align-self:flex-start;display:flex;flex-direction:column;width:224px;max-height:100vh;background:var(--card);border-right:1px solid var(--border)}
+.bz-nav-grip{position:absolute;top:0;right:-3px;width:6px;height:100%;cursor:col-resize;z-index:2}
+.bz-nav-grip:hover,.bz-nav-grip:focus-visible{background:var(--primary);opacity:.4;outline:none}
 .bz-nav-collapsed{width:56px}
 .bz-nav-body{flex:1;overflow:auto;padding:var(--space-2);display:flex;flex-direction:column;gap:2px}
 .bz-nav-row{display:flex;align-items:center;min-height:var(--control);border-radius:var(--radius-sm)}
