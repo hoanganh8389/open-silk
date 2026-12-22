@@ -72,7 +72,7 @@ Framework mã nguồn mở tích lũy kinh nghiệm nghiệp vụ thực tế th
 |  | Dùng lại cái gì | Tầng |
 | --- | --- | --- |
 | **Less Rebuilding** | Đăng nhập, đa đơn vị, dữ liệu gốc, chứng từ, màn hình, quy trình, đồng bộ và migration đã có sẵn. | [OpenSilk Framework](https://github.com/hoanganh8389/open-silk) |
-| **Less Rewriting** | Agent tra function, class và hợp đồng đã có trước khi viết mới. | [Open Library](https://bizcity.vn/open-library/) |
+| **Less Rewriting** | Agent tra function, class và hợp đồng đã có trước khi viết mới. | [Open BA](https://bizcity.vn/open-library/) |
 | **Less Rediscovery** | Quy tắc, ngoại lệ và quyết định đã chốt được đọc lại, không phải nghiên cứu lại. | [Silk Thread](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-SILK-THREAD-v1.md) |
 
 ### Open Neuralese
@@ -84,7 +84,7 @@ Hiện là bản nháp (open_neuralese@1, 0.1.0-draft): phép chiếu tất đ�
 | Loại tài sản | Trạng thái | Agent nhận được gì |
 | --- | --- | --- |
 | Business Silk | đã có | quy tắc, ngoại lệ, quyết định nghiệp vụ (silk.mjs project) |
-| Function | đã có | function công khai trong Open Library (library-agent.mjs project) |
+| Function | đã có | function công khai trong Open BA (library-agent.mjs project) |
 | Contract | một phần | symbol hợp đồng đã chiếu; hợp đồng JSON Schema còn kế hoạch |
 | Framework | kế hoạch | gói framework và luật của chúng |
 | Workflow | kế hoạch | luồng nghiệp vụ |
@@ -98,7 +98,7 @@ Hiện là bản nháp (open_neuralese@1, 0.1.0-draft): phép chiếu tất đ�
 | **OpenSilk** | framework: nền móng agent không phải xây lại, và là dự án công bố Open Neuralese |
 | **Open Neuralese** | chuẩn ngữ nghĩa: cách agent tìm một tài sản, đọc nó là gì và tin được tới đâu, trong ngân sách token |
 | **Business Silks** | tài sản tri thức nghiệp vụ, loại tài sản đầu tiên Open Neuralese mô tả |
-| **Open Library** | Thư viện tri thức và năng lực cho AI, nơi đánh chỉ mục và phục vụ các tài sản |
+| **Open BA** | thư viện BA mã nguồn mở (tên cũ Open Library), nơi đánh chỉ mục và phục vụ các tài sản |
 | **AgentLess Skill** | skill độc lập chọn đường đơn giản mà an toàn; trong dự án OpenSilk nó đưa agent tới thư viện trước |
 
 <sub>Open Neuralese không phải giao tiếp tiềm ẩn giữa các mô hình, không phải định dạng embedding, cũng không phải một chuẩn quốc tế đã được công nhận. Cái tên chỉ một cách biểu diễn có cấu trúc viết cho agent; nó không nói gì về cách mô hình giao tiếp bên trong. Không tuyên bố tiết kiệm, tăng độ đúng hay hơn ai cho tới khi opensilk-benchmarks công bố lượt chạy agent có đối chứng. [Đọc chuẩn bản nháp](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/OPEN-NEURALESE-v1.md).</sub>
@@ -110,7 +110,7 @@ Một Silk Thread là một năng lực nghiệp vụ được ghi lại một l
 | Hôm nay | Số lượng |
 | --- | --- |
 | Silk Thread trong repo nghiệp vụ | 13 |
-| Đã có thẻ ở Open Library | 11 |
+| Đã có thẻ ở Open BA | 11 |
 | Lĩnh vực | 5 (accounting, catalog, inventory, platform, pricing) |
 | Repo nguồn khai đã kiểm (reported) | 6 |
 | Kiểm chứng độc lập | 0 |
