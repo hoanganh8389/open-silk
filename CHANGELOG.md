@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 10:47 PM Johnny Chu - Chu Hoàng Anh] TRUST-PREFLIGHT (L-237) -->
+- **tools: `trust-scoreboard --run` stops before running when the environment is incomplete (L-237).** It collects `TEST_DATABASE_URL` and every `requires.env` of the rubric; if any is missing it prints the variable and the checks that need it, and exits 2 without measuring. `--cho-phep-thieu` measures anyway (missing checks are SKIPPED, as before). Before this, a half-copied command ran for ten minutes and produced a low score.
+
 ## [0.9.11] — 2026-12-22
 
 <!-- [2026-12-22 10:41 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.11 -->
