@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-007 (#701) — một host giữ thứ tự lớp; confirmDialog / alertDialog / promptDialog trả promise; bẫy Tab, trả tiêu điểm; useDialogState chống gửi đúp
 // [2026-12-21 10:16 PM Võ Hoàng] PHASE-008 SUC-04 (VFER-026 #882) — promptDialog: `minLength` (đếm sau khi bỏ khoảng trắng, chưa đủ thì nút xác nhận khoá + dòng nhắc còn thiếu mấy ký tự, Enter không gửi), `danger` như confirmDialog (đóng góp)
+// [2026-12-22 05:21 PM Võ Hoàng] VFER-024 — tiêu điểm đầu của hộp: ô nhập ⇒ nút `data-dialog-autofocus` ⇒ tiêu đề; hộp thường đặt ở nút đồng ý (Enter đồng ý ngay), hộp nguy hiểm ở nút Huỷ (WAI-ARIA alertdialog: nút ít hại nhất), hộp báo ở nút Đóng (đóng góp)
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
@@ -97,10 +98,13 @@ export const alertDialog = (o: AlertOptions): Promise<void> => push<void>({ ...o
  */
 export const promptDialog = (o: PromptOptions): Promise<string | null> => push<string | null>({ ...o, kind: 'prompt' });
 
+/** Element a dialog focuses first when it has no field (VFER-024). */
+const AUTOFOCUS = '[data-dialog-autofocus]:not([disabled])';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Focus behaviour of a modal surface: focus the first field (else the heading) on open, return focus to the trigger on close.
+ * Focus behaviour of a modal surface: on open focus the first field, else the element marked `data-dialog-autofocus`, else the heading;
+ * return focus to the trigger on close.
  * Returns the `onKeyDown` handler that keeps Tab inside `root`.
  * @bizcity-role UIX
  */
@@ -110,7 +114,7 @@ export function useDialogFocus(open: boolean, root: RefObject<HTMLElement | null
     const back = document.activeElement as HTMLElement | null;
     const unlock = lockScroll(document.body);
     const el = root.current;
-    (el?.querySelector<HTMLElement>(FIRST_FIELD) ?? el?.querySelector<HTMLElement>('[data-dialog-title]'))?.focus();
+    (el?.querySelector<HTMLElement>(FIRST_FIELD) ?? el?.querySelector<HTMLElement>(AUTOFOCUS) ?? el?.querySelector<HTMLElement>('[data-dialog-title]'))?.focus();
     return () => { unlock(); if (back && back.isConnected) back.focus(); };
   }, [open, root]);
   return (e) => {
@@ -177,14 +181,23 @@ function PromptField({ req, value, onChange }: { req: DialogRequest & { kind: 'p
 
 function DialogFooter({ req, missing, ok, cancel }: { req: DialogRequest; missing: boolean; ok: () => void; cancel: () => void }): ReactElement {
   const { t } = useT();
-  if (req.kind === 'alert') return <footer><Btn tone="primary" type="submit">{req.closeLabel ?? t('ui.close')}</Btn></footer>;
+  if (req.kind === 'alert') return <footer><Btn tone="primary" type="submit" data-dialog-autofocus>{req.closeLabel ?? t('ui.close')}</Btn></footer>;
   const danger = (req.kind === 'confirm' || req.kind === 'prompt') && !!req.danger;
-  // thao tác nguy hiểm: không phải nút submit mặc định ⇒ Enter không chạy nhầm
+  // thao tác nguy hiểm: không phải nút submit mặc định ⇒ Enter không chạy nhầm; tiêu điểm đầu ở nút Huỷ (Enter = huỷ, an toàn)
+  const first = { 'data-dialog-autofocus': true };
+  const [no, yes] = danger ? [first, { tone: 'danger', type: 'button', onClick: ok } as const] : [{}, { tone: 'primary', type: 'submit', ...first } as const];
   return <footer>
-    <Btn onClick={cancel}>{req.cancelLabel ?? t('common.cancel')}</Btn>
-    <Btn tone={danger ? 'danger' : 'primary'} type={danger ? 'button' : 'submit'} disabled={missing} onClick={danger ? ok : undefined}>{req.confirmLabel ?? t('ui.confirm')}</Btn>
+    <Btn onClick={cancel} {...no}>{req.cancelLabel ?? t('common.cancel')}</Btn>
+    <Btn {...yes} disabled={missing}>{req.confirmLabel ?? t('ui.confirm')}</Btn>
   </footer>;
 }
+
+// [2026-12-22 02:47 PM Johnny Chu - Chu Hoàng Anh] L1-15 — Enter trong ô chữ của hộp nguy hiểm vẫn gửi form (HTML: form một ô chữ, không nút submit ⇒ Enter gửi), nên chặn ở chính onSubmit
+/**
+ * Whether submitting the dialog form (Enter) may confirm it. A dangerous confirm / prompt is confirmed only by clicking its button.
+ * @bizcity-role UI
+ */
+export const submitConfirms = (req: Pick<DialogRequest, 'kind'> & { danger?: boolean }): boolean => !((req.kind === 'confirm' || req.kind === 'prompt') && req.danger);
 
 const answerOf = (req: DialogRequest, text: string): unknown => (req.kind === 'confirm' ? true : req.kind === 'prompt' ? text.trim() : undefined);
 
@@ -216,7 +229,7 @@ export function DialogView({ req, top }: { req: DialogRequest; top: boolean }): 
     onMouseDown={(e) => { if (top && e.target === e.currentTarget) a.escape('backdrop'); }}
     onKeyDown={(e) => { if (top) dialogKey(e, () => a.escape('escape'), () => onTab(e)); }}>
     <section ref={root} className="bz-panel bz-dialog" role={req.kind === 'prompt' ? 'dialog' : 'alertdialog'} aria-modal="true" aria-labelledby={titleId}>
-      <form onSubmit={(e) => { e.preventDefault(); a.ok(); }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (submitConfirms(req)) a.ok(); }}>
         <header><h3 id={titleId} data-dialog-title tabIndex={-1}>{req.title}</h3></header>
         <div className="bz-body">
           {req.body != null && <div>{req.body}</div>}

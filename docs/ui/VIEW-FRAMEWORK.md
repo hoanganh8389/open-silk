@@ -61,6 +61,14 @@ Totals add up every row that passes the filter, open or not. If a parent row alr
 ```bash
 pnpm --filter @bizcity/web-shell build
 node --test "packages/web-shell/test/*.test.mjs"
-node packages/web-shell/test/chup/thu-vfer.mjs   # real interactions in headless Edge; no Edge ⇒ SKIP
-node packages/web-shell/test/chup/thu-luoi-dong.mjs   # tree, details, merged cells and keyboard in headless Edge
+node packages/web-shell/test/trinh-duyet/chay.mjs   # real input in headless Edge / Chrome (CDP), recorded in the Evidence Ledger; no browser ⇒ SKIPPED
 ```
+
+<!-- [2026-12-22 03:42 PM Võ Hoàng] VFER-024 (ADR-0025) — kiểm trên trình duyệt thật (đóng góp) -->
+Browser checks (ADR-0025, proposed): `packages/web-shell/test/trinh-duyet/` drives the Edge or Chrome already installed over the DevTools Protocol with the WebSocket built into Node, without any dependency. Clicks, keys and typing are trusted input (`Input.dispatchMouseEvent`, `Input.dispatchKeyEvent`, `Input.insertText`), not `dispatchEvent`. `chay.mjs` runs every `*.test.mjs` there and records one `web-shell-browser` run in the Evidence Ledger; runs are `LOCAL_ONLY`. No browser ⇒ the run is `SKIPPED`, never `PASS`. `BIZCITY_BROWSER=<path>` picks the browser (`none` forces the skip). A behaviour found with real input that the component does not do yet is a `todo` case naming who decides; it does not fail the run. `test/chup/thu-vfer.mjs` and `thu-luoi-dong.mjs` now run the same scenarios through the driver.
+
+<!-- [2026-12-22 03:58 PM Võ Hoàng] VFER-024 (ADR-0025 D4) — so ảnh (đóng góp) -->
+Visual comparison: `so-anh.test.mjs` compares a few small screenshots (dialog, document header, attachments) with baselines in `packages/web-shell/test/anh-moc/<os>/`, counting differing pixels on a canvas inside the same browser (no image library). Above the threshold (0.5 % of pixels) it prints a warning and does not fail. Limits: 200 KB per baseline, 1 MB in total. `chay.mjs --ghi-anh-moc` rewrites the baselines of this operating system on purpose; review the new images in the PR.
+
+<!-- [2026-12-22 03:46 PM Võ Hoàng] VFER-024 (ADR-0025 D5) — chủ thành phần (đóng góp) -->
+Owners: every `.tsx` of the package has an owner in [CHU-THANH-PHAN.json](CHU-THANH-PHAN.json) (lane, and the person and GitHub account when known). The web-shell block of `.github/CODEOWNERS` is generated from that table (`node tools/kiem-chu-thanh-phan.mjs --write`); `node tools/kiem-chu-thanh-phan.mjs` warns about a component without owner, a row for a file that is gone, or CODEOWNERS that disagrees with the table. It is a warning, not a blocking check yet.

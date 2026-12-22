@@ -1,0 +1,413 @@
+{
+  "$comment": "[2026-12-22 03:46 PM Võ Hoàng] VFER-024 (ADR-0025 D5) — chủ từng thành phần web-shell; nguồn của khối web-shell trong .github/CODEOWNERS (sinh bằng tools/kiem-chu-thanh-phan.mjs --write). Chủ = người / lane rà PR chạm tệp; không thay quyền duyệt của chủ dự án. github null = chưa có tài khoản đã xác nhận, chỉ ghi lane (không đoán tài khoản). (đóng góp)",
+  "phien_ban": 1,
+  "pham_vi": "packages/web-shell/src — mọi tệp .tsx phải có dòng (CTP-1); tệp .ts chỉ ghi khi chủ khác lane mặc định",
+  "chu": [
+    {
+      "tep": "packages/web-shell/src/account-sheets.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/assign-sheets.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/auth-screen.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/authority-handover.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/authority-mapping.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/authority-screen.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/components.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/dashboard-css.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/dashboard.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/data-grid.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/dialog-host.tsx",
+      "lane": "R (lane 2 open-ketoan)",
+      "nguoi": "Võ Hoàng",
+      "github": "H-Joyy",
+      "vi_sao": "PHASE-008 SUC-04 (VFER-026…028)"
+    },
+    {
+      "tep": "packages/web-shell/src/dialog-model.ts",
+      "lane": "R (lane 2 open-ketoan)",
+      "nguoi": "Võ Hoàng",
+      "github": "H-Joyy",
+      "vi_sao": "PHASE-008 SUC-04 (VFER-026…028)"
+    },
+    {
+      "tep": "packages/web-shell/src/dock-kit.tsx",
+      "lane": "R (lane 2 open-ketoan)",
+      "nguoi": "Võ Hoàng",
+      "github": "H-Joyy",
+      "vi_sao": "PHASE-008 SUC-06a (#902)"
+    },
+    {
+      "tep": "packages/web-shell/src/document-kit.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/evidence.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/filter-kit.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/footer.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/form-kit.tsx",
+      "lane": "R (lane 2 open-ketoan)",
+      "nguoi": "Võ Hoàng",
+      "github": "H-Joyy",
+      "vi_sao": "PHASE-008 SUC-04 (`Modal` dirty / trackDirty)"
+    },
+    {
+      "tep": "packages/web-shell/src/grid-footer.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/grid-rows.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/grid-view.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/i18n.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/import-sheet.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/inspector-bar.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/inspector-css.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/invite-sheet.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/item-fields.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/journey-css.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/journey.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/kpi-strip.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/line-grid.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/list-actions-model.ts",
+      "lane": "R (lane 2 open-ketoan)",
+      "nguoi": "Võ Hoàng",
+      "github": "H-Joyy",
+      "vi_sao": "PHASE-008 SUC-02 (#897)"
+    },
+    {
+      "tep": "packages/web-shell/src/list-actions.tsx",
+      "lane": "R (lane 2 open-ketoan)",
+      "nguoi": "Võ Hoàng",
+      "github": "H-Joyy",
+      "vi_sao": "PHASE-008 SUC-02 (#897)"
+    },
+    {
+      "tep": "packages/web-shell/src/lock-sheet.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/nav-kit.tsx",
+      "lane": "R (lane 2 open-ketoan)",
+      "nguoi": "Võ Hoàng",
+      "github": "H-Joyy",
+      "vi_sao": "PHASE-008 SUC-06a (#902)"
+    },
+    {
+      "tep": "packages/web-shell/src/notify-bell.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/page-header-bar.tsx",
+      "lane": "R (lane 2 open-ketoan)",
+      "nguoi": "Võ Hoàng",
+      "github": "H-Joyy",
+      "vi_sao": "PHASE-008 SUC-06a (#902) — tệp mới"
+    },
+    {
+      "tep": "packages/web-shell/src/peer-pair.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/picker-kit.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/platform-status.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/quick-view.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/role-history.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/roles-screen.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/roles-sheets.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/saved-views-model.ts",
+      "lane": "R (lane 2 open-ketoan)",
+      "nguoi": "Võ Hoàng",
+      "github": "H-Joyy",
+      "vi_sao": "BL-28 bộ lọc dùng chung theo vai (phần web)"
+    },
+    {
+      "tep": "packages/web-shell/src/scope-selector.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/screen-css.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/settings-screen.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/setup-receipt.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/slots.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/sync-mailbox.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/sync-peers.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/trust-css.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/trust.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/ui-kit.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/user-detail.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/users-screen.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    },
+    {
+      "tep": "packages/web-shell/src/workspace.tsx",
+      "lane": "I",
+      "nguoi": null,
+      "github": null,
+      "vi_sao": "chủ packages/web-shell/** (LANES §6, 2026-11-30)"
+    }
+  ]
+}
