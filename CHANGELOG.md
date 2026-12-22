@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 10:47 PM Johnny Chu - Chu Hoàng Anh] TRUST-PREFLIGHT (L-237) -->
+- **tools: `trust-scoreboard --run` stops before running when the environment is incomplete (L-237).** It collects `TEST_DATABASE_URL` and every `requires.env` of the rubric; if any is missing it prints the variable and the checks that need it, and exits 2 without measuring. `--cho-phep-thieu` measures anyway (missing checks are SKIPPED, as before). Before this, a half-copied command ran for ten minutes and produced a low score.
+
 <!-- [2026-12-22 09:53 PM Johnny Chu - Chu Hoàng Anh] BIEN-NHAN-MIG (L-236) -->
 - **Release check asks for the app-migration receipt when a bundle has new core migrations (L-236, repeat of L-203).** `tools/migration-app-tren-ung-vien.mjs --tgz <dir>` now writes `<dir>/migration-app-receipt.json` (app, ref, commits, result, sha256 of every tgz). `tools/kiem-ban-phat-hanh.mjs` reads the migrations of the platform package whose `since` equals the bundle version; if there are any, it fails unless the receipt says ĐẠT and matches every package's sha256 (`--bien-nhan <file>` for a receipt kept elsewhere; `--chua-mig` before the gate has run: a missing receipt prints the command instead of failing, a wrong receipt still fails). The receipt is not in SHA256SUMS or the manifest, so the signature does not change; attach it to the Release. Re-checking an older bundle that had new migrations needs `--chua-mig` or its receipt. Before this, the gate only ran in `release.yml`, which never runs while Actions is locked, so 0.9.10 passed every local check with a broken 0034.
 
