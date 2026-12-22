@@ -313,6 +313,7 @@ function legacyPath(entry: SettingEntry): string[] | null {
  * Khuôn: boolean · integer[min..max] · integer · string · string[] · enum(a|b) · enum[](a|b).
  */
 // [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 — kiểm khuôn giá trị kiểu saved-views (chặt: không phải json tự do)
+const rolesOk = (r: unknown): boolean => r === undefined || (Array.isArray(r) && r.length <= 20 && r.every((x) => typeof x === 'string' && /^[a-z][a-z0-9_]{1,39}$/.test(x)));
 function savedViewsProblem(v: unknown): string | null {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return 'phải là đối tượng { "<màn>": { views: [...] } }';
   const screens = Object.entries(v as Record<string, unknown>);
@@ -322,11 +323,19 @@ function savedViewsProblem(v: unknown): string | null {
     const views = (s as { views?: unknown })?.views;
     if (!Array.isArray(views) || views.length > 20) return `màn ${k}: views phải là mảng ≤ 20 bộ lọc`;
     for (const w of views as Record<string, unknown>[]) {
-      if (!w || typeof w.name !== 'string' || !w.name.trim() || w.name.length > 60) return `màn ${k}: tên bộ lọc 1–60 ký tự`;
-      if (typeof w.search !== 'string' || w.search.length > 2000) return `màn ${k}: chuỗi lọc ≤ 2000 ký tự`;
-      for (const f of Object.keys(w)) if (!['name', 'search', 'by', 'at'].includes(f)) return `màn ${k}: trường lạ "${f}"`;
+      const bad = viewProblem(w);
+      if (bad) return `màn ${k}: ${bad}`;
     }
   }
+  return null;
+}
+/** Lỗi của một bộ lọc trong khuôn saved-views (tên, chuỗi lọc, vai, trường lạ); hợp lệ ⇒ null. */
+function viewProblem(w: Record<string, unknown>): string | null {
+  if (!w || typeof w.name !== 'string' || !w.name.trim() || w.name.length > 60) return 'tên bộ lọc 1–60 ký tự';
+  if (typeof w.search !== 'string' || w.search.length > 2000) return 'chuỗi lọc ≤ 2000 ký tự';
+  // [2026-12-22 08:48 AM Võ Hoàng] BL-28 — bộ lọc dùng chung theo vai: `roles` là mảng mã vai (ROLE_KEY_RE), tối đa 20 (đóng góp)
+  if (!rolesOk(w.roles)) return 'roles phải là mảng ≤ 20 mã vai';
+  for (const f of Object.keys(w)) if (!['name', 'search', 'roles', 'by', 'at'].includes(f)) return `trường lạ "${f}"`;
   return null;
 }
 /**
