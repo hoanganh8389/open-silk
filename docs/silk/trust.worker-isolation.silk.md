@@ -9,8 +9,8 @@ keywords: [RS-03, worker, sập worker, cô lập, outbox, dispatcher, worker cr
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 21926d2552c4fb64603dbd3a63625f19f6416079
-updated: 2026-12-19
+commit: 77ebbfe829156fa9108ee21d5bdf2c0f8c8459a2
+updated: 2026-12-22
 origin: retrospective
 spec: proposed
 implementation: partial

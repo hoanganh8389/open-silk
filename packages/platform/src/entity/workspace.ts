@@ -325,7 +325,7 @@ export const dutyReevaluateAction = defineAction({
   handler: (ctx, { businessDate, type }) => reevaluateDuties(ctx.data.tx, ctx.tenant.id, { businessDate, ...(type ? { type } : {}) }, ctx.actor.id),
 });
 
-// [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024), L-233 — the HR app owns the link between an account and a person (Q-BA-2); the core reads it and refuses to guess
+// [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024), L-235 — the HR app owns the link between an account and a person (Q-BA-2); the core reads it and refuses to guess
 type Person = { ref: string; name: string; userId: string | null };
 /** The app's staff list: `undefined` = not connected, `null` = cannot tell now. */
 async function rosterOf(ctx: ActionContext, actionId: string): Promise<readonly Person[] | null | undefined> {

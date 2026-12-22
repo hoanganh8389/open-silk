@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// BA-C5 (ADR-0024 amendment 3, L-233) — BA-02 / AC02: one account linked to two people of the staff list must not sign as "someone". The HR app owns the link (Q-BA-2); the core only reads it. Invented data.
+// BA-C5 (ADR-0024 amendment 3, L-235) — BA-02 / AC02: one account linked to two people of the staff list must not sign as "someone". The HR app owns the link (Q-BA-2); the core only reads it. Invented data.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { skip } from './_csdl.mjs';
