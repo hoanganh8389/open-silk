@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.12] — 2026-12-23
+
+<!-- [2026-12-23 02:36 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.12 -->
+Over 0.9.11. A performance release for chains with thousands of stores: `core.duty.sync` writes in batches (10,000 places: first sync 27.7 s → 2.1 s, second 41.8 s → 1.1 s on the SCALE-10K workspace test, local measure). No new core migration, no contract change; upgrade by changing the pins.
+
 <!-- [2026-12-22 11:04 PM Johnny Chu - Chu Hoàng Anh] SCALE-10K lát 2 -->
 - **`core.duty.sync` writes in batches (SCALE-10K, slice 2).** Duties and their tasks are inserted 500 places at a time (`unnest`), three statements per batch instead of two or three per place. Same conflict rules: an existing duty is not created again, a due time once given is not moved, escalation fills only when empty. 10,000 places, measured from Windows against Postgres in Docker: first sync 27.7 s → 2.1 s, second sync 41.8 s → 1.1 s. The 43 workspace tests that call it pass unchanged.
 
