@@ -209,3 +209,21 @@ Nội dung các câu hỏi lúc đề xuất:
 - `recordCommand` nhận `readReport` cho báo cáo không phải node:test (Vitest JSON); có nó thì số ca chỉ lấy từ tệp báo cáo.
 - `source.lock_digest` đọc `pnpm-lock.yaml`, rồi `package-lock.json`, rồi `yarn.lock`.
 - Không đổi khuôn `bizcity_verification_run@1`.
+
+## 8. Bổ sung 2026-12-24: gói biên nhận đã lọc được commit (LL4 của vòng học)
+
+<!-- [2026-12-24 10:45 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP LL4 — chủ chốt 2026-12-24 ("đồng ý"): công bố lượt test đã niêm phong vào repo để bài học lên LL4 -->
+
+**Trạng thái:** chấp nhận (chủ chốt 2026-12-24). Không thay D3: sổ cục bộ vẫn gitignore.
+
+**Bối cảnh.** Hợp đồng vòng học (bizcity-platform PHASE-003 · 60) đặt LL4 = `learningState: verified`: mỗi test của bài học có một lượt PASS có commit, có `run_id`, đo trên cây sạch. Hai nguồn hôm nay đều không đủ: `trust-evidence.json` chỉ phủ các tệp trong rubric Trust; sổ cục bộ thì không ai khác đọc được. Đo trên main ngày 2026-12-24: bảy bài học ở LL3, không bài nào lên LL4 (`NO_RUN_RECEIPT`).
+
+**Quyết định.** §6 nói "chỉ gói phát hành đã lọc mới được công bố". Mục này định nghĩa gói đó cho biên nhận của bài học:
+- **Nơi:** `docs/trust/bien-nhan/`, là một sổ `bizcity_verification_run@1` bình thường (`runs/<run_id>/manifest.json`, `runs/<run_id>/artifacts/*.xml`, `history.jsonl`). Không khuôn mới, không bộ đọc mới.
+- **Ghi:** `node tools/cong-bo-bien-nhan.mjs --tu <sổ cục bộ> <run_id> …`. Chỉ nhận lượt `kind: test`, `status: PASS`, `source.dirty: false`, mọi ca đạt (không bỏ qua), có `relations.failure_refs` dạng `L-xxx` và có JUnit. Manifest phải qua `checkRun` (gồm R-VR-9); JUnit được quét bằng cùng danh sách `LEAKS`.
+- **Lọc (D8):** chỉ chép manifest và JUnit. `output.log` cùng mọi artifact khác ở lại máy; manifest vẫn kê chúng, nên `verify` báo "unavailable", không báo lỗi.
+- **Đọc:** `kiem-loi-da-gap` đọc thư mục này mặc định cho repo này và mọi repo khai bằng `--kho`, bằng chính `receiptsFromLedger` của `--so-bang-chung`. Gói evidence chưa dựng ⇒ báo, không có biên nhận (đóng, không nới).
+- **Kiểm:** `node tools/cong-bo-bien-nhan.mjs --check` (test `packages/platform/test/cong-bo-bien-nhan.test.mjs`): lượt sửa tay, thiếu chỉ mục, có `output.log`, lượt không đủ điều kiện ⇒ KHÔNG ĐẠT. `.gitattributes` giữ nguyên byte (`-text`) để băm không đổi giữa các máy.
+- **Biên nhận khớp theo tệp test, không theo mã bài học.** Một lượt của tệp test chặn nhiều bài học thì nâng tất cả các bài đó; `failure_refs` chỉ ghi bài nào khiến lượt được chạy.
+
+**Không làm.** Không commit sổ cục bộ, không đổi khuôn, không chạy lại test trong CI để sinh biên nhận (CI đang khoá). Lượt được đo trên máy là `environment.type: local`; người đọc thấy rõ điều đó trong ghi chú của `learningState`.

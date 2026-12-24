@@ -677,6 +677,13 @@ if (isMain) {
       if (!repoDirs[name]) { console.error(`--so-bang-chung ${name}: thiếu --kho ${name}=<thư mục>`); process.exit(2); }
       receipts.push(...await receiptsFromLedger(ledger, knowledge(rows, { resolve }), name, repoDirs[name]));
     }
+    // [2026-12-24 10:45 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP LL4 (ADR-0016 §8) — gói biên nhận đã lọc được commit (`docs/trust/bien-nhan/`, ghi bằng tools/cong-bo-bien-nhan.mjs)
+    //   đọc MẶC ĐỊNH cho mọi repo đã khai (repo này + `--kho`); cùng bộ đọc như `--so-bang-chung`. Chưa dựng gói evidence ⇒ báo, không có biên nhận (đóng, không nới).
+    const PUB = path.join(here, 'docs/trust/bien-nhan');
+    if (existsSync(path.join(PUB, 'runs'))) {
+      try { for (const [name, dir] of Object.entries(repoDirs)) receipts.push(...await receiptsFromLedger(PUB, knowledge(rows, { resolve }), name, dir)); }
+      catch (e) { console.error(`kiem-loi-da-gap: không đọc được gói biên nhận ${path.relative(here, PUB)} (${clean(e.message, 120)}) — chạy: pnpm --filter @bizcity/testing run build:evidence`); }
+    }
     const CT = path.join(here, 'docs/trust/fl-doi-chung.json'); const controls = existsSync(CT) ? JSON.parse(readFileSync(CT, 'utf8')).controls ?? [] : [];
     // [2026-12-24 02:27 PM Johnny Chu - Chu Hoàng Anh] FL-XR-CP — `<repo>:<đường dẫn>` băm trong thư mục khai bằng `--kho`; repo chưa khai ⇒ null (đối chứng thành stale, không tự coi là còn hiệu lực)
     const shaNow = (p) => { const { repo, file } = splitRef(p); const root = repo && repo !== REPO ? repoDirs[repo] : here; if (!root || escapes(file)) return null; const f = path.join(root, file); return existsSync(f) ? createHash('sha256').update(readFileSync(f)).digest('hex') : null; };
