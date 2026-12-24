@@ -20,6 +20,66 @@
       "red": {"exit":1,"tests":1,"pass":0,"fail":1,"failed":["mọi ca sinh ra giữ tính chất; sổ không đổi sau lần gửi lại"],"first_counterexample":"hạt giống 20261224, ca 2, phép \"đổi số lượng một dòng\": expected 200 to be 409"},
       "green": {"exit":0,"tests":1,"pass":1,"fail":0},
       "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T07:20:00Z", "note": "test nằm ở open-ketoan: đọc với --kho open-ketoan=<thư mục> (FL-XR-CP); Postgres 16 riêng, không CI (Actions khoá)"
+    },
+    {
+      "failureId": "open-silk:L-228",
+      "test": "packages/platform/test/fl-tinh-chat-ba1.test.mjs",
+      "testSha": "423df08fdb77bfaf7dafd4b84b65bd83fc44bfa4debd09d2783eaaa089e2ae5a",
+      "commit": "4c6fc0ab2b7732f098416353e74b5ecaf9d57e04",
+      "mutation": {"file":"packages/platform/src/entity/workspace-duty.ts","change":"if (took !== 'accepted' || !ahead || …carry_run_id…) throw CARRY_NOT_ACCEPTED → điều kiện không bao giờ đúng — bỏ chốt \"phải có người nhận phần còn lại\""},
+      "red": {"exit":1,"tests":1,"pass":0,"fail":1,"failed":["P-L228"],"first_counterexample":"hạt 20261224, ca 1: check › sign ⇒ ký có chuyển tiếp mà không còn việc nào giữ phần còn lại"},
+      "green": {"exit":0,"tests":4,"pass":4,"fail":0},
+      "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T09:34:53Z"
+    },
+    {
+      "failureId": "open-silk:L-229",
+      "test": "packages/platform/test/fl-tinh-chat-ba1.test.mjs",
+      "testSha": "423df08fdb77bfaf7dafd4b84b65bd83fc44bfa4debd09d2783eaaa089e2ae5a",
+      "commit": "4c6fc0ab2b7732f098416353e74b5ecaf9d57e04",
+      "mutation": {"file":"packages/platform/src/entity/workspace-duty.ts","change":"escalateOf trả { escalate_role: null, escalate_tenant_role_id: null } — nghĩa vụ không mang đường leo thang"},
+      "red": {"exit":1,"tests":1,"pass":0,"fail":1,"failed":["P-L229"],"first_counterexample":"hạt 20261224, ca 0: flb.t0 khai leo thang mà việc không có"},
+      "green": {"exit":0,"tests":4,"pass":4,"fail":0},
+      "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T09:34:53Z"
+    },
+    {
+      "failureId": "open-silk:L-230",
+      "test": "packages/platform/test/fl-tinh-chat-ba1.test.mjs",
+      "testSha": "423df08fdb77bfaf7dafd4b84b65bd83fc44bfa4debd09d2783eaaa089e2ae5a",
+      "commit": "4c6fc0ab2b7732f098416353e74b5ecaf9d57e04",
+      "mutation": {"file":"packages/platform/src/entity/collab.ts","change":"core.task.mine: bỏ .where(f.role) / .where(f.escalated), PAGE = MOST = 1000 — đọc 1000 dòng của cả đơn vị rồi mới lọc theo người (như trước BA-1)"},
+      "red": {"exit":1,"tests":1,"pass":0,"fail":1,"failed":["P-L230"],"first_counterexample":"hạt 20261224, ca 3: 1251 việc người khác + 222 việc của tôi ⇒ không thấy đủ 200 việc đầu của tôi"},
+      "green": {"exit":0,"tests":4,"pass":4,"fail":0},
+      "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T09:34:53Z"
+    },
+    {
+      "failureId": "open-silk:L-231",
+      "test": "packages/platform/test/fl-tinh-chat-ba1.test.mjs",
+      "testSha": "423df08fdb77bfaf7dafd4b84b65bd83fc44bfa4debd09d2783eaaa089e2ae5a",
+      "commit": "4c6fc0ab2b7732f098416353e74b5ecaf9d57e04",
+      "mutation": {"file":"packages/platform/src/entity/collab.ts","change":"core.task.escalate: rows = [] sau trang đầu — chỉ đọc 200 việc đầu (như trước BA-1)"},
+      "red": {"exit":1,"tests":1,"pass":0,"fail":1,"failed":["P-L231"],"first_counterexample":"hạt 20261224, ca 0: 414 việc không ai nhận được xen 99 việc chuyển được ⇒ không chuyển hết"},
+      "green": {"exit":0,"tests":4,"pass":4,"fail":0},
+      "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T09:34:53Z"
+    },
+    {
+      "failureId": "open-silk:L-232",
+      "test": "packages/platform/test/fl-tinh-chat-ngay-kinh-doanh.test.mjs",
+      "testSha": "6162922a5614288d5798a6303c8c1de89e1dd38c42115e7c51c53c03fe9bf1ee",
+      "commit": "4c6fc0ab2b7732f098416353e74b5ecaf9d57e04",
+      "mutation": {"file":"packages/platform/src/entity/workspace-duty.ts","change":"syncDuties: không gán hạn = lúc ngày kinh doanh của nơi đó kết thúc (if (ends) open.forEach … không chạy)"},
+      "red": {"exit":1,"tests":2,"pass":1,"fail":1,"failed":["P-L232a"],"first_counterexample":"hạt 20261224, ca 0: Pacific/Chatham giờ cắt 04:00, ngày 2031-06-23 ⇒ hạn sai"},
+      "green": {"exit":0,"tests":2,"pass":2,"fail":0},
+      "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T09:34:53Z"
+    },
+    {
+      "failureId": "open-silk:L-242",
+      "test": "packages/platform/test/ba-c4-ngay-kinh-doanh.test.mjs",
+      "testSha": "baa716450f79b2c033a4c8afb3906d13634a67d81f1bf97be7c3e8baf4b78c0f",
+      "commit": "4c6fc0ab2b7732f098416353e74b5ecaf9d57e04",
+      "mutation": {"file":"packages/platform/test/ba-c4-ngay-kinh-doanh.test.mjs","change":"trả test về bản trước 4c6fc0ab: ghế không có day ⇒ hiệu lực từ ngày chạy test","base":"7b0c17ae"},
+      "red": {"exit":1,"tests":9,"pass":7,"fail":2,"failed":["AC04 a shift from 22:00 to 02:00 at a store that closes its day at 04:00 is one business day","AC04 the context says which calendar was applied, and two days never share a context"]},
+      "green": {"exit":0,"tests":9,"pass":9,"fail":0},
+      "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T09:34:53Z"
     }
   ]
 }
