@@ -1,0 +1,84 @@
+{
+  "schema": "bizcity_verification_run@1",
+  "run_id": "20261224T164300681Z-b060023b3e8d719a",
+  "repo": "open-ketoan",
+  "scope": {
+    "mode": "full",
+    "name": "L-233"
+  },
+  "kind": "test",
+  "runner": "vitest",
+  "runner_version": "v24.15.0",
+  "source": {
+    "commit": "b6e0cd1d4fec593308f9a1c6f552e91c7df7537e",
+    "dirty": false,
+    "lock_digest": "sha256:95b91937ae9d684260416a7a9ffd1d25e8a2b687ffbc81f70a374e8995065f08",
+    "core_version": "0.9.13"
+  },
+  "recipe": {
+    "command": [
+      "npx",
+      "vitest",
+      "run",
+      "test/uat49-trung-ma-khac-noi-dung.test.ts",
+      "--reporter=default",
+      "--reporter=junit",
+      "--outputFile.junit=../../../junit-uat49-trung-ma-khac-noi-dung.xml"
+    ],
+    "missing": [
+      "config_digest",
+      "test_digest",
+      "fixture_digest",
+      "source_digest"
+    ]
+  },
+  "environment": {
+    "type": "local",
+    "os": "win32",
+    "arch": "x64",
+    "runtime": "node v24.15.0"
+  },
+  "started_at": "2026-12-24T16:43:00.681Z",
+  "finished_at": "2026-12-24T16:43:23.992Z",
+  "duration_ms": 23301,
+  "status": "PASS",
+  "exit_code": 0,
+  "counts": {
+    "level": "case",
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "todo": 0,
+    "cancelled": 0
+  },
+  "metrics": [],
+  "artifacts": [
+    {
+      "path": "artifacts/junit.xml",
+      "media_type": "application/xml",
+      "sha256": "sha256:ee29636dc263380c7f158f76b804cee628cc22968a018edcc835190c1f453a1b",
+      "bytes": 2218,
+      "visibility": "private",
+      "availability": "present"
+    },
+    {
+      "path": "artifacts/output.log",
+      "media_type": "text/plain",
+      "sha256": "sha256:ee4a7fa4b1c9e70fd25f817c079bdb5a849da1e96eeb7ee0b14dd24cd95ea879",
+      "bytes": 1385,
+      "visibility": "private",
+      "availability": "present"
+    }
+  ],
+  "relations": {
+    "failure_refs": [
+      "L-233"
+    ]
+  },
+  "provenance": {
+    "type": "machine",
+    "tool": "@bizcity/testing/evidence",
+    "tool_version": "0.9.13"
+  }
+}
