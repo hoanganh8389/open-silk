@@ -296,8 +296,9 @@ export async function receiptsFromLedger(ledger, records, repoName, repoDir) {
   return out;
 }
 /** Đối chứng đỏ/xanh (docs/trust/fl-doi-chung.json): đưa lỗi trở lại ⇒ test ĐỎ đúng ca, trả bản sửa ⇒ XANH. 'red-green' | 'stale' (tệp test đã đổi) | 'none'. */
+// [2026-12-24 02:27 PM Johnny Chu - Chu Hoàng Anh] FL-XR-CP — đối chứng cho test ở repo khác: `test` của đối chứng viết `<repo>:<đường dẫn>` như cột Cách phòng; `shaOf` nhận cùng dạng đó
 export function controlProofOf(rec, controls, shaOf) {
-  const paths = rec.testRefs.filter((t) => t.status === 'found').map((t) => t.paths[0]);
+  const paths = rec.testRefs.filter((t) => t.status === 'found').map((t) => { const r = splitRef(t.name).repo; return r && r !== REPO ? `${r}:${t.paths[0]}` : t.paths[0]; });
   const c = controls.find((x) => x.failureId === rec.failureId && paths.includes(x.test) && x.red?.fail >= 1 && x.red.failed?.length > 0 && x.green?.exit === 0 && x.green.fail === 0 && x.green.tests > 0);
   if (!c) return 'none';
   return shaOf(c.test) === c.testSha ? 'red-green' : 'stale';
@@ -669,7 +670,8 @@ if (isMain) {
       receipts.push(...await receiptsFromLedger(ledger, knowledge(rows, { resolve }), name, repoDirs[name]));
     }
     const CT = path.join(here, 'docs/trust/fl-doi-chung.json'); const controls = existsSync(CT) ? JSON.parse(readFileSync(CT, 'utf8')).controls ?? [] : [];
-    const shaNow = (p) => (existsSync(path.join(here, p)) ? createHash('sha256').update(readFileSync(path.join(here, p))).digest('hex') : null);
+    // [2026-12-24 02:27 PM Johnny Chu - Chu Hoàng Anh] FL-XR-CP — `<repo>:<đường dẫn>` băm trong thư mục khai bằng `--kho`; repo chưa khai ⇒ null (đối chứng thành stale, không tự coi là còn hiệu lực)
+    const shaNow = (p) => { const { repo, file } = splitRef(p); const root = repo && repo !== REPO ? repoDirs[repo] : here; if (!root || escapes(file)) return null; const f = path.join(root, file); return existsSync(f) ? createHash('sha256').update(readFileSync(f)).digest('hex') : null; };
     const XN = path.join(here, 'docs/trust/xac-nhan-nguyen-nhan.json');
     const { entries: confirmations, error: confirmationFileError } = loadConfirmations(XN); // FL-07: tệp hỏng ⇒ KHÔNG ai confirmed (giữ hypothesis), báo lỗi
     const recs = knowledge(rows, { resolve, receipts, controls, shaOf: shaNow, confirmations, catalog });

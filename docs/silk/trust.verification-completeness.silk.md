@@ -9,8 +9,8 @@ keywords: [RL-02, kiểm bắt buộc, bỏ qua test, release gate, skipped test
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 77ebbfe829156fa9108ee21d5bdf2c0f8c8459a2
-updated: 2026-12-22
+commit: 733a47fc2108976669779555da7121a5461e6ea2
+updated: 2026-12-24
 origin: retrospective
 spec: proposed
 implementation: partial

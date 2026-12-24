@@ -25,9 +25,10 @@ export async function world(name) {
     for (const r of rules) await c.query("INSERT INTO tenant_role_rules (tenant_id,tenant_role_id,permission,effect,created_by) VALUES ($1,$2,$3,$4,'user:1')", [tenant, id, r.replace(/^!/, ''), r.startsWith('!') ? 'deny' : 'allow']);
     return id;
   };
-  W.give = async (user, role, type, id = null, { purpose = 'operate', from = null, until = null, max = null, tenant = W.t1 } = {}) => String((await c.query(
-    `INSERT INTO user_role_assignments (tenant_id,user_id,tenant_role_id,scope_type,scope_id,purpose,valid_from_at,valid_until,amount_max,reason,granted_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'workspace test','user:1') RETURNING id`,
-    [tenant, user, role, type, id, purpose, from, until, max])).rows[0].id);
+  // [2026-12-24 04:18 PM Johnny Chu - Chu Hoàng Anh] L-242 — `day`: ngày bắt đầu hiệu lực (cột valid_from, mặc định hôm nay). Test mở bàn ở giờ cố định trong quá khứ cần ghế hiệu lực từ trước giờ đó; không truyền ⇒ như cũ.
+  W.give = async (user, role, type, id = null, { purpose = 'operate', from = null, until = null, max = null, day = null, tenant = W.t1 } = {}) => String((await c.query(
+    `INSERT INTO user_role_assignments (tenant_id,user_id,tenant_role_id,scope_type,scope_id,purpose,valid_from_at,valid_until,amount_max,valid_from,reason,granted_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,coalesce($10::date, (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date),'workspace test','user:1') RETURNING id`,
+    [tenant, user, role, type, id, purpose, from, until, max, day])).rows[0].id);
   W.revoke = (id) => c.query("UPDATE user_role_assignments SET revoked_at = now(), revoked_by = 'user:1', revoke_reason = 'workspace test' WHERE id = $1", [id]);
   W.reason = async (p) => { try { await p; return 'OK'; } catch (e) { return e?.details?.reason ?? e?.code ?? e?.message; } };
   return W;

@@ -41,8 +41,10 @@ before(async () => {
   lead = await W.role('lead', ['wst:read', 'wst:sign']); chief = await W.role('chief', ['wst:read']); keeper = await W.role('keeper', ['wst:read']);
   for (let i = 1; i <= 7; i++) await W.user(i, i === 1 ? 'owner' : 'staff');
   lead7 = `tenant:${lead}@branch:7`; k80 = `tenant:${keeper}@warehouse:80`;
-  await W.give(5, lead, 'branch', 7); await W.give(5, lead, 'branch', 7, { purpose: 'approve' }); await W.give(2, keeper, 'warehouse', 80); await W.give(7, chief, 'org_unit', 1);
-  await W.give(6, lead, 'branch', 7); await W.give(6, keeper, 'warehouse', 80);
+  // [2026-12-24 04:18 PM Johnny Chu - Chu Hoàng Anh] L-242 — các ca AC04 mở bàn ở giờ cố định 2026-12-21/22; ghế mặc định hiệu lực từ ngày chạy test ⇒ từ 2026-12-23 mọi giờ đó là "ghế chưa tới" (quả bom giờ). Ghế hiệu lực từ trước mọi giờ được dùng.
+  const day = '2026-01-01';
+  await W.give(5, lead, 'branch', 7, { day }); await W.give(5, lead, 'branch', 7, { purpose: 'approve', day }); await W.give(2, keeper, 'warehouse', 80, { day }); await W.give(7, chief, 'org_unit', 1, { day });
+  await W.give(6, lead, 'branch', 7, { day }); await W.give(6, keeper, 'warehouse', 80, { day });
 });
 after(async () => { await W.c?.end(); await db.destroy(); });
 beforeEach(() => { rules = {}; down = false; asked = []; });

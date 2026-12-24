@@ -9,8 +9,8 @@ keywords: [PS-02, truy vấn, n+1, số câu sql, query count, query efficiency]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 77ebbfe829156fa9108ee21d5bdf2c0f8c8459a2
-updated: 2026-12-22
+commit: 733a47fc2108976669779555da7121a5461e6ea2
+updated: 2026-12-24
 origin: retrospective
 spec: proposed
 implementation: partial
@@ -49,6 +49,7 @@ số câu và chi phí truy vấn theo ngân sách, không N+1. Trust Silk gốc
 
 - Trần tuyệt đối số câu / action chưa được chủ duyệt — chỉ khẳng định độ dốc
 - Chưa phủ các danh sách của app (chỉ sổ chứng từ lõi)
+- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-230` (DL · P2, đã sửa)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
