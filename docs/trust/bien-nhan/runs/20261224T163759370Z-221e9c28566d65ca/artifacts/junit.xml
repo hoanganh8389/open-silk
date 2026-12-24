@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="AC04 a shift from 22:00 to 02:00 at a store that closes its day at 04:00 is one business day" time="0.274044" classname="test" file=".\packages\platform\test\ba-c4-ngay-kinh-doanh.test.mjs"/>
+	<testcase name="AC04 the context says which calendar was applied, and two days never share a context" time="0.013919" classname="test" file=".\packages\platform\test\ba-c4-ngay-kinh-doanh.test.mjs"/>
+	<testcase name="the actions use it: opened desk and block answer for the day of the place, also when the only seat is chosen for the person" time="0.107369" classname="test" file=".\packages\platform\test\ba-c4-ngay-kinh-doanh.test.mjs"/>
+	<testcase name="a calendar that cannot answer is said, never replaced by a guessed day" time="0.334896" classname="test" file=".\packages\platform\test\ba-c4-ngay-kinh-doanh.test.mjs"/>
+	<testcase name="BA-04 a duty without its own hour is due when the business day of its place ends; its own hour is kept" time="0.081905" classname="test" file=".\packages\platform\test\ba-c4-ngay-kinh-doanh.test.mjs"/>
+	<testcase name="BA-04 work of a day that has not ended there is neither overdue nor moved up" time="0.161523" classname="test" file=".\packages\platform\test\ba-c4-ngay-kinh-doanh.test.mjs"/>
+	<testcase name="AC04 a signed day stays that day when the cut-off changes afterwards" time="0.164692" classname="test" file=".\packages\platform\test\ba-c4-ngay-kinh-doanh.test.mjs"/>
+	<testcase name="a module stamps its records with the same rule, using the calendar in force at the moment of the event" time="0.001930" classname="test" file=".\packages\platform\test\ba-c4-ngay-kinh-doanh.test.mjs"/>
+	<testcase name="pure rule: zones, clock changes and the end of a day" time="1.422663" classname="test" file=".\packages\platform\test\ba-c4-ngay-kinh-doanh.test.mjs"/>
+	<!-- tests 9 -->
+	<!-- suites 0 -->
+	<!-- pass 9 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 8153.9159 -->
+</testsuites>
