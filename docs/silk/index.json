@@ -69,7 +69,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.api-compatibility.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -112,7 +112,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.app-compatibility.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -155,7 +155,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.artifact-integrity.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -197,7 +197,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.authorization.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -241,7 +241,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.concurrent-safety.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -284,7 +284,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.connection-lifecycle.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -328,7 +328,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.data-durability.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -372,7 +372,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.data-invariants.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -416,7 +416,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.effect-uniqueness.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -459,7 +459,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.event-compatibility.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -502,7 +502,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.evidence-integrity.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -544,7 +544,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.failure-learning.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -588,7 +588,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.idempotency.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -631,7 +631,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.latency-budget.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -674,7 +674,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.memory-stability.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -715,7 +715,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.migration-idempotency.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -757,7 +757,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.migration-integrity.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -799,7 +799,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.migration-recovery.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -841,7 +841,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.permission-revocation.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -883,7 +883,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.query-efficiency.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -925,7 +925,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.queue-stability.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -967,7 +967,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.regression-protection.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -1009,7 +1009,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.restart-continuity.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -1052,7 +1052,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.restore-integrity.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -1094,7 +1094,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.safe-repair.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -1137,7 +1137,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.sync-recovery.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -1181,7 +1181,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.tenant-isolation.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -1224,7 +1224,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.transaction-atomicity.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -1266,7 +1266,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.verification-completeness.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -1310,7 +1310,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "21926d2552c4fb64603dbd3a63625f19f6416079",
+      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
       "path": "docs/silk/trust.worker-isolation.silk.md",
       "kind": "trust",
       "property_refs": [
