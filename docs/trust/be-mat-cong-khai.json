@@ -406,6 +406,19 @@
         "open-cake": "a039d0628a",
         "open-ketoan": "e73c003653"
       }
+    },
+    {
+      "date": "2026-12-24",
+      "reason": "VFER-024 đợt E: đo lại trên app hiện tại (open-ketoan 497e8234f, open-cake 3b254a0) — 26 tên web-shell app import thêm từ 22/12",
+      "them": 16,
+      "doi": 0,
+      "doiVD": [],
+      "mat": [],
+      "goi": "web-shell",
+      "nguon": {
+        "open-cake": "3b254a02f8",
+        "open-ketoan": "497e8234f8"
+      }
     }
   ],
   "entries": [
@@ -645,6 +658,14 @@
       ],
       "sig": "type = ActionDef<any, any>",
       "fp": "4665892459d3"
+    },
+    {
+      "key": "platform/core/actions#callAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T = unknown>(id: string, input: unknown, auth: AuthContext): Promise<T>",
+      "fp": "f5a4118e39a5"
     },
     {
       "key": "platform/core/actions#compactEvidence",
@@ -3336,6 +3357,14 @@
       "fp": "4b05bbfbe538"
     },
     {
+      "key": "platform/core/settings#checkSettingValue",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(valueType: string, v: unknown): string",
+      "fp": "448ade14383c"
+    },
+    {
       "key": "platform/core/settings#getSetting",
       "usedBy": [
         "open-ketoan"
@@ -3462,6 +3491,22 @@
       ],
       "sig": "ActionDef<ZodObject<{}, $strip>, ZodObject<{ approval: ZodObject<{ state: ZodEnum<{ none: \"none\"; unavailable: \"unavailable\"; recorded: \"recorded\"; }>; count: ZodNumber; revision: ZodOptional<ZodNumber>; approvedBy: ZodOptional<ZodString>; approvedAt: ZodOptional<ZodString>; specHash: ZodOptional<ZodString>; note: ZodOptional<ZodString>; }, $strip>; modules: ZodObject<{ state: ZodEnum<{ none: \"none\"; unavailable: \"unavailable\"; recorded: \"recorded\"; }>; items: ZodArray<ZodObject<{ key: ZodString; id: ZodOptional<ZodString>; version: ZodOptional<ZodString>; hash: ZodOptional<ZodString>; installedBy: ZodOptional<ZodString>; installedAt: ZodOptional<ZodString>; }, $strip>>; }, $strip>; template: ZodObject<{ state: ZodEnum<{ none: \"none\"; unavailable: \"unavailable\"; recorded: \"recorded\"; }>; template: ZodOptional<ZodString>; version: ZodOptional<ZodString>; digest: ZodOptional<ZodString>; core: ZodOptional<ZodString>; source: ZodOptional<ZodString>; createdAt: ZodOptional<ZodString>; createdBy: ZodOptional<ZodString>; }, $strip>; }, $strip>>[]",
       "fp": "e44b7c226a52"
+    },
+    {
+      "key": "platform/core/shared-views#SHARED_VIEWS_ACTIONS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "readonly AnyActionDef[]",
+      "fp": "40ecd92383c7"
+    },
+    {
+      "key": "platform/core/shared-views#sharedViewsSaveAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ screen: ZodString; name: ZodString; search: ZodString; scope: ZodDefault<ZodEnum<{ tenant: \"tenant\"; branch: \"branch\"; }>>; branchId: ZodOptional<ZodString>; roles: ZodOptional<ZodArray<ZodString>>; }, $strip>, ZodObject<{ views: ZodArray<ZodObject<{ name: ZodString; search: ZodString; roles: ZodOptional<ZodArray<ZodString>>; by: ZodOptional<ZodString>; at: ZodOptional<ZodString>; }, $strip>>; }, $strip>>",
+      "fp": "3edacd62e110"
     },
     {
       "key": "platform/core/sync-inbound#registerPeerSource",
@@ -4715,38 +4760,6 @@
       "fp": "0732c610054f"
     },
     {
-      "key": "platform/core/actions#callAction",
-      "usedBy": [
-        "open-ketoan"
-      ],
-      "sig": "<T = unknown>(id: string, input: unknown, auth: AuthContext): Promise<T>",
-      "fp": "f5a4118e39a5"
-    },
-    {
-      "key": "platform/core/settings#checkSettingValue",
-      "usedBy": [
-        "open-ketoan"
-      ],
-      "sig": "(valueType: string, v: unknown): string",
-      "fp": "448ade14383c"
-    },
-    {
-      "key": "platform/core/shared-views#SHARED_VIEWS_ACTIONS",
-      "usedBy": [
-        "open-ketoan"
-      ],
-      "sig": "readonly AnyActionDef[]",
-      "fp": "40ecd92383c7"
-    },
-    {
-      "key": "platform/core/shared-views#sharedViewsSaveAction",
-      "usedBy": [
-        "open-ketoan"
-      ],
-      "sig": "ActionDef<ZodObject<{ screen: ZodString; name: ZodString; search: ZodString; scope: ZodDefault<ZodEnum<{ tenant: \"tenant\"; branch: \"branch\"; }>>; branchId: ZodOptional<ZodString>; roles: ZodOptional<ZodArray<ZodString>>; }, $strip>, ZodObject<{ views: ZodArray<ZodObject<{ name: ZodString; search: ZodString; roles: ZodOptional<ZodArray<ZodString>>; by: ZodOptional<ZodString>; at: ZodOptional<ZodString>; }, $strip>>; }, $strip>>",
-      "fp": "3edacd62e110"
-    },
-    {
       "key": "web-shell/action-client#ActionRoutes",
       "usedBy": [
         "open-cake"
@@ -4802,6 +4815,14 @@
       ],
       "sig": "({ meta, call, route, onRoute, viewsKey, columnsKey }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void; viewsKey?: string; columnsKey?: string; }): ReactElement<any, string | JSXElementConstructor<any>>",
       "fp": "66f03080d79b"
+    },
+    {
+      "key": "web-shell/components#SharedRolesProvider",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ roles, children }: { roles: readonly RoleOption[]; children?: ReactNode; }): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "c25ef5e47623"
     },
     {
       "key": "web-shell/dashboard-css#DashboardStyles",
@@ -4957,6 +4978,54 @@
       "fp": "0d7c9346d38e"
     },
     {
+      "key": "web-shell/form-kit#blockInView",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(e: { type: string; key?: string; ctrlKey?: boolean; metaKey?: boolean; }, at: { sameModal: boolean; viewOk: boolean; interactive: boolean; }): boolean",
+      "fp": "c60b92722118"
+    },
+    {
+      "key": "web-shell/form-kit#DIALOG_ATTR",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "\"data-bz-dialog\"",
+      "fp": "c3925c325517"
+    },
+    {
+      "key": "web-shell/form-kit#isDialogEdit",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(target: Pick<Element, \"closest\">, box: Element): boolean",
+      "fp": "754290c1143a"
+    },
+    {
+      "key": "web-shell/form-kit#isTopDialog",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(el: Element, doc?: Pick<Document, \"querySelectorAll\">): boolean",
+      "fp": "116259a99d70"
+    },
+    {
+      "key": "web-shell/form-kit#modalCloseAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(dirty: boolean, via: CloseVia, opts?: { askOnClose?: boolean; }): \"block\" | \"close\" | \"ask\"",
+      "fp": "1954e912a657"
+    },
+    {
+      "key": "web-shell/form-kit#modalKey",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(e: { key: string; ctrlKey?: boolean; metaKey?: boolean; inButtonOrText?: boolean; }, locked: boolean): ModalKey",
+      "fp": "9b183045f9fa"
+    },
+    {
       "key": "web-shell/format#intlLocale",
       "usedBy": [
         "open-ketoan"
@@ -5077,6 +5146,14 @@
       "fp": "7a3cb785cb1c"
     },
     {
+      "key": "web-shell/i18n#ShellT",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = (key: string, params?: Record<string, string | number>) => string",
+      "fp": "120657730259"
+    },
+    {
       "key": "web-shell/i18n#useLocale",
       "usedBy": [
         "open-ketoan"
@@ -5151,6 +5228,30 @@
       "fp": "2b4d2e78e0fb"
     },
     {
+      "key": "web-shell/list-actions#BulkActionBar",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "({ ids, actions, can, onSelect, label, clearLabel, clearFirst, clearClass, children, className, renderAction }: BulkActionBarProps): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "22f0c75ea516"
+    },
+    {
+      "key": "web-shell/list-actions#CreateMenu",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(p: CreateMenuProps): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "d950962841cc"
+    },
+    {
+      "key": "web-shell/list-actions#currentStatus",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<K extends string>(items: readonly StatusItem<K>[], value: K): StatusItem<K>",
+      "fp": "9b099401d6fe"
+    },
+    {
       "key": "web-shell/list-actions#resolveActions",
       "usedBy": [
         "open-ketoan"
@@ -5167,12 +5268,44 @@
       "fp": "4006761e87cb"
     },
     {
+      "key": "web-shell/list-actions#RowActionMenu",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<R>(p: RowActionMenuProps<R>): ReactElement<any, string | JSXElementConstructor<any>>",
+      "fp": "c8856d588892"
+    },
+    {
+      "key": "web-shell/list-actions#StatusItem",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ count?: number; key: K; label: string; title?: string; warn?: boolean }",
+      "fp": "5c7748d48ee4"
+    },
+    {
+      "key": "web-shell/list-actions#statusText",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(item: StatusItem<string>, format?: (n: number) => string): string",
+      "fp": "a37e0d73f592"
+    },
+    {
       "key": "web-shell/list-actions#useActionRunner",
       "usedBy": [
         "open-ketoan"
       ],
       "sig": "<C>(): { busy: string; run: (def: ActionDef<C>, ctx: C) => Promise<void>; }",
       "fp": "64141b631ec0"
+    },
+    {
+      "key": "web-shell/list-actions#useSelection",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(rows: readonly T[], key: (r: T) => string, opts?: SelectionOptions): Selection<T>",
+      "fp": "706a281cc3f2"
     },
     {
       "key": "web-shell/model#ScreenMeta",
@@ -5262,6 +5395,14 @@
       ],
       "sig": "(views: SavedView[], search: string, meta: ScreenMeta): SavedView",
       "fp": "1db39786b1a1"
+    },
+    {
+      "key": "web-shell/saved-views-model#RoleOption",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ key: string; label: string }",
+      "fp": "a6e604d69f69"
     },
     {
       "key": "web-shell/saved-views-model#savedViewsOf",
