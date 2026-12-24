@@ -3,7 +3,9 @@
 //   độ phủ + blocker + "tạm"; mỗi phạm vi tính riêng; thước đo thật hợp lệ.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const T = await import('../../../tools/trust-scoreboard.mjs');
@@ -186,4 +188,35 @@ test('TRUST-PREFLIGHT: thước đo thật — mỗi biến requires.env đều 
   const names = new Set(T.missingRunEnv(rubric, {}).map((x) => x.name));
   for (const v of declared) assert.ok(names.has(v), v);
   assert.ok(names.has('TEST_DATABASE_URL'));
+});
+
+// [2026-12-24 02:03 PM Johnny Chu - Chu Hoàng Anh] TRUST-TOOLS (L-239) — --run kiểm bộ phân tích đã cài trước khi chạy (0.9.11: lean-code BỊ CHẶN không ai biết)
+test('TRUST-TOOLS: missingRunTools nêu gói phân tích chưa cài của bước dùng nó; đủ gói hoặc không có bước ⇒ rỗng', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'ttools-'));
+  try {
+    const dir = path.join(root, 'tools', 'lean-code');
+    mkdirSync(path.join(dir, 'node_modules', 'jscpd'), { recursive: true });
+    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ devDependencies: { jscpd: '4.3.0', 'dependency-cruiser': '16.10.4' } }));
+    writeFileSync(path.join(dir, 'node_modules', 'jscpd', 'package.json'), '{}');
+    const r = { checks: [{ id: 'T09.code-quality', evidence: { kind: 'tool', cmd: ['node', 'tools/kiem-lean-code.mjs'] } }, { id: 'X', evidence: { kind: 'tool', cmd: ['node', 'tools/khac.mjs'] } }] };
+    assert.deepEqual(T.missingRunTools(r, root), [{ dir: 'tools/lean-code', missing: ['dependency-cruiser'], checks: ['T09.code-quality'] }]);
+    mkdirSync(path.join(dir, 'node_modules', 'dependency-cruiser'), { recursive: true });
+    writeFileSync(path.join(dir, 'node_modules', 'dependency-cruiser', 'package.json'), '{}');
+    assert.deepEqual(T.missingRunTools(r, root), []);
+    assert.deepEqual(T.missingRunTools({ checks: [r.checks[1]] }, path.join(root, 'khong-co')), []);
+    rmSync(path.join(dir, 'node_modules'), { recursive: true, force: true });
+    assert.deepEqual(T.missingRunTools(r, root)[0].missing, ['dependency-cruiser', 'jscpd']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('TRUST-TOOLS: thước đo thật — bước kiem-lean-code được kiểm bộ phân tích', () => {
+  const rubric = JSON.parse(readFileSync(new URL('../../../docs/trust/trust-rubric.json', import.meta.url), 'utf8'));
+  const lean = rubric.checks.filter((c) => (c.evidence?.cmd ?? []).includes('tools/kiem-lean-code.mjs')).map((c) => c.id);
+  assert.ok(lean.length >= 1, 'rubric có bước lean-code');
+  const empty = mkdtempSync(path.join(tmpdir(), 'ttools-'));
+  try {
+    mkdirSync(path.join(empty, 'tools', 'lean-code'), { recursive: true });
+    writeFileSync(path.join(empty, 'tools', 'lean-code', 'package.json'), readFileSync(path.join(ROOT, 'tools', 'lean-code', 'package.json')));
+    assert.deepEqual(T.missingRunTools(rubric, empty).flatMap((x) => x.checks), lean);
+  } finally { rmSync(empty, { recursive: true, force: true }); }
 });
