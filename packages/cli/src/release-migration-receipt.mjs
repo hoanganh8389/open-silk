@@ -19,9 +19,23 @@ export function tgzHashes(dir) {
   return out;
 }
 
-/** Dựng biên nhận (thuần, trừ phần băm tgz). result: 'ĐẠT' | chữ khác của công cụ. */
-export function makeReceipt({ app, ref, appCommit, coreCommit, result, applied, tgz, at = new Date().toISOString() }) {
-  return { schema: RECEIPT_SCHEMA, at, app, ref, appCommit, coreCommit, result, applied: applied ?? null, tgz };
+/** Dựng biên nhận (thuần, trừ phần băm tgz). result: 'ĐẠT' | chữ khác của công cụ. coreCommitFrom: 'ban-ke' | 'checkout' (xem coreCommitOf). */
+export function makeReceipt({ app, ref, appCommit, coreCommit, coreCommitFrom, result, applied, tgz, at = new Date().toISOString() }) {
+  return { schema: RECEIPT_SCHEMA, at, app, ref, appCommit, coreCommit, ...(coreCommitFrom ? { coreCommitFrom } : {}), result, applied: applied ?? null, tgz };
+}
+
+// [2026-12-24 10:31 AM Johnny Chu - Chu Hoàng Anh] RECEIPT-CORE (L-238) — biên nhận 0.9.11 ghi commit của checkout công cụ, không phải commit lõi
+//   đã đóng gói ⇒ đọc biên nhận không biết lõi nào đã được kiểm. Bộ đã đóng gói có release-manifest.json ⇒ lấy source.commit của bộ.
+/** Commit lõi cần ghi vào biên nhận: source.commit của <dir>/release-manifest.json nếu có, ngược lại sha checkout. */
+export function coreCommitOf(dir, checkoutSha) {
+  const p = path.join(dir, 'release-manifest.json');
+  if (existsSync(p)) {
+    try {
+      const c = JSON.parse(readFileSync(p, 'utf8'))?.source?.commit;
+      if (typeof c === 'string' && /^[0-9a-f]{7,40}$/.test(c)) return { coreCommit: c, coreCommitFrom: 'ban-ke' };
+    } catch { /* manifest hỏng: checkRelease báo; ở đây dùng checkout */ }
+  }
+  return { coreCommit: checkoutSha, coreCommitFrom: 'checkout' };
 }
 
 /** Migration lõi mới của bộ: tệp trong migrations.meta.json (lõi + control) của gói platform có since === version. */
@@ -58,6 +72,10 @@ export function receiptProblem(manifest, fresh, receipt, receiptPath = RECEIPT) 
     if (got !== p.sha256) lech.push(`${p.file} ${got ? 'khác sha256' : 'không có'}`);
   }
   if (lech.length) return `${head}: biên nhận ${receiptPath} không phải của bộ này (${lech.join('; ')}). Chạy lại: ${cmd}`;
+  // [2026-12-24 10:31 AM Johnny Chu - Chu Hoàng Anh] RECEIPT-CORE (L-238) — biên nhận mới (có coreCommitFrom) phải ghi đúng commit lõi của bộ; biên nhận cũ chỉ ràng bằng sha256.
+  const src = String(manifest.source?.commit ?? '');
+  const got = String(receipt.coreCommit ?? '');
+  if (receipt.coreCommitFrom && src && !(got.length >= 7 && src.startsWith(got))) return `${head}: biên nhận ${receiptPath} ghi commit lõi ${got || '(trống)'} (${receipt.coreCommitFrom}), bộ đóng gói từ ${src.slice(0, 10)}. Chạy lại: ${cmd}`;
   return null;
 }
 

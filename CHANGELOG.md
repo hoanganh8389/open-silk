@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-24 10:29 AM Johnny Chu - Chu Hoàng Anh] RECEIPT-CORE (L-238) -->
+- **App-migration receipt records the core commit of the bundle (L-238).** `migration-app-tren-ung-vien --tgz <dir>` now takes `coreCommit` from `<dir>/release-manifest.json` (`source.commit`, marked `coreCommitFrom: "ban-ke"`) instead of the checkout the tool runs from; without a manifest it falls back to the checkout (`"checkout"`). `kiem-ban-phat-hanh` rejects a new receipt whose core commit differs from the bundle's; older receipts without `coreCommitFrom` are still bound by the sha256 of every package.
+
 <!-- [2026-12-22 11:04 PM Johnny Chu - Chu Hoàng Anh] SCALE-10K lát 2 -->
 - **`core.duty.sync` writes in batches (SCALE-10K, slice 2).** Duties and their tasks are inserted 500 places at a time (`unnest`), three statements per batch instead of two or three per place. Same conflict rules: an existing duty is not created again, a due time once given is not moved, escalation fills only when empty. 10,000 places, measured from Windows against Postgres in Docker: first sync 27.7 s → 2.1 s, second sync 41.8 s → 1.1 s. The 43 workspace tests that call it pass unchanged.
 

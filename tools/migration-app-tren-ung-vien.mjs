@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RECEIPT, makeReceipt, tgzHashes } from '../packages/cli/src/release-migration-receipt.mjs';
+import { RECEIPT, coreCommitOf, makeReceipt, tgzHashes } from '../packages/cli/src/release-migration-receipt.mjs';
 
 const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -232,7 +232,8 @@ async function main() {
   console.log(`KẾT LUẬN: ${word}`);
   // [2026-12-22 09:50 PM Johnny Chu - Chu Hoàng Anh] BIEN-NHAN-MIG (L-236) — biên nhận cho kiem-ban-phat-hanh (chỉ khi kiểm một bộ đã đóng gói)
   if (arg('tgz')) {
-    const rec = makeReceipt({ app: path.basename(appRepo), ref, appCommit: sha, coreCommit: coreSha, result: k === 'dat' ? 'ĐẠT' : word, applied: a.applied ?? null, tgz: tgzHashes(tgzDir) });
+    // [2026-12-24 10:34 AM Johnny Chu - Chu Hoàng Anh] RECEIPT-CORE (L-238) — commit lõi = source.commit của bộ (release-manifest.json), không phải checkout của công cụ
+    const rec = makeReceipt({ app: path.basename(appRepo), ref, appCommit: sha, ...coreCommitOf(tgzDir, coreSha), result: k === 'dat' ? 'ĐẠT' : word, applied: a.applied ?? null, tgz: tgzHashes(tgzDir) });
     writeFileSync(path.join(tgzDir, RECEIPT), JSON.stringify(rec, null, 2) + '\n');
     console.log(`  biên nhận: ${path.join(tgzDir, RECEIPT)}`);
   }
