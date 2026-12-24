@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-24 10:29 AM Johnny Chu - Chu Hoàng Anh] RECEIPT-CORE (L-238) -->
+- **App-migration receipt records the core commit of the bundle (L-238).** `migration-app-tren-ung-vien --tgz <dir>` now takes `coreCommit` from `<dir>/release-manifest.json` (`source.commit`, marked `coreCommitFrom: "ban-ke"`) instead of the checkout the tool runs from; without a manifest it falls back to the checkout (`"checkout"`). `kiem-ban-phat-hanh` rejects a new receipt whose core commit differs from the bundle's; older receipts without `coreCommitFrom` are still bound by the sha256 of every package.
+
 ## [0.9.12] — 2026-12-23
 
 <!-- [2026-12-23 02:36 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.12 -->

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { checkRelease, RELEASE_PACKAGES, sha256 } from '../src/release-check.mjs';
-import { makeReceipt, newCoreMigrations, readReceipt, RECEIPT, RECEIPT_SCHEMA, receiptProblem, tgzHashes } from '../src/release-migration-receipt.mjs';
+import { coreCommitOf, makeReceipt, newCoreMigrations, readReceipt, RECEIPT, RECEIPT_SCHEMA, receiptProblem, tgzHashes } from '../src/release-migration-receipt.mjs';
 import { makeReleaseIn } from './_release-fixture.mjs';
 
 /** tgz tối thiểu nhiều tệp: { 'package/x': chuỗi }. */
@@ -90,5 +90,31 @@ test('biên nhận nằm trong thư mục bộ không làm checkRelease báo l�
   try {
     writeFileSync(path.join(d, RECEIPT), JSON.stringify({ schema: RECEIPT_SCHEMA, result: 'ĐẠT', tgz: tgzHashes(d) }));
     assert.deepEqual(checkRelease(d, { expect: RELEASE_PACKAGES }), []);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+// [2026-12-24 10:28 AM Johnny Chu - Chu Hoàng Anh] RECEIPT-CORE (L-238) — biên nhận ghi commit lõi của BỘ (manifest.source.commit), không phải checkout của công cụ.
+test('coreCommitOf: có release-manifest.json ⇒ lấy source.commit của bộ; không có ⇒ checkout', () => {
+  const d = makeReleaseIn(mkdtempSync(path.join(tmpdir(), 'bnm-')), '0.9.12', { commit: 'b'.repeat(40) });
+  const trong = mkdtempSync(path.join(tmpdir(), 'bnm-'));
+  try {
+    assert.deepEqual(coreCommitOf(d, 'c1c1c1c'), { coreCommit: 'b'.repeat(40), coreCommitFrom: 'ban-ke' });
+    assert.deepEqual(coreCommitOf(trong, 'c1c1c1c'), { coreCommit: 'c1c1c1c', coreCommitFrom: 'checkout' });
+    writeFileSync(path.join(trong, 'release-manifest.json'), '{ hỏng');
+    assert.deepEqual(coreCommitOf(trong, 'c1c1c1c'), { coreCommit: 'c1c1c1c', coreCommitFrom: 'checkout' });
+  } finally { rmSync(d, { recursive: true, force: true }); rmSync(trong, { recursive: true, force: true }); }
+});
+
+test('receiptProblem: biên nhận ghi commit lõi khác manifest.source.commit là lỗi; biên nhận cũ (không coreCommitFrom) vẫn đạt nhờ sha256', () => {
+  const { d, manifest } = bundle('0.9.12', [{ file: '0035_c.sql', since: '0.9.12' }]);
+  try {
+    manifest.source = { commit: 'b'.repeat(40) };
+    const fresh = newCoreMigrations(d, manifest);
+    const base = { app: 'open-ketoan', ref: 'origin/dev', appCommit: 'a'.repeat(40), result: 'ĐẠT', applied: 270, tgz: tgzHashes(d) };
+    assert.equal(receiptProblem(manifest, fresh, makeReceipt({ ...base, coreCommit: 'b'.repeat(40), coreCommitFrom: 'ban-ke' })), null);
+    assert.equal(receiptProblem(manifest, fresh, makeReceipt({ ...base, coreCommit: 'bbbbbbbb', coreCommitFrom: 'ban-ke' })), null);
+    assert.match(receiptProblem(manifest, fresh, makeReceipt({ ...base, coreCommit: 'c1c1c1c', coreCommitFrom: 'checkout' })), /commit lõi c1c1c1c.*bbbbbbbbbb/);
+    const cu = makeReceipt({ ...base, coreCommit: 'c1c1c1c' }); delete cu.coreCommitFrom;
+    assert.equal(receiptProblem(manifest, fresh, cu), null);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
