@@ -419,6 +419,14 @@
         "open-cake": "3b254a02f8",
         "open-ketoan": "497e8234f8"
       }
+    },
+    {
+      "date": "2026-12-24",
+      "reason": "BE-MAT-KHAI-10: khai tên open-ketoan main (497e8234f) đã dùng từ khi nâng lõi 0.9.9/0.9.11 mà bề mặt chưa có; tên app không còn import giữ nguyên (như 0.9.10)",
+      "them": 10,
+      "doi": 0,
+      "doiVD": [],
+      "mat": []
     }
   ],
   "entries": [
@@ -429,6 +437,14 @@
       ],
       "sig": "(f: CatalogFinding, r: CatalogRuleReview): CatalogFinding",
       "fp": "077c2a5e3df3"
+    },
+    {
+      "key": "contracts/index#bankStatementLineSchema",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ZodObject<{ bankCode: ZodString; txnRef: ZodString; bookedOn: ZodString; direction: ZodEnum<{ out: \"out\"; in: \"in\"; }>; amount: ZodNumber; description: ZodOptional<ZodString>; counterpartyName: ZodOptional<ZodString>; counterpartyAccount: ZodOptional<ZodString>; }, $strict>",
+      "fp": "544d142a9e7b"
     },
     {
       "key": "contracts/index#CatalogFinding",
@@ -1778,6 +1794,14 @@
       ],
       "sig": "(now?: Date): string",
       "fp": "11053abc38b3"
+    },
+    {
+      "key": "platform/core/field-mask#maskFields",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T>(value: T, rules: Record<string, `${string}:${string}`>, viewer: { can(p: `${string}:${string}`): boolean; }): { value: T; masked: string[]; }",
+      "fp": "631245d44c9c"
     },
     {
       "key": "platform/core/findings-actions#findingsActions",
@@ -3373,6 +3397,14 @@
       "fp": "7e374c4b527e"
     },
     {
+      "key": "platform/core/settings#registerCoreSetting",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(entry: SettingEntry): void",
+      "fp": "1bf2ca82c763"
+    },
+    {
       "key": "platform/core/settings#registerModuleSettings",
       "usedBy": [
         "open-ketoan"
@@ -3773,6 +3805,38 @@
       ],
       "sig": "\"workflow.sod.self_approve\"",
       "fp": "74321f8d9ade"
+    },
+    {
+      "key": "platform/core/workspace/seats#openWorkspace",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(conn: Db, auth: AuthContext, opts?: { seat?: string; businessDate?: string; now?: Date; }): Promise<Workspace>",
+      "fp": "81693847e22e"
+    },
+    {
+      "key": "platform/core/workspace/seats#requireSeatOf",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ws: Workspace): ServerSeat",
+      "fp": "8081d4cc742b"
+    },
+    {
+      "key": "platform/core/workspace/seats#seatScope",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(ws: Workspace, seat: ServerSeat, permission: string, purpose?: \"approve\" | \"operate\" | \"report\" | \"export\"): Promise<{ kind: \"all\"; except: { branchIds: string[]; warehouseIds: string[]; orgPaths: string[]; }; } | { kind: \"some\"; branchIds: string[]; warehouseIds: string[]; orgPaths: string[]; except: { branchIds: string[]; warehouseIds: string[]; orgPaths: string[]; }; } | { kind: \"empty\"; reason: \"WS-NO-SEAT\" | \"WS-SEAT-REQUIRED\" | \"WS-SEAT-UNKNOWN\" | \"WS-SEAT-EXPIRED\" | \"WS-SEAT-UPCOMING\" | \"WS-SEAT-REVOKED\" | \"WS-SEAT-ROLE-INACTIVE\" | \"WS-SEAT-SCOPE-UNSET\" | \"WS-SEAT-SCOPE-MISSING\" | \"WS-SCOPE-SOURCE-UNAVAILABLE\" | \"WS-PERMISSION-SOURCE-UNAVAILABLE\" | \"WS-OUT-OF-SCOPE\" | \"WS-PREVIEW-READ-ONLY\" | \"WS-NOT-ALLOWED\" | \"WS-DESK-MISSING\" | \"WS-DESK-AMBIGUOUS\" | \"WS-BLOCK-UNKNOWN\" | \"WS-SOURCE-NOT-REGISTERED\" | \"WS-SOURCE-FAILED\" | \"WS-SOURCE-INCOMPLETE\" | \"WS-CHECK-NOT-RUN\" | \"WS-CHECK-PENDING\" | \"WS-CHECK-MISMATCH\" | \"WS-DATA-CHANGED\" | \"WS-VERSION-CHANGED\" | \"WS-ALREADY-SIGNED\" | \"WS-NOT-SIGNED\" | \"WS-ALREADY-CLAIMED\" | \"WS-NOT-HOLDER\" | \"WS-RECEIVER-NOT-HOLDER\" | \"WS-HANDOVER-NOT-OPEN\" | \"WS-REASON-REQUIRED\" | \"WS-CARRY-NOT-ACCEPTED\" | \"WS-CARRY-NOT-SETTLED\" | \"WS-CALENDAR-UNAVAILABLE\" | \"WS-PERSON-AMBIGUOUS\"; } | { kind: \"unknown\"; reason: \"WS-NO-SEAT\" | \"WS-SEAT-REQUIRED\" | \"WS-SEAT-UNKNOWN\" | \"WS-SEAT-EXPIRED\" | \"WS-SEAT-UPCOMING\" | \"WS-SEAT-REVOKED\" | \"WS-SEAT-ROLE-INACTIVE\" | \"WS-SEAT-SCOPE-UNSET\" | \"WS-SEAT-SCOPE-MISSING\" | \"WS-SCOPE-SOURCE-UNAVAILABLE\" | \"WS-PERMISSION-SOURCE-UNAVAILABLE\" | \"WS-OUT-OF-SCOPE\" | \"WS-PREVIEW-READ-ONLY\" | \"WS-NOT-ALLOWED\" | \"WS-DESK-MISSING\" | \"WS-DESK-AMBIGUOUS\" | \"WS-BLOCK-UNKNOWN\" | \"WS-SOURCE-NOT-REGISTERED\" | \"WS-SOURCE-FAILED\" | \"WS-SOURCE-INCOMPLETE\" | \"WS-CHECK-NOT-RUN\" | \"WS-CHECK-PENDING\" | \"WS-CHECK-MISMATCH\" | \"WS-DATA-CHANGED\" | \"WS-VERSION-CHANGED\" | \"WS-ALREADY-SIGNED\" | \"WS-NOT-SIGNED\" | \"WS-ALREADY-CLAIMED\" | \"WS-NOT-HOLDER\" | \"WS-RECEIVER-NOT-HOLDER\" | \"WS-HANDOVER-NOT-OPEN\" | \"WS-REASON-REQUIRED\" | \"WS-CARRY-NOT-ACCEPTED\" | \"WS-CARRY-NOT-SETTLED\" | \"WS-CALENDAR-UNAVAILABLE\" | \"WS-PERSON-AMBIGUOUS\"; }>",
+      "fp": "ffacae90dc89"
+    },
+    {
+      "key": "platform/core/workspace/seats#seatWhere",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(scope: { kind: \"all\"; except: { branchIds: string[]; warehouseIds: string[]; orgPaths: string[]; }; } | { kind: \"some\"; branchIds: string[]; warehouseIds: string[]; orgPaths: string[]; except: { branchIds: string[]; warehouseIds: string[]; orgPaths: string[]; }; } | { kind: \"empty\"; reason: \"WS-NO-SEAT\" | \"WS-SEAT-REQUIRED\" | \"WS-SEAT-UNKNOWN\" | \"WS-SEAT-EXPIRED\" | \"WS-SEAT-UPCOMING\" | \"WS-SEAT-REVOKED\" | \"WS-SEAT-ROLE-INACTIVE\" | \"WS-SEAT-SCOPE-UNSET\" | \"WS-SEAT-SCOPE-MISSING\" | \"WS-SCOPE-SOURCE-UNAVAILABLE\" | \"WS-PERMISSION-SOURCE-UNAVAILABLE\" | \"WS-OUT-OF-SCOPE\" | \"WS-PREVIEW-READ-ONLY\" | \"WS-NOT-ALLOWED\" | \"WS-DESK-MISSING\" | \"WS-DESK-AMBIGUOUS\" | \"WS-BLOCK-UNKNOWN\" | \"WS-SOURCE-NOT-REGISTERED\" | \"WS-SOURCE-FAILED\" | \"WS-SOURCE-INCOMPLETE\" | \"WS-CHECK-NOT-RUN\" | \"WS-CHECK-PENDING\" | \"WS-CHECK-MISMATCH\" | \"WS-DATA-CHANGED\" | \"WS-VERSION-CHANGED\" | \"WS-ALREADY-SIGNED\" | \"WS-NOT-SIGNED\" | \"WS-ALREADY-CLAIMED\" | \"WS-NOT-HOLDER\" | \"WS-RECEIVER-NOT-HOLDER\" | \"WS-HANDOVER-NOT-OPEN\" | \"WS-REASON-REQUIRED\" | \"WS-CARRY-NOT-ACCEPTED\" | \"WS-CARRY-NOT-SETTLED\" | \"WS-CALENDAR-UNAVAILABLE\" | \"WS-PERSON-AMBIGUOUS\"; } | { kind: \"unknown\"; reason: \"WS-NO-SEAT\" | \"WS-SEAT-REQUIRED\" | \"WS-SEAT-UNKNOWN\" | \"WS-SEAT-EXPIRED\" | \"WS-SEAT-UPCOMING\" | \"WS-SEAT-REVOKED\" | \"WS-SEAT-ROLE-INACTIVE\" | \"WS-SEAT-SCOPE-UNSET\" | \"WS-SEAT-SCOPE-MISSING\" | \"WS-SCOPE-SOURCE-UNAVAILABLE\" | \"WS-PERMISSION-SOURCE-UNAVAILABLE\" | \"WS-OUT-OF-SCOPE\" | \"WS-PREVIEW-READ-ONLY\" | \"WS-NOT-ALLOWED\" | \"WS-DESK-MISSING\" | \"WS-DESK-AMBIGUOUS\" | \"WS-BLOCK-UNKNOWN\" | \"WS-SOURCE-NOT-REGISTERED\" | \"WS-SOURCE-FAILED\" | \"WS-SOURCE-INCOMPLETE\" | \"WS-CHECK-NOT-RUN\" | \"WS-CHECK-PENDING\" | \"WS-CHECK-MISMATCH\" | \"WS-DATA-CHANGED\" | \"WS-VERSION-CHANGED\" | \"WS-ALREADY-SIGNED\" | \"WS-NOT-SIGNED\" | \"WS-ALREADY-CLAIMED\" | \"WS-NOT-HOLDER\" | \"WS-RECEIVER-NOT-HOLDER\" | \"WS-HANDOVER-NOT-OPEN\" | \"WS-REASON-REQUIRED\" | \"WS-CARRY-NOT-ACCEPTED\" | \"WS-CARRY-NOT-SETTLED\" | \"WS-CALENDAR-UNAVAILABLE\" | \"WS-PERSON-AMBIGUOUS\"; }, columns: PlaceColumns | readonly PlaceColumns[]): RawBuilder<boolean>",
+      "fp": "cce52e45d776"
     },
     {
       "key": "platform/db/client#closeDb",
@@ -4645,6 +4709,30 @@
       ],
       "sig": "ActionDef<ZodObject<{ key: ZodOptional<ZodString>; }, $strip>, ZodObject<{ screens: ZodArray<ZodRecord<ZodString, ZodUnknown>>; disabled: ZodOptional<ZodArray<ZodObject<{ key: ZodString; module: ZodString; }, $strip>>>; }, $strip>>",
       "fp": "47d978db5959"
+    },
+    {
+      "key": "platform/entity/workspace#WORKSPACE_SEAT_KEY",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "\"bizcity.workspace.seat\"",
+      "fp": "3301ddbb0956"
+    },
+    {
+      "key": "platform/entity/workspace#workspaceOpenAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ seat: ZodOptional<ZodString>; businessDate: ZodOptional<ZodString>; }, $strip>, ZodObject<{ context: ZodObject<{ contract: ZodLiteral<\"opensilk_workspace@1\">; contextId: ZodString; permissionVersion: ZodNumber; treeVersion: ZodString; seatId: ZodNullable<ZodString>; businessDate: ZodString; asOf: ZodString; seatEndsAt: ZodNullable<ZodString>; calendar: ZodOptional<ZodObject<{ state: ZodEnum<{ unknown: \"unknown\"; default: \"default\"; place: \"place\"; }>; timeZone: ZodNullable<ZodString>; cutoff: ZodNullable<ZodString>; version: ZodNullable<ZodString>; }, $strip>>; }, $strip>; seats: ZodArray<ZodObject<{ id: ZodString; role: ZodString; roleLabel: ZodString; place: ZodObject<{ type: ZodEnum<{ branch: \"branch\"; warehouse: \"warehouse\"; tenant: \"tenant\"; org_unit: \"org_unit\"; }>; id: ZodOptional<ZodString>; }, $strip>; placeCode: ZodNullable<ZodString>; purposes: ZodArray<ZodEnum<{ approve: \"approve\"; operate: \"operate\"; report: \"report\"; export: \"export\"; }>>; assignmentIds: ZodArray<ZodString>; status: ZodEnum<{ active: \"active\"; upcoming: \"upcoming\"; expired: \"expired\"; role_inactive: \"role_inactive\"; scope_unset: \"scope_unset\"; unlocated: \"unlocated\"; }>; selectable: ZodBoolean; reason: ZodNullable<ZodEnum<{ \"WS-NO-SEAT\": \"WS-NO-SEAT\"; \"WS-SEAT-REQUIRED\": \"WS-SEAT-REQUIRED\"; \"WS-SEAT-UNKNOWN\": \"WS-SEAT-UNKNOWN\"; \"WS-SEAT-EXPIRED\": \"WS-SEAT-EXPIRED\"; \"WS-SEAT-UPCOMING\": \"WS-SEAT-UPCOMING\"; \"WS-SEAT-REVOKED\": \"WS-SEAT-REVOKED\"; \"WS-SEAT-ROLE-INACTIVE\": \"WS-SEAT-ROLE-INACTIVE\"; \"WS-SEAT-SCOPE-UNSET\": \"WS-SEAT-SCOPE-UNSET\"; \"WS-SEAT-SCOPE-MISSING\": \"WS-SEAT-SCOPE-MISSING\"; \"WS-SCOPE-SOURCE-UNAVAILABLE\": \"WS-SCOPE-SOURCE-UNAVAILABLE\"; \"WS-PERMISSION-SOURCE-UNAVAILABLE\": \"WS-PERMISSION-SOURCE-UNAVAILABLE\"; \"WS-OUT-OF-SCOPE\": \"WS-OUT-OF-SCOPE\"; \"WS-PREVIEW-READ-ONLY\": \"WS-PREVIEW-READ-ONLY\"; \"WS-NOT-ALLOWED\": \"WS-NOT-ALLOWED\"; \"WS-DESK-MISSING\": \"WS-DESK-MISSING\"; \"WS-DESK-AMBIGUOUS\": \"WS-DESK-AMBIGUOUS\"; \"WS-BLOCK-UNKNOWN\": \"WS-BLOCK-UNKNOWN\"; \"WS-SOURCE-NOT-REGISTERED\": \"WS-SOURCE-NOT-REGISTERED\"; \"WS-SOURCE-FAILED\": \"WS-SOURCE-FAILED\"; \"WS-SOURCE-INCOMPLETE\": \"WS-SOURCE-INCOMPLETE\"; \"WS-CHECK-NOT-RUN\": \"WS-CHECK-NOT-RUN\"; \"WS-CHECK-PENDING\": \"WS-CHECK-PENDING\"; \"WS-CHECK-MISMATCH\": \"WS-CHECK-MISMATCH\"; \"WS-DATA-CHANGED\": \"WS-DATA-CHANGED\"; \"WS-VERSION-CHANGED\": \"WS-VERSION-CHANGED\"; \"WS-ALREADY-SIGNED\": \"WS-ALREADY-SIGNED\"; \"WS-NOT-SIGNED\": \"WS-NOT-SIGNED\"; \"WS-ALREADY-CLAIMED\": \"WS-ALREADY-CLAIMED\"; \"WS-NOT-HOLDER\": \"WS-NOT-HOLDER\"; \"WS-RECEIVER-NOT-HOLDER\": \"WS-RECEIVER-NOT-HOLDER\"; \"WS-HANDOVER-NOT-OPEN\": \"WS-HANDOVER-NOT-OPEN\"; \"WS-REASON-REQUIRED\": \"WS-REASON-REQUIRED\"; \"WS-CARRY-NOT-ACCEPTED\": \"WS-CARRY-NOT-ACCEPTED\"; \"WS-CARRY-NOT-SETTLED\": \"WS-CARRY-NOT-SETTLED\"; \"WS-CALENDAR-UNAVAILABLE\": \"WS-CALENDAR-UNAVAILABLE\"; \"WS-PERSON-AMBIGUOUS\": \"WS-PERSON-AMBIGUOUS\"; }>>; validFrom: ZodNullable<ZodString>; validTo: ZodNullable<ZodString>; }, $strip>>; current: ZodNullable<ZodString>; issue: ZodNullable<ZodEnum<{ \"WS-NO-SEAT\": \"WS-NO-SEAT\"; \"WS-SEAT-REQUIRED\": \"WS-SEAT-REQUIRED\"; \"WS-SEAT-UNKNOWN\": \"WS-SEAT-UNKNOWN\"; \"WS-SEAT-EXPIRED\": \"WS-SEAT-EXPIRED\"; \"WS-SEAT-UPCOMING\": \"WS-SEAT-UPCOMING\"; \"WS-SEAT-REVOKED\": \"WS-SEAT-REVOKED\"; \"WS-SEAT-ROLE-INACTIVE\": \"WS-SEAT-ROLE-INACTIVE\"; \"WS-SEAT-SCOPE-UNSET\": \"WS-SEAT-SCOPE-UNSET\"; \"WS-SEAT-SCOPE-MISSING\": \"WS-SEAT-SCOPE-MISSING\"; \"WS-SCOPE-SOURCE-UNAVAILABLE\": \"WS-SCOPE-SOURCE-UNAVAILABLE\"; \"WS-PERMISSION-SOURCE-UNAVAILABLE\": \"WS-PERMISSION-SOURCE-UNAVAILABLE\"; \"WS-OUT-OF-SCOPE\": \"WS-OUT-OF-SCOPE\"; \"WS-PREVIEW-READ-ONLY\": \"WS-PREVIEW-READ-ONLY\"; \"WS-NOT-ALLOWED\": \"WS-NOT-ALLOWED\"; \"WS-DESK-MISSING\": \"WS-DESK-MISSING\"; \"WS-DESK-AMBIGUOUS\": \"WS-DESK-AMBIGUOUS\"; \"WS-BLOCK-UNKNOWN\": \"WS-BLOCK-UNKNOWN\"; \"WS-SOURCE-NOT-REGISTERED\": \"WS-SOURCE-NOT-REGISTERED\"; \"WS-SOURCE-FAILED\": \"WS-SOURCE-FAILED\"; \"WS-SOURCE-INCOMPLETE\": \"WS-SOURCE-INCOMPLETE\"; \"WS-CHECK-NOT-RUN\": \"WS-CHECK-NOT-RUN\"; \"WS-CHECK-PENDING\": \"WS-CHECK-PENDING\"; \"WS-CHECK-MISMATCH\": \"WS-CHECK-MISMATCH\"; \"WS-DATA-CHANGED\": \"WS-DATA-CHANGED\"; \"WS-VERSION-CHANGED\": \"WS-VERSION-CHANGED\"; \"WS-ALREADY-SIGNED\": \"WS-ALREADY-SIGNED\"; \"WS-NOT-SIGNED\": \"WS-NOT-SIGNED\"; \"WS-ALREADY-CLAIMED\": \"WS-ALREADY-CLAIMED\"; \"WS-NOT-HOLDER\": \"WS-NOT-HOLDER\"; \"WS-RECEIVER-NOT-HOLDER\": \"WS-RECEIVER-NOT-HOLDER\"; \"WS-HANDOVER-NOT-OPEN\": \"WS-HANDOVER-NOT-OPEN\"; \"WS-REASON-REQUIRED\": \"WS-REASON-REQUIRED\"; \"WS-CARRY-NOT-ACCEPTED\": \"WS-CARRY-NOT-ACCEPTED\"; \"WS-CARRY-NOT-SETTLED\": \"WS-CARRY-NOT-SETTLED\"; \"WS-CALENDAR-UNAVAILABLE\": \"WS-CALENDAR-UNAVAILABLE\"; \"WS-PERSON-AMBIGUOUS\": \"WS-PERSON-AMBIGUOUS\"; }>>; desk: ZodObject<{ state: ZodEnum<{ ok: \"ok\"; missing: \"missing\"; no_seat: \"no_seat\"; ambiguous: \"ambiguous\"; }>; reason: ZodNullable<ZodEnum<{ \"WS-NO-SEAT\": \"WS-NO-SEAT\"; \"WS-SEAT-REQUIRED\": \"WS-SEAT-REQUIRED\"; \"WS-SEAT-UNKNOWN\": \"WS-SEAT-UNKNOWN\"; \"WS-SEAT-EXPIRED\": \"WS-SEAT-EXPIRED\"; \"WS-SEAT-UPCOMING\": \"WS-SEAT-UPCOMING\"; \"WS-SEAT-REVOKED\": \"WS-SEAT-REVOKED\"; \"WS-SEAT-ROLE-INACTIVE\": \"WS-SEAT-ROLE-INACTIVE\"; \"WS-SEAT-SCOPE-UNSET\": \"WS-SEAT-SCOPE-UNSET\"; \"WS-SEAT-SCOPE-MISSING\": \"WS-SEAT-SCOPE-MISSING\"; \"WS-SCOPE-SOURCE-UNAVAILABLE\": \"WS-SCOPE-SOURCE-UNAVAILABLE\"; \"WS-PERMISSION-SOURCE-UNAVAILABLE\": \"WS-PERMISSION-SOURCE-UNAVAILABLE\"; \"WS-OUT-OF-SCOPE\": \"WS-OUT-OF-SCOPE\"; \"WS-PREVIEW-READ-ONLY\": \"WS-PREVIEW-READ-ONLY\"; \"WS-NOT-ALLOWED\": \"WS-NOT-ALLOWED\"; \"WS-DESK-MISSING\": \"WS-DESK-MISSING\"; \"WS-DESK-AMBIGUOUS\": \"WS-DESK-AMBIGUOUS\"; \"WS-BLOCK-UNKNOWN\": \"WS-BLOCK-UNKNOWN\"; \"WS-SOURCE-NOT-REGISTERED\": \"WS-SOURCE-NOT-REGISTERED\"; \"WS-SOURCE-FAILED\": \"WS-SOURCE-FAILED\"; \"WS-SOURCE-INCOMPLETE\": \"WS-SOURCE-INCOMPLETE\"; \"WS-CHECK-NOT-RUN\": \"WS-CHECK-NOT-RUN\"; \"WS-CHECK-PENDING\": \"WS-CHECK-PENDING\"; \"WS-CHECK-MISMATCH\": \"WS-CHECK-MISMATCH\"; \"WS-DATA-CHANGED\": \"WS-DATA-CHANGED\"; \"WS-VERSION-CHANGED\": \"WS-VERSION-CHANGED\"; \"WS-ALREADY-SIGNED\": \"WS-ALREADY-SIGNED\"; \"WS-NOT-SIGNED\": \"WS-NOT-SIGNED\"; \"WS-ALREADY-CLAIMED\": \"WS-ALREADY-CLAIMED\"; \"WS-NOT-HOLDER\": \"WS-NOT-HOLDER\"; \"WS-RECEIVER-NOT-HOLDER\": \"WS-RECEIVER-NOT-HOLDER\"; \"WS-HANDOVER-NOT-OPEN\": \"WS-HANDOVER-NOT-OPEN\"; \"WS-REASON-REQUIRED\": \"WS-REASON-REQUIRED\"; \"WS-CARRY-NOT-ACCEPTED\": \"WS-CARRY-NOT-ACCEPTED\"; \"WS-CARRY-NOT-SETTLED\": \"WS-CARRY-NOT-SETTLED\"; \"WS-CALENDAR-UNAVAILABLE\": \"WS-CALENDAR-UNAVAILABLE\"; \"WS-PERSON-AMBIGUOUS\": \"WS-PERSON-AMBIGUOUS\"; }>>; candidates: ZodArray<ZodString>; key: ZodNullable<ZodString>; version: ZodNullable<ZodNumber>; titleKey: ZodNullable<ZodString>; blocks: ZodArray<ZodObject<{ key: ZodString; kind: ZodString; titleKey: ZodString; collapsible: ZodBoolean; duty: ZodNullable<ZodString>; screens: ZodArray<ZodString>; masked: ZodArray<ZodString>; state: ZodEnum<{ ok: \"ok\"; forbidden: \"forbidden\"; scope_empty: \"scope_empty\"; scope_unknown: \"scope_unknown\"; source_missing: \"source_missing\"; source_failed: \"source_failed\"; }>; reason: ZodNullable<ZodEnum<{ \"WS-NO-SEAT\": \"WS-NO-SEAT\"; \"WS-SEAT-REQUIRED\": \"WS-SEAT-REQUIRED\"; \"WS-SEAT-UNKNOWN\": \"WS-SEAT-UNKNOWN\"; \"WS-SEAT-EXPIRED\": \"WS-SEAT-EXPIRED\"; \"WS-SEAT-UPCOMING\": \"WS-SEAT-UPCOMING\"; \"WS-SEAT-REVOKED\": \"WS-SEAT-REVOKED\"; \"WS-SEAT-ROLE-INACTIVE\": \"WS-SEAT-ROLE-INACTIVE\"; \"WS-SEAT-SCOPE-UNSET\": \"WS-SEAT-SCOPE-UNSET\"; \"WS-SEAT-SCOPE-MISSING\": \"WS-SEAT-SCOPE-MISSING\"; \"WS-SCOPE-SOURCE-UNAVAILABLE\": \"WS-SCOPE-SOURCE-UNAVAILABLE\"; \"WS-PERMISSION-SOURCE-UNAVAILABLE\": \"WS-PERMISSION-SOURCE-UNAVAILABLE\"; \"WS-OUT-OF-SCOPE\": \"WS-OUT-OF-SCOPE\"; \"WS-PREVIEW-READ-ONLY\": \"WS-PREVIEW-READ-ONLY\"; \"WS-NOT-ALLOWED\": \"WS-NOT-ALLOWED\"; \"WS-DESK-MISSING\": \"WS-DESK-MISSING\"; \"WS-DESK-AMBIGUOUS\": \"WS-DESK-AMBIGUOUS\"; \"WS-BLOCK-UNKNOWN\": \"WS-BLOCK-UNKNOWN\"; \"WS-SOURCE-NOT-REGISTERED\": \"WS-SOURCE-NOT-REGISTERED\"; \"WS-SOURCE-FAILED\": \"WS-SOURCE-FAILED\"; \"WS-SOURCE-INCOMPLETE\": \"WS-SOURCE-INCOMPLETE\"; \"WS-CHECK-NOT-RUN\": \"WS-CHECK-NOT-RUN\"; \"WS-CHECK-PENDING\": \"WS-CHECK-PENDING\"; \"WS-CHECK-MISMATCH\": \"WS-CHECK-MISMATCH\"; \"WS-DATA-CHANGED\": \"WS-DATA-CHANGED\"; \"WS-VERSION-CHANGED\": \"WS-VERSION-CHANGED\"; \"WS-ALREADY-SIGNED\": \"WS-ALREADY-SIGNED\"; \"WS-NOT-SIGNED\": \"WS-NOT-SIGNED\"; \"WS-ALREADY-CLAIMED\": \"WS-ALREADY-CLAIMED\"; \"WS-NOT-HOLDER\": \"WS-NOT-HOLDER\"; \"WS-RECEIVER-NOT-HOLDER\": \"WS-RECEIVER-NOT-HOLDER\"; \"WS-HANDOVER-NOT-OPEN\": \"WS-HANDOVER-NOT-OPEN\"; \"WS-REASON-REQUIRED\": \"WS-REASON-REQUIRED\"; \"WS-CARRY-NOT-ACCEPTED\": \"WS-CARRY-NOT-ACCEPTED\"; \"WS-CARRY-NOT-SETTLED\": \"WS-CARRY-NOT-SETTLED\"; \"WS-CALENDAR-UNAVAILABLE\": \"WS-CALENDAR-UNAVAILABLE\"; \"WS-PERSON-AMBIGUOUS\": \"WS-PERSON-AMBIGUOUS\"; }>>; }, $strip>>; }, $strip>; }, $strip>>",
+      "fp": "87f731658a14"
+    },
+    {
+      "key": "platform/entity/workspace#workspacePreviewAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ role: ZodString; placeType: ZodEnum<{ tenant: \"tenant\"; org_unit: \"org_unit\"; branch: \"branch\"; warehouse: \"warehouse\"; }>; }, $strip>, ZodObject<{ seat: ZodString; desk: ZodObject<{ state: ZodEnum<{ ok: \"ok\"; missing: \"missing\"; no_seat: \"no_seat\"; ambiguous: \"ambiguous\"; }>; reason: ZodNullable<ZodEnum<{ \"WS-NO-SEAT\": \"WS-NO-SEAT\"; \"WS-SEAT-REQUIRED\": \"WS-SEAT-REQUIRED\"; \"WS-SEAT-UNKNOWN\": \"WS-SEAT-UNKNOWN\"; \"WS-SEAT-EXPIRED\": \"WS-SEAT-EXPIRED\"; \"WS-SEAT-UPCOMING\": \"WS-SEAT-UPCOMING\"; \"WS-SEAT-REVOKED\": \"WS-SEAT-REVOKED\"; \"WS-SEAT-ROLE-INACTIVE\": \"WS-SEAT-ROLE-INACTIVE\"; \"WS-SEAT-SCOPE-UNSET\": \"WS-SEAT-SCOPE-UNSET\"; \"WS-SEAT-SCOPE-MISSING\": \"WS-SEAT-SCOPE-MISSING\"; \"WS-SCOPE-SOURCE-UNAVAILABLE\": \"WS-SCOPE-SOURCE-UNAVAILABLE\"; \"WS-PERMISSION-SOURCE-UNAVAILABLE\": \"WS-PERMISSION-SOURCE-UNAVAILABLE\"; \"WS-OUT-OF-SCOPE\": \"WS-OUT-OF-SCOPE\"; \"WS-PREVIEW-READ-ONLY\": \"WS-PREVIEW-READ-ONLY\"; \"WS-NOT-ALLOWED\": \"WS-NOT-ALLOWED\"; \"WS-DESK-MISSING\": \"WS-DESK-MISSING\"; \"WS-DESK-AMBIGUOUS\": \"WS-DESK-AMBIGUOUS\"; \"WS-BLOCK-UNKNOWN\": \"WS-BLOCK-UNKNOWN\"; \"WS-SOURCE-NOT-REGISTERED\": \"WS-SOURCE-NOT-REGISTERED\"; \"WS-SOURCE-FAILED\": \"WS-SOURCE-FAILED\"; \"WS-SOURCE-INCOMPLETE\": \"WS-SOURCE-INCOMPLETE\"; \"WS-CHECK-NOT-RUN\": \"WS-CHECK-NOT-RUN\"; \"WS-CHECK-PENDING\": \"WS-CHECK-PENDING\"; \"WS-CHECK-MISMATCH\": \"WS-CHECK-MISMATCH\"; \"WS-DATA-CHANGED\": \"WS-DATA-CHANGED\"; \"WS-VERSION-CHANGED\": \"WS-VERSION-CHANGED\"; \"WS-ALREADY-SIGNED\": \"WS-ALREADY-SIGNED\"; \"WS-NOT-SIGNED\": \"WS-NOT-SIGNED\"; \"WS-ALREADY-CLAIMED\": \"WS-ALREADY-CLAIMED\"; \"WS-NOT-HOLDER\": \"WS-NOT-HOLDER\"; \"WS-RECEIVER-NOT-HOLDER\": \"WS-RECEIVER-NOT-HOLDER\"; \"WS-HANDOVER-NOT-OPEN\": \"WS-HANDOVER-NOT-OPEN\"; \"WS-REASON-REQUIRED\": \"WS-REASON-REQUIRED\"; \"WS-CARRY-NOT-ACCEPTED\": \"WS-CARRY-NOT-ACCEPTED\"; \"WS-CARRY-NOT-SETTLED\": \"WS-CARRY-NOT-SETTLED\"; \"WS-CALENDAR-UNAVAILABLE\": \"WS-CALENDAR-UNAVAILABLE\"; \"WS-PERSON-AMBIGUOUS\": \"WS-PERSON-AMBIGUOUS\"; }>>; candidates: ZodArray<ZodString>; key: ZodNullable<ZodString>; version: ZodNullable<ZodNumber>; titleKey: ZodNullable<ZodString>; blocks: ZodArray<ZodObject<{ key: ZodString; kind: ZodString; titleKey: ZodString; collapsible: ZodBoolean; duty: ZodNullable<ZodString>; screens: ZodArray<ZodString>; masked: ZodArray<ZodString>; state: ZodEnum<{ ok: \"ok\"; forbidden: \"forbidden\"; scope_empty: \"scope_empty\"; scope_unknown: \"scope_unknown\"; source_missing: \"source_missing\"; source_failed: \"source_failed\"; }>; reason: ZodNullable<ZodEnum<{ \"WS-NO-SEAT\": \"WS-NO-SEAT\"; \"WS-SEAT-REQUIRED\": \"WS-SEAT-REQUIRED\"; \"WS-SEAT-UNKNOWN\": \"WS-SEAT-UNKNOWN\"; \"WS-SEAT-EXPIRED\": \"WS-SEAT-EXPIRED\"; \"WS-SEAT-UPCOMING\": \"WS-SEAT-UPCOMING\"; \"WS-SEAT-REVOKED\": \"WS-SEAT-REVOKED\"; \"WS-SEAT-ROLE-INACTIVE\": \"WS-SEAT-ROLE-INACTIVE\"; \"WS-SEAT-SCOPE-UNSET\": \"WS-SEAT-SCOPE-UNSET\"; \"WS-SEAT-SCOPE-MISSING\": \"WS-SEAT-SCOPE-MISSING\"; \"WS-SCOPE-SOURCE-UNAVAILABLE\": \"WS-SCOPE-SOURCE-UNAVAILABLE\"; \"WS-PERMISSION-SOURCE-UNAVAILABLE\": \"WS-PERMISSION-SOURCE-UNAVAILABLE\"; \"WS-OUT-OF-SCOPE\": \"WS-OUT-OF-SCOPE\"; \"WS-PREVIEW-READ-ONLY\": \"WS-PREVIEW-READ-ONLY\"; \"WS-NOT-ALLOWED\": \"WS-NOT-ALLOWED\"; \"WS-DESK-MISSING\": \"WS-DESK-MISSING\"; \"WS-DESK-AMBIGUOUS\": \"WS-DESK-AMBIGUOUS\"; \"WS-BLOCK-UNKNOWN\": \"WS-BLOCK-UNKNOWN\"; \"WS-SOURCE-NOT-REGISTERED\": \"WS-SOURCE-NOT-REGISTERED\"; \"WS-SOURCE-FAILED\": \"WS-SOURCE-FAILED\"; \"WS-SOURCE-INCOMPLETE\": \"WS-SOURCE-INCOMPLETE\"; \"WS-CHECK-NOT-RUN\": \"WS-CHECK-NOT-RUN\"; \"WS-CHECK-PENDING\": \"WS-CHECK-PENDING\"; \"WS-CHECK-MISMATCH\": \"WS-CHECK-MISMATCH\"; \"WS-DATA-CHANGED\": \"WS-DATA-CHANGED\"; \"WS-VERSION-CHANGED\": \"WS-VERSION-CHANGED\"; \"WS-ALREADY-SIGNED\": \"WS-ALREADY-SIGNED\"; \"WS-NOT-SIGNED\": \"WS-NOT-SIGNED\"; \"WS-ALREADY-CLAIMED\": \"WS-ALREADY-CLAIMED\"; \"WS-NOT-HOLDER\": \"WS-NOT-HOLDER\"; \"WS-RECEIVER-NOT-HOLDER\": \"WS-RECEIVER-NOT-HOLDER\"; \"WS-HANDOVER-NOT-OPEN\": \"WS-HANDOVER-NOT-OPEN\"; \"WS-REASON-REQUIRED\": \"WS-REASON-REQUIRED\"; \"WS-CARRY-NOT-ACCEPTED\": \"WS-CARRY-NOT-ACCEPTED\"; \"WS-CARRY-NOT-SETTLED\": \"WS-CARRY-NOT-SETTLED\"; \"WS-CALENDAR-UNAVAILABLE\": \"WS-CALENDAR-UNAVAILABLE\"; \"WS-PERSON-AMBIGUOUS\": \"WS-PERSON-AMBIGUOUS\"; }>>; }, $strip>>; }, $strip>; }, $strip>>",
+      "fp": "105a4329e868"
     },
     {
       "key": "platform/inspect/actions#INSPECTOR_ACTIONS",
