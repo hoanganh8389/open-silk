@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="6" failures="0" errors="0" time="21.75">
+    <testsuite name="test/uat49-trung-ma-khac-noi-dung.test.ts" timestamp="2026-12-24T16:43:23.805Z" hostname="<host>" tests="6" failures="0" errors="0" skipped="0" time="12.029795">
+        <testcase classname="test/uat49-trung-ma-khac-noi-dung.test.ts" name="UAT49 — cùng mã chứng từ, cùng phiên bản: so nội dung &gt; đối chứng: gửi lại Y HỆT ⇒ nhận, không ghi hai lần" time="0.4049111">
+        </testcase>
+        <testcase classname="test/uat49-trung-ma-khac-noi-dung.test.ts" name="UAT49 — cùng mã chứng từ, cùng phiên bản: so nội dung &gt; đối chứng: cùng mã, version CAO HƠN, nội dung khác ⇒ được nhận (đường sửa hợp lệ không bị chặn nhầm)" time="0.2464447">
+        </testcase>
+        <testcase classname="test/uat49-trung-ma-khac-noi-dung.test.ts" name="UAT49 — cùng mã chứng từ, cùng phiên bản: so nội dung &gt; đối chứng: đơn vị khác dùng cùng mã + cùng version + nội dung khác ⇒ độc lập, không dính nhau" time="0.2571724">
+        </testcase>
+        <testcase classname="test/uat49-trung-ma-khac-noi-dung.test.ts" name="UAT49 — cùng mã chứng từ, cùng phiên bản: so nội dung &gt; MONG MUỐN: cùng mã + cùng version + nội dung KHÁC ⇒ xung đột có lý do (HTTP ≥ 400), không báo unchanged" time="0.145077">
+        </testcase>
+        <testcase classname="test/uat49-trung-ma-khac-noi-dung.test.ts" name="UAT49 — cùng mã chứng từ, cùng phiên bản: so nội dung &gt; MONG MUỐN: sau lần gửi nội dung khác bị từ chối, số lượng trong sổ vẫn là bản đầu (5), không đổi, không ghi thêm hàng" time="0.1450621">
+        </testcase>
+        <testcase classname="test/uat49-trung-ma-khac-noi-dung.test.ts" name="UAT49 — cùng mã chứng từ, cùng phiên bản: so nội dung &gt; MONG MUỐN: hai lần gửi ĐỒNG THỜI cùng mã + version, nội dung khác nhau ⇒ đúng một lần thắng, lần kia xung đột" time="0.1565172">
+        </testcase>
+    </testsuite>
+</testsuites>
