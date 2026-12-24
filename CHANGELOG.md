@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-24 10:25 PM Johnny Chu - Chu Hoàng Anh] TRUST-PG -->
+- **tools: `trust-scoreboard --run` also stops when a test step needs a pg_dump container that is not running.** A rubric test that reads `TEST_PG_CONTAINER` (today `T05.restore`) skips itself when `docker exec <container> pg_dump --version` fails, so the step was recorded SKIPPED: the first 0.9.13 run scored 92.4 instead of 98.4. The preflight now probes the container (`TEST_PG_CONTAINER`, or the default written in the test file), names the missing one and exits 2 before measuring; `--cho-phep-thieu` measures anyway.
+
 ## [0.9.13] — 2026-12-24
 
 <!-- [2026-12-24 09:28 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.13 -->
