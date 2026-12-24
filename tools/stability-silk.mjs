@@ -9,7 +9,11 @@
 //
 //   node tools/stability-silk.mjs [--commit <sha>]   sinh / cập nhật docs/silk/trust.*.silk.md (commit ghim mặc định = HEAD; mọi tham chiếu phải có ở commit đó)
 //   node tools/stability-silk.mjs --check            tệp trên đĩa khớp bản sinh lại với commit ghim đang ghi trong tệp — thoát 1 nếu lệch / thiếu / thừa
-import { execFileSync } from 'node:child_process';
+// [2026-12-24 07:45 PM Johnny Chu - Chu Hoàng Anh] SILK-INDEX — sinh xong thì dựng lại docs/silk/index.json bằng công cụ Platform đã ghim (`bizcity tool run silk.index`); --check kiểm cả chỉ mục.
+//   Trước đây sinh lại 30 sợi mà không dựng chỉ mục ⇒ INDEX_STALE 30/31 từ 2026-12-20 (open-ba DANH-GIA-TRUONG-THANH-VONG-HOC N3).
+//   Công cụ không chạy được (chưa có cache, không mạng) ⇒ --check báo BỎ QUA chỉ mục (không tính là đạt); sinh thì thoát 1 kèm lệnh chạy tay.
+//   --no-index: sinh mà không dựng chỉ mục (chỉ dùng khi tự chạy lệnh chỉ mục ngay sau).
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -23,6 +27,21 @@ const git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8'
 /** Chữ chép từ catalog vào ô bảng / gạch đầu dòng: bỏ backtick (không biến thành tham chiếu), không phá bảng. */
 const prose = (s) => String(s ?? '').replace(/`/g, "'").replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 const yamlList = (xs) => `[${xs.join(', ')}]`;
+const CLI = 'packages/cli/bin/bizcity.mjs';
+const INDEX_CMD = `node ${CLI} tool run silk.index`;
+
+// [2026-12-24 07:45 PM Johnny Chu - Chu Hoàng Anh] SILK-INDEX — đọc kết quả `tool run silk.index [--check]`: dòng đầu in trạng thái của công cụ ghim (OK / INDEX_STALE); thoát khác 0 hoặc không có dòng đó ⇒ không chạy được
+/** @returns {'OK'|'STALE'|'UNAVAILABLE'} */
+export function indexVerdict(status, out) {
+  const head = String(out ?? '').split(/\r?\n/).find((l) => /── silk\.index @/.test(l));
+  if (status !== 0 || !head) return 'UNAVAILABLE';
+  if (/INDEX_STALE/.test(head)) return 'STALE';
+  return /— OK;/.test(head) ? 'OK' : 'UNAVAILABLE';
+}
+function runIndex(...extra) {
+  const r = spawnSync(process.execPath, [path.join(ROOT, CLI), 'tool', 'run', 'silk.index', ...extra], { cwd: ROOT, encoding: 'utf8' });
+  return indexVerdict(r.status, `${r.stdout ?? ''}${r.stderr ?? ''}`);
+}
 
 /** Kiểm ánh xạ: mỗi thuộc tính một mã trust.* duy nhất, đủ trường. Trả danh sách lỗi. */
 export function checkMapping(cat) {
@@ -117,12 +136,22 @@ if (isMain) {
       if (have !== renderSilk(p, cat, { commit: pin, updated: updatedOf(pin), failures: failuresAt(pin) })) problems.push(`${p.id}: tệp khác bản sinh lại (sửa tay, hoặc catalog đổi) — chạy: node tools/stability-silk.mjs`);
     }
     for (const f of onDisk) if (!want.has(f)) problems.push(`${f}: thừa (không thuộc thuộc tính nào trong catalog)`);
+    // [2026-12-24 07:45 PM Johnny Chu - Chu Hoàng Anh] SILK-INDEX — chỉ mục phải khớp các sợi trên đĩa
+    const idx = runIndex('--check');
+    if (idx === 'STALE') problems.push(`docs/silk/index.json cũ so với các sợi — chạy: ${INDEX_CMD}`);
     for (const x of problems) console.log(`✗ ${x}`);
-    console.log(`stability-silk: ${cat.properties.length} sợi trust — ${problems.length ? 'KHÔNG ĐẠT' : 'ĐẠT'}`); process.exit(problems.length ? 1 : 0);
+    if (idx === 'UNAVAILABLE') console.log(`○ chỉ mục: BỎ QUA — không chạy được công cụ ghim (${INDEX_CMD} --check); không tính là đạt`);
+    console.log(`stability-silk: ${cat.properties.length} sợi trust — ${problems.length ? 'KHÔNG ĐẠT' : 'ĐẠT'}${idx === 'UNAVAILABLE' ? ' (chỉ mục chưa kiểm)' : ''}`); process.exit(problems.length ? 1 : 0);
   }
   const i = process.argv.indexOf('--commit'); const commit = i > -1 ? git('rev-parse', process.argv[i + 1]) : git('rev-parse', 'HEAD');
   const updated = updatedOf(commit); const failures = failuresAt(commit);
   for (const p of cat.properties) writeFileSync(path.join(ROOT, DIR, `${p.silk.id}.silk.md`), renderSilk(p, cat, { commit, updated, failures }));
   for (const f of onDisk) if (!want.has(f)) unlinkSync(path.join(ROOT, DIR, f));
   console.log(`stability-silk: đã sinh ${cat.properties.length} sợi trust, ghim ${commit.slice(0, 10)} (${updated})`);
+  // [2026-12-24 07:45 PM Johnny Chu - Chu Hoàng Anh] SILK-INDEX — dựng lại chỉ mục ngay sau khi sinh, rồi kiểm lại
+  if (!process.argv.includes('--no-index')) {
+    const built = runIndex(); const after = built === 'OK' ? runIndex('--check') : built;
+    if (after !== 'OK') { console.log(`✗ chưa dựng được docs/silk/index.json (${after}) — chạy: ${INDEX_CMD}`); process.exit(1); }
+    console.log('stability-silk: đã dựng lại docs/silk/index.json');
+  }
 }
