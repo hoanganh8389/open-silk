@@ -215,53 +215,66 @@ const DECISIONS = ['REUSE', 'EVOLVE', 'CREATE', 'NO-OP'];
 const sum = (xs, f) => xs.reduce((n, x) => n + f(x), 0);
 /** Các hàng §5: trả { id: số đo } cho hàng có nguồn; hàng không có biên nhận do phase-scoreboard điền UNKNOWN. */
 export function silkMetrics(receipts) {
+  // [2026-12-24 03:35 PM Johnny Chu - Chu Hoàng Anh] LEAN-L1 — tách hai nhóm (bóng / KPI) và nhánh "đủ biên nhận" ra hàm riêng (độ phức tạp 11, nhận thức 24 → dưới ngưỡng); số đo giữ nguyên
   const out = {};
   const shadows = receipts.accepted.filter((a) => a.operation === 'silk.shadow');
-  if (shadows.length) {
-    const apps = shadows.map((a) => ({ a, j: parsed(a, 'bizcity_silk_gate_shadow@1') }));
-    const bad = apps.filter((x) => !x.j).map((x) => x.a.app);
-    if (bad.length) {
-      const why = { status: 'UNKNOWN', value: null, source: SILK_SHADOW_SOURCE, reason: `silk.shadow did not print a shadow report for ${bad.join(', ')}` };
-      for (const id of ['silk_task_coverage', 'silk_missing_rate', 'silk_decision_mix', 'silk_version_integrity', 'silk_process_cost']) out[id] = why;
-    } else {
-      const js = apps.map((x) => x.j);
-      const business = sum(js, (j) => j.business ?? 0);
-      const per = apps.map(({ a, j }) => ({ app: a.app, head: a.head.slice(0, 12), prs: j.prs, business: j.business, by_status: j.by_status }));
-      // tử số đếm trên CHÍNH các PR nghiệp vụ: by_status gồm cả PR không nghiệp vụ có dòng Silk (COVERED) ⇒ không dùng được làm tử số
-      const bizRows = js.flatMap((j) => (j.rows ?? []).filter((r) => r.business));
-      const rate = (k) => (business > 0 && bizRows.length === business ? silkMeasured(silkRatio(bizRows.filter((r) => r.status === k).length, business), SILK_SHADOW_SOURCE, { apps: per }) : silkUnknown(business > 0 ? 'shadow rows do not match its business count' : 'no business PR in the shadow window — denominator is zero', SILK_SHADOW_SOURCE));
-      out.silk_task_coverage = rate('COVERED');
-      out.silk_missing_rate = rate('MISSING');
-      const rows = bizRows;
-      const mix = Object.fromEntries(DECISIONS.map((d) => [d, sum(rows, (r) => ((r.decisions ?? []).some((x) => x === d || x.startsWith(`${d} `)) ? 1 : 0))]));
-      out.silk_decision_mix = rows.length ? silkMeasured(mix, SILK_SHADOW_SOURCE, { of_prs: rows.length, note: 'PRs that declare each decision; one PR can declare several; no target distribution' }) : silkUnknown('no business PR in the shadow window', SILK_SHADOW_SOURCE);
-      const codes = (k) => sum(js, (j) => j.by_code?.[k] ?? 0);
-      out.silk_version_integrity = silkMeasured({ VERSION_NOT_BUMPED: codes('VERSION_NOT_BUMPED'), EVOLVE_WITHOUT_CHANGE: codes('EVOLVE_WITHOUT_CHANGE') }, SILK_SHADOW_SOURCE, { note: 'PRs flagged by the gate; 0 is the goal' });
-      const prs = sum(js, (j) => j.prs ?? 0); const ms = shadows.map((a) => a.receipt.duration_ms);
-      out.silk_process_cost = prs > 0 && ms.every((x) => Number.isInteger(x))
-        ? silkMeasured({ gate_ms_per_pr: Math.round(sum(ms, (x) => x) / prs), tokens: 'UNKNOWN' }, SILK_SHADOW_SOURCE, { note: 'wall time of the shadow gate run ÷ PRs; tokens stay UNKNOWN until opensilk-benchmarks measures them' })
-        : silkUnknown('receipt has no run time (older CLI) or no PR', SILK_SHADOW_SOURCE);
-    }
-  }
+  if (shadows.length) Object.assign(out, silkShadowMetrics(shadows));
   const kpis = receipts.accepted.filter((a) => a.operation === 'silk.kpi');
-  if (kpis.length) {
-    const apps = kpis.map((a) => ({ a, j: parsed(a, 'bizcity_silk_kpi@1') }));
-    const bad = apps.filter((x) => !x.j || (x.j.repos ?? []).some((r) => r.status !== 'OK')).map((x) => x.a.app); // repo UNKNOWN (vd thiếu index) ⇒ không cộng như 0
-    if (bad.length) {
-      const why = { status: 'UNKNOWN', value: null, source: SILK_KPI_SOURCE, reason: `silk.kpi did not give a usable KPI report for ${bad.join(', ')}` };
-      out.silk_native_capture = why; out.silk_cross_repo_reuse = why;
-    } else {
-      const js = apps.map((x) => x.j);
-      const native = sum(js, (j) => j.native ?? 0); const retro = sum(js, (j) => j.retrospective ?? 0);
-      out.silk_native_capture = native + retro > 0
-        ? silkMeasured(silkRatio(native, native + retro), SILK_KPI_SOURCE, { note: 'native ÷ (native + retrospective) Silks; retrospective Silks never count for UIU-05b' })
-        : silkUnknown('no Silk with an origin — denominator is zero', SILK_KPI_SOURCE);
-      const reused = js.map((j) => j.reused_by_other_repo);
-      out.silk_cross_repo_reuse = reused.every((x) => Number.isInteger(x))
-        ? silkMeasured(sum(reused, (x) => x), SILK_KPI_SOURCE, { declared: sum(js, (j) => (j.declared_reuse ?? []).length) })
-        : silkUnknown(`the KPI could not resolve reuse in other repos (needs the library, --library) — declared: ${sum(js, (j) => (j.declared_reuse ?? []).length)}`, SILK_KPI_SOURCE);
-    }
+  if (kpis.length) Object.assign(out, silkKpiMetrics(kpis));
+  return out;
+}
+/** Hàng §5 từ biên nhận silk.shadow. */
+function silkShadowMetrics(shadows) {
+  const out = {};
+  const apps = shadows.map((a) => ({ a, j: parsed(a, 'bizcity_silk_gate_shadow@1') }));
+  const bad = apps.filter((x) => !x.j).map((x) => x.a.app);
+  if (bad.length) {
+    const why = { status: 'UNKNOWN', value: null, source: SILK_SHADOW_SOURCE, reason: `silk.shadow did not print a shadow report for ${bad.join(', ')}` };
+    for (const id of ['silk_task_coverage', 'silk_missing_rate', 'silk_decision_mix', 'silk_version_integrity', 'silk_process_cost']) out[id] = why;
+    return out;
   }
+  return silkShadowRows(shadows, apps);
+}
+function silkShadowRows(shadows, apps) {
+  const out = {};
+  const js = apps.map((x) => x.j);
+  const business = sum(js, (j) => j.business ?? 0);
+  const per = apps.map(({ a, j }) => ({ app: a.app, head: a.head.slice(0, 12), prs: j.prs, business: j.business, by_status: j.by_status }));
+  // tử số đếm trên CHÍNH các PR nghiệp vụ: by_status gồm cả PR không nghiệp vụ có dòng Silk (COVERED) ⇒ không dùng được làm tử số
+  const bizRows = js.flatMap((j) => (j.rows ?? []).filter((r) => r.business));
+  const rate = (k) => (business > 0 && bizRows.length === business ? silkMeasured(silkRatio(bizRows.filter((r) => r.status === k).length, business), SILK_SHADOW_SOURCE, { apps: per }) : silkUnknown(business > 0 ? 'shadow rows do not match its business count' : 'no business PR in the shadow window — denominator is zero', SILK_SHADOW_SOURCE));
+  out.silk_task_coverage = rate('COVERED');
+  out.silk_missing_rate = rate('MISSING');
+  const rows = bizRows;
+  const mix = Object.fromEntries(DECISIONS.map((d) => [d, sum(rows, (r) => ((r.decisions ?? []).some((x) => x === d || x.startsWith(`${d} `)) ? 1 : 0))]));
+  out.silk_decision_mix = rows.length ? silkMeasured(mix, SILK_SHADOW_SOURCE, { of_prs: rows.length, note: 'PRs that declare each decision; one PR can declare several; no target distribution' }) : silkUnknown('no business PR in the shadow window', SILK_SHADOW_SOURCE);
+  const codes = (k) => sum(js, (j) => j.by_code?.[k] ?? 0);
+  out.silk_version_integrity = silkMeasured({ VERSION_NOT_BUMPED: codes('VERSION_NOT_BUMPED'), EVOLVE_WITHOUT_CHANGE: codes('EVOLVE_WITHOUT_CHANGE') }, SILK_SHADOW_SOURCE, { note: 'PRs flagged by the gate; 0 is the goal' });
+  const prs = sum(js, (j) => j.prs ?? 0); const ms = shadows.map((a) => a.receipt.duration_ms);
+  out.silk_process_cost = prs > 0 && ms.every((x) => Number.isInteger(x))
+    ? silkMeasured({ gate_ms_per_pr: Math.round(sum(ms, (x) => x) / prs), tokens: 'UNKNOWN' }, SILK_SHADOW_SOURCE, { note: 'wall time of the shadow gate run ÷ PRs; tokens stay UNKNOWN until opensilk-benchmarks measures them' })
+    : silkUnknown('receipt has no run time (older CLI) or no PR', SILK_SHADOW_SOURCE);
+  return out;
+}
+/** Hàng §5 từ biên nhận silk.kpi. */
+function silkKpiMetrics(kpis) {
+  const out = {};
+  const apps = kpis.map((a) => ({ a, j: parsed(a, 'bizcity_silk_kpi@1') }));
+  const bad = apps.filter((x) => !x.j || (x.j.repos ?? []).some((r) => r.status !== 'OK')).map((x) => x.a.app); // repo UNKNOWN (vd thiếu index) ⇒ không cộng như 0
+  if (bad.length) {
+    const why = { status: 'UNKNOWN', value: null, source: SILK_KPI_SOURCE, reason: `silk.kpi did not give a usable KPI report for ${bad.join(', ')}` };
+    out.silk_native_capture = why; out.silk_cross_repo_reuse = why;
+    return out;
+  }
+  const js = apps.map((x) => x.j);
+  const native = sum(js, (j) => j.native ?? 0); const retro = sum(js, (j) => j.retrospective ?? 0);
+  out.silk_native_capture = native + retro > 0
+    ? silkMeasured(silkRatio(native, native + retro), SILK_KPI_SOURCE, { note: 'native ÷ (native + retrospective) Silks; retrospective Silks never count for UIU-05b' })
+    : silkUnknown('no Silk with an origin — denominator is zero', SILK_KPI_SOURCE);
+  const reused = js.map((j) => j.reused_by_other_repo);
+  out.silk_cross_repo_reuse = reused.every((x) => Number.isInteger(x))
+    ? silkMeasured(sum(reused, (x) => x), SILK_KPI_SOURCE, { declared: sum(js, (j) => (j.declared_reuse ?? []).length) })
+    : silkUnknown(`the KPI could not resolve reuse in other repos (needs the library, --library) — declared: ${sum(js, (j) => (j.declared_reuse ?? []).length)}`, SILK_KPI_SOURCE);
   return out;
 }
 

@@ -229,6 +229,22 @@ const closeCarry = (ws: Workspace, dutyId: string, status: 'done' | 'cancelled')
   .set({ status, done_by: ws.auth.actor, done_at: sql`now()`, ...NO_HANDOVER, version: sql`version + 1` }).where('carry_duty_id', '=', dutyId).where('status', '=', 'open').execute();
 const carryState = async (ws: Workspace, task: Row): Promise<'waiting' | 'accepted' | 'stale'> => (!task.claimed_by_user_id ? 'waiting'
   : await userHolds(ws.conn, ws.tenantId, String(task.claimed_by_user_id), task as SeatColumns, await whereOfTask(ws, task)) ? 'accepted' : 'stale');
+// [2026-12-24 03:35 PM Johnny Chu - Chu Hoàng Anh] LEAN-L1 — tách điều kiện chuyển tiếp và chọn ghế nhận khỏi offerCarry (độ phức tạp 14 → dưới ngưỡng); mã lỗi, chữ và thứ tự kiểm giữ nguyên
+/** The finding codes the remainder may carry, or why it may not (already signed, not checked, stale revision, nothing carryable). */
+function carryCodes(def: DutyDef, { run, dec, check }: { run: Row; dec: Row | undefined; check: DutyCheck | null }, revision: number): string[] {
+  if (kindOf(dec) === 'signed') throw workspaceError('conflict', R.ALREADY_SIGNED, 'Nghĩa vụ này đã được ký', { decision: String(dec!.id) });
+  if (run.revision !== revision) throw workspaceError('conflict', R.VERSION_CHANGED, 'Kết quả kiểm đã có bản mới hơn bản bạn xem', { revision: run.revision });
+  const st = stateOf(run, dec), codes = carryable(def, st, check);
+  if (codes) return codes;
+  throw st.reasons[0] ? workspaceError('conflict', st.reasons[0], 'Kết quả này không có phần nào được phép chuyển tiếp', { reasons: st.reasons, allowed: def.carryForward ?? [] }) : Errors.conflict('Kết quả đã khớp — ký luôn, không có gì để chuyển tiếp');
+}
+/** The seat that receives the remainder: the one asked for, or the duty's seat role at the duty's place. */
+async function carrySeat(ws: Workspace, def: DutyDef, duty: Row, to: TaskSeat | undefined): Promise<SeatColumns> {
+  const role = to ? null : await dutySeatRole(ws.conn, ws.tenantId, def.seatRole), at = identityOf(duty).place;
+  const seat = to ? (await resolveSeat(ws.conn, ws.tenantId, to)).columns : role && { ...role, seat_scope_type: at.type, seat_scope_id: at.id ?? null };
+  if (!seat) throw Errors.validation('Chưa có ghế nhận phần còn lại — chọn ghế nhận', { field: 'to' });
+  return seat;
+}
 /**
  * Offer the remainder of a duty to a seat, with a reason and a new due time, before signing. A new offer replaces the open one: the duty is unsigned, so the work is still its own.
  * The receiver accepts by claiming the task.
@@ -239,15 +255,10 @@ export async function offerCarry(ws: Workspace, id: string, o: { revision: numbe
   const duty = await dutyRow(ws.conn, ws.tenantId, id, true), def = await defOf(ws.conn, ws.tenantId, duty.duty_type), where = await whereOf(ws.conn, ws.tenantId, duty);
   const run = await latest(ws.conn, 'workspace_check_runs', id), dec = await latest(ws.conn, 'workspace_decisions', id), check = run ? DutyCheckSchema.parse(run.output) : null;
   await requireSeatAccess(ws, def.signPermission, signRecord(where, check), 'approve');
-  if (kindOf(dec) === 'signed') throw workspaceError('conflict', R.ALREADY_SIGNED, 'Nghĩa vụ này đã được ký', { decision: String(dec!.id) });
   if (!run) throw workspaceError('conflict', R.CHECK_NOT_RUN, 'Chưa kiểm — chạy kiểm trước khi chuyển tiếp');
-  if (run.revision !== o.revision) throw workspaceError('conflict', R.VERSION_CHANGED, 'Kết quả kiểm đã có bản mới hơn bản bạn xem', { revision: run.revision });
-  const st = stateOf(run, dec), codes = carryable(def, st, check);
-  if (!codes) throw st.reasons[0] ? workspaceError('conflict', st.reasons[0], 'Kết quả này không có phần nào được phép chuyển tiếp', { reasons: st.reasons, allowed: def.carryForward ?? [] }) : Errors.conflict('Kết quả đã khớp — ký luôn, không có gì để chuyển tiếp');
+  const codes = carryCodes(def, { run, dec, check }, o.revision);
   if (new Date(o.dueAt) <= new Date()) throw Errors.validation('Hạn mới phải ở phía trước', { field: 'dueAt' });
-  const role = o.to ? null : await dutySeatRole(ws.conn, ws.tenantId, def.seatRole), at = identityOf(duty).place;
-  const seat: SeatColumns | null = o.to ? (await resolveSeat(ws.conn, ws.tenantId, o.to)).columns : role && { ...role, seat_scope_type: at.type, seat_scope_id: at.id ?? null };
-  if (!seat) throw Errors.validation('Chưa có ghế nhận phần còn lại — chọn ghế nhận', { field: 'to' });
+  const seat = await carrySeat(ws, def, duty, o.to);
   await closeCarry(ws, id, 'cancelled');
   const title = [t('vi', def.titleKey), duty.object_key, day(duty.business_date), 'còn lại', codes.join(', ')].filter(Boolean).join(' · ').slice(0, 200);
   return any(ws.conn).insertInto('entity_tasks').values({ tenant_id: ws.tenantId, ref: dutyRef(id), title, ...seat, ...await escalateOf(ws.conn, ws.tenantId, def), due_date: businessDay(new Date(o.dueAt)), due_at: o.dueAt,
