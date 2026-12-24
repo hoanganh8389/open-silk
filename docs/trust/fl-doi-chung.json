@@ -14,12 +14,12 @@
     {
       "failureId": "open-silk:L-233",
       "test": "open-ketoan:apps/api/test/l233-tinh-chat-cung-ma-cung-phien-ban.test.ts",
-      "testSha": "b63f815ef0208577cdd00da34afee85d99cfb420fe9c4a5510ced34ebfe7080e",
-      "commit": "d6cdcd44d94c6ad5d502ca9df5928145e47c8237",
-      "mutation": {"file":"open-ketoan:packages/kernel/src/modules/documents/document.service.ts","change":"trả ba tệp nguồn của bản sửa (document.service.ts, intake/preflight.ts, intake-findings.ts) về open-ketoan 49b51a0b9 — cửa nạp trả \"unchanged\" khi cùng mã + cùng phiên bản mà nội dung khác","base":"49b51a0b9"},
-      "red": {"exit":1,"tests":1,"pass":0,"fail":1,"failed":["mọi ca sinh ra giữ tính chất; sổ không đổi sau lần gửi lại"],"first_counterexample":"hạt giống 20261224, ca 2, phép \"đổi số lượng một dòng\": expected 200 to be 409"},
-      "green": {"exit":0,"tests":1,"pass":1,"fail":0},
-      "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T07:20:00Z", "note": "test nằm ở open-ketoan: đọc với --kho open-ketoan=<thư mục> (FL-XR-CP); Postgres 16 riêng, không CI (Actions khoá)"
+      "testSha": "1a55c56185fe529fcfdc43eaafead30a63a71a9d8045b28d395792f60f96ba72",
+      "commit": "9ea0b3b0b1afb720e71ce203c5665c3f529ad0cb",
+      "mutation": {"file":"open-ketoan:packages/kernel/src/modules/documents/document.service.ts","change":"đúng dòng chặn của bản sửa: `if (existingHash !== incomingHash)` thành `if (existingHash !== incomingHash && existingHash === '')` (luôn sai lúc chạy) — cùng mã + cùng phiên bản mà nội dung khác lại đi qua như trước bản sửa","base":"9ea0b3b0b"},
+      "red": {"exit":1,"tests":2,"pass":0,"fail":2,"failed":["mọi ca sinh ra giữ tính chất; sổ không đổi sau lần gửi lại","mọi ca sinh ra giữ tính chất"],"first_counterexample":"hạt giống 20261224, ca 2, phép \"đổi số lượng một dòng\": expected 200 to be 409"},
+      "green": {"exit":0,"tests":2,"pass":2,"fail":0},
+      "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T14:33:57Z", "note": "chạy lại sau L-233 đợt A (open-ketoan 409581c40, 05d72e68d sửa tệp test: băm b63f815e… → 1a55c561…, đối chứng cũ thành stale). Tệp test nay có hai tính chất P-L233 + P-L233A, cả hai đỏ đúng ca khi đột biến. Đọc với --kho open-ketoan=<thư mục> (FL-XR-CP); Postgres 16 riêng, không CI (Actions khoá). Phát hiện bởi bizcity-platform `silk.mjs loop` (FL-07)"
     },
     {
       "failureId": "open-silk:L-228",

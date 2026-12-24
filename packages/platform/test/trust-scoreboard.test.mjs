@@ -220,3 +220,26 @@ test('TRUST-TOOLS: thước đo thật — bước kiem-lean-code được kiể
     assert.deepEqual(T.missingRunTools(rubric, empty).flatMap((x) => x.checks), lean);
   } finally { rmSync(empty, { recursive: true, force: true }); }
 });
+
+// [2026-12-24 10:25 PM Johnny Chu - Chu Hoàng Anh] TRUST-PG — preflight của --run: bước test cần container pg_dump mà container không chạy được ⇒ được nêu tên
+test('TRUST-PG: missingPgContainers nêu container pg_dump không chạy được (TEST_PG_CONTAINER hoặc mặc định trong tệp test); chạy được ⇒ rỗng', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'tpg-'));
+  try {
+    mkdirSync(path.join(root, 't'), { recursive: true });
+    writeFileSync(path.join(root, 't', 'a.test.mjs'), "const CT = process.env.TEST_PG_CONTAINER ?? 'pg-mac-dinh';");
+    writeFileSync(path.join(root, 't', 'b.test.mjs'), "const x = 1;");
+    const r = { checks: [{ id: 'T05.restore', evidence: { kind: 'test', file: 't/a.test.mjs' } }, { id: 'X', evidence: { kind: 'test', file: 't/b.test.mjs' } }, { id: 'Y', evidence: { kind: 'tool', cmd: ['node', 't/a.test.mjs'] } }] };
+    const seen = [];
+    const probe = (ok) => (ct) => { seen.push(ct); return ok.includes(ct); };
+    assert.deepEqual(T.missingPgContainers(r, { root, env: {}, probe: probe([]) }), [{ container: 'pg-mac-dinh', checks: ['T05.restore'] }]);
+    assert.deepEqual(seen, ['pg-mac-dinh'], 'chỉ dò container của bước test có TEST_PG_CONTAINER');
+    assert.deepEqual(T.missingPgContainers(r, { root, env: { TEST_PG_CONTAINER: 'pg-dat' }, probe: probe([]) }), [{ container: 'pg-dat', checks: ['T05.restore'] }]);
+    assert.deepEqual(T.missingPgContainers(r, { root, env: { TEST_PG_CONTAINER: 'pg-dat' }, probe: probe(['pg-dat']) }), []);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('TRUST-PG: thước đo thật — T05.restore được kiểm container pg_dump', () => {
+  const rubric = JSON.parse(readFileSync(new URL('../../../docs/trust/trust-rubric.json', import.meta.url), 'utf8'));
+  const miss = T.missingPgContainers(rubric, { env: {}, probe: () => false });
+  assert.ok(miss.flatMap((m) => m.checks).includes('T05.restore'), JSON.stringify(miss));
+});

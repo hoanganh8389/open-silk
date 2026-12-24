@@ -14,7 +14,7 @@
  * Bằng chứng cũ: tệp bằng chứng (test / máy kiểm) đổi sau lần đo (sha256 khác) ⇒ UNKNOWN "bằng chứng cũ".
  *
  *   node tools/trust-scoreboard.mjs --run      chạy bằng chứng (cần pnpm -r build + TEST_DATABASE_URL), ghi trust-evidence.json + TRUST-SCOREBOARD.md
- *     thiếu biến (TEST_DATABASE_URL, requires.env) ⇒ dừng trước khi chạy, thoát 2; --cho-phep-thieu để vẫn đo
+ *     thiếu biến (TEST_DATABASE_URL, requires.env), bộ phân tích chưa cài hay container pg_dump không chạy được ⇒ dừng trước khi chạy, thoát 2; --cho-phep-thieu để vẫn đo
  *   node tools/trust-scoreboard.mjs            dựng lại TRUST-SCOREBOARD.md từ bằng chứng đã lưu
  *   node tools/trust-scoreboard.mjs --check    thước đo hợp lệ + bản .md khớp bản dựng lại (không sửa tay) — thoát 1 nếu sai
  */
@@ -233,6 +233,26 @@ export function missingRunTools(r, root = ROOT) {
   return out;
 }
 
+// [2026-12-24 10:25 PM Johnny Chu - Chu Hoàng Anh] TRUST-PG — bước test cần container có pg_dump (TEST_PG_CONTAINER, mặc định ghi trong tệp test) mà container không chạy được
+//   pg_dump ⇒ test tự bỏ qua, bước thành SKIPPED (0.9.13 lần 1: T05.restore bỏ qua, 92.4 thay vì 98.4; lặp kiểu L-237). --run dừng trước khi đo.
+const PG_DEFAULT = /TEST_PG_CONTAINER\s*(?:\?\?|\|\|)\s*['"]([^'"]+)['"]/;
+const pgDumpRuns = (ct) => spawnSync('docker', ['exec', ct, 'pg_dump', '--version'], { encoding: 'utf8' }).status === 0;
+/** Container pg_dump mà bước test của rubric cần mà chưa chạy được: [{ container, checks[] }]. */
+export function missingPgContainers(r, { root = ROOT, env = process.env, probe = pgDumpRuns } = {}) {
+  const by = new Map();
+  for (const c of r.checks ?? []) {
+    if (c.evidence?.kind !== 'test' || !c.evidence.file) continue;
+    const p = path.join(root, c.evidence.file);
+    if (!existsSync(p)) continue;
+    const src = readFileSync(p, 'utf8');
+    if (!src.includes('TEST_PG_CONTAINER')) continue;
+    const ct = env.TEST_PG_CONTAINER || PG_DEFAULT.exec(src)?.[1];
+    if (!ct) continue;
+    by.set(ct, [...(by.get(ct) ?? []), c.id]);
+  }
+  return [...by].filter(([ct]) => !probe(ct)).map(([container, checks]) => ({ container, checks }));
+}
+
 export function codeHashOf(files, read) {
   const h = createHash('sha256');
   for (const f of [...files].sort()) { h.update(f); h.update('\0'); h.update(read(f)); h.update('\0'); }
@@ -317,8 +337,11 @@ if (isMain) {
     const lack = missingRunEnv(rubric);
     // [2026-12-24 02:03 PM Johnny Chu - Chu Hoàng Anh] TRUST-TOOLS (L-239) — thiếu bộ phân tích cũng dừng như thiếu biến
     const lackTools = missingRunTools(rubric);
-    if ((lack.length || lackTools.length) && !process.argv.includes('--cho-phep-thieu')) {
+    // [2026-12-24 10:25 PM Johnny Chu - Chu Hoàng Anh] TRUST-PG — container pg_dump chưa chạy được cũng dừng như thiếu biến
+    const lackPg = process.env.TEST_DATABASE_URL ? missingPgContainers(rubric) : [];
+    if ((lack.length || lackTools.length || lackPg.length) && !process.argv.includes('--cho-phep-thieu')) {
       for (const l of lack) console.log(`✗ thiếu ${l.name} — cần cho: ${l.checks.join(', ')}`);
+      for (const p of lackPg) console.log(`✗ container ${p.container} không chạy được pg_dump — cần cho: ${p.checks.join(", ")}. Đặt TEST_PG_CONTAINER=<container postgres đang chạy, có pg_dump>`);
       for (const t of lackTools) console.log(`✗ ${t.dir} chưa cài: ${t.missing.join(', ')} — cần cho: ${t.checks.join(', ')}. Chạy: (cd ${t.dir} && npm ci)`);
       console.log('Chưa đo gì. Đặt các biến trên rồi chạy lại, hoặc --cho-phep-thieu nếu cố ý đo thiếu (điểm sẽ thấp, cổng --gate sẽ chặn). KẾT LUẬN: KHÔNG ĐẠT (thiếu môi trường)');
       process.exit(2);
