@@ -9,7 +9,7 @@ keywords: [RS-02, kết nối, pool, rò kết nối, cạn pool, connection lea
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 171de1ace6b02cbffe5a42c98e456a6d9bb10855
+commit: 733a47fc2108976669779555da7121a5461e6ea2
 updated: 2026-12-24
 origin: retrospective
 spec: proposed

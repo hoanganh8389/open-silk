@@ -9,7 +9,7 @@ keywords: [RL-03, hồi quy, regression, so lượt, baseline, regression gate]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 171de1ace6b02cbffe5a42c98e456a6d9bb10855
+commit: 733a47fc2108976669779555da7121a5461e6ea2
 updated: 2026-12-24
 origin: retrospective
 spec: proposed
@@ -48,6 +48,7 @@ hồi quy nghiêm trọng đã biết không tái xuất hiện trong ứng viê
 ## Cảnh báo
 
 - Chưa so lượt trên hai commit khác nhau (cùng cây tạm)
+- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-242` (TG · P2, đã sửa)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
