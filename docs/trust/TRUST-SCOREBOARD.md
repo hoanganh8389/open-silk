@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.7-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `8e89526b77` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-22T15:44:28.174Z.
+Thước đo **0.7-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `31f5d83554` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-24T03:26:24.408Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
@@ -77,7 +77,7 @@ Không có.
 | `T08.guards` Chặn trước khi áp (kế hoạch bị sửa, hết hạn, thiếu quyền, lỗi đã đổi) + mức rủi ro F0…F4 | core | có | 3 | PASS | `packages/platform/test/inspect-repair.test.mjs` (2 ca) | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
 | `T09.ledger-check` Sổ lỗi đúng khuôn, mức phòng không vượt bằng chứng, sổ nợ không tăng | core | có | 4 | PASS | `node tools/kiem-loi-da-gap.mjs --check` | mã thoát 0 |
 | `T09.ledger-tool` Bản ghi tri thức + vòng đời từ bằng chứng | core | có | 4 | PASS | `packages/platform/test/kiem-loi-da-gap.test.mjs` | 44 ca: 44 qua · 0 trượt · 0 bỏ qua |
-| `T09.code-quality` Nợ chất lượng mã (độ phức tạp, trùng lặp, vòng phụ thuộc) không tăng so với sổ nợ — bizcity_code_quality@1 | core | không | 2 | FAIL | `node tools/kiem-lean-code.mjs` | mã thoát 1 · bizcity-platform@45b4fde3c5 — kiem-lean-code: 0 phát hiện · sổ nợ 877 · mới 0 · tăng 0 · dời 0 · trả 0 · miễn tạm 0 — BỊ CHẶN |
+| `T09.code-quality` Nợ chất lượng mã (độ phức tạp, trùng lặp, vòng phụ thuộc) không tăng so với sổ nợ — bizcity_code_quality@1 | core | không | 2 | FAIL | `node tools/kiem-lean-code.mjs` | mã thoát 1 · bizcity-platform@45b4fde3c5 — kiem-lean-code: 936 phát hiện · sổ nợ 877 · mới 77 · tăng 35 · dời 9 · trả 18 · miễn tạm 0 — KHÔNG ĐẠT |
 | `A01.modules` Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/modules.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `A02.data` Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng | app:personal-assets | có | 15 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A03.isolation` Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
