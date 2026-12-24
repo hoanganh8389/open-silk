@@ -1,0 +1,86 @@
+{
+  "schema": "bizcity_verification_run@1",
+  "run_id": "20261224T154209319Z-c0bb517ff7d4d0cc",
+  "repo": "open-silk",
+  "scope": {
+    "mode": "full",
+    "name": "L-228"
+  },
+  "kind": "test",
+  "runner": "node:test",
+  "runner_version": "v24.15.0",
+  "source": {
+    "commit": "9985e7ddd8835d6f0c0f553a87a78e4a21548a43",
+    "dirty": false,
+    "lock_digest": "sha256:848453b5345758ac6fe80fff5e6ff68cfc60eff18508a3eda931dfc8ca38cf0f",
+    "core_version": "0.9.13"
+  },
+  "recipe": {
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=1",
+      "--test-reporter=spec",
+      "--test-reporter-destination=stdout",
+      "--test-reporter=junit",
+      "--test-reporter-destination=../junit-ba-1-chuyen-tiep-leo-thang.xml",
+      "packages/platform/test/ba-1-chuyen-tiep-leo-thang.test.mjs"
+    ],
+    "missing": [
+      "config_digest",
+      "test_digest",
+      "fixture_digest",
+      "source_digest"
+    ]
+  },
+  "environment": {
+    "type": "local",
+    "os": "win32",
+    "arch": "x64",
+    "runtime": "node v24.15.0",
+    "db_engine": "postgres"
+  },
+  "started_at": "2026-12-24T15:42:09.319Z",
+  "finished_at": "2026-12-24T15:42:17.371Z",
+  "duration_ms": 8038,
+  "status": "PASS",
+  "exit_code": 0,
+  "counts": {
+    "level": "case",
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "todo": 0,
+    "cancelled": 0
+  },
+  "metrics": [],
+  "artifacts": [
+    {
+      "path": "artifacts/junit.xml",
+      "media_type": "application/xml",
+      "sha256": "sha256:e9c6c9dba7d81a00ec1de55d2d2d14586f4919432df56ad75217dac584c7d4a0",
+      "bytes": 1916,
+      "visibility": "private",
+      "availability": "present"
+    },
+    {
+      "path": "artifacts/output.log",
+      "media_type": "text/plain",
+      "sha256": "sha256:258fa9e83f52345c94c1541670e1a833d3b7139765c8b67897ede8de42b031d8",
+      "bytes": 968,
+      "visibility": "private",
+      "availability": "present"
+    }
+  ],
+  "relations": {
+    "failure_refs": [
+      "L-228"
+    ]
+  },
+  "provenance": {
+    "type": "machine",
+    "tool": "@bizcity/testing/evidence",
+    "tool_version": "0.9.13"
+  }
+}

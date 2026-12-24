@@ -2,3 +2,5 @@
 * text=auto eol=lf
 *.png binary
 *.tgz binary
+# [2026-12-24 10:45 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP LL4 — gói biên nhận: giữ nguyên byte, băm manifest / JUnit không đổi khi checkout
+docs/trust/bien-nhan/** -text

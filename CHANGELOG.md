@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-24 10:45 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP LL4 (ADR-0016 §8) -->
+- **tools: lesson receipts can be committed, so a lesson can reach LL4 (verified) without CI.** `node tools/cong-bo-bien-nhan.mjs --tu <local ledger> <run_id>` copies a sealed test run from the gitignored local Evidence Ledger into `docs/trust/bien-nhan/`: only the manifest and the JUnit report, only a clean, fully passing `kind: test` run tied to a lesson (`--fl L-xxx`), scanned for secrets and machine paths. `kiem-loi-da-gap` reads that folder by default; `--check` rejects an edited run, a missing index or a private log. First receipts: the two BA-1 test files, so L-228…L-231 are now `verified` (they share those tests).
+
 <!-- [2026-12-24 10:25 PM Johnny Chu - Chu Hoàng Anh] TRUST-PG -->
 - **tools: `trust-scoreboard --run` also stops when a test step needs a pg_dump container that is not running.** A rubric test that reads `TEST_PG_CONTAINER` (today `T05.restore`) skips itself when `docker exec <container> pg_dump --version` fails, so the step was recorded SKIPPED: the first 0.9.13 run scored 92.4 instead of 98.4. The preflight now probes the container (`TEST_PG_CONTAINER`, or the default written in the test file), names the missing one and exits 2 before measuring; `--cho-phep-thieu` measures anyway.
 
