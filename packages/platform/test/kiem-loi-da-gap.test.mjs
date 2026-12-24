@@ -534,9 +534,18 @@ test('FL-GROW: ảnh chụp theo ngày giờ Việt Nam, biến động theo t�
   assert.equal(two.delta.net, 0);
   assert.deepEqual(two.delta.silksAdded, ['trust.x']);
   assert.deepEqual(two.metrics.silk, { total: 2, business: 1, trust: 1 });
-  assert.deepEqual(two.metrics.linkage, { linkedCases: 1, eligibleCases: 1 });
+  assert.deepEqual(two.metrics.linkage, { linkedCases: 1, eligibleCases: 1, bySide: { silk: 1, ledger: 0, both: 0 } });
   assert.equal(two.metrics.inheritance.status, 'not_measured');
   assert.equal(T.growthSnapshot(dir, 'HEAD', '2026-11-30').status, 'not_measured');
+
+  // [2026-12-24 09:42 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP Q-LL-3 — chiều sổ: dòng ghi mã Trust Silk có trong chỉ mục ⇒ được tính; mã không có trong chỉ mục ⇒ không tính; dòng chưa sửa ⇒ không vào mẫu số
+  day('2026-12-03T10:00:00+07:00', row('L-01', 'HD · P0', 'nhớ', 'mở') + row('L-02', 'HD · P1', 'nhớ', 'đã sửa') + row('L-05', 'HD · P2', 'a.test.mjs `trust.x`', 'đã sửa') + row('L-06', 'HD · P2', 'a.test.mjs `trust.khong-co`', 'đã sửa') + row('L-07', 'HD · P0', '`trust.x`', 'mở'),
+    [['a.b', null, '## Lỗi đã biết\n\n- open-silk:L-02 · R01\n- open-silk:L-05 · R01\n'], ['trust.x', 'trust']]);
+  const three = T.growthSnapshot(dir, 'HEAD', '2026-12-03');
+  assert.deepEqual(three.metrics.linkage, { linkedCases: 2, eligibleCases: 3, bySide: { silk: 2, ledger: 1, both: 1 } }, 'L-02 chiều sợi, L-05 cả hai chiều, L-06 mã gãy không tính');
+  // đột biến: bỏ chiều sợi của L-05 ⇒ vẫn nối (chiều sổ); bỏ cả mã trust ⇒ không nối
+  day('2026-12-04T10:00:00+07:00', row('L-02', 'HD · P1', 'nhớ', 'đã sửa') + row('L-05', 'HD · P2', 'a.test.mjs `trust.x`', 'đã sửa'), [['a.b', null, '# x\n'], ['trust.x', 'trust']]);
+  assert.deepEqual(T.growthSnapshot(dir, 'HEAD', '2026-12-04').metrics.linkage, { linkedCases: 1, eligibleCases: 2, bySide: { silk: 0, ledger: 1, both: 0 } });
 
   const file = path.join(dir, 'history.jsonl');
   assert.equal(T.appendHistory(file, [one, two]), 2);

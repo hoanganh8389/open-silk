@@ -551,6 +551,8 @@ function measureDay(dir, ref, date) {
   const shaOf = (p) => { const b = blob(p); return b === null ? null : sha256(b); };
   const ev = json('docs/trust/trust-evidence.json');
   const recs = knowledge(rows, { resolve, shaOf, receipts: ev ? receiptsFromEvidence(ev, knowledge(rows, { resolve }), shaOf, (p) => blob(p)?.toString('utf8') ?? null) : [],
+    // [2026-12-24 09:42 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP Q-LL-3 — nạp catalog tính chất như đường `--json` để dòng sổ ra đủ mã Trust Silk (chiều sổ ⇒ sợi), không chỉ mã viết tay `trust.*`
+    catalog: json('docs/trust/stability-properties.json'),
     controls: json('docs/trust/fl-doi-chung.json')?.controls ?? [], confirmations: json('docs/trust/xac-nhan-nguyen-nhan.json')?.entries ?? [] });
   const index = json('docs/silk/index.json');
   const linked = new Set();
@@ -580,7 +582,13 @@ export function growthSnapshot(dir, ref, date) {
       missingOrAmbiguous: recs.filter((r) => r.testRefs.some((t) => t.status === 'missing' || t.status === 'ambiguous') || r.missingTests?.length).length,
       verified: evidence ? { numerator: fixed.filter((r) => r.learningState === 'verified').length, denominator: fixed.length, caseLevel: caseLevelVerified(recs) } : { status: 'not_measured', reason: 'commit không có docs/trust/trust-evidence.json' } },
     silk: silkIds ? { total: silkIds.length, business: now.silks.filter((s) => s.kind !== 'trust').length, trust: now.silks.filter((s) => s.kind === 'trust').length } : { status: 'not_measured', reason: 'commit không có docs/silk/index.json' },
-    linkage: silkIds ? { linkedCases: fixed.filter((r) => now.linked.has(r.legacyId)).length, eligibleCases: fixed.length } : { status: 'not_measured', reason: 'không có chỉ mục Silk' },
+    // [2026-12-24 09:42 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP Q-LL-3 — "Nối Silk" tính từ HAI chiều (Silk Thread §1b): chiều sợi = mục "Lỗi đã biết"; chiều sổ = mã Trust Silk của dòng có trong chỉ mục (mã gãy không tính). Không ô nào gõ tay.
+    linkage: silkIds ? (() => {
+      const ids = new Set(silkIds);
+      const bySilk = (r) => now.linked.has(r.legacyId), byLedger = (r) => (r.silks ?? []).some((id) => ids.has(id));
+      return { linkedCases: fixed.filter((r) => bySilk(r) || byLedger(r)).length, eligibleCases: fixed.length,
+        bySide: { silk: fixed.filter(bySilk).length, ledger: fixed.filter(byLedger).length, both: fixed.filter((r) => bySilk(r) && byLedger(r)).length } };
+    })() : { status: 'not_measured', reason: 'không có chỉ mục Silk' },
     inheritance: { status: 'not_measured', reason: 'chưa có biên nhận của repo nhận tự chạy ca liên quan' },
   };
   const before = measureDay(dir, ref, dayBefore(date));
