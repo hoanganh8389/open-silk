@@ -216,6 +216,23 @@ export function missingRunEnv(r, env = process.env) {
   return [...need].filter(([v]) => !env[v]).map(([name, checks]) => ({ name, checks }));
 }
 
+// [2026-12-24 02:03 PM Johnny Chu - Chu Hoàng Anh] TRUST-TOOLS (L-239) — bước dùng bộ phân tích riêng (ngoài workspace) cần gói đã cài; thiếu ⇒ --run dừng trước
+//   khi đo (0.9.11: kiem-lean-code BỊ CHẶN vì tools/lean-code chưa npm ci, không ai biết; lặp kiểu L-237).
+const TOOL_DIRS = { 'tools/kiem-lean-code.mjs': 'tools/lean-code' };
+/** Gói devDependencies chưa cài của thư mục công cụ mà một bước của rubric dùng: [{ dir, missing[], checks[] }]. */
+export function missingRunTools(r, root = ROOT) {
+  const by = new Map();
+  for (const c of r.checks ?? []) for (const a of c.evidence?.cmd ?? []) if (TOOL_DIRS[a]) by.set(TOOL_DIRS[a], [...(by.get(TOOL_DIRS[a]) ?? []), c.id]);
+  const out = [];
+  for (const [dir, checks] of by) {
+    const pj = path.join(root, dir, 'package.json');
+    const deps = existsSync(pj) ? Object.keys(JSON.parse(readFileSync(pj, 'utf8')).devDependencies ?? {}) : [];
+    const missing = deps.filter((d) => !existsSync(path.join(root, dir, 'node_modules', d, 'package.json'))).sort();
+    if (missing.length) out.push({ dir, missing, checks });
+  }
+  return out;
+}
+
 export function codeHashOf(files, read) {
   const h = createHash('sha256');
   for (const f of [...files].sort()) { h.update(f); h.update('\0'); h.update(read(f)); h.update('\0'); }
@@ -298,8 +315,11 @@ if (isMain) {
   if (process.argv.includes('--run')) {
     // [2026-12-22 10:46 PM Johnny Chu - Chu Hoàng Anh] TRUST-PREFLIGHT — thiếu biến ⇒ dừng ngay (thoát 2); --cho-phep-thieu khi cố ý đo thiếu (bước thiếu ghi SKIPPED như trước)
     const lack = missingRunEnv(rubric);
-    if (lack.length && !process.argv.includes('--cho-phep-thieu')) {
+    // [2026-12-24 02:03 PM Johnny Chu - Chu Hoàng Anh] TRUST-TOOLS (L-239) — thiếu bộ phân tích cũng dừng như thiếu biến
+    const lackTools = missingRunTools(rubric);
+    if ((lack.length || lackTools.length) && !process.argv.includes('--cho-phep-thieu')) {
       for (const l of lack) console.log(`✗ thiếu ${l.name} — cần cho: ${l.checks.join(', ')}`);
+      for (const t of lackTools) console.log(`✗ ${t.dir} chưa cài: ${t.missing.join(', ')} — cần cho: ${t.checks.join(', ')}. Chạy: (cd ${t.dir} && npm ci)`);
       console.log('Chưa đo gì. Đặt các biến trên rồi chạy lại, hoặc --cho-phep-thieu nếu cố ý đo thiếu (điểm sẽ thấp, cổng --gate sẽ chặn). KẾT LUẬN: KHÔNG ĐẠT (thiếu môi trường)');
       process.exit(2);
     }
