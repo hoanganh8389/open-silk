@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-24 03:46 PM Johnny Chu - Chu Hoàng Anh] LEAN-L1 -->
+- **Lean-code: six new findings in lane-1 code removed by splitting functions, no behaviour change.** `newCoreMigrations` and `receiptProblem` (release-migration receipt), `silkMetrics` (phase receipts) and `offerCarry` (workspace duty) now delegate to small helpers; error texts are unchanged. `kiem-lean-code` new findings 77 → 71.
+
 <!-- [2026-12-24 02:03 PM Johnny Chu - Chu Hoàng Anh] TRUST-TOOLS (L-239) -->
 - **tools: `trust-scoreboard --run` also stops when the lean-code analyzers are not installed (L-239).** A rubric step that runs `tools/kiem-lean-code.mjs` needs every devDependency of `tools/lean-code` (outside the workspace, so `pnpm install` does not install it); missing ones are listed with the `npm ci` command, exit 2, nothing measured. `--cho-phep-thieu` measures anyway. In 0.9.11 this step was recorded BLOCKED and nobody noticed.
 
