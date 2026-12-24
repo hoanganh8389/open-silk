@@ -602,7 +602,10 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
     if (!auth) throw Errors.unauthorized();
     if (def.permission === SIGNED_IN) { // [2026-12-21 07:28 PM Johnny Chu - Chu Hoàng Anh] WSF-1 (ADR-0024)
       if (auth.kind !== 'user' || call.via) throw Errors.forbidden('Chỉ dùng cho người dùng đăng nhập, không dùng bằng khoá API hoặc trợ lý');
-    } else if (!auth.permissions.has(def.permission) && !(def.seat && auth.kind === 'user')) throw Errors.forbidden(); // a declared seat action is decided by the seat gate below
+    } else if (!auth.permissions.has(def.permission) && !(def.seat && auth.kind === 'user')) {
+      // [2026-12-24 10:40 PM Johnny Chu - Chu Hoàng Anh] L1-C23 — câu từ chối nêu quyền còn thiếu (người dùng biết xin quyền gì, quản trị biết cấp quyền gì); a declared seat action is decided by the seat gate below
+      throw new AppError(ERROR_CODES.FORBIDDEN, `Bạn thiếu quyền ${def.permission} để dùng chức năng này (${def.id})`, 403, { permission: def.permission, action: def.id });
+    }
     // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.3: quyền module risk high không cho trợ lý AI (BIZCITY-MODULE §3)
     if (call.via && isHighRiskPermission(def.permission)) throw Errors.forbidden(`Quyền ${def.permission} rủi ro cao: trợ lý AI không làm thay được, người dùng tự làm`);
   }

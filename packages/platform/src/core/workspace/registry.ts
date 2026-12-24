@@ -113,6 +113,9 @@ export function defineWorkspaceSource(def: WorkspaceSourceDef): WorkspaceSourceD
  */
 export function defineDuty(def: DutyDef): DutyDef {
   if (!Number.isInteger(def.ruleVersion) || def.ruleVersion < 1) throw new Error(`duty "${def.type}": ruleVersion is an integer from 1`);
+  // [2026-12-24 10:40 PM Johnny Chu - Chu Hoàng Anh] L1-C23 — khuôn tên và khoá chữ kiểm NGAY lúc khai: trước đây sai khuôn chỉ lộ lúc core.duty.check trả output (500 "Lỗi hệ thống")
+  if (!DeskTemplateSchema.shape.key.safeParse(def.type).success) throw new Error(`duty "${def.type}": type is <module>.<name> (lowercase, digits, hyphen)`);
+  if (!DeskTemplateSchema.shape.titleKey.safeParse(def.titleKey).success) throw new Error(`duty "${def.type}": titleKey "${def.titleKey}" is <module>:<key> (defineMessages; after the colon lowercase, digits, underscore)`);
   put(duties, 'duty', def.type, def);
   return def;
 }
