@@ -219,6 +219,20 @@ test('FL-02: đối chứng hợp lệ ⇒ red-green; tệp test đổi ⇒ stal
   assert.equal(kn(FIXED, { resolve: resolveOne })[0].controlProof, 'none', 'không có dữ liệu đối chứng ⇒ none');
 });
 
+// [2026-12-24 02:27 PM Johnny Chu - Chu Hoàng Anh] FL-XR-CP — đối chứng cho test nằm ở repo khác (L-233: test ở open-ketoan): khớp theo `<repo>:<đường dẫn>`, băm qua `shaOf` cùng dạng
+test('FL-XR-CP: đối chứng test ở repo khác ⇒ red-green khi khớp repo + đường dẫn và sha; thiếu tiền tố repo hoặc sha khác ⇒ không red-green', () => {
+  const md = row('L-01', 'HD · P2', '`open-ketoan:apps/api/test/a.test.ts`', '**đã sửa**');
+  const resolve = T.resolverFor(new Map(), { 'open-ketoan': new Map([['a.test.ts', ['apps/api/test/a.test.ts']]]) });
+  const c = CTRL({ test: 'open-ketoan:apps/api/test/a.test.ts' });
+  const seen = [];
+  const cp = (ctrl, sha = 'S1') => kn(md, { resolve, controls: [ctrl], shaOf: (p) => { seen.push(p); return sha; } })[0].controlProof;
+  assert.equal(cp(c), 'red-green');
+  assert.ok(seen.includes('open-ketoan:apps/api/test/a.test.ts'), 'shaOf nhận đường dẫn có tiền tố repo');
+  assert.equal(cp(c, 'S2'), 'stale', 'tệp test ở repo kia đã đổi');
+  assert.equal(cp(CTRL({ test: 'apps/api/test/a.test.ts' })), 'none', 'thiếu tiền tố repo ⇒ không lẫn với tệp cùng đường dẫn ở open-silk');
+  assert.equal(cp(CTRL({ test: 'open-cake:apps/api/test/a.test.ts' })), 'none', 'sai repo');
+});
+
 test('FL-02: đối chứng trên sổ thật — L-82 red-green, tệp dữ liệu khớp sha hiện tại', async () => {
   const { readFileSync } = await import('node:fs'); const { createHash } = await import('node:crypto');
   const root = new URL('../../../', import.meta.url);
