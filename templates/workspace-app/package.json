@@ -11,17 +11,17 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.11/bizcity-server-0.9.11.tgz",
-    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.11/bizcity-module-sdk-0.9.11.tgz",
-    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.11/bizcity-platform-0.9.11.tgz",
+    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.12/bizcity-server-0.9.12.tgz",
+    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.12/bizcity-module-sdk-0.9.12.tgz",
+    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.12/bizcity-platform-0.9.12.tgz",
     "fastify": "5.12.8",
     "kysely": "0.28.20",
     "pg": "8.13.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@bizcity/testing": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.11/bizcity-testing-0.9.11.tgz",
-    "@bizcity/web-shell": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.11/bizcity-web-shell-0.9.11.tgz",
+    "@bizcity/testing": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.12/bizcity-testing-0.9.12.tgz",
+    "@bizcity/web-shell": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.12/bizcity-web-shell-0.9.12.tgz",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   }
