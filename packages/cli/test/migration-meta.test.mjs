@@ -119,6 +119,21 @@ test('reversible: true needs an existing undo script outside the NNNN_ pattern',
   assert.deepEqual(r.irreversible, ['0001_init.sql']);
 });
 
+// [2026-12-22 09:36 PM Johnny Chu - Chu Hoàng Anh] MIG-AFTER (L-236) — `after` chỉ nhận tệp có thật, cùng thư mục, đứng trước; --write giữ nguyên `after`
+test('after: an earlier existing file only; anything else is an error; --write keeps it', () => {
+  const { dir } = makeRepo();
+  writeMigrationMeta(dir, { fromTags: true, released: '1.1.0', tags: stableTags(dir) });
+  const meta = readMeta(dir);
+  for (const [v, ok] of [[['0001_init.sql'], true], [[], false], ['0001_init.sql', false], [['0002_more.sql'], false], [['0009_khong_co.sql'], false], [['x.sql'], false]]) {
+    meta.files[1].after = v; saveMeta(dir, meta);
+    const errs = checkMigrationMeta(dir, { released: '1.1.0' }).errors.filter((e) => /after/.test(e));
+    assert.equal(errs.length === 0, ok, `${JSON.stringify(v)}: ${errs.join('; ')}`);
+  }
+  meta.files[1].after = ['0001_init.sql']; saveMeta(dir, meta);
+  writeMigrationMeta(dir, { released: '1.1.0' });
+  assert.deepEqual(readMeta(dir).files[1].after, ['0001_init.sql']);
+});
+
 test('an irreversible migration not released yet needs an owner-approved plan: a warning by default, an error with strict', () => {
   const { root, dir } = makeRepo();
   writeMigrationMeta(dir, { fromTags: true, released: '1.1.0', tags: stableTags(dir) });

@@ -183,14 +183,21 @@
       "since": "0.9.9",
       "reversible": true,
       "sha256": "a19854f1f355c6a7d49d804c5595c228e57a29b08a9da3d3248462abe636fa49",
-      "down": "down/0030_platform_viec_cho_ngoi.sql"
+      "down": "down/0030_platform_viec_cho_ngoi.sql",
+      "after": [
+        "0010_platform_viec_co_han.sql"
+      ]
     },
     {
       "file": "0031_platform_viec_leo_thang.sql",
       "since": "0.9.9",
       "reversible": true,
       "sha256": "9600d4f5c3d725977873873d8f4b304fccce91c5d40fb8a465e8f51bac154205",
-      "down": "down/0031_platform_viec_leo_thang.sql"
+      "down": "down/0031_platform_viec_leo_thang.sql",
+      "after": [
+        "0010_platform_viec_co_han.sql",
+        "0030_platform_viec_cho_ngoi.sql"
+      ]
     },
     {
       "file": "0032_platform_phieu_lam_do.sql",
@@ -204,14 +211,22 @@
       "since": "0.9.9",
       "reversible": true,
       "sha256": "c606dfe82fa49b03d4e8f4bd1a2f8df383cf8c6ebfb47830ecf3173267573db0",
-      "down": "down/0033_platform_ban_lam_viec.sql"
+      "down": "down/0033_platform_ban_lam_viec.sql",
+      "after": [
+        "0010_platform_viec_co_han.sql",
+        "0030_platform_viec_cho_ngoi.sql"
+      ]
     },
     {
       "file": "0034_platform_chuyen_tiep.sql",
-      "since": "0.9.10",
+      "since": "0.9.11",
       "reversible": true,
       "sha256": "e6d671ba33e38d35113167fa2aeb0726fc23a2755d6d61bd4c20f602818c99c2",
-      "down": "down/0034_platform_chuyen_tiep.sql"
+      "down": "down/0034_platform_chuyen_tiep.sql",
+      "after": [
+        "0010_platform_viec_co_han.sql",
+        "0033_platform_ban_lam_viec.sql"
+      ]
     }
   ]
 }

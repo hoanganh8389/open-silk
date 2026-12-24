@@ -92,6 +92,28 @@ The staff list could link one account to two people. Coverage did not see it, an
 21. **Two people on one account stops the steps that must name a person**: sign, reopen, hand on a remainder, close a remainder (`WS-PERSON-AMBIGUOUS`). Coverage shows `PERSON_AMBIGUOUS` for each of them.
 22. **Every such step writes the person into its evidence** (`notes.person`). An account not on the list (`none`), a list that cannot answer (`unknown`) or no list (`not_connected`) lets the step go on and is recorded as such. The core does not guess, and does not block on what it does not know.
 
+## Amendment 4: the head office counts a day
+
+<!-- [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024) -->
+
+The head office had no number for "how many stores closed today". Counting signatures shows only what arrived, so a store that never started its day did not exist.
+
+23. **One read, one duty type, one day: `core.workspace.day`.** It counts only the places the chosen seat can see (purpose `report`), with the rules of `day` in the `bizcity_accountability@1` standard.
+24. **The denominator is the app's schedule** (`expected`). A place expected but never created counts as `unknown`. A duty that is no longer in the schedule is named in `unexpected`, is not counted, and keeps the day from green.
+25. **No count without a trustworthy schedule.** If the schedule cannot answer, names a place twice, or both opens and closes it, the answer is `measured: false` with the reason, never 0. A unit tree that cannot be read gives the same answer.
+26. **A place that does not have to close says why.** `expected` returns it with `off: '<reason>'`. No duty is created; the count lists it under `excluded`.
+
+## Amendment 5: each confirmation has one code
+
+<!-- [2026-12-22 08:42 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024) -->
+
+A signature said who and when, but nobody could point at it from outside: a manager could not quote it, and an auditor could not check it.
+
+27. **The code is the evidence receipt of the write.** Each `core.duty.sign` and `core.duty.reopen` returns `meta.receipt = {evidenceId, hash, at}`, and `core.duty.get` shows the same receipt on that decision. Anyone with it checks it with `core.evidence.get`: `verify.hashValid` and `verify.linked`.
+28. **The receipt holds what was confirmed.** Its notes name the decision, the revision, `inputHash` (the data hash of that check), the seat and the person (amendment 3). A reopening names its own decision, and the earlier signature keeps its code.
+29. **Only what a person confirmed has a code.** A decision the system marked (`recheck`) has `receipt: null`.
+30. **It is a hash in the evidence chain, not a digital signature.** Screens say "confirmation code", never "digitally signed". No key is derived from the code or from any id.
+
 ## Not decided here
 
 Opening hours and days off, time windows inside a store day, limits on how late data may arrive, and what a difference means. The app supplies them through `expected` and `check`.

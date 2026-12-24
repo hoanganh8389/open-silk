@@ -7,7 +7,7 @@
  */
 import { createHash } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
-import { closingState, DutyCheckSchema, dutyKey, overallSourceState, WORKSPACE_REASONS as R, type DutyCheck, type DutyIdentity, type DutyView, type WorkspacePlace } from '@bizcity/contracts';
+import { closingState, DutyCheckSchema, dutyKey, type DayCount, overallSourceState, WORKSPACE_REASONS as R, type DutyCheck, type DutyIdentity, type DutyView, type WorkspacePlace } from '@bizcity/contracts';
 import { asModuleRole } from '../db/module-db.js';
 import type { Db } from '../db/client.js';
 import { Errors } from '../core/errors.js';
@@ -17,7 +17,7 @@ import { isKnownRole } from '../core/roles.js';
 import { t } from '../core/i18n.js';
 import { scopeContains } from '../core/authz/engine.js';
 import type { AuthzResourceContext } from '../core/authz/types.js';
-import { authorizeSeat, businessDay, guarded, locatePlace, openWorkspaces, requireSeatAccess, requireSeatOf, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
+import { authorizeSeat, businessDay, guarded, locatePlace, locatePlaces, openWorkspaces, seatScope, seatSees, requireSeatAccess, requireSeatOf, workspaceError, type ServerSeat, type Workspace } from '../core/workspace/seats.js';
 import { findDuty, workspaceRegistry, type DutyDef, type WorkspaceProviderContext } from '../core/workspace/registry.js';
 import { dayEnds } from '../core/workspace/calendar.js';
 import { resolveSeat, type SeatColumns, type TaskSeat } from './task-seat.js';
@@ -102,9 +102,12 @@ export async function escalateOf(tx: Db, tenantId: string, def: DutyDef): Promis
 export async function expectedDuties(tx: Db, tenantId: string, def: DutyDef, businessDate: string): Promise<(DutyIdentity & { dueAt: string | null })[] | null> {
   const got = await guarded(tx, () => def.expected(providerContext(tx, tenantId, businessDate, def.type.split('.')[0]!)));
   if (!got.ok || !got.value) return null;
-  const list = got.value.map((x) => ({ type: def.type, place: x.place, businessDate, window: x.window ?? '', object: x.object ?? '', step: x.step ?? '', dueAt: x.dueAt ?? null }));
+  const list = got.value.filter((x) => !x.off).map((x) => ({ type: def.type, place: x.place, businessDate, window: x.window ?? '', object: x.object ?? '', step: x.step ?? '', dueAt: x.dueAt ?? null }));
   return [...new Map(list.map((x) => [dutyKey(x), x])).values()];
 }
+
+/** Số nơi mỗi lô khi lập nghĩa vụ (SCALE-10K lát 2). */
+const SYNC_CHUNK = 500;
 
 /**
  * Create the duties of a day and one task for each. Safe to run any number of times: the identity decides, not the caller or the holder. Types that cannot tell are returned, not skipped silently.
@@ -120,15 +123,27 @@ export async function syncDuties(tx: Db, tenantId: string, businessDate: string,
     // [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024), L-232
     const open = list.filter((d) => !d.dueAt), ends = open.length ? await dayEnds(tx, tenantId, open.map((d) => d.place), businessDate) : undefined;
     if (ends) open.forEach((d, i) => { d.dueAt = ends[i]!; if (!ends[i]) out.withoutCalendar++; });
-    for (const d of list) {
+    // [2026-12-22 11:01 PM Johnny Chu - Chu Hoàng Anh] SCALE-10K lát 2 — ghi theo lô (SYNC_CHUNK nơi / lô, unnest) thay cho 2–3 câu SQL mỗi nơi; cùng ON CONFLICT, cùng quy tắc giờ hạn.
+    //   Đo lát 1 (10.000 nơi, từ Windows): 27,7 s; lần hai 41,8 s vì mỗi nơi đã có còn đọc lại dòng.
+    for (let k = 0; k < list.length; k += SYNC_CHUNK) {
+      const part = list.slice(k, k + SYNC_CHUNK);
+      const pt = part.map((d) => d.place.type), pid = part.map((d) => d.place.id ?? null), w = part.map((d) => d.window), o = part.map((d) => d.object), st = part.map((d) => d.step);
       const ins = await sql<{ id: string }>`INSERT INTO workspace_duties (tenant_id, duty_type, place_type, place_id, business_date, time_window, object_key, step, created_by)
-        VALUES (${tenantId}, ${d.type}, ${d.place.type}, ${d.place.id ?? null}, ${businessDate}, ${d.window}, ${d.object}, ${d.step}, ${actor}) ON CONFLICT DO NOTHING RETURNING id::text`.execute(tx);
-      if (ins.rows.length) out.created++; else out.existing++;
-      const id = ins.rows[0]?.id ?? (await findDutyRow(tx, tenantId, d))!.id;
-      if (!seat) { out.withoutSeat++; continue; }
-      const title = [t('vi', def.titleKey), d.object, d.window, businessDate].filter(Boolean).join(' · ').slice(0, 200);
+        SELECT ${tenantId}, ${def.type}, u.pt, u.pid, ${businessDate}, u.w, u.o, u.s, ${actor}
+        FROM unnest(${pt}::text[], ${pid}::bigint[], ${w}::text[], ${o}::text[], ${st}::text[]) WITH ORDINALITY AS u(pt, pid, w, o, s, n) ORDER BY u.n
+        ON CONFLICT DO NOTHING RETURNING id::text`.execute(tx);
+      out.created += ins.rows.length; out.existing += part.length - ins.rows.length;
+      const found = await sql<{ id: string; k: string }>`SELECT d.id::text AS id, d.place_type || ':' || coalesce(d.place_id, 0)::text || '|' || d.time_window || '|' || d.object_key || '|' || d.step AS k
+        FROM workspace_duties d JOIN unnest(${pt}::text[], ${pid}::bigint[], ${w}::text[], ${o}::text[], ${st}::text[]) AS u(pt, pid, w, o, s)
+          ON d.place_type = u.pt AND coalesce(d.place_id, 0) = coalesce(u.pid, 0) AND d.time_window = u.w AND d.object_key = u.o AND d.step = u.s
+        WHERE d.tenant_id = ${tenantId} AND d.business_date = ${businessDate} AND d.duty_type = ${def.type}`.execute(tx);
+      const idOf = new Map(found.rows.map((r) => [r.k, r.id]));
+      const ids = part.map((d) => idOf.get(`${d.place.type}:${d.place.id ?? 0}|${d.window}|${d.object}|${d.step}`)!);
+      if (!seat) { out.withoutSeat += part.length; continue; }
+      const title = part.map((d) => [t('vi', def.titleKey), d.object, d.window, businessDate].filter(Boolean).join(' · ').slice(0, 200));
       await sql`INSERT INTO entity_tasks (tenant_id, ref, title, duty_id, seat_role, seat_tenant_role_id, seat_scope_type, seat_scope_id, escalate_role, escalate_tenant_role_id, due_date, due_at, created_by)
-        VALUES (${tenantId}, ${dutyRef(id)}, ${title}, ${id}, ${seat.seat_role}, ${seat.seat_tenant_role_id}, ${d.place.type}, ${d.place.id ?? null}, ${up.escalate_role}, ${up.escalate_tenant_role_id}, ${businessDate}, ${d.dueAt}, ${actor})
+        SELECT ${tenantId}, u.ref, u.title, u.duty_id, ${seat.seat_role}, ${seat.seat_tenant_role_id}, u.pt, u.pid, ${up.escalate_role}, ${up.escalate_tenant_role_id}, ${businessDate}, u.due_at, ${actor}
+        FROM unnest(${ids.map(dutyRef)}::text[], ${title}::text[], ${ids}::bigint[], ${pt}::text[], ${pid}::bigint[], ${part.map((d) => d.dueAt)}::timestamptz[]) WITH ORDINALITY AS u(ref, title, duty_id, pt, pid, due_at, n) ORDER BY u.n
         ON CONFLICT (duty_id) WHERE duty_id IS NOT NULL DO UPDATE SET due_at = coalesce(entity_tasks.due_at, EXCLUDED.due_at),
           escalate_role = CASE WHEN entity_tasks.escalate_tenant_role_id IS NULL THEN coalesce(entity_tasks.escalate_role, EXCLUDED.escalate_role) END,
           escalate_tenant_role_id = CASE WHEN entity_tasks.escalate_role IS NULL THEN coalesce(entity_tasks.escalate_tenant_role_id, EXCLUDED.escalate_tenant_role_id) END
@@ -303,6 +318,52 @@ async function sees(ws: Workspace, def: DutyDef, where: AuthzResourceContext): P
   for (const s of ws.current ? [ws.current] : ws.seats.filter((x) => x.selectable)) for (const p of ['operate', 'approve', 'report'] as const) if ((await authorizeSeat(ws, s, def.permission, where, p)).allowed) return true;
   return false;
 }
+// [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024)
+const NOT_COUNTED = { expected: null, counts: null, followUp: null, notEffective: null, green: false, excluded: [], points: [], missing: [], unexpected: [] };
+/** Place of the day count: the five states of the standard, from the Workspace state. */
+function dayState(st: ReturnType<typeof closingState>['state'], carried: readonly string[] | null): DayCount['points'][number]['state'] {
+  return st === 'signed' ? (carried?.length ? 'carried' : 'clean') : st === 'ready' ? 'waiting' : st === 'needs_recheck' ? 'recheck' : 'blocked';
+}
+/**
+ * Count one business day of a duty type over the places the chosen seat can see (purpose `report`). The denominator is the app's schedule (`expected`), never what arrived:
+ * a schedule that cannot tell, names a place twice, or both opens and closes one, gives no count. Each place counts once. Duties that are no longer in the schedule are named, not counted.
+ * @bizcity-role EVT TRS
+ */
+export async function countDay(ws: Workspace, type: string, businessDate: string): Promise<Omit<DayCount, 'context'>> {
+  const seat = requireSeatOf(ws), def = await defOf(ws.conn, ws.tenantId, type), base = { type, businessDate };
+  const scope = await seatScope(ws, seat, def.permission, 'report');
+  if (scope.kind === 'empty') throw workspaceError('forbidden', scope.reason, 'Ghế này không xem được loại nghĩa vụ này');
+  const no = (why: string) => ({ ...base, ...NOT_COUNTED, measured: false, why });
+  if (scope.kind === 'unknown') return no('Chưa xác định được phạm vi của ghế');
+  const got = await guarded(ws.conn, () => def.expected(providerContext(ws.conn, ws.tenantId, businessDate, def.type.split('.')[0]!)));
+  if (!got.ok || !got.value) return no('Lịch của app chưa trả lời được những nơi phải chốt ngày này');
+  const items = got.value.map((x) => ({ x, key: dutyKey({ type, place: x.place, businessDate, window: x.window ?? '', object: x.object ?? '', step: x.step ?? '' }) }));
+  const open = items.filter((i) => !i.x.off), off = items.filter((i) => i.x.off);
+  const twice = open.filter((i, n) => open.findIndex((j) => j.key === i.key) !== n).map((i) => i.key);
+  if (twice.length) return no(`Lịch nêu một nơi hai lần: ${[...new Set(twice)].join(', ')}`);
+  const both = off.filter((i) => open.some((j) => j.key === i.key)).map((i) => i.key);
+  if (both.length) return no(`Lịch vừa mở vừa nghỉ một nơi: ${both.join(', ')}`);
+  const rows = await sql<Row>`SELECT d.*, r.source_state, r.check_state, x.kind, x.carried_forward FROM workspace_duties d
+    LEFT JOIN LATERAL (SELECT source_state, check_state FROM workspace_check_runs WHERE duty_id = d.id ORDER BY id DESC LIMIT 1) r ON true
+    LEFT JOIN LATERAL (SELECT kind, carried_forward FROM workspace_decisions WHERE duty_id = d.id ORDER BY id DESC LIMIT 1) x ON true
+    WHERE d.tenant_id = ${ws.tenantId} AND d.duty_type = ${type} AND d.business_date = ${businessDate} ORDER BY d.id`.execute(ws.conn).then((r) => r.rows.map((d) => ({ d, key: dutyKey(identityOf(d)) })));
+  const placeKey = (p: WorkspacePlace) => `${p.type}:${p.id ?? ''}`;
+  let where: Map<string, AuthzResourceContext | null>;
+  try { where = await locatePlaces(ws.conn, ws.tenantId, [...items.map((i) => i.x.place), ...rows.map((r) => identityOf(r.d).place)]); } catch { return no('Chưa đọc được cây đơn vị / kho'); }
+  // A place the tree does not know is seen only by a seat over the whole tenant: it must not vanish from the head office's count.
+  const visible = (p: WorkspacePlace) => { const w = where.get(placeKey(p)); return w ? seatSees(scope, w) : scope.kind === 'all'; };
+  const byKey = new Map(rows.map((r) => [r.key, r.d]));
+  const points = open.filter((i) => visible(i.x.place)).map((i) => {
+    const d = byKey.get(i.key), st = d && closingState({ source: d.source_state ?? 'unknown', check: d.check_state ?? 'not_run', decision: d.kind ?? 'none' }).state;
+    return { key: i.key, place: i.x.place, state: d ? dayState(st!, d.carried_forward) : 'unknown' as const, dutyId: d ? String(d.id) : null };
+  });
+  const counts = Object.fromEntries(['clean', 'carried', 'blocked', 'waiting', 'recheck', 'unknown'].map((s) => [s, points.filter((p) => p.state === s).length])) as DayCount['counts'] & {};
+  const listed = new Set(items.map((i) => i.key)), n = points.length;
+  const unexpected = rows.filter((r) => !listed.has(r.key) && visible(identityOf(r.d).place)).map((r) => r.key);
+  return { ...base, measured: true, why: null, green: n > 0 && counts.clean === n && !unexpected.length, expected: n, counts, followUp: n - counts.clean, notEffective: n - counts.clean - counts.carried,
+    excluded: off.filter((i) => visible(i.x.place)).map((i) => ({ key: i.key, place: i.x.place, reason: i.x.off! })), points, missing: points.filter((p) => p.state === 'unknown').map((p) => p.key), unexpected };
+}
+
 /**
  * Read one duty with its history, for someone allowed to see it.
  * @bizcity-role DOC
@@ -312,6 +373,7 @@ export async function viewDuty(ws: Workspace, id: string): Promise<DutyView> {
   if (!await sees(ws, def, where)) throw workspaceError('forbidden', ws.issue ?? (ws.seats.some((s) => s.selectable) ? R.OUT_OF_SCOPE : R.NO_SEAT), 'Bạn không xem được nghĩa vụ này');
   const run = await latest(ws.conn, 'workspace_check_runs', id), task = await any(ws.conn).selectFrom('entity_tasks').selectAll().where('duty_id', '=', id).executeTakeFirst() as Row | undefined;
   const history = await any(ws.conn).selectFrom('workspace_decisions as d').innerJoin('workspace_check_runs as r', 'r.id', 'd.run_id').selectAll('d').select('r.revision').where('d.duty_id', '=', id).orderBy('d.id', 'desc').limit(100).execute() as Row[];
+  const codes = await receiptsOf(ws.conn, ws.tenantId, id, history);
   const st = stateOf(run, history[0]), check = run ? DutyCheckSchema.parse(run.output) : null, claimer = task?.claimed_by_user_id ? String(task.claimed_by_user_id) : null;
   const left = await openCarry(ws.conn, id), leftRun = left && await any(ws.conn).selectFrom('workspace_check_runs').select('revision').where('id', '=', left.carry_run_id).executeTakeFirstOrThrow() as Row | undefined;
   const may = async (p: string | undefined) => !!p && !!ws.current && (await authorizeSeat(ws, ws.current, p, signRecord(where, check), 'approve')).allowed;
@@ -322,7 +384,7 @@ export async function viewDuty(ws: Workspace, id: string): Promise<DutyView> {
     handover: task?.handover_to_user_id ? { from: claimer!, to: String(task.handover_to_user_id), reason: task.handover_reason, at: iso(task.handover_at) } : null,
     source: run?.source_state ?? 'unknown', check: run?.check_state ?? 'not_run', ...st,
     run: run && check ? { revision: run.revision, ruleVersion: run.rule_version, asOf: iso(run.as_of), knownAt: iso(run.known_at), check } : null,
-    decisions: history.map((d) => ({ id: String(d.id), kind: d.kind, revision: d.revision, seatId: d.seat_id, by: d.decided_by, reason: d.reason, carriedForward: d.carried_forward, at: iso(d.decided_at) })),
+    decisions: history.map((d) => ({ id: String(d.id), kind: d.kind, revision: d.revision, seatId: d.seat_id, by: d.decided_by, reason: d.reason, carriedForward: d.carried_forward, at: iso(d.decided_at), receipt: codes.get(String(d.id)) ?? null })),
     can: { check: !!ws.current, sign, reopen: st.state === 'signed' && await may(def.reopenPermission), carry: sign && !!carryable(def, st, check) },
     carry: left ? { taskId: String(left.id), revision: leftRun!.revision, codes: left.carry_codes, reason: left.carry_reason, dueAt: iso(left.due_at), seat: { role: left.seat_role ?? `tenant:${left.seat_tenant_role_id}`, place: placeOfTask(left as SeatColumns) },
       state: await carryState(ws, left), acceptedBy: left.claimed_by_user_id ? String(left.claimed_by_user_id) : null } : null };
@@ -345,7 +407,7 @@ export async function checkDuty(ws: Workspace, id: string): Promise<void> {
  * Sign one duty with one seat, on exactly the revision the person saw. The check runs again inside this transaction, so stale data cannot be signed.
  * @bizcity-role EVT GRD
  */
-export async function signDuty(ws: Workspace, id: string, o: { revision: number; reason?: string | undefined; carryForward?: string[] | undefined }): Promise<{ decision: string; seat: string }> {
+export async function signDuty(ws: Workspace, id: string, o: { revision: number; reason?: string | undefined; carryForward?: string[] | undefined }): Promise<Confirmed> {
   const seat = requireSeatOf(ws), duty = await dutyRow(ws.conn, ws.tenantId, id, true), def = await defOf(ws.conn, ws.tenantId, duty.duty_type), where = await whereOf(ws.conn, ws.tenantId, duty);
   const run = await latest(ws.conn, 'workspace_check_runs', id), dec = await latest(ws.conn, 'workspace_decisions', id);
   // Right first: someone without it learns nothing about the state.
@@ -369,21 +431,37 @@ export async function signDuty(ws: Workspace, id: string, o: { revision: number;
   const row = await decide(ws.conn, ws.tenantId, duty, run, 'signed', { actor: ws.auth.actor, seat: seat.id, reason: o.reason?.trim() || null, carried });
   if (!carried.length) await closeCarry(ws, id, 'done'); // a clean signature: the check found nothing left, so no remainder stays behind either
   await parentsOf(ws.conn, ws.tenantId, id, ws.auth.actor, new Set([id]), tally());
-  return { decision: String(row.id), seat: seat.id };
+  return confirmed(row, seat.id, run);
+}
+// [2026-12-22 08:40 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024 amendment 5)
+/** What a person confirmed, as noted in the evidence of the sign / reopen: decision, revision, and the data hash of that check. */
+export interface Confirmed { decision: string; seat: string; revision: number; inputHash: string }
+const confirmed = (row: Row, seat: string, run: Row): Confirmed => ({ decision: String(row.id), seat, revision: run.revision, inputHash: run.input_hash });
+/** Confirmation code of each decision a person made: the evidence row of the sign / reopen that noted that decision. */
+async function receiptsOf(tx: Db, tenantId: string, id: string, history: Row[]): Promise<Map<string, { evidenceId: string; hash: string; at: string }>> {
+  const ids = history.filter((d) => d.kind !== 'recheck').map((d) => String(d.id)), out = new Map<string, { evidenceId: string; hash: string; at: string }>();
+  if (!ids.length) return out;
+  const rows = await sql<{ id: string; hash: string | null; created_at: Date; decision: string }>`
+    SELECT id, hash, created_at, after_data->'notes'->>'decision' AS decision FROM audit_logs
+     WHERE tenant_id = ${tenantId} AND object_type = 'duty' AND object_id = ${id} AND action IN ('core.duty.sign', 'core.duty.reopen') AND result_ok
+       AND after_data->'notes'->>'decision' = ANY(${ids}::text[])`.execute(tx);
+  for (const r of rows.rows) if (r.hash) out.set(r.decision, { evidenceId: String(r.id), hash: r.hash, at: iso(r.created_at) });
+  return out;
 }
 /**
  * Reopen a signed duty. The old signature stays in the history; duties that relied on it are evaluated again.
  * @bizcity-role EVT GRD
  */
-export async function reopenDuty(ws: Workspace, id: string, reason: string): Promise<void> {
+export async function reopenDuty(ws: Workspace, id: string, reason: string): Promise<Confirmed> {
   const seat = requireSeatOf(ws), duty = await dutyRow(ws.conn, ws.tenantId, id, true), def = await defOf(ws.conn, ws.tenantId, duty.duty_type), where = await whereOf(ws.conn, ws.tenantId, duty);
   const run = await latest(ws.conn, 'workspace_check_runs', id);
   if (!def.reopenPermission) throw workspaceError('forbidden', R.NOT_ALLOWED, 'Loại nghĩa vụ này không cho mở lại');
   await requireSeatAccess(ws, def.reopenPermission, signRecord(where, run ? DutyCheckSchema.parse(run.output) : null), 'approve');
   if (reason.trim().length < 3) throw workspaceError('validation', R.REASON_REQUIRED, 'Mở lại phải nêu lý do');
   if (!run || kindOf(await latest(ws.conn, 'workspace_decisions', id)) !== 'signed') throw workspaceError('conflict', R.NOT_SIGNED, 'Nghĩa vụ chưa ký nên không có gì để mở lại');
-  await decide(ws.conn, ws.tenantId, duty, run, 'reopened', { actor: ws.auth.actor, seat: seat.id, reason: reason.trim() });
+  const row = await decide(ws.conn, ws.tenantId, duty, run, 'reopened', { actor: ws.auth.actor, seat: seat.id, reason: reason.trim() });
   await parentsOf(ws.conn, ws.tenantId, id, ws.auth.actor, new Set([id]), tally());
+  return confirmed(row, seat.id, run);
 }
 
 /**

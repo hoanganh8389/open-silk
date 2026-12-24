@@ -68,11 +68,42 @@ What each answer means:
 | `madeBy: ['user:12']` | that person cannot sign, if the permission declares `separation: 'not_creator'` |
 | `madeBy: []` with separation | nobody can sign: the maker is unknown. Return `['system']` when no person made it |
 
+### How many places closed today
+
+<!-- [2026-12-22 08:04 PM Johnny Chu - Chu Hoàng Anh] BA-C6 (ADR-0024) -->
+
+Needs the release after 0.9.9. One read per duty type, with the seat of the person asking:
+
+```
+GET /api/v1/workspace/day?type=store.close-day&seat=<seat>&businessDate=2026-12-21
+```
+
+| Field | Meaning |
+|---|---|
+| `expected` | places in your `expected` for that day that this seat can see |
+| `counts` | `clean`, `carried` (signed, somebody took the rest), `blocked`, `waiting` (ready to sign), `recheck`, `unknown` (never created) |
+| `followUp` / `notEffective` | expected − clean / expected − clean − carried |
+| `excluded` | places your schedule marked `off`, with the reason |
+| `unexpected` | duties of that day that your schedule no longer lists |
+| `measured: false` + `why` | no count: show the reason, never 0 |
+
+To leave a place out for a day, return it from `expected` with a reason: `{ place, step: 'close', off: 'closed for Tết' }`. Leaving it out silently makes it disappear from the count.
+
+### The confirmation code of a closing
+
+<!-- [2026-12-22 08:42 PM Johnny Chu - Chu Hoàng Anh] BA-C7 (ADR-0024) -->
+
+Needs the release after 0.9.9. Every signature and every reopening has a confirmation code: the evidence receipt of that write. The signer gets it in `meta.receipt`; `core.duty.get` shows it on each decision as `receipt: {evidenceId, hash, at}`. The closing card shows "Mã xác nhận #<evidence>·<first 12 characters of the hash>", with the full hash on hover.
+
+To check a code, read the evidence: `GET /api/v1/evidence/<evidenceId>`. The `hash` must equal the code, and `verify.hashValid` must be true. Its notes say what was confirmed: decision, revision, `inputHash` of the check, seat and person.
+
+A decision the system marked ("data changed after signing") has no code. The code is a hash in the evidence chain; do not call it a digital signature.
+
 ### One account, one person
 
 <!-- [2026-12-22 01:21 PM Johnny Chu - Chu Hoàng Anh] BA-C5 (ADR-0024) -->
 
-Needs the release after 0.9.9. Your staff list (`WORKSPACE_ROSTER`) is also how the core knows who signs. Keep each account on one person at a time:
+Needs 0.9.11. Your staff list (`WORKSPACE_ROSTER`) is also how the core knows who signs. Keep each account on one person at a time:
 
 - Two people with the same `userId` cannot sign, reopen, hand on a remainder or close it (`WS-PERSON-AMBIGUOUS`). Coverage shows both as `PERSON_AMBIGUOUS`. Fix the link in your list; nothing else needs to change.
 - These steps write `notes.person` into their evidence: `{ state: 'one', ref }`, or `none` / `unknown` / `not_connected` with `ref: null`.
@@ -82,7 +113,7 @@ Needs the release after 0.9.9. Your staff list (`WORKSPACE_ROSTER`) is also how 
 
 <!-- [2026-12-21 11:27 PM Johnny Chu - Chu Hoàng Anh] BA-C4 (ADR-0024) -->
 
-Needs the release after 0.9.9. Give each place its time zone and cut-off:
+Needs 0.9.11. Give each place its time zone and cut-off:
 
 ```js
 import { WORKSPACE_CALENDAR } from '@bizcity/platform/core/workspace/calendar';
@@ -121,7 +152,7 @@ defineDuty({ /* … */ seatRole: 'lead', escalateRole: 'region', carryForward: [
 3. The signer signs with `carryForward` and a reason. Without step 2, or after new figures, the answer is `WS-CARRY-NOT-ACCEPTED`.
 4. The task stays open. Whoever took it closes it with `core.duty.settle`, which runs your `check` again. **Your check must stop reporting the code once the matter is resolved**, for example when the shortage has been booked.
 
-Everything in this section needs the release after 0.9.9: 0.9.9 signs with `carryForward` without a taker and has no `escalateRole`.
+Everything in this section needs 0.9.11: 0.9.9 signs with `carryForward` without a taker and has no `escalateRole`.
 
 Run three operations on a schedule: `core.duty.sync` (create the duties of the day), `core.duty.reevaluate` (late data) and `core.task.escalate` (delays). The workspace mounts all three. Overdue duties and remainders then move to the nearest unit above where someone holds `escalateRole`. Coverage lists `NO_ESCALATION` where nobody does.
 
@@ -182,7 +213,7 @@ node --test                                          # your own tests, on a test
 
 | | 0.9.8 | 0.9.9 |
 |---|---|---|
-| Core migrations | up to 0027 | adds 0028 … 0033 (0034 comes with the release after 0.9.9) |
+| Core migrations | up to 0027 | adds 0028 … 0033 (0034 comes with 0.9.11) |
 | Existing actions and routes | — | unchanged; `core.task.*` may return `assignee: null` (ADR-0022) |
 | Workspace routes | none | only with `workspace: true` |
 | Roles and rights of a tenant | — | unchanged |

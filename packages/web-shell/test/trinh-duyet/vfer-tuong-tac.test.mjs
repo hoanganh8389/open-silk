@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-22 03:42 PM Võ Hoàng] VFER-024 (ADR-0025 D1) — chuyển chup/thu-vfer.mjs sang thao tác THẬT: cùng kịch bản (VFER-001…008: tiêu điểm, phím, hộp lồng nhau, sửa dòng, chọn phạm vi, xem nhanh, thẻ chứng từ),
 //   nhưng bấm / phím / gõ đi qua CDP (Input.*) thay cho dispatchEvent; mỗi kiểm là một ca node:test để Sổ bằng chứng đếm được.
+// [2026-12-22 05:21 PM Võ Hoàng] VFER-024 — hộp nguy hiểm mở với tiêu điểm ở nút Huỷ (sửa tiêu điểm đầu của hộp xác nhận) (đóng góp)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chuanBi, CAU_NOI } from './bo-thu.mjs';
@@ -46,7 +47,7 @@ try {
   await wait(200);
   $('#trigger').focus();
   let answer; confirmDialog({ title: 'Huỷ phiếu?', danger: true }).then((v) => { answer = v; }); await wait();
-  ok('hộp nguy hiểm nhận tiêu điểm ở tiêu đề', document.activeElement.hasAttribute('data-dialog-title'), document.activeElement.tagName);
+  ok('hộp nguy hiểm nhận tiêu điểm ở nút Huỷ', document.activeElement === $$('[role="alertdialog"] button')[0], document.activeElement.textContent);
   await key('Escape');
   ok('Esc không đóng xác nhận nguy hiểm', !!$('[role="alertdialog"]') && answer === undefined, answer);
   await click($$('[role="alertdialog"] button')[0]);

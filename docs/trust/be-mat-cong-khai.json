@@ -1,8 +1,8 @@
 {
   "_note": "Bề mặt công khai của lõi (TE0-6) — hạt giống từ import THẬT của app (tools/be-mat.mjs --ghi). Lane T duyệt; đổi chữ ký có chủ ý = ghi lại với --ly-do (ghi vào changelog). Mục sig null = app import tên không còn ở lõi.",
   "apps": {
-    "open-cake": "6cec7e3043",
-    "open-ketoan": "c597831f16"
+    "open-cake": "3b254a02f8",
+    "open-ketoan": "a004ffe66b"
   },
   "changelog": [
     {
@@ -384,6 +384,14 @@
       "doiVD": [
         "platform/entity/collab#myTasksAction"
       ],
+      "mat": []
+    },
+    {
+      "date": "2026-12-22",
+      "reason": "0.9.10: app dùng nhưng chưa khai (có sẵn từ trước, chữ ký không đổi) — đo trên open-ketoan main a004ffe, open-cake main 3b254a0; giữ nguyên 23 tên app không còn import (thu hẹp bề mặt là việc riêng, lane T duyệt)",
+      "them": 4,
+      "doi": 0,
+      "doiVD": [],
       "mat": []
     },
     {
@@ -982,8 +990,7 @@
     {
       "key": "platform/core/auth#authPlugin",
       "usedBy": [
-        "examples",
-        "open-cake"
+        "examples"
       ],
       "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>): Promise<void>",
       "fp": "80028215887b"
@@ -1585,7 +1592,6 @@
     {
       "key": "platform/core/errors#Errors",
       "usedBy": [
-        "open-cake",
         "open-ketoan"
       ],
       "sig": "{ validation: (message: string, details?: unknown) => AppError; unauthorized: (message?: string) => AppError; forbidden: (message?: string) => AppError; notFound: (what: string) => AppError; conflict: (message: string, details?: unknown) => AppError; periodLocked: (message?: string, details?: unknown) => AppError; posting: (message: string, details?: unknown) => AppError; unbalanced: (message?: string, details?: unknown) => AppError; notReady: (message: string, details?: unknown) => AppError; idempotencyConflict: (message?: string) => AppError; capabilityMissing: (capability: string) => AppError; moduleDisabled: (moduleKey: string) => AppError; rateLimited: (message?: string) => AppError; }",
@@ -1853,7 +1859,6 @@
       "key": "platform/core/http#registerErrorHandler",
       "usedBy": [
         "examples",
-        "open-cake",
         "open-ketoan"
       ],
       "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>): void",
@@ -2473,7 +2478,6 @@
     {
       "key": "platform/core/metrics#renderMetrics",
       "usedBy": [
-        "open-cake",
         "open-ketoan"
       ],
       "sig": "(): string",
@@ -2910,7 +2914,6 @@
     {
       "key": "platform/core/request-context#currentRequest",
       "usedBy": [
-        "open-cake",
         "open-ketoan"
       ],
       "sig": "(): RequestContext",
@@ -2919,8 +2922,7 @@
     {
       "key": "platform/core/request-context#registerRequestContext",
       "usedBy": [
-        "examples",
-        "open-cake"
+        "examples"
       ],
       "sig": "(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>): void",
       "fp": "e615b947a037"
@@ -3520,8 +3522,7 @@
     {
       "key": "platform/core/tracing#initTracing",
       "usedBy": [
-        "examples",
-        "open-cake"
+        "examples"
       ],
       "sig": "(opts?: TracingOptions): TracerProvider",
       "fp": "8e6d0d39e596"
@@ -3593,7 +3594,8 @@
     {
       "key": "platform/core/user-meta-actions#USER_META_ACTIONS",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-ketoan"
       ],
       "sig": "readonly AnyActionDef[]",
       "fp": "40ecd92383c7"
@@ -3601,7 +3603,8 @@
     {
       "key": "platform/core/user-meta#registerUserMetaKeys",
       "usedBy": [
-        "examples"
+        "examples",
+        "open-ketoan"
       ],
       "sig": "(app: string, defs: readonly (UserMetaKeyDef & { values?: readonly string[]; })[]): void",
       "fp": "d83d6d6818b9"
@@ -3805,7 +3808,6 @@
     {
       "key": "platform/db/migrate#pendingMigrations",
       "usedBy": [
-        "open-cake",
         "open-ketoan"
       ],
       "sig": "(q?: MigrationClient, given?: MigrationSet & { hooks?: MigrationHooks; connectionString?: string; }): Promise<string[]>",
@@ -3847,7 +3849,6 @@
       "key": "platform/db/migrate#runMigrations",
       "usedBy": [
         "examples",
-        "open-cake",
         "open-ketoan"
       ],
       "sig": "(log?: (msg: string) => void, given?: RunMigrationsOptions): Promise<string[]>",
@@ -3905,7 +3906,6 @@
       "key": "platform/db/paths#PLATFORM_MIGRATIONS_DIR",
       "usedBy": [
         "examples",
-        "open-cake",
         "open-ketoan"
       ],
       "sig": "string",
@@ -4605,8 +4605,7 @@
       "key": "platform/inspect/actions#INSPECTOR_ACTIONS",
       "usedBy": [
         "examples",
-        "open-cake",
-        "open-ketoan"
+        "open-cake"
       ],
       "sig": "readonly AnyActionDef[]",
       "fp": "40ecd92383c7"
@@ -4714,6 +4713,38 @@
       ],
       "sig": "(trx: Transaction<Database>, examined: RawBuilder<unknown>, bad: RawBuilder<unknown>): Promise<{ examined: number; count: number; sample: string[]; }>",
       "fp": "0732c610054f"
+    },
+    {
+      "key": "platform/core/actions#callAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "<T = unknown>(id: string, input: unknown, auth: AuthContext): Promise<T>",
+      "fp": "f5a4118e39a5"
+    },
+    {
+      "key": "platform/core/settings#checkSettingValue",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(valueType: string, v: unknown): string",
+      "fp": "448ade14383c"
+    },
+    {
+      "key": "platform/core/shared-views#SHARED_VIEWS_ACTIONS",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "readonly AnyActionDef[]",
+      "fp": "40ecd92383c7"
+    },
+    {
+      "key": "platform/core/shared-views#sharedViewsSaveAction",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "ActionDef<ZodObject<{ screen: ZodString; name: ZodString; search: ZodString; scope: ZodDefault<ZodEnum<{ tenant: \"tenant\"; branch: \"branch\"; }>>; branchId: ZodOptional<ZodString>; roles: ZodOptional<ZodArray<ZodString>>; }, $strip>, ZodObject<{ views: ZodArray<ZodObject<{ name: ZodString; search: ZodString; roles: ZodOptional<ZodArray<ZodString>>; by: ZodOptional<ZodString>; at: ZodOptional<ZodString>; }, $strip>>; }, $strip>>",
+      "fp": "3edacd62e110"
     },
     {
       "key": "web-shell/action-client#ActionRoutes",
