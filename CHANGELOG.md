@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.13] — 2026-12-24
+
+<!-- [2026-12-24 09:28 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.13 -->
+Over 0.9.12. Ships the lane-2 public-surface work for apps: `@bizcity/web-shell` joins the public-surface snapshot (VFER-024 batch E, ADR-0025 D5b), ten `@bizcity/platform` / `@bizcity/contracts` names that open-ketoan already imports are declared public, and ADR-0026 sets one safe boundary for rich text in web-shell. Also: the app-migration receipt records the core commit of the bundle (L-238), `trust-scoreboard --run` stops when the lean-code analyzers are missing (L-239), and six lean-code findings are removed by splitting functions (no behaviour change). No new core migration, no breaking API change (`tools/api-surface.mjs --check`: 121 subpaths, 0 breaking); upgrade by changing the pins.
+
 <!-- [2026-12-24 03:46 PM Johnny Chu - Chu Hoàng Anh] LEAN-L1 -->
 - **Lean-code: six new findings in lane-1 code removed by splitting functions, no behaviour change.** `newCoreMigrations` and `receiptProblem` (release-migration receipt), `silkMetrics` (phase receipts) and `offerCarry` (workspace duty) now delegate to small helpers; error texts are unchanged. `kiem-lean-code` new findings 77 → 71.
 
