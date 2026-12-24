@@ -9,8 +9,8 @@ keywords: [PS-01, độ trễ, slo, chậm, p95, latency, performance]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 77ebbfe829156fa9108ee21d5bdf2c0f8c8459a2
-updated: 2026-12-22
+commit: 171de1ace6b02cbffe5a42c98e456a6d9bb10855
+updated: 2026-12-24
 origin: retrospective
 spec: proposed
 implementation: partial
