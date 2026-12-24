@@ -7,6 +7,7 @@
  * hàm / hằng = kiểu đầy đủ; interface / class = danh sách thành phần + chữ ký gọi / dựng. Đường dẫn máy trong tên kiểu chuẩn hoá về `packages/...`.
  *
  *   node tools/be-mat.mjs --ghi     ghi docs/trust/be-mat-cong-khai.json (lane T duyệt danh sách; đổi có chủ ý = ghi lại + changelog lý do)
+ *   node tools/be-mat.mjs --ghi --chi-goi web-shell   chỉ ghi lại mục của MỘT gói, giữ nguyên mục các gói khác ([2026-12-22 03:50 PM Võ Hoàng] VFER-024 (ADR-0025 D5b))
  *   node tools/be-mat.mjs --check   MẤT (tên không còn) · ĐỔI (chữ ký khác) · CHƯA KHAI (app dùng mà chưa có trong bề mặt) ⇒ thoát 1
  * Cần `pnpm -r build` trước (đọc dist/*.d.ts).
  */
@@ -114,15 +115,20 @@ if (isMain) {
     const gone = entries.filter((e) => e.sig == null);
     // [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 11 — giữ changelog cũ; ghi lại bề mặt đã có ⇒ BẮT BUỘC --ly-do "<lý do>" (đổi chữ ký có chủ ý phải có người duyệt, ghi vết); các khoá đổi / mất / thêm được ghi cùng.
     const old = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { changelog: [], entries: [] };
-    const next = entries.filter((e) => e.sig != null);
+    // [2026-12-22 03:50 PM Võ Hoàng] VFER-024 (ADR-0025 D5b) — --chi-goi <gói>: chỉ thay mục của gói đó; mục gói khác giữ nguyên chữ ký đã duyệt (không ghi lại cả bề mặt vì một gói) (đóng góp)
+    const gi = process.argv.indexOf('--chi-goi');
+    const chiGoi = gi > 0 ? process.argv[gi + 1] : null;
+    const cuaGoi = (e) => !chiGoi || e.key.startsWith(`${chiGoi}/`);
+    const next = [...old.entries.filter((e) => !cuaGoi(e)), ...entries.filter((e) => e.sig != null && cuaGoi(e))].sort((x, y) => x.key.localeCompare(y.key));
     const oldFp = new Map(old.entries.map((e) => [e.key, e.fp]));
     const diff = { them: next.filter((e) => !oldFp.has(e.key)).map((e) => e.key), doi: next.filter((e) => oldFp.has(e.key) && oldFp.get(e.key) !== e.fp).map((e) => e.key), mat: old.entries.filter((e) => !next.some((n) => n.key === e.key)).map((e) => e.key) };
     const li = process.argv.indexOf('--ly-do');
     const lyDo = li > 0 ? process.argv[li + 1] : '';
     if (old.entries.length && (diff.doi.length || diff.mat.length) && !lyDo) { console.log(`Bề mặt đã có ${old.entries.length} mục; ghi lại làm ĐỔI ${diff.doi.length} · MẤT ${diff.mat.length} ⇒ cần --ly-do "<lý do duyệt>". KẾT LUẬN: KHÔNG ĐẠT`); process.exit(1); }
     const changelog = [...(old.changelog ?? [])];
-    if (old.entries.length && (diff.them.length || diff.doi.length || diff.mat.length)) changelog.push({ date: new Date().toISOString().slice(0, 10), reason: lyDo || 'thêm tên mới (app mới import)', them: diff.them.length, doi: diff.doi.length, doiVD: diff.doi.slice(0, 12), mat: diff.mat });
-    writeFileSync(OUT, JSON.stringify({ _note: 'Bề mặt công khai của lõi (TE0-6) — hạt giống từ import THẬT của app (tools/be-mat.mjs --ghi). Lane T duyệt; đổi chữ ký có chủ ý = ghi lại với --ly-do (ghi vào changelog). Mục sig null = app import tên không còn ở lõi.', apps: Object.keys(refs).length ? refs : undefined, changelog, entries: next }, null, 2) + '\n');
+    if (old.entries.length && (diff.them.length || diff.doi.length || diff.mat.length)) changelog.push({ date: new Date().toISOString().slice(0, 10), reason: lyDo || 'thêm tên mới (app mới import)', them: diff.them.length, doi: diff.doi.length, doiVD: diff.doi.slice(0, 12), mat: diff.mat, ...(chiGoi ? { goi: chiGoi, nguon: refs } : {}) });
+    writeFileSync(OUT, JSON.stringify({ _note: 'Bề mặt công khai của lõi (TE0-6) — hạt giống từ import THẬT của app (tools/be-mat.mjs --ghi). Lane T duyệt; đổi chữ ký có chủ ý = ghi lại với --ly-do (ghi vào changelog). Mục sig null = app import tên không còn ở lõi.', apps: chiGoi ? old.apps : Object.keys(refs).length ? refs : undefined, // --chi-goi: mục gói khác vẫn đo ở nguồn cũ ⇒ giữ `apps` cũ, nguồn mới ghi trong changelog
+       changelog, entries: next }, null, 2) + '\n');
     console.log(`đã ghi ${entries.length - gone.length} mục vào docs/trust/be-mat-cong-khai.json${gone.length ? ` (bỏ ${gone.length} mục app import mà lõi không còn: ${gone.map((e) => e.key).join(', ')})` : ''}`);
     process.exit(0);
   }

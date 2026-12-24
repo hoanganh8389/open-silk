@@ -10,8 +10,9 @@ export function walk(d, out = []) {
   for (const n of readdirSync(d)) { if (n === 'node_modules' || n === 'dist') continue; const p = path.join(d, n); if (statSync(p).isDirectory()) walk(p, out); else if (/\.(ts|tsx|mts|mjs)$/.test(n)) out.push(p); }
   return out;
 }
-/** `<base>.ts` hoặc `<base>/index.ts`. */
-export const resolveTs = (base) => [base + '.ts', path.join(base, 'index.ts')].find((c) => existsSync(c)) ?? null;
+// [2026-12-22 03:50 PM Võ Hoàng] VFER-024 (ADR-0025 D5b) — web-shell viết bằng .tsx ⇒ tìm cả .tsx (đóng góp)
+/** `<base>.ts` / `.tsx` hoặc `<base>/index.ts` / `index.tsx`. */
+export const resolveTs = (base) => [base + '.ts', base + '.tsx', path.join(base, 'index.ts'), path.join(base, 'index.tsx')].find((c) => existsSync(c)) ?? null;
 
 /** Bộ đọc tên export (theo chữ, theo `export *` tương đối và `export * from '@bizcity/contracts'`) của lõi ở `core`. */
 export function makeExportNames(core) {
@@ -32,8 +33,9 @@ export function makeExportNames(core) {
 // [2026-12-10 08:58 PM Johnny Chu - Chu Hoàng Anh] L-167 (DK-080 D11) — `@ketoan/contracts` là gói CỦA open-ketoan (packages/accounting-contracts trong repo app) từ 0.8.0-beta.3, lõi thôi phát hành
 //   `@bizcity/accounting-contracts`. Coi nó là gói lõi làm be-mat báo 62 tên "app dùng tên lõi không còn" giả (đo trên open-ketoan dev 96904ee1).
 /** Gói lõi mà một import trỏ tới. */
-export const corePkgOf = (spec) => (spec === '@bizcity/platform' ? 'platform' : 'contracts');
-const IMPORT_RE = /import\s+(?:type\s+)?(\{[^}]*\})?[^'"]*?from\s+['"](@bizcity\/platform|@bizcity\/contracts)(\/[^'"]*)?['"]/g;
+// [2026-12-22 03:50 PM Võ Hoàng] VFER-024 (ADR-0025 D5b) — quét cả import `@bizcity/web-shell` để gói giao diện vào ảnh bề mặt công khai (trước đây 0 tên web-shell; đổi props không bị bắt) (đóng góp)
+export const corePkgOf = (spec) => (spec === '@bizcity/platform' ? 'platform' : spec === '@bizcity/web-shell' ? 'web-shell' : 'contracts');
+const IMPORT_RE = /import\s+(?:type\s+)?(\{[^}]*\})?[^'"]*?from\s+['"](@bizcity\/platform|@bizcity\/contracts|@bizcity\/web-shell)(\/[^'"]*)?['"]/g;
 
 /**
  * Mọi import của app vào lõi: [{ spec, pkg, sub, names[], from }] — `sub` không có đuôi .js, 'index' khi import gốc gói.

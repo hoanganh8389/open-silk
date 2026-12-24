@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-22 03:54 PM Võ Hoàng] VFER-024 (ADR-0025 D5b) (đóng góp) -->
+- **Public surface (VFER-024, ADR-0025 proposed; lane T reviews the list):** `@bizcity/web-shell` is now part of `docs/trust/be-mat-cong-khai.json`. The shared import scanner (`tools/lib/import-scan.mjs`) also follows `@bizcity/web-shell` imports and finds `.tsx` sources; 96 names the apps really import were added with their signatures, so a changed prop type now shows as `ĐỔI` in `node tools/be-mat.mjs --check`. `be-mat --ghi --chi-goi <package>` rewrites the entries of one package and keeps the reviewed entries of the others.
+
 <!-- [2026-12-24 10:29 AM Johnny Chu - Chu Hoàng Anh] RECEIPT-CORE (L-238) -->
 - **App-migration receipt records the core commit of the bundle (L-238).** `migration-app-tren-ung-vien --tgz <dir>` now takes `coreCommit` from `<dir>/release-manifest.json` (`source.commit`, marked `coreCommitFrom: "ban-ke"`) instead of the checkout the tool runs from; without a manifest it falls back to the checkout (`"checkout"`). `kiem-ban-phat-hanh` rejects a new receipt whose core commit differs from the bundle's; older receipts without `coreCommitFrom` are still bound by the sha256 of every package.
 
