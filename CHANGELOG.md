@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-25 07:53 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL24-3 -->
+- **Drafts: `core.draft.candidates` lists who a draft can be handed to (YC-L1-BL24-3).** `GET /api/v1/me/drafts/:id/candidates?permission=…` returns active users of the unit, other than the caller, who may do `permission` at the draft's place: the same check `core.draft.handover` makes, so a picker built on it never offers someone the handover will refuse. Only the owner can ask (anyone else gets NOT_FOUND). Returns id and name only; `q` searches name or email, `limit` ≤ 50, `truncated` when more may exist. Added to `DRAFT_ACTIONS`; additive.
+
 ## [0.9.14] — 2026-12-25
 
 <!-- [2026-12-25 10:48 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.14 -->

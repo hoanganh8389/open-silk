@@ -79,6 +79,22 @@ test('FR71 chứng từ gốc đã đổi thì báo để so sánh', { skip }, a
   assert.equal((await goi(D.draftGetAction, { id: A.id, currentRev: 'r6' }, ai(1))).data.sourceChanged, true);
 });
 
+// [2026-12-25 07:52 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL24-3 — danh sách người nhận đã lọc theo quyền ở nơi của phiếu (UAT82); cùng kết quả với phép kiểm của bàn giao
+test('YC-L1-BL24-3 người nhận: chỉ người làm được bước ở nơi của phiếu, không có chủ phiếu, không có đơn vị khác', { skip }, async () => {
+  const cand = (input, who = 1) => goi(D.draftCandidatesAction, { id: A.id, permission: 'documents:write', ...input }, ai(who));
+  const ids = async (input = {}) => (await cand(input)).data.items.map((x) => x.id).sort();
+  assert.deepEqual(await ids(), ['2', '3', '6'], 'người 4 chỉ xem, người 5 có quyền ở chi nhánh 8 không phải 7, người 11 ở đơn vị khác');
+  assert.deepEqual((await cand({})).data.items.find((x) => x.id === '6'), { id: '6', name: 'u6@l112.vn' }, 'chỉ id và tên');
+  assert.deepEqual(await ids({ permission: 'documents:read' }), ['2', '3', '4', '5', '6'], 'quyền xem: ai trong đơn vị cũng có');
+  assert.deepEqual(await ids({ q: 'u6' }), ['6']);
+  assert.deepEqual(await ids({ q: '%' }), [], 'ký tự đại diện trong ô tìm là chữ thường');
+  const mot = (await cand({ limit: 1 })).data;
+  assert.equal(mot.items.length, 1); assert.equal(mot.truncated, true);
+  assert.equal((await cand({})).data.truncated, false);
+  assert.equal(await ma(cand({}, 2)), 'NOT_FOUND', 'người không phải chủ phiếu');
+  assert.equal(await ma(goi(D.draftCandidatesAction, { id: A.id, permission: 'documents:write' }, ai(11, t2))), 'NOT_FOUND', 'đơn vị khác');
+});
+
 test('FR82 bàn giao: chỉ cho người làm được bước đó ở nơi của phiếu; người nhận bấm nhận thì phiếu mới chuyển', { skip }, async () => {
   const h = (to, permission = 'documents:write') => goi(D.draftHandoverAction, { id: A.id, to, permission }, ai(1));
   assert.equal(await ma(h('1')), 'VALIDATION_ERROR', 'không giao cho chính mình');

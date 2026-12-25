@@ -142,6 +142,38 @@ export const draftHandoverAction = defineAction({
   },
 });
 
+// [2026-12-25 07:51 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL24-3 — danh sách người nhận bàn giao đã lọc theo quyền ở nơi của phiếu (cùng phép kiểm với core.draft.handover; UAT82)
+const CANDIDATE_SCAN = 2000;
+/**
+ * `core.draft.candidates` — people the caller may hand their draft to: active users of the unit, other than the caller, who may do `permission`
+ * at the draft's place (the same check `core.draft.handover` makes). Only the owner can ask; anyone else gets NOT_FOUND. Returns id and name only.
+ * At most 2000 users are checked per call; `truncated` says some were not, so narrow with `q`.
+ * @bizcity-role DOC DAT
+ */
+export const draftCandidatesAction = defineAction({
+  id: 'core.draft.candidates', title: 'Người nhận bàn giao phiếu làm dở', permission: 'documents:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ id: ID, permission: z.string().regex(/^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$/), q: z.string().trim().max(64).optional(), limit: z.coerce.number().int().min(1).max(50).default(20) }),
+  output: z.object({ items: z.array(z.object({ id: z.string(), name: z.string() })), truncated: z.boolean() }),
+  expose: { http: { method: 'GET', path: '/api/v1/me/drafts/:id/candidates' }, mcp: false, ai: 'deny' },
+  async handler(ctx, { id, permission, q, limit }) {
+    const owner = me(ctx.actor.id);
+    const tx = any(ctx.data.tx);
+    const cur = await tx.selectFrom('document_drafts').select(['branch_id', 'warehouse_id']).where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).where('owner_user_id', '=', owner).executeTakeFirst();
+    if (!cur) throw Errors.notFound(`phiếu làm dở ${id}`);
+    const place = { branchId: cur.branch_id ?? null, warehouseId: cur.warehouse_id ?? null };
+    let query = tx.selectFrom('users').select(['id', 'full_name']).where('tenant_id', '=', ctx.tenant.id).where('is_active', '=', true).where('id', '<>', owner);
+    if (q) { const like = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`; query = query.where((eb: any) => eb.or([eb('full_name', 'ilike', like), eb('email', 'ilike', like)])); }
+    const rows = await query.orderBy('full_name').orderBy('id').limit(CANDIDATE_SCAN + 1).execute();
+    const items: { id: string; name: string }[] = [];
+    let i = 0;
+    for (; i < Math.min(rows.length, CANDIDATE_SCAN) && items.length < limit; i++) {
+      const u = rows[i] as Record<string, unknown>;
+      if (await canUserDo(ctx.tenant.id, String(u.id), permission as never, place, 'operate', ctx.data.tx as never)) items.push({ id: String(u.id), name: String(u.full_name ?? '') });
+    }
+    return { items, truncated: items.length >= limit ? i < rows.length : rows.length > CANDIDATE_SCAN };
+  },
+});
+
 /**
  * `core.draft.accept` — the person a draft was handed to takes it over; only then does the draft move.
  * @bizcity-role DOC DAT
@@ -167,4 +199,4 @@ export const draftAcceptAction = defineAction({
  * Every `core.draft.*` action, to mount on an app.
  * @bizcity-role DOC INT
  */
-export const DRAFT_ACTIONS: readonly AnyActionDef[] = [draftSaveAction, draftMineAction, draftGetAction, draftDiscardAction, draftHandoverAction, draftAcceptAction] as AnyActionDef[];
+export const DRAFT_ACTIONS: readonly AnyActionDef[] = [draftSaveAction, draftMineAction, draftGetAction, draftDiscardAction, draftHandoverAction, draftAcceptAction, draftCandidatesAction] as AnyActionDef[];
