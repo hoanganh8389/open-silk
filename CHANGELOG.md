@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-25 10:41 PM Johnny Chu - Chu Hoàng Anh] I723 -->
+- **`@bizcity/module-sdk` exports the entity, screen and document-type helpers (#723).** `defineEntity`, `field`, `defineScreen`, `defineDocumentType`, `registerDocumentType` and their types (`EntityDef`, `EntityInput`, `ScreenDef`, `ScreenInput`, `DocumentTypeDef`, `DocumentOp`). A module that declares an entity, a screen or a document type now imports only the SDK (SC-STD-7; open-kiot P1-11). Re-exports only: same functions as `@bizcity/platform`, no behaviour change. `registerDocumentType` still has its side effect (it registers the permissions of a document type when the module loads).
+
 ## [0.9.15] — 2026-12-25
 
 <!-- [2026-12-25 08:45 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.15 -->
