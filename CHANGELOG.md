@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-25 10:50 PM Johnny Chu - Chu Hoàng Anh] SSO-HAN -->
+- **Sessions opened from an external system can have an app-set lifetime (SSO-HAN, migration 0036).** `issueExternalSession({ maxLifetimeSeconds })` (whole seconds, at least 60) sets one end time for the whole session family, stored in `user_sessions.family_expires_at`. Every `core.auth.refresh` copies it to the rotated row, so neither the refresh token nor the 30-minute access token outlives it; after it, refresh answers `AUTH_SESSION_REVOKED`. It can only shorten a session: the effective end is the earlier of `AUTH_POLICY` and this time. Left out, nothing changes (column `NULL`). The evidence of `core.auth.external` records the value. `refreshExpiresAt` takes an optional third argument (the family end) and `signSession` an optional `{ expiresAtSec }`; existing calls behave as before. Asked by open-ketoan S028-17 (two-hour sessions from the admin site).
+
 <!-- [2026-12-25 10:41 PM Johnny Chu - Chu Hoàng Anh] I723 -->
 - **`@bizcity/module-sdk` exports the entity, screen and document-type helpers (#723).** `defineEntity`, `field`, `defineScreen`, `defineDocumentType`, `registerDocumentType` and their types (`EntityDef`, `EntityInput`, `ScreenDef`, `ScreenInput`, `DocumentTypeDef`, `DocumentOp`). A module that declares an entity, a screen or a document type now imports only the SDK (SC-STD-7; open-kiot P1-11). Re-exports only: same functions as `@bizcity/platform`, no behaviour change. `registerDocumentType` still has its side effect (it registers the permissions of a document type when the module loads).
 

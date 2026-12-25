@@ -142,3 +142,60 @@ test('bằng chứng core.auth.external: nguồn + số quyền, không email / 
   const all = JSON.stringify((await q("SELECT * FROM audit_logs WHERE action = 'core.auth.external'")).rows);
   assert.ok(!all.includes('sso@a.vn') && !all.includes('documents:read') && !all.includes(r.accessToken), 'không lộ');
 });
+
+// [2026-12-25 10:47 PM Johnny Chu - Chu Hoàng Anh] SSO-HAN — hạn phiên do app đặt (maxLifetimeSeconds, 0036): mốc của cả họ phiên, làm mới không vượt, chỉ rút ngắn được.
+const secOf = (s) => Math.floor(new Date(s).getTime() / 1000);
+const rowOfSsn = async (ssn) => (await q('SELECT family_id, expires_at, family_expires_at FROM user_sessions WHERE id = $1', [ssn])).rows[0];
+
+test('SSO-HAN refreshExpiresAt: mốc của họ chỉ rút ngắn, bỏ trống như cũ', () => {
+  const s = 1_000_000;
+  assert.equal(P.refreshExpiresAt(s, s), P.refreshExpiresAt(s, s, null));
+  assert.equal(P.refreshExpiresAt(s, s, s + 120), s + 120);
+  assert.equal(P.refreshExpiresAt(s, s, s + 10 * 365 * 86400), P.refreshExpiresAt(s, s), 'mốc xa hơn chính sách ⇒ không kéo dài');
+});
+
+test('SSO-HAN mở phiên có maxLifetimeSeconds: lưu mốc của họ; vé làm mới và vé truy cập không vượt mốc', { skip }, async () => {
+  const t0 = Math.floor(Date.now() / 1000);
+  const r = await A.issueExternalSession({ tenantId: tA, userId: 1, source: 'wp-sso', perms: ['documents:read'], transport: 'body', maxLifetimeSeconds: 120 });
+  const p = payload(r.accessToken);
+  const row = await rowOfSsn(p.ssn);
+  const end = secOf(row.family_expires_at);
+  assert.ok(end >= t0 + 120 && end <= t0 + 125, `mốc ≈ lúc mở + 120 giây (${end - t0})`);
+  assert.ok(secOf(r.refreshExpiresAt) <= end, 'vé làm mới không vượt mốc');
+  assert.ok(secOf(row.expires_at) <= end);
+  assert.ok(p.exp <= end, 'vé truy cập (30 phút) bị cắt theo mốc');
+  assert.ok(secOf(r.expiresAt) <= end);
+  const ev = (await q("SELECT after_data FROM audit_logs WHERE action = 'core.auth.external' AND object_id = $1", [p.ssn])).rows[0].after_data;
+  assert.equal(ev.maxLifetimeSeconds, 120, 'bằng chứng ghi hạn đã đặt');
+});
+
+test('SSO-HAN làm mới trước hạn: được, mốc của họ giữ nguyên trên dòng xoay; sau hạn ⇒ 401 AUTH_SESSION_REVOKED', { skip }, async () => {
+  const r1 = await A.issueExternalSession({ tenantId: tA, userId: 1, source: 'wp-sso', perms: ['documents:read'], transport: 'body', maxLifetimeSeconds: 600 });
+  const row1 = await rowOfSsn(payload(r1.accessToken).ssn);
+  const r2 = await call('POST', '/api/v1/auth/refresh', { body: { refreshToken: r1.refreshToken } });
+  assert.equal(r2.statusCode, 200, r2.body);
+  const d2 = r2.json().data;
+  const row2 = await rowOfSsn(payload(d2.accessToken).ssn);
+  assert.equal(String(row2.family_id), String(row1.family_id), 'cùng họ');
+  assert.equal(secOf(row2.family_expires_at), secOf(row1.family_expires_at), 'mốc đi theo khi xoay, không dời');
+  assert.ok(secOf(d2.refreshExpiresAt) <= secOf(row1.family_expires_at), 'làm mới không vượt mốc');
+  // Thời gian trôi qua mốc: dời mốc và hạn của dòng đang dùng về quá khứ (như đồng hồ đã chạy qua).
+  await q("UPDATE user_sessions SET family_expires_at = now() - interval '1 second', expires_at = now() - interval '1 second' WHERE family_id = $1 AND revoked_at IS NULL", [row1.family_id]);
+  const r3 = await call('POST', '/api/v1/auth/refresh', { body: { refreshToken: d2.refreshToken } });
+  assert.equal(r3.statusCode, 401, r3.body);
+  assert.equal(r3.json().error.details?.reason, 'AUTH_SESSION_REVOKED', r3.body);
+});
+
+test('SSO-HAN không kéo dài: maxLifetimeSeconds lớn hơn chính sách ⇒ hạn như phiên thường', { skip }, async () => {
+  const t0 = Math.floor(Date.now() / 1000);
+  const r = await A.issueExternalSession({ tenantId: tA, userId: 1, source: 'wp-sso', transport: 'body', maxLifetimeSeconds: 10 * 365 * 86400 });
+  assert.ok(secOf(r.refreshExpiresAt) <= P.refreshExpiresAt(t0, t0) + 5, 'không vượt AUTH_POLICY');
+  const plain = await A.issueExternalSession({ tenantId: tA, userId: 1, source: 'wp-sso', transport: 'body' });
+  assert.equal((await rowOfSsn(payload(plain.accessToken).ssn)).family_expires_at, null, 'bỏ trống ⇒ NULL như trước');
+});
+
+test('SSO-HAN maxLifetimeSeconds sai ⇒ VALIDATION_ERROR (dưới 60, không nguyên, chuỗi)', async () => {
+  for (const v of [59, 0, -5, 90.5, '120']) {
+    assert.equal(await reasonOf(A.issueExternalSession({ tenantId: 1, userId: 1, source: 'wp-sso', maxLifetimeSeconds: v })), 'VALIDATION_ERROR', String(v));
+  }
+});

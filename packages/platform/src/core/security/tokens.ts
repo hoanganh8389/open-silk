@@ -44,12 +44,13 @@ export const ACCESS_TOKEN_SECONDS = 30 * 60;
  * Sign an HS256 session JWT for the claims, bound to the current site; expires after `ACCESS_TOKEN_SECONDS` when `ssn` is set, else after `JWT_TTL_HOURS`.
  * @bizcity-role GRD
  */
-export async function signSession(claims: SessionClaims): Promise<string> {
+// [2026-12-25 10:47 PM Johnny Chu - Chu Hoàng Anh] SSO-HAN — expiresAtSec: vé truy cập không sống quá mốc của họ phiên (Unix giây); bỏ trống ⇒ như cũ
+export async function signSession(claims: SessionClaims, opts?: { expiresAtSec?: number }): Promise<string> {
   return new SignJWT({ tid: claims.tid, sid: currentSiteId(), role: claims.role, name: claims.name, sv: claims.sv ?? 0, ...(claims.perms ? { perms: claims.perms } : {}), ...(claims.ssn ? { ssn: claims.ssn } : {}) })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(claims.sub)
     .setIssuedAt()
-    .setExpirationTime(claims.ssn ? `${ACCESS_TOKEN_SECONDS}s` : `${env.JWT_TTL_HOURS}h`)
+    .setExpirationTime(opts?.expiresAtSec !== undefined ? opts.expiresAtSec : claims.ssn ? `${ACCESS_TOKEN_SECONDS}s` : `${env.JWT_TTL_HOURS}h`)
     .sign(secret());
 }
 

@@ -234,6 +234,13 @@
       "reversible": true,
       "sha256": "51a46cb367c822b6beae91e9da6e37bc05d4c6c5d2d9c70cbce9fda38912f4e2",
       "down": "down/0035_platform_khoa_thuc_the_gach_ngang.sql"
+    },
+    {
+      "file": "0036_platform_han_ho_phien.sql",
+      "since": "0.9.16",
+      "reversible": true,
+      "sha256": "01fb1846ab51c7e040a41d008a77edd8cfc1b270e2cd4c86047a15d77626ac8e",
+      "down": "down/0036_platform_han_ho_phien.sql"
     }
   ]
 }

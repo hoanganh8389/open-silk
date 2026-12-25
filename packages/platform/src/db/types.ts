@@ -635,6 +635,8 @@ export interface UserSessionsTable {
   ip_prefix: ColumnType<string | null, string | null | undefined, string | null>;
   // [2026-12-11 01:07 PM Johnny Chu - Chu Hoàng Anh] SSO-CORE-1 — 0026: quyền do hệ thống ngoài cấp, lưu theo phiên
   granted_perms: ColumnType<string[] | null, string[] | null | undefined, string[] | null>;
+  // [2026-12-25 10:47 PM Johnny Chu - Chu Hoàng Anh] SSO-HAN — 0036: mốc hết hạn của cả họ phiên do app đặt (issueExternalSession maxLifetimeSeconds); NULL = theo AUTH_POLICY
+  family_expires_at?: TsNull; // tuỳ chọn: thêm cột không làm vỡ kiểu DB của app đã dựng từ UserSessionsTable
   step_up_at: TsNull;
   second_factor_at: TsNull;
 }
