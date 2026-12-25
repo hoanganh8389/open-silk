@@ -435,6 +435,14 @@
       "doi": 0,
       "doiVD": [],
       "mat": []
+    },
+    {
+      "date": "2026-12-25",
+      "reason": "PHÁT HÀNH 0.9.15: khai 4 tên web-shell/workspace-model open-ketoan dev đã dùng (workspaceTransport, WorkspaceTransport, createWorkspaceSession, WorkspaceSession) mà bề mặt chưa có; tên app không còn import giữ nguyên (như 0.9.10)",
+      "them": 4,
+      "doi": 0,
+      "doiVD": [],
+      "mat": []
     }
   ],
   "entries": [
@@ -5782,6 +5790,38 @@
       ],
       "sig": "({ tokens }: { tokens?: boolean; }): ReactElement<any, string | JSXElementConstructor<any>>",
       "fp": "db1a7ea65363"
+    },
+    {
+      "key": "web-shell/workspace-model#createWorkspaceSession",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(transport: WorkspaceTransport, opts?: { businessDate?: string; timers?: { set(fn: () => void, ms: number): unknown; clear(t: unknown): void; }; newKey?: () => string; }): WorkspaceSession",
+      "fp": "4457597a9006"
+    },
+    {
+      "key": "web-shell/workspace-model#WorkspaceSession",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "{ close: () => void; getState: () => WorkspaceState; handle: () => SeatHandle; loadBlock: (block: string) => Promise<void>; onWipe: (fn: () => void) => () => void; open: () => Promise<void>; read: (action: string, input?: Record<string, unknown>) => Promise<any>; setUser: (userId: string) => Promise<void>; subscribe: (fn: () => void) => () => void; switchSeat: (seat: string, machine?: string) => Promise<void> }",
+      "fp": "5b47ace04570"
+    },
+    {
+      "key": "web-shell/workspace-model#workspaceTransport",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(routes?: ActionRoutes, opts?: HttpCallOptions): WorkspaceTransport",
+      "fp": "042978c06aa2"
+    },
+    {
+      "key": "web-shell/workspace-model#WorkspaceTransport",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "type = (action: string, input: Record<string, unknown>, opts: { seat: string; signal: AbortSignal; idempotencyKey?: string; }) => Promise<any>",
+      "fp": "e8f133026d35"
     }
   ]
 }
