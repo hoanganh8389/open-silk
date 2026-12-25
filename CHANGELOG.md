@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.14] — 2026-12-25
+
+<!-- [2026-12-25 10:48 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.14 -->
+Over 0.9.13. Adds an optional bank fee to `cash_transfer` (L1-13), so an app can record the fee a bank withholds when QR money arrives (open-ketoan BL-18 / UAT43). Also: an action refused for a missing permission now names that permission in the 403 and `defineDuty` checks `type` and `titleKey` when declared (L1-C23), `trust-scoreboard --run` stops when a test step needs a pg_dump container that is not running (TRUST-PG), and lesson receipts can be committed so a lesson reaches LL4 without CI. No new core migration, no breaking API change; upgrade by changing the pins.
+
 <!-- [2026-12-25 10:37 AM Johnny Chu - Chu Hoàng Anh] L1-13 -->
 - **Contracts:** `cash_transfer` accepts an optional `fee` (positive): the bank fee withheld when the money arrives. `totals.total` stays the amount that arrives; the sending side gives up `total + fee`. The core only states the fact; the expense account is the app's posting rule. Documents without it are unchanged (K1).
 

@@ -427,6 +427,14 @@
       "doi": 0,
       "doiVD": [],
       "mat": []
+    },
+    {
+      "date": "2026-12-25",
+      "reason": "PHÁT HÀNH 0.9.14: khai 3 tên open-ketoan main đã dùng từ L1-C23 (defineDuty, findDuty, reevaluateDuties) mà bề mặt chưa có; tên app không còn import giữ nguyên (như 0.9.10)",
+      "them": 3,
+      "doi": 0,
+      "doiVD": [],
+      "mat": []
     }
   ],
   "entries": [
@@ -3807,6 +3815,22 @@
       "fp": "74321f8d9ade"
     },
     {
+      "key": "platform/core/workspace/registry#defineDuty",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(def: DutyDef): DutyDef",
+      "fp": "426334143978"
+    },
+    {
+      "key": "platform/core/workspace/registry#findDuty",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(type: string): DutyDef",
+      "fp": "a072fc4a9a99"
+    },
+    {
       "key": "platform/core/workspace/seats#openWorkspace",
       "usedBy": [
         "open-ketoan"
@@ -4709,6 +4733,14 @@
       ],
       "sig": "ActionDef<ZodObject<{ key: ZodOptional<ZodString>; }, $strip>, ZodObject<{ screens: ZodArray<ZodRecord<ZodString, ZodUnknown>>; disabled: ZodOptional<ZodArray<ZodObject<{ key: ZodString; module: ZodString; }, $strip>>>; }, $strip>>",
       "fp": "47d978db5959"
+    },
+    {
+      "key": "platform/entity/workspace-duty#reevaluateDuties",
+      "usedBy": [
+        "open-ketoan"
+      ],
+      "sig": "(tx: Db, tenantId: string, which: { ids?: readonly string[]; businessDate?: string; type?: string; place?: { type: \"branch\" | \"warehouse\" | \"org_unit\" | \"tenant\"; id?: string; }; }, actor: string): Promise<ReevaluateResult>",
+      "fp": "165a13e5bbcd"
     },
     {
       "key": "platform/entity/workspace#WORKSPACE_SEAT_KEY",

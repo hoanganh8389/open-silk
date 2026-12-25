@@ -3,5 +3,5 @@ message: If you use this software, please cite it as below.
 title: "Open Silk (repo open-silk, lõi chạy @bizcity/*)"
 authors:
   - name: "Johnny Chu - Chu Hoàng Anh"
-version: "0.9.13"
+version: "0.9.14"
 license: GPL-2.0-or-later
