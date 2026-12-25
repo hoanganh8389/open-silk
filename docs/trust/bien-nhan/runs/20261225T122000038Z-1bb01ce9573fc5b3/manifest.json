@@ -1,0 +1,84 @@
+{
+  "schema": "bizcity_verification_run@1",
+  "run_id": "20261225T122000038Z-1bb01ce9573fc5b3",
+  "repo": "open-ketoan",
+  "scope": {
+    "mode": "full",
+    "name": "bl-08-kiem-cheo"
+  },
+  "kind": "test",
+  "runner": "vitest",
+  "runner_version": "v24.15.0",
+  "source": {
+    "commit": "70de1a3ecf87c8f7600e717d20abef6557888325",
+    "dirty": false,
+    "lock_digest": "sha256:95b91937ae9d684260416a7a9ffd1d25e8a2b687ffbc81f70a374e8995065f08",
+    "core_version": "0.9.13"
+  },
+  "recipe": {
+    "command": [
+      "npx",
+      "vitest",
+      "run",
+      "modules/pos/test/bl-08-kiem-cheo.test.ts",
+      "--reporter=default",
+      "--reporter=junit",
+      "--outputFile.junit=../junit-bl-08-kiem-cheo.xml"
+    ],
+    "missing": [
+      "config_digest",
+      "test_digest",
+      "fixture_digest",
+      "source_digest"
+    ]
+  },
+  "environment": {
+    "type": "local",
+    "os": "win32",
+    "arch": "x64",
+    "runtime": "node v24.15.0"
+  },
+  "started_at": "2026-12-25T12:20:00.038Z",
+  "finished_at": "2026-12-25T12:20:06.232Z",
+  "duration_ms": 6179,
+  "status": "PASS",
+  "exit_code": 0,
+  "counts": {
+    "level": "case",
+    "total": 5,
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "todo": 0,
+    "cancelled": 0
+  },
+  "metrics": [],
+  "artifacts": [
+    {
+      "path": "artifacts/junit.xml",
+      "media_type": "application/xml",
+      "sha256": "sha256:b1219d4ba0c554c36770c73c63b078e11c93af69ed0353f0fbf073666d86b935",
+      "bytes": 1787,
+      "visibility": "private",
+      "availability": "present"
+    },
+    {
+      "path": "artifacts/output.log",
+      "media_type": "text/plain",
+      "sha256": "sha256:8142f828db37c1f14044bb9171045dd5d06d671d0cda7f02148111198b651df4",
+      "bytes": 633,
+      "visibility": "private",
+      "availability": "present"
+    }
+  ],
+  "relations": {
+    "failure_refs": [
+      "L-234"
+    ]
+  },
+  "provenance": {
+    "type": "machine",
+    "tool": "@bizcity/testing/evidence",
+    "tool_version": "0.9.13"
+  }
+}
