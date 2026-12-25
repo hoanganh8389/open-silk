@@ -205,6 +205,37 @@
       "provenance": "LOCAL",
       "at": "2026-12-25T03:47:14Z",
       "note": "Vitest, hàm thuần, không cần CSDL. Đọc với --kho open-ketoan=<thư mục> (FL-XR-CP). Tệp thứ hai của Cách phòng (apps/api/test/bl-08-im-lang.test.ts, cần CSDL) chưa có đối chứng"
+    },
+    {
+      "failureId": "open-silk:L-212",
+      "test": "packages/platform/test/stab-rs03-worker-isolation.test.mjs",
+      "testSha": "492841ff4a01d91beb89dd87f54ff5cfd02735a8d617d4eb88e237a28fdf59f3",
+      "commit": "27e501c71638e8e1e1d2eb464e5766c04aa337cb",
+      "mutation": {
+        "file": "packages/platform/test/stab-rs03-worker-isolation.test.mjs",
+        "change": "bỏ bản sửa 41f0416b trong tệp test (git apply -R): ca âm RS-03 lại giết theo lịch sinh từ seed (20–250 ms sau READY) thay vì theo tín hiệu CLAIM của đột biến, và bỏ điều kiện \"phép thử không rỗng\" — lỗi nằm ở chính test; mã sản phẩm không đổi"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 5,
+        "pass": 0,
+        "fail": 5,
+        "failed": [
+          "STAB RS-03 negative: (60 sự kiện, 12 lần giết) đột biến đánh dấu \"đã nhận\" bằng kết nối tự commit ⇒ bản bị giết để lại dấu, sự kiện thường bị bỏ — thuộc tính bắt được"
+        ],
+        "first_counterexample": "STAB_SEED=20261216 (và 7, 99, 3, 20270101): phải bắt đúng lý do (sự kiện thường bị bỏ): null — đột biến lọt qua"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 5,
+        "pass": 5,
+        "fail": 0
+      },
+      "db": true,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T04:17:28Z",
+      "note": "Cả hai lượt cùng điều kiện tải của L-212: 5 seed chạy song song cùng lúc (TEST_DB_SUFFIX riêng mỗi seed), --test-name-pattern=negative, Postgres 16 riêng; số đếm là tổng 5 tiến trình. Không có tải thì tệp cũ có thể xanh — lỗi chỉ hiện khi máy bận. Thêm 14 vòng bận CPU thì tệp cũ vẫn đỏ đúng lý do 5/5 nhưng tệp hiện tại vượt hạn 240 s của test, nên mức tải đó không dùng làm đối chứng. Phần RC-02 (stab-crash-durability) chưa có đối chứng"
     }
   ]
 }
