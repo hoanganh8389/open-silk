@@ -173,6 +173,38 @@
       "provenance": "LOCAL",
       "at": "2026-12-25T03:41:00Z",
       "note": "Số đếm của STAB_SEED=7. STAB_SEED=3 cũng đỏ trên tệp cũ (systematic + negative, 1/3 đạt) và xanh 3/3 trên tệp hiện tại. Giờ lượt ghi theo phút kết thúc (±1 phút)"
+    },
+    {
+      "failureId": "open-silk:L-234",
+      "test": "open-ketoan:modules/pos/test/bl-08-kiem-cheo.test.ts",
+      "testSha": "1d6bc75a52379a7827d9644c0fac62dc6c6b5c8bea3d36602a0b4d268e044a5b",
+      "commit": "3eae3c477ff9d36cf82fe497070eb48455184ef8",
+      "mutation": {
+        "file": "open-ketoan:modules/pos/api/domain/data-completeness.ts",
+        "change": "đúng dòng sửa của open-ketoan #2379: `const known = input.shifts.filter((s) => vnDate(s.openedAt) <= date)` trở lại lọc cửa sổ 30 ngày `d >= windowFrom && d <= date` — cửa hàng im lặng quá cửa sổ lại biến mất khỏi mẫu số",
+        "base": "3eae3c477"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 5,
+        "pass": 4,
+        "fail": 1,
+        "failed": [
+          "cửa hàng im lặng QUÁ cửa sổ (ca cuối cách 31 ngày) vẫn là cửa hàng phải gửi, không biến mất khỏi bảng"
+        ],
+        "first_counterexample": "r.expected: expected 1 to be 2"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 5,
+        "pass": 5,
+        "fail": 0
+      },
+      "db": false,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T03:47:14Z",
+      "note": "Vitest, hàm thuần, không cần CSDL. Đọc với --kho open-ketoan=<thư mục> (FL-XR-CP). Tệp thứ hai của Cách phòng (apps/api/test/bl-08-im-lang.test.ts, cần CSDL) chưa có đối chứng"
     }
   ]
 }
