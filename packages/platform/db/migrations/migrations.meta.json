@@ -227,6 +227,13 @@
         "0010_platform_viec_co_han.sql",
         "0033_platform_ban_lam_viec.sql"
       ]
+    },
+    {
+      "file": "0035_platform_khoa_thuc_the_gach_ngang.sql",
+      "since": "0.9.15",
+      "reversible": true,
+      "sha256": "51a46cb367c822b6beae91e9da6e37bc05d4c6c5d2d9c70cbce9fda38912f4e2",
+      "down": "down/0035_platform_khoa_thuc_the_gach_ngang.sql"
     }
   ]
 }
