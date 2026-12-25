@@ -80,6 +80,162 @@
       "red": {"exit":1,"tests":9,"pass":7,"fail":2,"failed":["AC04 a shift from 22:00 to 02:00 at a store that closes its day at 04:00 is one business day","AC04 the context says which calendar was applied, and two days never share a context"]},
       "green": {"exit":0,"tests":9,"pass":9,"fail":0},
       "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T09:34:53Z"
+    },
+    {
+      "failureId": "open-silk:L-213",
+      "test": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+      "testSha": "fed359d28107cb9c2233dda16cd23037a3aa8f42a4af1f443273e3405fea3cd9",
+      "commit": "27e501c71638e8e1e1d2eb464e5766c04aa337cb",
+      "mutation": {
+        "file": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+        "change": "bỏ bản sửa d304529d trong propertyReport (git apply -R): mọi báo cáo lại sinh theo xác suất từng bước, không có nửa số ca dựng sẵn \"đủ điều kiện ĐẠT\" (`good`) — lỗi nằm ở bộ sinh của chính test, nên đột biến là tệp test cũ; mã sản phẩm không đổi"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 6,
+        "pass": 5,
+        "fail": 1,
+        "failed": [
+          "STAB RL-02 systematic: 200 bộ biên nhận + 40 báo cáo releaseCheck sinh từ seed 3 ⇒ bước và kết luận khớp oracle; không gì ngoài PASS đủ thành ĐẠT"
+        ],
+        "first_counterexample": "STAB_SEED=3: cần cả hai kết luận: KHÔNG ĐẠT"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 6,
+        "pass": 6,
+        "fail": 0
+      },
+      "db": false,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T03:36:13Z",
+      "note": "STAB_SEED=3 cả hai lượt (seed ghi ở L-213). Test không cần CSDL; có ssh-keygen nên RL-01 chạy thật, không bỏ qua"
+    },
+    {
+      "failureId": "open-silk:L-211",
+      "test": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+      "testSha": "031147d15a689ec66767d81b4ab13acdfcc08020ff7a1612f6911dbb7f3ef703",
+      "commit": "27e501c71638e8e1e1d2eb464e5766c04aa337cb",
+      "mutation": {
+        "file": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+        "change": "bỏ phần SM-03 của bản sửa 204f1a28 (git apply -R): vị trí lỗi lại rút ngẫu nhiên `int(r, 0, lines)` thay vì chia tầng theo ca `i % 3` — lỗi nằm ở bộ sinh của chính test; mã sản phẩm không đổi"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 6,
+        "pass": 5,
+        "fail": 1,
+        "failed": [
+          "STAB SM-03 systematic: 16 lô, tệp lỗi + điểm lỗi sinh từ seed 99 ⇒ dừng sạch; tiến tiếp trùng CSDL mới"
+        ],
+        "first_counterexample": "STAB_SEED=99: thiếu biến thể fail@end: fail@mid,fail@start"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 6,
+        "pass": 6,
+        "fail": 0
+      },
+      "db": true,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T03:37:37Z",
+      "note": "STAB_SEED=99 cả hai lượt; Postgres 16 riêng, không CI (Actions khoá). Phần SI-02 của cùng bản sửa có đối chứng riêng ở mục sau"
+    },
+    {
+      "failureId": "open-silk:L-211",
+      "test": "packages/platform/test/stab-si02-authorization.test.mjs",
+      "testSha": "9e831b921f0cf05aa59b4d68c4023dbdbea73f8cb8ef64941f14149c2fadb8c3",
+      "commit": "27e501c71638e8e1e1d2eb464e5766c04aa337cb",
+      "mutation": {
+        "file": "packages/platform/test/stab-si02-authorization.test.mjs",
+        "change": "bỏ phần SI-02 của bản sửa 204f1a28 (git apply -R): đột biến lại khác hợp đồng ở hai chỗ (quyền + bỏ `expose`), ca âm chỉ nhận một chiều, vòng lẻ không còn giữ đủ quyền hợp đồng — lỗi nằm ở chính test; mã sản phẩm không đổi"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 3,
+        "pass": 2,
+        "fail": 1,
+        "failed": [
+          "STAB SI-02 negative: đột biến khai nhầm quyền lập phiếu ⇒ thuộc tính bắt được"
+        ],
+        "first_counterexample": "STAB_SEED=7: bắt vì lý do khác: case 24, op create, perms [documents:write], allowed true, code FORBIDDEN"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 3,
+        "pass": 3,
+        "fail": 0
+      },
+      "db": true,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T03:41:00Z",
+      "note": "Số đếm của STAB_SEED=7. STAB_SEED=3 cũng đỏ trên tệp cũ (systematic + negative, 1/3 đạt) và xanh 3/3 trên tệp hiện tại. Giờ lượt ghi theo phút kết thúc (±1 phút)"
+    },
+    {
+      "failureId": "open-silk:L-234",
+      "test": "open-ketoan:modules/pos/test/bl-08-kiem-cheo.test.ts",
+      "testSha": "1d6bc75a52379a7827d9644c0fac62dc6c6b5c8bea3d36602a0b4d268e044a5b",
+      "commit": "3eae3c477ff9d36cf82fe497070eb48455184ef8",
+      "mutation": {
+        "file": "open-ketoan:modules/pos/api/domain/data-completeness.ts",
+        "change": "đúng dòng sửa của open-ketoan #2379: `const known = input.shifts.filter((s) => vnDate(s.openedAt) <= date)` trở lại lọc cửa sổ 30 ngày `d >= windowFrom && d <= date` — cửa hàng im lặng quá cửa sổ lại biến mất khỏi mẫu số",
+        "base": "3eae3c477"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 5,
+        "pass": 4,
+        "fail": 1,
+        "failed": [
+          "cửa hàng im lặng QUÁ cửa sổ (ca cuối cách 31 ngày) vẫn là cửa hàng phải gửi, không biến mất khỏi bảng"
+        ],
+        "first_counterexample": "r.expected: expected 1 to be 2"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 5,
+        "pass": 5,
+        "fail": 0
+      },
+      "db": false,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T03:47:14Z",
+      "note": "Vitest, hàm thuần, không cần CSDL. Đọc với --kho open-ketoan=<thư mục> (FL-XR-CP). Tệp thứ hai của Cách phòng (apps/api/test/bl-08-im-lang.test.ts, cần CSDL) chưa có đối chứng"
+    },
+    {
+      "failureId": "open-silk:L-212",
+      "test": "packages/platform/test/stab-rs03-worker-isolation.test.mjs",
+      "testSha": "492841ff4a01d91beb89dd87f54ff5cfd02735a8d617d4eb88e237a28fdf59f3",
+      "commit": "27e501c71638e8e1e1d2eb464e5766c04aa337cb",
+      "mutation": {
+        "file": "packages/platform/test/stab-rs03-worker-isolation.test.mjs",
+        "change": "bỏ bản sửa 41f0416b trong tệp test (git apply -R): ca âm RS-03 lại giết theo lịch sinh từ seed (20–250 ms sau READY) thay vì theo tín hiệu CLAIM của đột biến, và bỏ điều kiện \"phép thử không rỗng\" — lỗi nằm ở chính test; mã sản phẩm không đổi"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 5,
+        "pass": 0,
+        "fail": 5,
+        "failed": [
+          "STAB RS-03 negative: (60 sự kiện, 12 lần giết) đột biến đánh dấu \"đã nhận\" bằng kết nối tự commit ⇒ bản bị giết để lại dấu, sự kiện thường bị bỏ — thuộc tính bắt được"
+        ],
+        "first_counterexample": "STAB_SEED=20261216 (và 7, 99, 3, 20270101): phải bắt đúng lý do (sự kiện thường bị bỏ): null — đột biến lọt qua"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 5,
+        "pass": 5,
+        "fail": 0
+      },
+      "db": true,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T04:17:28Z",
+      "note": "Cả hai lượt cùng điều kiện tải của L-212: 5 seed chạy song song cùng lúc (TEST_DB_SUFFIX riêng mỗi seed), --test-name-pattern=negative, Postgres 16 riêng; số đếm là tổng 5 tiến trình. Không có tải thì tệp cũ có thể xanh — lỗi chỉ hiện khi máy bận. Thêm 14 vòng bận CPU thì tệp cũ vẫn đỏ đúng lý do 5/5 nhưng tệp hiện tại vượt hạn 240 s của test, nên mức tải đó không dùng làm đối chứng. Phần RC-02 (stab-crash-durability) chưa có đối chứng"
     }
   ]
 }
