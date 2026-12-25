@@ -255,11 +255,12 @@ export function loginOutcome(a: LoginFacts): LoginOutcome {
 /* ── 6. Vé làm mới (§11) ── */
 
 /**
- * Return a refresh token's expiry: the earlier of the family's absolute lifetime end and now plus the idle timeout (Unix seconds).
+ * Return a refresh token's expiry: the earlier of the family's absolute lifetime end, now plus the idle timeout and, when set, the family end the app chose (Unix seconds).
  * @bizcity-role GRD
  */
-export const refreshExpiresAt = (familyStartSec: number, nowSec: number): number =>
-  Math.min(familyStartSec + AUTH_POLICY.refreshAbsoluteSeconds, nowSec + AUTH_POLICY.refreshIdleSeconds);
+// [2026-12-25 10:47 PM Johnny Chu - Chu Hoàng Anh] SSO-HAN — familyEndSec: mốc của họ phiên do app đặt (0036); chỉ rút ngắn được, bỏ trống ⇒ như cũ
+export const refreshExpiresAt = (familyStartSec: number, nowSec: number, familyEndSec?: number | null): number =>
+  Math.min(familyStartSec + AUTH_POLICY.refreshAbsoluteSeconds, nowSec + AUTH_POLICY.refreshIdleSeconds, familyEndSec ?? Number.POSITIVE_INFINITY);
 
 /**
  * Reason a refresh token was revoked: rotated, logout, logout_all, refresh_reused, expired, user_state, admin or password_changed.

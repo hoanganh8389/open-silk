@@ -443,6 +443,16 @@
       "doi": 0,
       "doiVD": [],
       "mat": []
+    },
+    {
+      "date": "2026-12-25",
+      "reason": "SSO-HAN (yêu cầu I → R 2026-12-20, open-ketoan S028-17): signSession thêm tham số thứ 2 tuỳ chọn opts.expiresAtSec để vé truy cập không vượt mốc của họ phiên; lời gọi cũ không đổi",
+      "them": 0,
+      "doi": 1,
+      "doiVD": [
+        "platform/core/security/tokens#signSession"
+      ],
+      "mat": []
     }
   ],
   "entries": [
@@ -3313,8 +3323,8 @@
         "open-cake",
         "open-ketoan"
       ],
-      "sig": "(claims: SessionClaims): Promise<string>",
-      "fp": "9a4adb115206"
+      "sig": "(claims: SessionClaims, opts?: { expiresAtSec?: number; }): Promise<string>",
+      "fp": "5e043a874cf8"
     },
     {
       "key": "platform/core/security/tokens#verifySession",

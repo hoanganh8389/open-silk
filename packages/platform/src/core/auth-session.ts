@@ -211,25 +211,29 @@ function accessClaims(u: SessionUser, sessionId: string, perms: string[] | null)
  * Tạo một dòng user_sessions + vé truy cập (ssn) + vé làm mới. `family` có ⇒ dòng xoay (cùng họ, cùng đầu họ).
  * @bizcity-role GRD DAT
  */
-export async function issueSession(tx: Db, ctx: Pick<ActionContext, 'http'>, u: SessionUser, transport: 'cookie' | 'body', family?: { id: string; startedSec: number }): Promise<{ result: LoginResult; sessionId: string }> {
+// [2026-12-25 10:47 PM Johnny Chu - Chu Hoàng Anh] SSO-HAN — family.endsSec / opts.familyEndsSec: mốc hết hạn của cả họ phiên do app đặt (0036), chép sang dòng xoay; vé làm mới và vé truy cập không vượt mốc
+export async function issueSession(tx: Db, ctx: Pick<ActionContext, 'http'>, u: SessionUser, transport: 'cookie' | 'body', family?: { id: string; startedSec: number; endsSec?: number | null }, opts?: { familyEndsSec?: number | null }): Promise<{ result: LoginResult; sessionId: string }> {
   const perms = u.granted_perms ?? null;
   const now = P.unixSec();
   const raw = P.newRawToken();
   const famStart = family?.startedSec ?? now;
-  const exp = P.refreshExpiresAt(famStart, now);
+  const famEnd = family ? family.endsSec ?? null : opts?.familyEndsSec ?? null;
+  const exp = P.refreshExpiresAt(famStart, now, famEnd);
+  const accessExp = Math.min(now + ACCESS_TOKEN_SECONDS, exp);
   const { ua, ipp } = clientOf(ctx);
   const row = await tx.insertInto('user_sessions').values({
     tenant_id: u.tenant_id, user_id: u.id, refresh_hash: P.tokenHash(raw), family_id: family?.id ?? randomUUID(), family_started_at: new Date(famStart * 1000),
     session_version: u.session_version, expires_at: new Date(exp * 1000), user_agent: ua, ip_prefix: ipp, granted_perms: perms,
+    family_expires_at: famEnd === null ? null : new Date(famEnd * 1000),
   }).returning('id').executeTakeFirstOrThrow();
   const sessionId = String(row.id);
-  const accessToken = await signSession(accessClaims(u, sessionId, perms));
+  const accessToken = await signSession(accessClaims(u, sessionId, perms), accessExp < now + ACCESS_TOKEN_SECONDS ? { expiresAtSec: accessExp } : undefined);
   const useCookie = transport === 'cookie' && !!ctx.http;
   if (useCookie) setRefreshCookie(ctx, raw, exp - now);
   return {
     sessionId,
     result: {
-      accessToken, expiresAt: iso(now + ACCESS_TOKEN_SECONDS), ...(useCookie ? {} : { refreshToken: raw }), refreshExpiresAt: iso(exp),
+      accessToken, expiresAt: iso(accessExp), ...(useCookie ? {} : { refreshToken: raw }), refreshExpiresAt: iso(exp),
       user: { id: u.id, email: u.email, fullName: u.full_name, role: u.role }, mustChangePassword: u.must_change_password,
     },
   };

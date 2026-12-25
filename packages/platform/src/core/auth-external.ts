@@ -17,6 +17,7 @@ import type { ActionHttp } from './actions.js';
 import { writeEvidence } from './audit.js';
 import { AppError } from './errors.js';
 import { authError, enterTenant, issueSession, type LoginResult } from './auth-session.js';
+import { unixSec } from './security/auth-policy.js';
 
 const PERM = /^[A-Za-z0-9_.:*-]{1,120}$/;
 const SOURCE = /^[a-z0-9][a-z0-9._-]{0,39}$/;
@@ -44,6 +45,9 @@ export interface ExternalSessionInput {
   requestId?: string;
   /** Chạy trong giao dịch của người gọi; bỏ trống ⇒ lõi mở giao dịch riêng. */
   tx?: Db;
+  // [2026-12-25 10:47 PM Johnny Chu - Chu Hoàng Anh] SSO-HAN — hạn phiên do app đặt (open-ketoan S028-17)
+  /** Thời gian sống tối đa của CẢ họ phiên, tính từ lúc mở (giây, số nguyên ≥ 60). Làm mới không vượt mốc này; chỉ rút ngắn được so với AUTH_POLICY. Bỏ trống ⇒ như phiên thường. */
+  maxLifetimeSeconds?: number;
 }
 
 function invalid(message: string): AppError {
@@ -74,6 +78,9 @@ export async function issueExternalSession(input: ExternalSessionInput): Promise
   const userId = String(input.userId);
   if (!/^[0-9]+$/.test(tenantId) || !/^[0-9]+$/.test(userId)) throw invalid('tenantId / userId phải là số');
   const perms = normalizeGrantedPerms(input.perms);
+  // [2026-12-25 10:47 PM Johnny Chu - Chu Hoàng Anh] SSO-HAN — số nguyên ≥ 60; mốc tính lúc mở phiên, lưu ở user_sessions.family_expires_at (0036)
+  const life = input.maxLifetimeSeconds;
+  if (life !== undefined && (!Number.isInteger(life) || life < 60)) throw invalid('maxLifetimeSeconds phải là số nguyên giây, tối thiểu 60');
   const ctx = { http: input.http ?? null };
   const transport = input.transport ?? (input.http ? 'cookie' : 'body');
 
@@ -87,12 +94,12 @@ export async function issueExternalSession(input: ExternalSessionInput): Promise
     const { result, sessionId } = await issueSession(tx, ctx, {
       id: String(u.id), tenant_id: String(u.tenant_id), email: u.email, full_name: u.full_name, role: u.role,
       session_version: Number(u.session_version), must_change_password: u.must_change_password, granted_perms: perms,
-    }, transport);
+    }, transport, undefined, life === undefined ? undefined : { familyEndsSec: unixSec() + life });
     // Bằng chứng: không email, không vé, không danh sách quyền (chỉ số lượng).
     await writeEvidence(tx, {
       tenantId, actor: `user:${u.id}`, actorKind: 'user', action: 'core.auth.external', moduleId: 'core', objectType: 'session', objectId: sessionId,
       subject: `session:${sessionId}`, ...(input.requestId ? { requestId: input.requestId } : {}), result: { ok: true },
-      after: { session: sessionId, transport, source: input.source, grantedPerms: perms === null ? null : perms.length },
+      after: { session: sessionId, transport, source: input.source, grantedPerms: perms === null ? null : perms.length, ...(life === undefined ? {} : { maxLifetimeSeconds: life }) },
     });
     return result;
   };
