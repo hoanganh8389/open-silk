@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="STAB RL-01 positive: bộ 0.9.1 đã ký, không sửa ⇒ nhận; lật một byte tgz ⇒ không nhận" time="0.240063" classname="test" file=".\packages\cli\test\stab-rl01-rl02-release.test.mjs"/>
+	<testcase name="STAB RL-01 systematic: 35 bộ phát hành, cách sửa sinh từ seed 20261216 ⇒ chỉ bộ nguyên vẹn + đúng chữ ký được nhận" time="3.462316" classname="test" file=".\packages\cli\test\stab-rl01-rl02-release.test.mjs"/>
+	<testcase name="STAB RL-01 negative: đột biến cổng nhận bỏ bước chữ ký ⇒ giả mạo nhất quán lọt, thuộc tính bắt được" time="0.402688" classname="test" file=".\packages\cli\test\stab-rl01-rl02-release.test.mjs"/>
+	<testcase name="STAB RL-02 positive: một lượt PASS đủ ⇒ pass; cùng lượt có một ca bỏ qua ⇒ không pass" time="0.000794" classname="test" file=".\packages\cli\test\stab-rl01-rl02-release.test.mjs"/>
+	<testcase name="STAB RL-02 systematic: 200 bộ biên nhận + 40 báo cáo releaseCheck sinh từ seed 20261216 ⇒ bước và kết luận khớp oracle; không gì ngoài PASS đủ thành ĐẠT" time="4.593932" classname="test" file=".\packages\cli\test\stab-rl01-rl02-release.test.mjs"/>
+	<testcase name="STAB RL-02 negative: đột biến bộ phán bỏ qua số ca bỏ qua ⇒ lượt có ca bỏ qua thành pass, thuộc tính bắt được" time="0.000923" classname="test" file=".\packages\cli\test\stab-rl01-rl02-release.test.mjs"/>
+	<!-- tests 6 -->
+	<!-- suites 0 -->
+	<!-- pass 6 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 9301.9015 -->
+</testsuites>
