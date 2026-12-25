@@ -63,6 +63,16 @@ export { Errors, AppError } from '@bizcity/platform/core/errors';
 /** Nạp `<loại>.workflow.yaml` (`loadWorkflow(new URL('./x.workflow.yaml', import.meta.url))`); `wf.plan(doc, transition, workflowActor(...))` quyết được chuyển không. */
 export { loadWorkflow, parseWorkflow, Workflow, STATUS_GROUPS } from '@bizcity/platform/core/workflow';
 export type { WorkflowDoc, WorkflowActor, WorkflowStep, StatusGroup } from '@bizcity/platform/core/workflow';
+// [2026-12-25 10:39 PM Johnny Chu - Chu Hoàng Anh] I723 — module khai thực thể / màn / loại chứng từ chỉ cần import SDK (#723, open-kiot P1-11, SC-STD-7); chỉ re-export, không đổi hành vi
+export { defineEntity, field } from '@bizcity/platform/entity/entity';
+export type { EntityDef, EntityInput } from '@bizcity/platform/entity/entity';
+export { defineScreen } from '@bizcity/platform/entity/screen';
+export type { ScreenDef, ScreenInput } from '@bizcity/platform/entity/screen';
+export { defineDocumentType } from '@bizcity/platform/core/document-spine';
+export type { DocumentTypeDef } from '@bizcity/platform/core/document-spine';
+/** Khai quyền cho từng thao tác chứng từ của một loại (đọc / tạo / huỷ / xuất). Có hiệu ứng: ghi vào sổ quyền lúc nạp module — gọi một lần cạnh `defineDocumentType`. */
+export { registerDocumentType } from '@bizcity/platform/core/auth';
+export type { DocumentOp } from '@bizcity/platform/core/auth';
 export type { ErrorCode } from '@bizcity/contracts';
 // [2026-12-10 12:12 AM Johnny Chu - Chu Hoàng Anh] DU-I5 / DU-I2 — Universal Item Framework qua mặt tiền SDK (module không import @bizcity/platform/core/*):
 //   khai loại vật phẩm, cổng năng lực / chuyển, cổng ghi bước, sự kiện bước, Item Serial (định danh từng đơn vị, ADR-0017).
