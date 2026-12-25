@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="STAB DI-03 positive: dòng khớp tổng ⇒ nhận, tổng lưu đúng; lệch 1 ⇒ từ chối, không có dòng" time="0.334100" classname="test" file=".\packages\platform\test\stab-di03-data-invariants.test.mjs"/>
+	<testcase name="STAB DI-03 systematic: 60 chứng từ sinh từ seed 20261216 (khớp / lệch 1 / lệch nhiều / dòng âm / số lẻ) khớp oracle BigInt; ràng buộc + dãy số liền" time="7.747765" classname="test" file=".\packages\platform\test\stab-di03-data-invariants.test.mjs"/>
+	<testcase name="STAB DI-03 negative: đột biến quên truyền dòng ⇒ chứng từ lệch được nhận, thuộc tính bắt được" time="0.359581" classname="test" file=".\packages\platform\test\stab-di03-data-invariants.test.mjs"/>
+	<!-- tests 3 -->
+	<!-- suites 0 -->
+	<!-- pass 3 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 12717.7783 -->
+</testsuites>

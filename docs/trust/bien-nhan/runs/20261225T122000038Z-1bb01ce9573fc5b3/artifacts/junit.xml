@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="5" failures="0" errors="0" time="2.885">
+    <testsuite name="modules/pos/test/bl-08-kiem-cheo.test.ts" timestamp="2026-12-25T12:20:06.143Z" hostname="<host>" tests="5" failures="0" errors="0" skipped="0" time="0.0200983">
+        <testcase classname="modules/pos/test/bl-08-kiem-cheo.test.ts" name="BL-08 kiểm chéo — quy mô và ranh giới &gt; đối chứng: 99/100 cửa hàng đã gửi ⇒ đúng một cửa hàng thiếu, số tổng chưa gồm nơi đó" time="0.0169992">
+        </testcase>
+        <testcase classname="modules/pos/test/bl-08-kiem-cheo.test.ts" name="BL-08 kiểm chéo — quy mô và ranh giới &gt; đối chứng: ranh giới ngày giờ VN — 23:30 VN (16:30Z) thuộc ngày D, 00:30 VN hôm sau (17:30Z) KHÔNG thuộc ngày D" time="0.0005661">
+        </testcase>
+        <testcase classname="modules/pos/test/bl-08-kiem-cheo.test.ts" name="BL-08 kiểm chéo — quy mô và ranh giới &gt; đối chứng: đúng ngày thứ WINDOW_DAYS của cửa sổ vẫn được tính là cửa hàng phải gửi" time="0.0003758">
+        </testcase>
+        <testcase classname="modules/pos/test/bl-08-kiem-cheo.test.ts" name="BL-08 kiểm chéo — quy mô và ranh giới &gt; cửa hàng im lặng QUÁ cửa sổ (ca cuối cách 31 ngày) vẫn là cửa hàng phải gửi, không biến mất khỏi bảng" time="0.0003813">
+        </testcase>
+        <testcase classname="modules/pos/test/bl-08-kiem-cheo.test.ts" name="BL-08 kiểm chéo — quy mô và ranh giới &gt; im lặng lâu nhưng đã ngừng hoạt động, hoặc ca đầu tiên mở SAU ngày D ⇒ không phải gửi" time="0.0002552">
+        </testcase>
+    </testsuite>
+</testsuites>

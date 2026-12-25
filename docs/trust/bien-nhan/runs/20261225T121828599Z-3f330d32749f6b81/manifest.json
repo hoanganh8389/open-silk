@@ -1,0 +1,85 @@
+{
+  "schema": "bizcity_verification_run@1",
+  "run_id": "20261225T121828599Z-3f330d32749f6b81",
+  "repo": "open-silk",
+  "scope": {
+    "mode": "full",
+    "name": "stab-si02-authorization"
+  },
+  "kind": "test",
+  "runner": "node:test",
+  "runner_version": "v24.15.0",
+  "source": {
+    "commit": "eb3a1be617a9d6dace842725cdf4b372877d1a05",
+    "dirty": false,
+    "lock_digest": "sha256:848453b5345758ac6fe80fff5e6ff68cfc60eff18508a3eda931dfc8ca38cf0f",
+    "core_version": "0.9.13"
+  },
+  "recipe": {
+    "command": [
+      "node",
+      "--test",
+      "--test-reporter=spec",
+      "--test-reporter-destination=stdout",
+      "--test-reporter=junit",
+      "--test-reporter-destination=../junit-stab-si02-authorization.xml",
+      "packages/platform/test/stab-si02-authorization.test.mjs"
+    ],
+    "missing": [
+      "config_digest",
+      "test_digest",
+      "fixture_digest",
+      "source_digest"
+    ]
+  },
+  "environment": {
+    "type": "local",
+    "os": "win32",
+    "arch": "x64",
+    "runtime": "node v24.15.0",
+    "db_engine": "postgres"
+  },
+  "started_at": "2026-12-25T12:18:28.599Z",
+  "finished_at": "2026-12-25T12:19:29.852Z",
+  "duration_ms": 61245,
+  "status": "PASS",
+  "exit_code": 0,
+  "counts": {
+    "level": "case",
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "todo": 0,
+    "cancelled": 0
+  },
+  "metrics": [],
+  "artifacts": [
+    {
+      "path": "artifacts/junit.xml",
+      "media_type": "application/xml",
+      "sha256": "sha256:6f5c253a5203c4c03cbb7934a1f70696a99557018a2a5fce1e342fd7aad3ffd9",
+      "bytes": 914,
+      "visibility": "private",
+      "availability": "present"
+    },
+    {
+      "path": "artifacts/output.log",
+      "media_type": "text/plain",
+      "sha256": "sha256:ca1a42698615efed2336af71e7a41f948f3d46362fec38ef634f5af73614eb05",
+      "bytes": 498,
+      "visibility": "private",
+      "availability": "present"
+    }
+  ],
+  "relations": {
+    "failure_refs": [
+      "L-211"
+    ]
+  },
+  "provenance": {
+    "type": "machine",
+    "tool": "@bizcity/testing/evidence",
+    "tool_version": "0.9.13"
+  }
+}

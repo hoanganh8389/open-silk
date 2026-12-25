@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="3" failures="0" errors="0" time="45.185">
+    <testsuite name="test/bl-08-im-lang.test.ts" timestamp="2026-12-25T12:24:16.707Z" hostname="<host>" tests="3" failures="0" errors="0" skipped="0" time="22.5212756">
+        <testcase classname="test/bl-08-im-lang.test.ts" name="BL-08 — cửa hàng im lặng lâu vẫn phải gửi (máy chủ) &gt; ca cuối cách 40 ngày ⇒ vẫn bị báo thiếu, kèm lần gửi cuối; nơi đã ngừng, kho, và nơi mở sau ngày D thì không" time="0.0256319">
+        </testcase>
+        <testcase classname="test/bl-08-im-lang.test.ts" name="BL-08 — cửa hàng im lặng lâu vẫn phải gửi (máy chủ) &gt; lọc chi nhánh áp cả cho phần ca cũ" time="0.0199268">
+        </testcase>
+        <testcase classname="test/bl-08-im-lang.test.ts" name="BL-08 — cửa hàng im lặng lâu vẫn phải gửi (máy chủ) &gt; đơn vị khác cùng mã chi nhánh không lẫn sang nhau" time="0.0106051">
+        </testcase>
+    </testsuite>
+</testsuites>

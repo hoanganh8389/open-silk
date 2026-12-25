@@ -1,0 +1,85 @@
+{
+  "schema": "bizcity_verification_run@1",
+  "run_id": "20261225T122240954Z-f7d26e02fabe9ab4",
+  "repo": "open-silk",
+  "scope": {
+    "mode": "full",
+    "name": "stab-ts02-concurrent-transition"
+  },
+  "kind": "test",
+  "runner": "node:test",
+  "runner_version": "v24.15.0",
+  "source": {
+    "commit": "eb3a1be617a9d6dace842725cdf4b372877d1a05",
+    "dirty": false,
+    "lock_digest": "sha256:848453b5345758ac6fe80fff5e6ff68cfc60eff18508a3eda931dfc8ca38cf0f",
+    "core_version": "0.9.13"
+  },
+  "recipe": {
+    "command": [
+      "node",
+      "--test",
+      "--test-reporter=spec",
+      "--test-reporter-destination=stdout",
+      "--test-reporter=junit",
+      "--test-reporter-destination=../junit-stab-ts02-concurrent-transition.xml",
+      "packages/platform/test/stab-ts02-concurrent-transition.test.mjs"
+    ],
+    "missing": [
+      "config_digest",
+      "test_digest",
+      "fixture_digest",
+      "source_digest"
+    ]
+  },
+  "environment": {
+    "type": "local",
+    "os": "win32",
+    "arch": "x64",
+    "runtime": "node v24.15.0",
+    "db_engine": "postgres"
+  },
+  "started_at": "2026-12-25T12:22:40.954Z",
+  "finished_at": "2026-12-25T12:23:00.127Z",
+  "duration_ms": 19157,
+  "status": "PASS",
+  "exit_code": 0,
+  "counts": {
+    "level": "case",
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "todo": 0,
+    "cancelled": 0
+  },
+  "metrics": [],
+  "artifacts": [
+    {
+      "path": "artifacts/junit.xml",
+      "media_type": "application/xml",
+      "sha256": "sha256:49769d5e3ecf71c0ceb4ec1956a4688f1ff072ffff00f45218216da9173f27f6",
+      "bytes": 1065,
+      "visibility": "private",
+      "availability": "present"
+    },
+    {
+      "path": "artifacts/output.log",
+      "media_type": "text/plain",
+      "sha256": "sha256:a99076a200e931183aa67544c724f214130ba5f3b96bea25c6af5a954245e26a",
+      "bytes": 608,
+      "visibility": "private",
+      "availability": "present"
+    }
+  ],
+  "relations": {
+    "failure_refs": [
+      "L-212"
+    ]
+  },
+  "provenance": {
+    "type": "machine",
+    "tool": "@bizcity/testing/evidence",
+    "tool_version": "0.9.13"
+  }
+}

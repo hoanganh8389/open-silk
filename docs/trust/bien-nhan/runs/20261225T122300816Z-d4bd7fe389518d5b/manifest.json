@@ -1,0 +1,85 @@
+{
+  "schema": "bizcity_verification_run@1",
+  "run_id": "20261225T122300816Z-d4bd7fe389518d5b",
+  "repo": "open-silk",
+  "scope": {
+    "mode": "full",
+    "name": "stab-di03-data-invariants"
+  },
+  "kind": "test",
+  "runner": "node:test",
+  "runner_version": "v24.15.0",
+  "source": {
+    "commit": "eb3a1be617a9d6dace842725cdf4b372877d1a05",
+    "dirty": false,
+    "lock_digest": "sha256:848453b5345758ac6fe80fff5e6ff68cfc60eff18508a3eda931dfc8ca38cf0f",
+    "core_version": "0.9.13"
+  },
+  "recipe": {
+    "command": [
+      "node",
+      "--test",
+      "--test-reporter=spec",
+      "--test-reporter-destination=stdout",
+      "--test-reporter=junit",
+      "--test-reporter-destination=../junit-stab-di03-data-invariants.xml",
+      "packages/platform/test/stab-di03-data-invariants.test.mjs"
+    ],
+    "missing": [
+      "config_digest",
+      "test_digest",
+      "fixture_digest",
+      "source_digest"
+    ]
+  },
+  "environment": {
+    "type": "local",
+    "os": "win32",
+    "arch": "x64",
+    "runtime": "node v24.15.0",
+    "db_engine": "postgres"
+  },
+  "started_at": "2026-12-25T12:23:00.816Z",
+  "finished_at": "2026-12-25T12:23:13.705Z",
+  "duration_ms": 12876,
+  "status": "PASS",
+  "exit_code": 0,
+  "counts": {
+    "level": "case",
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "todo": 0,
+    "cancelled": 0
+  },
+  "metrics": [],
+  "artifacts": [
+    {
+      "path": "artifacts/junit.xml",
+      "media_type": "application/xml",
+      "sha256": "sha256:0839a2b1d45c3b857d0c21981fc3099a2e699b701aa2e159ee1fffae1e5d2e41",
+      "bytes": 1009,
+      "visibility": "private",
+      "availability": "present"
+    },
+    {
+      "path": "artifacts/output.log",
+      "media_type": "text/plain",
+      "sha256": "sha256:095327bdae1f7936b3be16db725a5e9131aa778d1cf9da767986154a78ef240b",
+      "bytes": 587,
+      "visibility": "private",
+      "availability": "present"
+    }
+  ],
+  "relations": {
+    "failure_refs": [
+      "L-212"
+    ]
+  },
+  "provenance": {
+    "type": "machine",
+    "tool": "@bizcity/testing/evidence",
+    "tool_version": "0.9.13"
+  }
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="STAB SM-02 positive: áp một lô rồi chạy lại ⇒ không áp nữa, mỗi tệp một dòng log" time="0.284389" classname="test" file=".\packages\platform\test\stab-sm02-sm03-migration-runner.test.mjs"/>
+	<testcase name="STAB SM-02 systematic: 24 thao tác chạy lại / song song / đổi xuống dòng / sửa tệp đã áp / thêm tệp sinh từ seed 20261216 ⇒ mỗi tệp một hiệu ứng, checksum không đổi" time="2.424594" classname="test" file=".\packages\platform\test\stab-sm02-sm03-migration-runner.test.mjs"/>
+	<testcase name="STAB SM-02 negative: đột biến bộ chạy quên ghi sổ ⇒ áp lặp, thuộc tính bắt được" time="0.382819" classname="test" file=".\packages\platform\test\stab-sm02-sm03-migration-runner.test.mjs"/>
+	<testcase name="STAB SM-03 positive: tệp thứ hai lỗi ⇒ tệp đầu áp, tệp lỗi không để lại gì; sửa rồi chạy lại ⇒ đủ" time="0.242227" classname="test" file=".\packages\platform\test\stab-sm02-sm03-migration-runner.test.mjs"/>
+	<testcase name="STAB SM-03 systematic: 16 lô, tệp lỗi + điểm lỗi sinh từ seed 20261216 ⇒ dừng sạch; tiến tiếp trùng CSDL mới" time="9.227094" classname="test" file=".\packages\platform\test\stab-sm02-sm03-migration-runner.test.mjs"/>
+	<testcase name="STAB SM-03 negative: đột biến tệp lỗi có COMMIT giữa chừng ⇒ hiệu ứng nửa vời còn lại, thuộc tính bắt được" time="0.632809" classname="test" file=".\packages\platform\test\stab-sm02-sm03-migration-runner.test.mjs"/>
+	<!-- tests 6 -->
+	<!-- suites 0 -->
+	<!-- pass 6 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 14011.9715 -->
+</testsuites>
