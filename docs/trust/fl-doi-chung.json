@@ -111,6 +111,68 @@
       "provenance": "LOCAL",
       "at": "2026-12-25T03:36:13Z",
       "note": "STAB_SEED=3 cả hai lượt (seed ghi ở L-213). Test không cần CSDL; có ssh-keygen nên RL-01 chạy thật, không bỏ qua"
+    },
+    {
+      "failureId": "open-silk:L-211",
+      "test": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+      "testSha": "031147d15a689ec66767d81b4ab13acdfcc08020ff7a1612f6911dbb7f3ef703",
+      "commit": "27e501c71638e8e1e1d2eb464e5766c04aa337cb",
+      "mutation": {
+        "file": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+        "change": "bỏ phần SM-03 của bản sửa 204f1a28 (git apply -R): vị trí lỗi lại rút ngẫu nhiên `int(r, 0, lines)` thay vì chia tầng theo ca `i % 3` — lỗi nằm ở bộ sinh của chính test; mã sản phẩm không đổi"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 6,
+        "pass": 5,
+        "fail": 1,
+        "failed": [
+          "STAB SM-03 systematic: 16 lô, tệp lỗi + điểm lỗi sinh từ seed 99 ⇒ dừng sạch; tiến tiếp trùng CSDL mới"
+        ],
+        "first_counterexample": "STAB_SEED=99: thiếu biến thể fail@end: fail@mid,fail@start"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 6,
+        "pass": 6,
+        "fail": 0
+      },
+      "db": true,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T03:37:37Z",
+      "note": "STAB_SEED=99 cả hai lượt; Postgres 16 riêng, không CI (Actions khoá). Phần SI-02 của cùng bản sửa có đối chứng riêng ở mục sau"
+    },
+    {
+      "failureId": "open-silk:L-211",
+      "test": "packages/platform/test/stab-si02-authorization.test.mjs",
+      "testSha": "9e831b921f0cf05aa59b4d68c4023dbdbea73f8cb8ef64941f14149c2fadb8c3",
+      "commit": "27e501c71638e8e1e1d2eb464e5766c04aa337cb",
+      "mutation": {
+        "file": "packages/platform/test/stab-si02-authorization.test.mjs",
+        "change": "bỏ phần SI-02 của bản sửa 204f1a28 (git apply -R): đột biến lại khác hợp đồng ở hai chỗ (quyền + bỏ `expose`), ca âm chỉ nhận một chiều, vòng lẻ không còn giữ đủ quyền hợp đồng — lỗi nằm ở chính test; mã sản phẩm không đổi"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 3,
+        "pass": 2,
+        "fail": 1,
+        "failed": [
+          "STAB SI-02 negative: đột biến khai nhầm quyền lập phiếu ⇒ thuộc tính bắt được"
+        ],
+        "first_counterexample": "STAB_SEED=7: bắt vì lý do khác: case 24, op create, perms [documents:write], allowed true, code FORBIDDEN"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 3,
+        "pass": 3,
+        "fail": 0
+      },
+      "db": true,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T03:41:00Z",
+      "note": "Số đếm của STAB_SEED=7. STAB_SEED=3 cũng đỏ trên tệp cũ (systematic + negative, 1/3 đạt) và xanh 3/3 trên tệp hiện tại. Giờ lượt ghi theo phút kết thúc (±1 phút)"
     }
   ]
 }
