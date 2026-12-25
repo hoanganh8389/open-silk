@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+## [0.9.15] — 2026-12-25
+
+<!-- [2026-12-25 08:45 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.15 -->
+Over 0.9.14. Fixes entity keys whose module name has a hyphen (L-250): `defineEntity` accepted `tra-cuu.ho-so`, but the database checks of `entity_activities`, `entity_field_values` and `import_jobs` rejected it, so notes, task assignment, history and background import on such an entity failed with a 500. Also: drafts list who they can be handed to (`core.draft.candidates`, YC-L1-BL24-3). **One new core migration, `0035_platform_khoa_thuc_the_gach_ngang.sql`** (reversible, only relaxes three checks; skips tables an app has not created). No breaking API change; upgrade by changing the pins.
+
+<!-- [2026-12-25 11:45 AM Johnny Chu - Chu Hoàng Anh] L-ENTITY-GACH-NGANG -->
+- **Migration 0035: entity keys may have a hyphen in the module name (L-250).** The checks on `entity_activities.entity_type` (0009), `entity_field_values.entity_type` (0008) and `import_jobs.entity_key` (0020) now match `defineEntity` (`^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*# Changelog
+
+). Existing rows are unchanged. **App that runs 0009 after its own migrations (`runLast`) must run 0035 after it too**, or 0009 recreates the old check (open-ketoan does this).
+
 <!-- [2026-12-25 07:53 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL24-3 -->
 - **Drafts: `core.draft.candidates` lists who a draft can be handed to (YC-L1-BL24-3).** `GET /api/v1/me/drafts/:id/candidates?permission=…` returns active users of the unit, other than the caller, who may do `permission` at the draft's place: the same check `core.draft.handover` makes, so a picker built on it never offers someone the handover will refuse. Only the owner can ask (anyone else gets NOT_FOUND). Returns id and name only; `q` searches name or email, `limit` ≤ 50, `truncated` when more may exist. Added to `DRAFT_ACTIONS`; additive.
 
