@@ -368,6 +368,12 @@ export const cashTransferDocumentSchema = z.object({
   // [2026-12-20 09:42 PM Johnny Chu - Chu Hoàng Anh] L1-13 — mã ca bán do app bán hàng (open-pos) gửi; lõi chỉ giữ, việc đối chiếu ca là của app
   /** Sales shift this money was handed over from, as the sending POS names it. Omit when there is no shift. The core stores it and does not check it. */
   shiftCode: z.string().trim().min(1).max(64).optional(),
+  // [2026-12-25 10:37 AM Johnny Chu - Chu Hoàng Anh] L1-13 — phí ngân hàng giữ lại khi tiền về (BL-18 / UAT43); lõi chỉ nói sự việc, tài khoản chi phí do quy tắc định khoản của app
+  /**
+   * Bank fee withheld from this transfer. `totals.total` is the amount that arrives; the sending side gives up
+   * `totals.total + fee`. Omit when there is no fee. Only states the fact: the expense account comes from the posting rule.
+   */
+  fee: money.positive().optional(),
   totals: z.object({ total: money.positive() }),
 });
 
