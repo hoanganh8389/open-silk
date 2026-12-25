@@ -36,3 +36,19 @@ test('L1-13 dòng sao kê: thiếu trường bắt buộc, số tiền không d�
     assert.equal(bankStatementLineSchema.safeParse({ ...dong, ...bad }).success, false, JSON.stringify(bad));
   }
 });
+
+// [2026-12-25 10:37 AM Johnny Chu - Chu Hoàng Anh] L1-13 — phí ngân hàng giữ lại khi tiền về (gỡ lỗ (b) của BL-18 / UAT43 bên open-ketoan)
+test('L1-13 phiếu nộp tiền không có phí ⇒ vẫn nhận, không tự điền phí', () => {
+  assert.equal(Object.hasOwn(cashTransferDocumentSchema.parse(phieu), 'fee'), false);
+  assert.equal(Object.hasOwn(ingestDocumentSchema.parse(phieu), 'fee'), false);
+});
+
+test('L1-13 phí ngân hàng: giữ đúng số qua cả khuôn nạp chung; tổng vẫn là số tiền về', () => {
+  const r = ingestDocumentSchema.parse({ ...phieu, totals: { total: 995000 }, fee: 5000 });
+  assert.equal(r.fee, 5000);
+  assert.equal(r.totals.total, 995000);
+});
+
+test('L1-13 phí bằng 0, âm, không hữu hạn hoặc không phải số ⇒ từ chối', () => {
+  for (const fee of [0, -1, Infinity, NaN, '5000', null]) assert.equal(cashTransferDocumentSchema.safeParse({ ...phieu, fee }).success, false, String(fee));
+});

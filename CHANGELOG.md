@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-25 10:37 AM Johnny Chu - Chu Hoàng Anh] L1-13 -->
+- **Contracts:** `cash_transfer` accepts an optional `fee` (positive): the bank fee withheld when the money arrives. `totals.total` stays the amount that arrives; the sending side gives up `total + fee`. The core only states the fact; the expense account is the app's posting rule. Documents without it are unchanged (K1).
+
 <!-- [2026-12-24 10:45 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP LL4 (ADR-0016 §8) -->
 - **tools: lesson receipts can be committed, so a lesson can reach LL4 (verified) without CI.** `node tools/cong-bo-bien-nhan.mjs --tu <local ledger> <run_id>` copies a sealed test run from the gitignored local Evidence Ledger into `docs/trust/bien-nhan/`: only the manifest and the JUnit report, only a clean, fully passing `kind: test` run tied to a lesson (`--fl L-xxx`), scanned for secrets and machine paths. `kiem-loi-da-gap` reads that folder by default; `--check` rejects an edited run, a missing index or a private log. First receipts: the two BA-1 test files, so L-228…L-231 are now `verified` (they share those tests). <!-- [2026-12-24 11:38 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP LL4 --> Then the two BA-C4 test files: L-232 and L-242 are `verified` too (`silk.mjs loop`: LL4 6). <!-- [2026-12-24 11:44 PM Johnny Chu - Chu Hoàng Anh] EXP-LOOP LL4 --> L-233 follows with two open-ketoan runs (read with `--kho open-ketoan=<dir>`): LL4 7, every lesson that is at LL3.
 
