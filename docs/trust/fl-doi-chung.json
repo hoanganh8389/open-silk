@@ -80,6 +80,37 @@
       "red": {"exit":1,"tests":9,"pass":7,"fail":2,"failed":["AC04 a shift from 22:00 to 02:00 at a store that closes its day at 04:00 is one business day","AC04 the context says which calendar was applied, and two days never share a context"]},
       "green": {"exit":0,"tests":9,"pass":9,"fail":0},
       "db": true, "node": "v24.15.0", "provenance": "LOCAL", "at": "2026-12-24T09:34:53Z"
+    },
+    {
+      "failureId": "open-silk:L-213",
+      "test": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+      "testSha": "fed359d28107cb9c2233dda16cd23037a3aa8f42a4af1f443273e3405fea3cd9",
+      "commit": "27e501c71638e8e1e1d2eb464e5766c04aa337cb",
+      "mutation": {
+        "file": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+        "change": "bỏ bản sửa d304529d trong propertyReport (git apply -R): mọi báo cáo lại sinh theo xác suất từng bước, không có nửa số ca dựng sẵn \"đủ điều kiện ĐẠT\" (`good`) — lỗi nằm ở bộ sinh của chính test, nên đột biến là tệp test cũ; mã sản phẩm không đổi"
+      },
+      "red": {
+        "exit": 1,
+        "tests": 6,
+        "pass": 5,
+        "fail": 1,
+        "failed": [
+          "STAB RL-02 systematic: 200 bộ biên nhận + 40 báo cáo releaseCheck sinh từ seed 3 ⇒ bước và kết luận khớp oracle; không gì ngoài PASS đủ thành ĐẠT"
+        ],
+        "first_counterexample": "STAB_SEED=3: cần cả hai kết luận: KHÔNG ĐẠT"
+      },
+      "green": {
+        "exit": 0,
+        "tests": 6,
+        "pass": 6,
+        "fail": 0
+      },
+      "db": false,
+      "node": "v24.15.0",
+      "provenance": "LOCAL",
+      "at": "2026-12-25T03:36:13Z",
+      "note": "STAB_SEED=3 cả hai lượt (seed ghi ở L-213). Test không cần CSDL; có ssh-keygen nên RL-01 chạy thật, không bỏ qua"
     }
   ]
 }
