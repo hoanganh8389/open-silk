@@ -116,11 +116,14 @@ It runs these checks, in order:
 
 Then come the app's own checks.
 
-**The doctor changes nothing.**
+**The doctor changes nothing** in the app or the database.
 
 Each check returns `pass`, `warn`, `fail` or `skip`, with a message and a remedy. Exit codes: `0` no failure (warnings allowed) · `1` at least one failure (`--json`: `error.code` = `CLI_DOCTOR_FAILED`, the full report in `error.details`) · `2` usage error.
 
 **Failure ledger.** If the ledger can't be read, or there is no open-silk checkout (`--core` or `OPENSILK_CORE_DIR`), the `ledger` check is a `warn`, never a `pass`.
+
+<!-- [2026-12-26 12:30 PM Johnny Chu - Chu Hoàng Anh] GROW-DOCTOR -->
+**Support line.** When the report is clean (no `fail`, no `warn`) and the output goes to a person's terminal, the doctor prints one extra line, once: an invitation to star open-silk or report an issue, with a plain link. It is never printed with `--json`, when stdout is not a terminal, when `CI` is set, or when `OPENSILK_NO_SUPPORT=1`. It does not change the report, the exit code or the JSON, and makes no network call. The only thing written is a "shown" mark in your user config folder (`$XDG_CONFIG_HOME`, `%APPDATA%` or `~/.config` → `opensilk/support-seen.json`), outside the app; if it can't be written, nothing breaks.
 
 **App checks.** Add them with `package.json` `"bizcity": { "doctor": "./bizcity.doctor.mjs" }`, which exports `CHECKS: [{ id, title, run(ctx) }]`. An id that clashes with a core check is refused.
 

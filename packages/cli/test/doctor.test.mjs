@@ -6,11 +6,11 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as netServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { csdlTrong, skip, tenCsdl } from '../../platform/test/_csdl.mjs';
 
@@ -77,6 +77,27 @@ test('doctor theo vòng đời triển khai: trống → migrate → cài; khôn
   assert.equal(ok.res.ok, true); assert.deepEqual(ok.res.data.summary, { pass: 10, warn: 0, fail: 0, skip: 0 });
   const human = cli(['doctor'], { DB_SET_ROLE: ROLE }, { json: false });
   assert.equal(human.status, 0); assert.match(human.out, /✓ Modules installed with matching code/); assert.match(human.out, /10 pass · 0 warn · 0 fail · 0 skip — OK/);
+  // [2026-12-26 12:16 PM Johnny Chu - Chu Hoàng Anh] GROW-DOCTOR — dòng lời mời: tiến trình thật (stdout là ống, không TTY) ⇒ im, không ghi dấu; main() với terminal ⇒ in một lần, báo cáo giữ nguyên
+  const cfg = mkdtempSync(path.join(tmpdir(), 'grow-doctor-'));
+  const seen = path.join(cfg, 'opensilk', 'support-seen.json');
+  const piped = cli(['doctor'], { DB_SET_ROLE: ROLE, XDG_CONFIG_HOME: cfg, CI: undefined, OPENSILK_NO_SUPPORT: undefined }, { json: false });
+  assert.equal(piped.status, 0); assert.doesNotMatch(piped.out, /OPENSILK_NO_SUPPORT|star it/); assert.equal(existsSync(seen), false, 'không TTY ⇒ không ghi dấu');
+  // một tiến trình mỗi lượt như CLI thật; chỉ khác bin ở chỗ báo stdout là terminal (isTTY: true) — ống của spawnSync không phải TTY
+  const MAIN = pathToFileURL(path.join(HERE, '..', 'src', 'cli.mjs')).href;
+  const tty = async (args, extra = {}) => { const e = { ...env, DB_SET_ROLE: ROLE, XDG_CONFIG_HOME: cfg }; delete e.CI; delete e.OPENSILK_NO_SUPPORT; Object.assign(e, extra);
+    const code = `const { main } = await import(${JSON.stringify(MAIN)}); process.exitCode = await main(${JSON.stringify(args)}, { env: process.env, cwd: process.cwd(), stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s), isTTY: true });`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: APP, env: e, encoding: 'utf8', timeout: 180_000 });
+    return { code: r.status, out: r.stdout + r.stderr }; };
+  const quiet = await tty(['doctor'], { OPENSILK_NO_SUPPORT: '1' });
+  assert.equal(quiet.code, 0, quiet.out); assert.doesNotMatch(quiet.out, /star it/, 'OPENSILK_NO_SUPPORT=1 ⇒ im');
+  const asJson = await tty(['doctor', '--json']);
+  assert.equal(asJson.code, 0, asJson.out); assert.equal(asJson.out.trim().split('\n').length, 1, '--json ⇒ đúng một dòng JSON'); assert.doesNotMatch(asJson.out, /star it/);
+  const first = await tty(['doctor']);
+  assert.equal(first.code, 0); assert.match(first.out, /10 pass · 0 warn · 0 fail · 0 skip — OK\n\n {2}Built in the open by the OpenSilk maintainers — star it or report an issue: https:\/\/github\.com\/hoanganh8389\/open-silk\n {2}\(hide: OPENSILK_NO_SUPPORT=1\)\n$/);
+  assert.ok(existsSync(seen));
+  const second = await tty(['doctor']);
+  assert.equal(second.code, 0); assert.doesNotMatch(second.out, /star it/, 'lần hai không in');
+  rmSync(cfg, { recursive: true, force: true });
 
   // mã module đổi sau khi cài, cùng phiên bản, production ⇒ fail (MODULE_IMMUTABLE)
   // [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-23 — sửa trên BẢN SAO (trong packages/cli/test để @bizcity/* phân giải), không sửa fixture gốc tại chỗ:
