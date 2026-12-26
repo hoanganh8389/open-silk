@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 11:51 PM Johnny Chu - Chu Hoàng Anh] LANES 977 -->
+- **`examples/*` is part of the pnpm workspace.** A sample app folder that has its own `package.json` becomes a workspace package and can depend on `@bizcity/platform: workspace:*`, so it imports the core the same way a real app does. Folders without a `package.json` are ignored, so nothing changes until a sample app adds one; the lockfile is unchanged.
+
 <!-- [2026-12-26 10:40 PM Johnny Chu - Chu Hoàng Anh] LANES 142 -->
 - **A module can declare several migration folders (`migrations: [dirA, dirB]`).** They still form one sequence for the module (R-CORE-3): files from every folder are applied in file-name order across folders and recorded as `<module>/<file>` once; the same file name in two folders is refused with `MODULE_MIGRATION_DUPLICATE` before any SQL runs. `runModuleMigrations(key, dir)` accepts a folder or a list (one folder works as before; every current caller in open-ketoan / open-cake passes one folder). New export `moduleMigrationFiles(key, dirs)`. The production runner checks every declared folder for paths that escape the app root, not only the first.
 
