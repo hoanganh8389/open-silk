@@ -42,6 +42,11 @@ The runner never migrates or installs at start. In production:
 
 `pnpm-workspace.yaml` sets `blockExoticSubdeps: false`. The core packages on a GitHub Release depend on each other by release URL, and pnpm 11 blocks URL sub-dependencies by default, so without it `pnpm install` fails with `ERR_PNPM_EXOTIC_SUBDEP`. The setting applies to this app folder only. Verify the downloaded tarballs against the release's `SHA256SUMS`, or run `node tools/kiem-ban-phat-hanh.mjs <folder>` from open-silk on a release folder.
 
+<!-- [2026-12-26 02:00 PM Johnny Chu - Chu Hoàng Anh] VTP — tài liệu cho app ngoài (LANES §6 chủ → R · T, 2026-12-07) -->
+Do not run `pnpm install --ignore-workspace` here. That flag also skips `pnpm-workspace.yaml`, so `blockExoticSubdeps: false` is not applied and the install fails with `ERR_PNPM_EXOTIC_SUBDEP` (seen with pnpm 11.17). If the app sits inside another pnpm workspace, move it out, or copy the setting into that workspace's `pnpm-workspace.yaml`.
+
+The core writes run logs, attachments and evidence seals under `DATA_DIR` (default `./data`, relative to where you start the app). Keep it out of git: create a `.gitignore` with `node_modules/` and `data/`. In production, set `DATA_DIR` to a folder that survives deploys and is backed up.
+
 Add a module by creating `modules/<key>/`, adding one import line in `modules.mjs`, and running `node ops.mjs install` again.
 
 ## Runtime role and idempotency
