@@ -12,9 +12,9 @@ const auth = await import('../dist/core/auth.js');
 const roles = await import('../dist/core/roles.js');
 const sorted = (s) => [...s].sort();
 
-test('nền: chỉ owner, 12 quyền nền, phạm vi khoá nền', () => {
+test('nền: chỉ owner, 13 quyền nền, phạm vi khoá nền', () => {
   assert.deepEqual(roles.listRoles().map((r) => r.key), ['owner']);
-  assert.equal(auth.PERMISSIONS.length, 12);
+  assert.equal(auth.PERMISSIONS.length, 13);
   assert.ok(!auth.PERMISSIONS.includes('ledger:read'));
   assert.deepEqual(sorted(auth.rolePermissions('owner')), sorted(auth.PERMISSIONS));
   assert.deepEqual(sorted(auth.scopePermissions(['reports:read'])), ['conformance:read', 'reports:read']);

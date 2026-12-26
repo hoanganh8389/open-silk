@@ -58,3 +58,4 @@ Chủ đồng ý hướng 2026-11-29 ("lấy mẫu theo tỷ lệ, không câu S
    - (trước đó) **Không đặt cờ trên bản thật cho tới khi có mốc chi phí S006-I1-4** (chế độ `sampled` không cờ thì không thu gì, nên bật `INSPECTOR=sampled` trước vẫn an toàn). ADR này ghi "đo trước, không ước lượng"; mã đã có trước mốc, cờ thì chờ mốc.
    - **Cờ theo từng tiến trình.** Chạy từ hai bản API trở lên ⇒ đặt cờ trên từng bản (gọi vào từng bản), `core.inspect.traces` báo bản đang trả lời có cờ hay không. Lưu cờ chung (bảng cài đặt có hạn giờ) chỉ làm khi thật sự có ≥ 2 bản — cùng luật Q-CACHE-1.
    - Quyền: action ghi đang dùng `devtools:read` + cổng Vận hành vì lõi chưa có `devtools:write`; đã xin lane R thêm quyền này (LANES §9.4).
+   - <!-- [2026-12-26 05:31 PM Johnny Chu - Chu Hoàng Anh] LANES 970(1) --> **Đã có `devtools:write`** (rủi ro cao, 2026-12-26): `core.inspect.sample` đòi `devtools:write` + cổng Vận hành; các action đọc giữ `devtools:read`.

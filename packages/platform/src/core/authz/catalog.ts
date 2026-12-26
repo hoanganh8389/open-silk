@@ -33,6 +33,8 @@ export const CORE_PERMISSION_META: Record<CorePermission, CoreMeta> = {
   'conformance:approve': { label: 'Duyệt / thu hồi rulepack', risk: 'high', resource: 'rulepack', operation: 'approve' },
   'review:read': { label: 'Xem Bàn đánh giá', risk: 'low', resource: 'review', operation: 'read' },
   'devtools:read': { label: 'Bàn điều tra cho nhà phát triển', risk: 'high', resource: 'devtools', operation: 'read' },
+  // [2026-12-26 05:26 PM Johnny Chu - Chu Hoàng Anh] LANES 970(1) — quyền ghi Bàn soi, rủi ro cao.
+  'devtools:write': { label: 'Đổi cấu hình Bàn soi (cờ lấy mẫu)', risk: 'high', resource: 'devtools', operation: 'configure' },
 };
 
 /**

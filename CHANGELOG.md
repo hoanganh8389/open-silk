@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 05:31 PM Johnny Chu - Chu Hoàng Anh] LANES 970(1) -->
+- **New core permission `devtools:write` (high risk) for the one write action of the inspector.** `core.inspect.sample` (arm / disarm trace sampling) now requires `devtools:write` instead of `devtools:read`; the reading actions (`core.inspect.traces`, `trace`, `caches`, `links`, `pack`, the devtools desk, `core.meta.registry`) keep `devtools:read`. The tenant owner gets the new permission automatically (owner holds every core permission). **Upgrade note:** an app whose `developer` role lists `devtools:read` and should still arm sampling must add `devtools:write` to that role. No API key scope maps to it. `PERMISSIONS` now has 13 keys.
+
 <!-- [2026-12-26 03:27 PM Johnny Chu - Chu Hoàng Anh] BC-02-GAP -->
 - **The sync inbox picks the handler by type and version (STAB BC-02 known gap).** `registerInboxHandler` takes `versions` (positive integers, default `[1]`). An incoming event whose `version` is not in the list is quarantined `SYNC_SCHEMA_UNSUPPORTED`, like a type with no handler; before, a version-2 event ran the handler written for version 1. An empty or non-integer list is refused at registration. All core events are version 1, so core handlers are unchanged; **an app handler that must read version 2 events now has to say `versions: [1, 2]`.**
 

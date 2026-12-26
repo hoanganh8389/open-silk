@@ -453,6 +453,18 @@
         "platform/core/security/tokens#signSession"
       ],
       "mat": []
+    },
+    {
+      "date": "2026-12-26",
+      "reason": "LANES 970(1) (yêu cầu I → R 2026-11-29): thêm quyền lõi devtools:write (rủi ro cao) cho action ghi core.inspect.sample — PERMISSIONS và CORE_PERMISSION_META thêm một khoá; PortCall chỉ đổi thứ tự in hợp kiểu effect (\"write\" | \"read\"), nghĩa không đổi.",
+      "them": 0,
+      "doi": 3,
+      "doiVD": [
+        "platform/core/auth#PERMISSIONS",
+        "platform/core/authz/catalog#CORE_PERMISSION_META",
+        "platform/core/ports#PortCall"
+      ],
+      "mat": []
     }
   ],
   "entries": [
@@ -1171,8 +1183,8 @@
       "usedBy": [
         "open-cake"
       ],
-      "sig": "readonly [\"documents:read\", \"documents:write\", \"documents:edit-all\", \"documents:bypass-date-lock\", \"reports:read\", \"settings:write\", \"users:write\", \"conformance:read\", \"conformance:run\", \"conformance:approve\", \"review:read\", \"devtools:read\"]",
-      "fp": "0dc933450bb7"
+      "sig": "readonly [\"documents:read\", \"documents:write\", \"documents:edit-all\", \"documents:bypass-date-lock\", \"reports:read\", \"settings:write\", \"users:write\", \"conformance:read\", \"conformance:run\", \"conformance:approve\", \"review:read\", \"devtools:read\", \"devtools:write\"]",
+      "fp": "7a2d7f6a1742"
     },
     {
       "key": "platform/core/auth#registerApiKeyResolver",
@@ -1264,8 +1276,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "Record<\"documents:read\" | \"documents:write\" | \"documents:edit-all\" | \"documents:bypass-date-lock\" | \"reports:read\" | \"settings:write\" | \"users:write\" | \"conformance:read\" | \"conformance:run\" | \"conformance:approve\" | \"review:read\" | \"devtools:read\", CoreMeta>",
-      "fp": "beceb0659ee5"
+      "sig": "Record<\"documents:read\" | \"documents:write\" | \"documents:edit-all\" | \"documents:bypass-date-lock\" | \"reports:read\" | \"settings:write\" | \"users:write\" | \"conformance:read\" | \"conformance:run\" | \"conformance:approve\" | \"review:read\" | \"devtools:read\" | \"devtools:write\", CoreMeta>",
+      "fp": "0d03168fead6"
     },
     {
       "key": "platform/core/authz/engine#authorize",
@@ -2899,8 +2911,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "{ actionId: string; auth: AuthContext; dryRun: boolean; effect: \"read\" | \"write\"; tenantId: string; tx: Db }",
-      "fp": "6a662eef88b8"
+      "sig": "{ actionId: string; auth: AuthContext; dryRun: boolean; effect: \"write\" | \"read\"; tenantId: string; tx: Db }",
+      "fp": "5bff67199e69"
     },
     {
       "key": "platform/core/ports#provideCorePorts",

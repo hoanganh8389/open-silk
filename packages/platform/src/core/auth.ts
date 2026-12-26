@@ -64,6 +64,9 @@ export const PERMISSIONS = [
   // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: quyền devtools:read (D019-3) — chủ đơn vị + vai trò developer; không cấp cho khoá API, không cho AI.
   /** Bàn điều tra cho nhà phát triển (PHASE-019): đọc trace / log / bằng chứng của đơn vị qua API trung gian. Không phạm vi khoá API nào ánh xạ tới. */
   'devtools:read',
+  // [2026-12-26 05:26 PM Johnny Chu - Chu Hoàng Anh] LANES 970(1) — quyền GHI của Bàn soi (đặt / gỡ cờ lấy mẫu): tách khỏi devtools:read; chủ đơn vị có sẵn, vai developer của app phải khai thêm; không cấp cho khoá API, không cho AI.
+  /** Đổi cấu hình Bàn soi cho nhà phát triển (đặt / gỡ cờ lấy mẫu trace). Không phạm vi khoá API nào ánh xạ tới. */
+  'devtools:write',
 ] as const;
 // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.3 (permissions.module): quyền do module khai trong manifest permissions[] — registry, vai trò mặc định theo roles, quyền risk high không cho AI / khoá API
 /**

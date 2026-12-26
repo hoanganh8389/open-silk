@@ -35,7 +35,8 @@ test('INSPECTOR_ACTIONS: hai action đọc, quyền devtools:read, có REST + MC
   // [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — thêm core.inspect.sample: action GHI duy nhất (đặt cờ lấy mẫu), không mở qua MCP
   assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace', 'core.inspect.caches', 'core.inspect.links', 'core.inspect.pack', 'core.inspect.sample']);
   for (const a of INSPECTOR_ACTIONS) {
-    assert.equal(a.permission, 'devtools:read');
+    // [2026-12-26 05:27 PM Johnny Chu - Chu Hoàng Anh] LANES 970(1) — action ghi dùng devtools:write, action đọc dùng devtools:read
+    assert.equal(a.permission, a.id === 'core.inspect.sample' ? 'devtools:write' : 'devtools:read');
     assert.match(a.expose.http.path, /^\/api\/v1\/system\/inspect\/(traces|caches|sample)/);
     if (a.id === 'core.inspect.sample') {
       assert.equal(a.effect, 'write', 'bật / tắt phải là action ghi để có bằng chứng');
