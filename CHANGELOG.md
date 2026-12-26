@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 11:59 PM Johnny Chu - Chu Hoàng Anh] LANES 1009(1) -->
+- **`tools/kiem-dau.mjs`: a checker for change stamps (R-STAMP), run in `pnpm test`.** It looks only at lines added on the branch (`origin/main..HEAD`, one commit at a time) and at uncommitted work, including files not yet added. A stamp must have the form `[YYYY-MM-DD HH:MM AM/PM <author>] <id> [— <description>]` (`DAU-1.khuon`) and must not be later than the commit that added it, or than the clock for uncommitted work (`DAU-2.tuong-lai`, compared by the minute, project time +07:00, `--tz` to change). Old stamps on an edited line are not checked again; `kiem-dau: bỏ qua — <reason>` on the line skips it. With no `origin/main` the committed part reports SKIP, never a pass. Replaces the written rule behind L-60 / L-95 / L-134: over the last 150 commits of main it finds 72 future-dated stamps (1–177 minutes) and no false format errors.
+
 <!-- [2026-12-26 11:51 PM Johnny Chu - Chu Hoàng Anh] LANES 977 -->
 - **`examples/*` is part of the pnpm workspace.** A sample app folder that has its own `package.json` becomes a workspace package and can depend on `@bizcity/platform: workspace:*`, so it imports the core the same way a real app does. Folders without a `package.json` are ignored, so nothing changes until a sample app adds one; the lockfile is unchanged.
 
