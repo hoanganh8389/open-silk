@@ -121,6 +121,20 @@ Found while running open-ketoan through the runner (open-ketoan PHASE-045 B3): a
 - **`inspectorActions: false`** <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-AT-26 --> stops the runner from mounting the read actions of the Inspector (`core.inspect.traces / trace / caches / links / pack`, permission `devtools:read`; with `INSPECTOR` off they answer `enabled: false`). The write action `core.inspect.sample` is never mounted. Use it when the app still registers routes on the same paths itself (for example open-cake's old `mountCoreReads`). Default: `true`.
 - **CORS** <!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] UAR-05B V4 -->: register `@fastify/cors` in `extend` as usual. The core auth hook runs first but lets a CORS preflight through (`OPTIONS` with `Access-Control-Request-Method` on the catch-all route), so the preflight reaches your CORS plugin. Your own `OPTIONS` routes still require authentication.
 
+## Files on disk (`DATA_DIR`) <!-- [2026-12-26 02:00 PM Johnny Chu - Chu Hoàng Anh] VTP — tài liệu cho app ngoài (LANES §6 chủ → R · T, 2026-12-07) -->
+
+Some core features write files, not only database rows. They all go under `DATA_DIR`, which defaults to `./data`, resolved from the process's working directory:
+
+| Folder | Written by |
+|---|---|
+| `nhat-ky/` | run logs, append-only JSONL per stream, tenant and month (`core/run-log.ts`) |
+| `attachments/` | document attachments; the database keeps metadata and sha256 (`core/documents.ts`) |
+| `bang-chung/` | daily evidence seals per tenant (`core/evidence-export.ts`) |
+
+- Add `data/` to the app's `.gitignore`.
+- In production, set `DATA_DIR` to an absolute path that survives deploys and container restarts, and back it up together with the database. Losing it loses attachments and seals that the database points to.
+- With several processes or hosts, they must share the same `DATA_DIR`, or attachments written by one are missing on another.
+
 ## Limits of this version
 
 - One app per process. `close()` closes the core database pool of the process.
