@@ -2815,7 +2815,7 @@
           "role": "limit",
           "file": "packages/platform/test/stab-fp03-selffix-scope.test.mjs",
           "names": [
-            "STAB FP-03 known-gap"
+            "STAB FP-03 limit"
           ]
         }
       ],
@@ -2826,7 +2826,6 @@
       ],
       "plan": "P2 lát 3: đột biến áp lỏng (bỏ băm + chạy lại phép kiểm)",
       "known_gaps": [
-        "Kế hoạch không dùng-một-lần: chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (known-gap, bàn giao lõi)",
         "Chưa có recipe F1 thật thứ hai; recipe thử thay recipe lõi"
       ],
       "silk": {

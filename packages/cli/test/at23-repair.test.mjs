@@ -50,6 +50,14 @@ const makeStale = async (tid, bearer) => {
 };
 const evidence = async (action) => (await q("SELECT action, after_data -> 'notes' -> 'repair' AS repair FROM audit_logs WHERE action = $1 ORDER BY id", [action]));
 
+let port;
+/** Chạy app production bằng vai chạy (cổng `port`), có thêm một recipe F2 của app. [2026-12-26 03:17 PM Johnny Chu - Chu Hoàng Anh] FP-03-GAP: tách ra để ca ③ khởi động lại tiến trình (bộ nhớ trống). */
+async function startApp() {
+  child = spawn(process.execPath, ['main.mjs'], { cwd: APP, env: { ...env, PORT: String(port), DB_SET_ROLE: RUNTIME_ROLE, CLI_FIXTURE_F2_RECIPE: '1' } });
+  let log = ''; child.stdout.on('data', (b) => { log += b; }); child.stderr.on('data', (b) => { log += b; });
+  for (let i = 0; i < 1500 && !/READY/.test(log) && child.exitCode === null; i += 1) await new Promise((ok) => setTimeout(ok, 20));
+  assert.match(log, /READY/, log.slice(-1500));
+}
 before(async () => {
   if (skip) return;
   url = await csdlTrong('oc_t_at23_repair');
@@ -58,11 +66,8 @@ before(async () => {
   tmp = mkdtempSync(path.join(HERE, '.tmp-at23-'));
   // dựng app: migrate + cài bằng CLI (vai migration), rồi chạy production bằng vai chạy, có thêm một recipe F2 của app
   for (const args of [['migrate', 'apply', '--app', APP], ['module', 'install', '--app', APP]]) { const r = cli(args); assert.equal(r.status, 0, r.out + r.err); }
-  const port = await freePort(); base = `http://127.0.0.1:${port}`;
-  child = spawn(process.execPath, ['main.mjs'], { cwd: APP, env: { ...env, PORT: String(port), DB_SET_ROLE: RUNTIME_ROLE, CLI_FIXTURE_F2_RECIPE: '1' } });
-  let log = ''; child.stdout.on('data', (b) => { log += b; }); child.stderr.on('data', (b) => { log += b; });
-  for (let i = 0; i < 1500 && !/READY/.test(log) && child.exitCode === null; i += 1) await new Promise((ok) => setTimeout(ok, 20));
-  assert.match(log, /READY/, log.slice(-1500));
+  port = await freePort(); base = `http://127.0.0.1:${port}`;
+  await startApp();
   [{ id: T1 }] = await q("INSERT INTO tenants (id, code, name) VALUES (2301, 'at23a', 'AT-23 A') RETURNING id");
   [{ id: T2 }] = await q("INSERT INTO tenants (id, code, name) VALUES (2302, 'at23b', 'AT-23 B') RETURNING id");
   await q("INSERT INTO users (id, tenant_id, email, full_name, password_hash, role) VALUES (2301, $1, 'a@at23.vn', 'A', 'x', 'owner'), (2302, $2, 'b@at23.vn', 'B', 'x', 'owner')", [T1, T2]);
@@ -178,4 +183,23 @@ test('AT-23 ② bị chặn: kế hoạch bị sửa · đơn vị khác · thi�
   }
   const dry = cli(['repair', 'apply', 'f2.json', '--dry-run'], {}, { baseEnv: op });
   assert.equal(dry.status, 0); assert.deepEqual([dry.res.data.dryRun, dry.res.data.request.path], [true, '/api/v1/system/repair/apply']);
+});
+
+// [2026-12-26 03:17 PM Johnny Chu - Chu Hoàng Anh] FP-03-GAP (STAB FP-03) — kế hoạch dùng một lần, GIỮA các bản app: tiến trình mới (bộ nhớ trống), chỗ lệch giống hệt quay lại ⇒ áp lại kế hoạch cũ bị chặn
+//   nhờ sổ bằng chứng (core.repair.apply đã áp planId này), không chạy recipe lần hai.
+test('AT-23 ③ kế hoạch dùng một lần giữa các bản app: khởi động lại, chỗ lệch cũ quay lại ⇒ áp lại plan.json cũ ⇒ STALE, recipe không chạy', { skip, timeout: 300_000 }, async () => {
+  const op = { ...remoteEnv(), BIZCITY_TOKEN: owner1 };
+  const plan = JSON.parse(readFileSync(path.join(tmp, 'plan.json'), 'utf8'));
+  const appliedBefore = (await q("SELECT count(*)::int AS n FROM audit_logs WHERE action = 'core.repair.apply' AND object_id = $1 AND after_data -> 'notes' -> 'repair' ->> 'applied' = 'true'", [plan.planId]))[0].n;
+  assert.equal(appliedBefore, 1, 'ca ① đã áp kế hoạch này đúng một lần');
+  child.kill(); await new Promise((ok) => child.on('exit', ok));
+  await startApp();
+  await makeStale(T1, owner1); // cùng chỗ lệch (greet) như lúc lập kế hoạch
+  const again = cli(['repair', 'apply', 'plan.json'], {}, { baseEnv: op });
+  assert.equal(again.status, 1, again.out + again.err);
+  assert.deepEqual([again.res.error.details.state, again.res.error.details.applied], ['STALE', false]);
+  assert.match(again.res.error.details.reason, /đã được áp/);
+  assert.equal((await rest('GET', '/api/v1/greet/ping', { bearer: owner1 })).status, 200, 'recipe không chạy: đệm vẫn lệch, greet vẫn trả lời');
+  const appliedAfter = (await q("SELECT count(*)::int AS n FROM audit_logs WHERE action = 'core.repair.apply' AND object_id = $1 AND after_data -> 'notes' -> 'repair' ->> 'applied' = 'true'", [plan.planId]))[0].n;
+  assert.equal(appliedAfter, 1, 'không thêm lần áp thật nào');
 });

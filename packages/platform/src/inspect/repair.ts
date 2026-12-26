@@ -143,13 +143,20 @@ export interface RepairResult {
 }
 
 const running = new Set<string>();
+// [2026-12-26 03:16 PM Johnny Chu - Chu Hoàng Anh] FP-03-GAP (LANES §6 I → R, STAB FP-03) — kế hoạch DÙNG MỘT LẦN: planId đã tới bước áp recipe thì không áp lại (STALE), kể cả khi đúng chỗ lệch cũ
+//   quay lại trong hạn. Nhớ trong tiến trình tới hết hạn kế hoạch; giữa các bản app, bên gọi đưa `usedBefore` (action tra sổ bằng chứng).
+const usedPlans = new Map<string, number>(); // planId → hạn (ms)
+function rememberUsed(plan: RepairPlan, nowMs: number): void {
+  for (const [id, exp] of usedPlans) if (exp < nowMs) usedPlans.delete(id);
+  usedPlans.set(plan.planId, Date.parse(plan.expiresAt));
+}
 
 /**
  * Áp một kế hoạch: kiểm băm, hạn, recipe, mức rủi ro, quyền; chạy lại phép kiểm (lỗi còn y như lúc lập kế hoạch — chống TOCTOU); áp MỘT lần;
- * rồi KIỂM LẠI ĐỘC LẬP. Không thử lại. Hai lần áp cùng phép kiểm + đơn vị cùng lúc ⇒ lần sau BLOCKED.
+ * rồi KIỂM LẠI ĐỘC LẬP. Không thử lại. Hai lần áp cùng phép kiểm + đơn vị cùng lúc ⇒ lần sau BLOCKED. Kế hoạch đã áp ⇒ STALE (dùng một lần).
  * @bizcity-role TRS GRD
  */
-export async function applyRepair(plan: RepairPlan, opts: { can: (permission: string) => boolean; now?: Date; db?: Kysely<Database>; tryLock?: (key: string) => Promise<boolean> }): Promise<RepairResult> {
+export async function applyRepair(plan: RepairPlan, opts: { can: (permission: string) => boolean; now?: Date; db?: Kysely<Database>; tryLock?: (key: string) => Promise<boolean>; usedBefore?: (planId: string) => Promise<boolean> }): Promise<RepairResult> {
   const out = (state: RepairResult['state'], reason?: string, extra: Partial<RepairResult> = {}): RepairResult =>
     ({ state, planId: plan.planId, recipeId: plan.recipeId, before: plan.before, applied: false, ...(reason ? { reason } : {}), ...extra });
   const { hash, ...rest } = plan;
@@ -170,6 +177,9 @@ export async function applyRepair(plan: RepairPlan, opts: { can: (permission: st
     if (!now || now.ran === false) return out('BLOCKED', `không chạy lại được phép kiểm ${plan.checkCode} — không áp`);
     if (now.count === 0) return out('STALE', 'lỗi không còn — không áp gì');
     if (JSON.stringify([...now.sample].sort()) !== JSON.stringify([...plan.before.sample].sort())) return out('STALE', 'lỗi đã đổi so với lúc lập kế hoạch — lập kế hoạch mới');
+    // [2026-12-26 03:16 PM Johnny Chu - Chu Hoàng Anh] FP-03-GAP — kiểm SAU khi giữ khoá (cùng phép kiểm + đơn vị ⇒ cùng khoá) nên hai lần áp cùng kế hoạch không cùng lọt
+    if (usedPlans.has(plan.planId) || (opts.usedBefore && await opts.usedBefore(plan.planId))) return out('STALE', 'kế hoạch đã được áp — mỗi kế hoạch chỉ dùng một lần, lập kế hoạch mới');
+    rememberUsed(plan, (opts.now ?? new Date()).getTime()); // [2026-12-26 03:16 PM Johnny Chu - Chu Hoàng Anh] FP-03-GAP — tới bước áp là đã dùng (recipe lỗi cũng không áp lại: không thử lại)
     try { await r.apply({ tenantId: plan.tenantId, sample: plan.before.sample }); } catch (err) {
       return out('FAILED', `recipe lỗi khi áp: ${(err as Error).message}`);
     }

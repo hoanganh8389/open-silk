@@ -104,7 +104,11 @@ export const repairApplyAction = defineAction({
   async handler(ctx, { plan }) {
     if (plan.tenantId !== ctx.tenant.id) throw Errors.forbidden('Kế hoạch sửa lập cho đơn vị khác — lập kế hoạch mới trong đơn vị của bạn');
     const tryLock = async (key: string) => Boolean((await sql<{ ok: boolean }>`SELECT pg_try_advisory_xact_lock(hashtext('bizcity.repair'), hashtext(${key})) AS ok`.execute(ctx.data.tx)).rows[0]?.ok);
-    const r = await applyRepair(plan as RepairPlan, { can: (p) => ctx.can(p as never), tryLock });
+    // [2026-12-26 03:16 PM Johnny Chu - Chu Hoàng Anh] FP-03-GAP — giữa các bản app: kế hoạch đã áp nếu sổ bằng chứng của đơn vị có lần core.repair.apply thật với planId này và đã chạy recipe
+    const usedBefore = async (planId: string) => Boolean(await ctx.data.tx.selectFrom('audit_logs').select('id')
+      .where('tenant_id', '=', ctx.tenant.id).where('object_id', '=', planId).where('action', '=', 'core.repair.apply').where('dry_run', '=', false)
+      .where(sql<string>`after_data->'notes'->'repair'->>'applied'`, '=', 'true').limit(1).executeTakeFirst());
+    const r = await applyRepair(plan as RepairPlan, { can: (p) => ctx.can(p as never), tryLock, usedBefore });
     ctx.evidence.note('repair', { state: r.state, reason: r.reason, recipeId: r.recipeId, before: r.before, after: r.after, applied: r.applied, instance: INSTANCE });
     return { ...r, after: r.after ? { ...r.after, status: r.after.status ?? undefined } : undefined, instance: INSTANCE };
   },
