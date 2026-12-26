@@ -231,8 +231,9 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     if (st !== 'active') { moduleState[key] = `refused: status ${st}`; refused.push(`${key}: status ${st}`); continue; }
     // [2026-12-07 09:40 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-05 L-181 — mã module phải nằm trọn trong phần được băm (và trong gốc artifact nếu khai): symlink thoát / thư mục ngoài gốc
     //   ⇒ production từ chối module đó (băm + lock không phủ phần mã ấy), dev nạp kèm cảnh báo.
-    const migDir = typeof m.migrations === 'string' ? m.migrations : m.migrations instanceof URL ? fileURLToPath(m.migrations) : undefined;
-    const esc = [...(m.dir ? moduleDirEscapes(m.dir, root) : []), ...(migDir && existsSync(migDir) ? moduleDirEscapes(migDir, root) : [])];
+    // [2026-12-26 10:35 PM Johnny Chu - Chu Hoàng Anh] LANES 142 — mọi thư mục migration khai đều phải nằm trong gốc (không chỉ thư mục đầu).
+    const migDirs = (Array.isArray(m.migrations) ? m.migrations : m.migrations === undefined ? [] : [m.migrations]).map((x: URL | string) => (typeof x === 'string' ? x : fileURLToPath(x)));
+    const esc = [...(m.dir ? moduleDirEscapes(m.dir, root) : []), ...migDirs.flatMap((d: string) => (existsSync(d) ? moduleDirEscapes(d, root) : []))];
     const escWhy = esc.length ? `UAR_MODULE_ESCAPE ${esc.join('; ')}` : null;
     if (escWhy && profile === 'production') { moduleState[key] = `refused: ${escWhy}`; refused.push(`${key}: ${escWhy}`); continue; }
     if (m.dir) {

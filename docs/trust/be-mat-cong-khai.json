@@ -465,6 +465,16 @@
         "platform/core/ports#PortCall"
       ],
       "mat": []
+    },
+    {
+      "date": "2026-12-26",
+      "reason": "LANES 142 (yêu cầu T → R 2026-11-29): runModuleMigrations nhận một hay nhiều thư mục (dir: string | readonly string[]) — nới kiểu đầu vào, mọi lời gọi một chuỗi của open-ketoan / open-cake giữ nguyên; nhiều thư mục vẫn là một dãy của module (R-CORE-3).",
+      "them": 0,
+      "doi": 1,
+      "doiVD": [
+        "platform/db/module-db#runModuleMigrations"
+      ],
+      "mat": []
     }
   ],
   "entries": [
@@ -4038,8 +4048,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "(key: string, dir: string, opts?: { reads?: string[]; log?: (m: string) => void; connectionString?: string; }): Promise<string[]>",
-      "fp": "ec935774644b"
+      "sig": "(key: string, dir: string | readonly string[], opts?: { reads?: string[]; log?: (m: string) => void; connectionString?: string; }): Promise<string[]>",
+      "fp": "d121442196de"
     },
     {
       "key": "platform/db/paths#DB_DIR",

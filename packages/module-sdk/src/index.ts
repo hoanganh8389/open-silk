@@ -159,7 +159,8 @@ export interface ModuleDef {
   screens: readonly { key: string }[];
   settings: readonly string[];
   permissions: readonly string[];
-  migrations?: URL | string;
+  // [2026-12-26 10:35 PM Johnny Chu - Chu Hoàng Anh] LANES 142 — một hay nhiều thư mục migration — vẫn một dãy của module.
+  migrations?: URL | string | readonly (URL | string)[];
   lifecycle: ModuleLifecycle;
   messages?: ModuleMessages; // [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 (đóng góp)
 }

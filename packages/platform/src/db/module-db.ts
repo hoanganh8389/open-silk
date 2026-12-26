@@ -188,12 +188,30 @@ export async function moduleTableProblems(c: Q, key: string): Promise<TableProbl
 }
 
 /**
- * Chạy migration chưa áp của một module (thư mục `dir`, tệp NNNN_*.sql). Kết nối RIÊNG bằng DATABASE_URL (vai trò sở hữu),
+ * Tệp migration (NNNN_*.sql) của một module từ một hay nhiều thư mục, xếp theo tên thành một dãy. Tên trùng giữa hai thư mục ⇒ ném MODULE_MIGRATION_DUPLICATE.
+ * @bizcity-role DAT
+ */
+export async function moduleMigrationFiles(key: string, dirs: readonly string[]): Promise<{ file: string; dir: string }[]> {
+  const seen = new Map<string, string>();
+  for (const d of dirs) {
+    for (const f of (await readdir(d)).filter((x) => /^\d{4}_[a-z0-9_]+\.sql$/.test(x))) {
+      const prev = seen.get(f);
+      if (prev !== undefined) throw new Error(`MODULE_MIGRATION_DUPLICATE: module ${key} có tệp ${f} ở hai thư mục migration (${prev} và ${d}) — một module là một dãy, đổi số / tên tệp`);
+      seen.set(f, d);
+    }
+  }
+  return [...seen].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([file, dir]) => ({ file, dir }));
+}
+
+/**
+ * Chạy migration chưa áp của một module (một hay nhiều thư mục `dir`, tệp NNNN_*.sql, một dãy theo tên). Kết nối RIÊNG bằng DATABASE_URL (vai trò sở hữu),
  * như runMigrations của Core. Trả tên tệp đã áp.
  * @bizcity-role DAT RNT
  */
 // [2026-11-22 11:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3: nhận chuỗi kết nối (migration module trên database site); trống = DATABASE_URL
-export async function runModuleMigrations(key: string, dir: string, opts: { reads?: string[]; log?: (m: string) => void; connectionString?: string } = {}): Promise<string[]> {
+// [2026-12-26 10:35 PM Johnny Chu - Chu Hoàng Anh] LANES 142 — nhiều thư mục nguồn vẫn là MỘT dãy của module (R-CORE-3): tên tệp không trùng giữa các thư mục (trùng ⇒ ném trước khi đụng CSDL), áp theo tên trên toàn bộ.
+export async function runModuleMigrations(key: string, dir: string | readonly string[], opts: { reads?: string[]; log?: (m: string) => void; connectionString?: string } = {}): Promise<string[]> {
+  const files = await moduleMigrationFiles(key, typeof dir === 'string' ? [dir] : dir);
   const r = moduleRoles(key);
   const log = opts.log ?? (() => {});
   const client = guardClient(new pg.Client({ connectionString: opts.connectionString ?? env.DATABASE_URL }));
@@ -210,11 +228,10 @@ export async function runModuleMigrations(key: string, dir: string, opts: { read
     await client.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS module text');
     await client.query("ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'app'");
     const done = new Set((await client.query<{ name: string }>('SELECT name FROM schema_migrations WHERE module = $1', [key])).rows.map((x) => x.name));
-    const files = (await readdir(dir)).filter((f) => /^\d{4}_[a-z0-9_]+\.sql$/.test(f)).sort();
-    for (const file of files) {
+    for (const { file, dir: from } of files) {
       const name = `${key}/${file}`;
       if (done.has(name)) continue;
-      const sql = await readFile(path.join(dir, file), 'utf8');
+      const sql = await readFile(path.join(from, file), 'utf8');
       log(`→ Module ${key}: áp ${file} bằng vai trò ${r.owner}`);
       await client.query('BEGIN');
       try {
