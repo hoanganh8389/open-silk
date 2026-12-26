@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 12:30 PM Johnny Chu - Chu Hoàng Anh] GROW-DOCTOR -->
+- **`bizcity doctor` prints a one-time support line after a clean report (opensilk-growth ADR-001).** Only when there is no `fail` and no `warn`, and stdout is a terminal: one line inviting a star or an issue on open-silk, then `(hide: OPENSILK_NO_SUPPORT=1)`. Silent with `--json`, without a TTY, under `CI`, or with `OPENSILK_NO_SUPPORT=1`; shown once per user (mark in `<user config>/opensilk/support-seen.json`, shared with other OpenSilk tools, one key each). Report, exit code and JSON are unchanged; no network, no sign-in, no star check. `main()` takes `io.isTTY`; a custom `io` without it counts as not a terminal.
+
 <!-- [2026-12-25 10:50 PM Johnny Chu - Chu Hoàng Anh] SSO-HAN -->
 - **Sessions opened from an external system can have an app-set lifetime (SSO-HAN, migration 0036).** `issueExternalSession({ maxLifetimeSeconds })` (whole seconds, at least 60) sets one end time for the whole session family, stored in `user_sessions.family_expires_at`. Every `core.auth.refresh` copies it to the rotated row, so neither the refresh token nor the 30-minute access token outlives it; after it, refresh answers `AUTH_SESSION_REVOKED`. It can only shorten a session: the effective end is the earlier of `AUTH_POLICY` and this time. Left out, nothing changes (column `NULL`). The evidence of `core.auth.external` records the value. `refreshExpiresAt` takes an optional third argument (the family end) and `signSession` an optional `{ expiresAtSec }`; existing calls behave as before. Asked by open-ketoan S028-17 (two-hour sessions from the admin site).
 

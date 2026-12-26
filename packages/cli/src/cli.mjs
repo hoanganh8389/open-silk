@@ -12,6 +12,7 @@ import { userInfo } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CHECKS as CORE_CHECKS, corePkgOf, findCoreDir, printDoctor, runDoctor, tim } from './doctor.mjs';
+import { supportText } from './support.mjs'; // [2026-12-26 12:15 PM Johnny Chu - Chu Hoàng Anh] GROW-DOCTOR
 // [2026-12-07 10:11 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 3 — `dev link-core` (chỉ máy dev) + `module new` (khuôn module thả vào): ADR-0014 §4 hai mục còn lại.
 import { linkCore, unlinkCore } from './link-core.mjs';
 import { moduleNew } from './module-new.mjs';
@@ -688,7 +689,8 @@ const LOCAL_HANDLERS = {
 };
 
 /** Chạy một lệnh; trả mã thoát. `io.stdout / io.stderr` nhận chuỗi. */
-export async function main(argv, io = { env: process.env, cwd: process.cwd(), stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) }) {
+// [2026-12-26 12:15 PM Johnny Chu - Chu Hoàng Anh] GROW-DOCTOR — `io.isTTY`: stdout là terminal của người (mặc định đọc process.stdout); io tự dựng không có ⇒ coi như không TTY.
+export async function main(argv, io = { env: process.env, cwd: process.cwd(), stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s), isTTY: Boolean(process.stdout.isTTY) }) {
   const env = io.env ?? process.env; const cwd = io.cwd ?? process.cwd();
   const json = argv.includes('--json');
   let cmd = argv.filter((a) => !a.startsWith('--')).slice(0, 2).join(' ');
@@ -725,6 +727,8 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
       data = await app.cmds[cmd].run({ args: hit.rest, flags, env, app: app.dir });
     }
     io.stdout(json ? `${JSON.stringify({ ok: true, command: cmd, data })}\n` : `${render(cmd, data)}\n`);
+    // [2026-12-26 12:15 PM Johnny Chu - Chu Hoàng Anh] GROW-DOCTOR — sau báo cáo doctor đạt sạch: một lần dòng lời mời (không đổi báo cáo / mã thoát / --json)
+    if (cmd === 'doctor' && !flags.tim) { const extra = supportText({ rep: data, json, isTTY: Boolean(io.isTTY), env }); if (extra) io.stdout(extra); }
     return EXIT.OK;
   } catch (e) {
     const err = e instanceof CliError ? e
