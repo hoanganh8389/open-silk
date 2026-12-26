@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 09:10 PM Johnny Chu - Chu Hoàng Anh] LANES 964 -->
+- **`pnpm test:cache-off` runs the core suites with `CACHE=off`** (`tools/test-cache-off.mjs`, works on Windows and Linux): business results must not depend on the cache layer; tests of the cache mechanism skip themselves with a reason. It expands the test globs itself and fails when nothing matches (`node --test` exits 0 for a Windows path with backslashes), and it drops `NODE_TEST_CONTEXT` so a red suite still fails when it is started from inside another test run. Two inspector-repair tests that compare the cache with the database now skip with a reason under `CACHE=off`; `STAB SI-03 negative` (its mutant needs a stale permission cache) is skipped by the runner, not by editing the pinned Stability test file. First full run: 1412 tests, 1369 pass, 40 skipped, 3 fail — exactly those three, all fixed as above. Not part of `pnpm test` (it doubles the run time); run it before a release.
+- **`tools/ma-tran-app.mjs` uses a work folder per worktree by default** (`%TEMP%/open-core-ma-tran-<hash of the core path>`, like the test database suffix), so two worktrees running the matrix at once no longer collide with `EPERM`. `--work` still wins; `--in-work` prints the folder and exits.
+
 <!-- [2026-12-26 09:07 PM Johnny Chu - Chu Hoàng Anh] LANES 141 -->
 - **`kiem-ranh-gioi` R-VAI exempts the shared catalog permissions inside `@bizcity/catalog`.** `'catalog:read'` and `'catalog:write'` in `packages/catalog/src/` are no longer counted (same treatment R-BANG already gives the neutral catalog tables), so the two per-line skip comments in `khung.ts` are gone. Accounting permissions (`ledger:*`, `payments:*`, …), other `catalog:<action>` keys, accounting role names, and `catalog:*` outside the catalog package are still counted.
 
