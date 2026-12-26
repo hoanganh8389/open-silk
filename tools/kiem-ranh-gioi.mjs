@@ -30,6 +30,11 @@ const tableRe = reBang(TABLES);
 const CATALOG_NEUTRAL = new Set(['items', 'item_codes', 'item_classes', 'item_classification', 'warehouses', 'warehouse_types', 'warehouse_type_ops', 'partners', 'partner_groups', 'branches']);
 const tableReCatalog = reBang(TABLES.filter((t) => !CATALOG_NEUTRAL.has(t)));
 const CATALOG_SRC = 'packages/catalog/src/';
+// [2026-12-26 09:06 PM Johnny Chu - Chu Hoàng Anh] LANES 141 — R-VAI miễn quyền danh mục chung catalog:read / catalog:write trong packages/catalog/src/ (như R-BANG miễn bảng trung lập);
+//   quyền kế toán khác (ledger:*, payments:*, …) và catalog:<việc khác> vẫn đếm; ngoài gói catalog thì catalog:* vẫn đếm.
+const reVai = (ngoaiTru = []) => new RegExp(`\\b(?:chief_accountant|cashier|ketoan_truong)\\b|['"](?!(?:${ngoaiTru.join('|') || '(?!)'})['"])(?:ledger|catalog|payments|invoices|inventory):[a-z-]+['"]`, 'g');
+const vaiRe = reVai();
+const vaiReCatalog = reVai(['catalog:read', 'catalog:write']);
 
 /** Luật → hàm đếm trên mã đã bỏ chú thích. id ổn định (ghi vào sổ nợ). */
 const RULES = {
@@ -37,7 +42,7 @@ const RULES = {
   // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — lõi không import gói nội dung kế toán @bizcity/accounting-contracts (chiều phụ thuộc: gói kế toán → contracts, không ngược lại)
   'R-IMPORT': { label: 'import @ketoan/*, @bizcity/accounting-contracts hoặc đường dẫn của app', count: (s) => (s.match(/from\s+['"](?:@ketoan\/|@open-ketoan\/|@cake\/|@open-cake\/|@bizcity\/accounting-contracts\b)/g) ?? []).length },
   'R-SO': { label: 'cổng sổ cứng (ctx.ledger / registerLedger*)', count: (s) => (s.match(/\bctx\.ledger\b|\bregisterLedger[A-Z]\w*\b|\bLedgerQuery\b|\bIngestResult\b/g) ?? []).length },
-  'R-VAI': { label: 'vai / vai ký / quyền kế toán cứng', count: (s) => (s.match(/\b(?:chief_accountant|cashier|ketoan_truong)\b|['"](?:ledger|catalog|payments|invoices|inventory):[a-z-]+['"]/g) ?? []).length },
+  'R-VAI': { label: 'vai / vai ký / quyền kế toán cứng', count: (s) => (s.match(vaiRe) ?? []).length },
   'R-THANG': { label: 'bậc cài đặt kế toán cứng (accounting_unit)', count: (s) => (s.match(/\baccounting_unit(?:_id)?\b/g) ?? []).length },
   'R-ENV': { label: 'cấu hình sổ cứng (BOOK_MODE)', count: (s) => (s.match(/\bBOOK_MODE\b/g) ?? []).length },
 };
@@ -82,7 +87,8 @@ for (const pkg of readdirSync(pkgRoot)) {
     const skip = (id) => stripComments(raw.map((l) => (new RegExp(`ranh-gioi: bỏ qua [^—]*\\b${id}\\b`).test(l) && /—\s*\S/.test(l.split('ranh-gioi:')[1] ?? '') ? '' : l)).join('\n'));
     for (const [id, r] of Object.entries(RULES)) {
       const src = raw.some((l) => l.includes('ranh-gioi: bỏ qua')) ? skip(id) : code;
-      const k = id === 'R-BANG' && rel.startsWith(CATALOG_SRC) ? (src.match(tableReCatalog) ?? []).length : r.count(src);
+      const k = id === 'R-BANG' && rel.startsWith(CATALOG_SRC) ? (src.match(tableReCatalog) ?? []).length
+        : id === 'R-VAI' && rel.startsWith(CATALOG_SRC) ? (src.match(vaiReCatalog) ?? []).length : r.count(src);
       if (k) (measured[rel] ??= {})[id] = k;
     }
     if (/-ketoan-/.test(path.basename(f))) (measured[rel] ??= {})['R-TEP'] = 1; // tệp chuyển tiếp *-ketoan-* (xoá sau B4, S004-W2-7)
