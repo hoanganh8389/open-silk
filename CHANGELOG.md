@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 03:20 PM Johnny Chu - Chu Hoàng Anh] FP-03-GAP -->
+- **A SelfFix repair plan applies once (STAB FP-03 known gap).** Before, if the same drift came back within the plan's 15-minute lifetime, applying the old plan ran the recipe a second time. Now a plan that reached the recipe is spent: `applyRepair` remembers it in the process until it expires, and `core.repair.apply` also checks the tenant's evidence (a real apply of that `planId`), so a restart or another app instance cannot reuse it either. Re-applying returns `STALE` with "kế hoạch đã được áp"; make a new plan. `applyRepair` takes an optional `usedBefore(planId)` for callers outside the action.
+
 <!-- [2026-12-26 03:12 PM Johnny Chu - Chu Hoàng Anh] SI-01-GAP -->
 - **`runAction` outside a request now binds the caller's tenant for row-level security (STAB SI-01 known gap).** A call with `auth` but no request context (background job, CLI, test) used to leave `bizcity.tenant_id` empty, so `bizcity_tenant_visible()` let every tenant through and isolation rested on the repo layer alone. `runAction` now opens a request context carrying `auth.tenantId` when none is set; a context that already has a tenant is kept, and calls without `auth` are unchanged. **App code that called `runAction` from a job with one tenant's `auth` while reading another tenant's rows now sees 0 rows** — pass the right tenant's `auth`, or run that read outside `runAction`.
 

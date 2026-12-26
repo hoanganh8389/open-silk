@@ -1094,7 +1094,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-silk",
-      "commit": "733a47fc2108976669779555da7121a5461e6ea2",
+      "commit": "4ccdabf4e9fc734712ebb252ad11d3d8873c1ae6",
       "path": "docs/silk/trust.safe-repair.silk.md",
       "kind": "trust",
       "property_refs": [

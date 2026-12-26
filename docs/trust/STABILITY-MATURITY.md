@@ -13,9 +13,9 @@ Lượt bổ sung (`--only`): **PS-01** · deep · linux / linux-ref · node v22
 Lượt bổ sung (`--only`): **PS-01** · deep · linux / linux-ref · node v22.23.5 · `2c0334c062` · 2026-12-19T10:18Z.
 Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.
 
-**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 29 / 30 · cổng NOT_CONFIGURED**
+**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 28 / 30 · cổng NOT_CONFIGURED**
 
-Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), BC-03 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
+Health: PASS 27 · FAIL 1 · UNKNOWN 2 · BLOCKED 0 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), BC-03 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3)
 
 ## 10 nhóm
 
@@ -30,7 +30,7 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | SI Security & Isolation | T03 | 0.0 | 0.0 | 2 / 3 | SI-01 M0 UNKNOWN · SI-02 M0 PASS · SI-03 M0 PASS |
 | PS Performance Stability | T02, T07 | 0.0 | 0.0 | 3 / 3 | PS-01 M0 FAIL · PS-02 M0 PASS · PS-03 M0 PASS |
 | RL Release Stability | T04, T09 | 0.0 | 0.0 | 3 / 3 | RL-01 M0 PASS · RL-02 M0 PASS · RL-03 M0 PASS |
-| FP Failure Prevention | T07, T08, T09 | 0.0 | 0.0 | 3 / 3 | FP-01 M0 PASS · FP-02 M0 PASS · FP-03 M0 PASS |
+| FP Failure Prevention | T07, T08, T09 | 0.0 | 0.0 | 2 / 3 | FP-01 M0 PASS · FP-02 M0 PASS · FP-03 M0 UNKNOWN |
 
 ## 30 thuộc tính
 
@@ -65,7 +65,7 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | `RL-03` Hồi quy nghiêm trọng đã biết không tái xuất hiện trong ứng viên thuộc phạm vi chứng nhận | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `FP-01` Lỗi nghiêm trọng đã đóng có nguyên nhân gốc, test hồi quy và bằng chứng phân biệt trước / sau sửa | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `FP-02` Bằng chứng thiếu / hỏng / bị sửa không được nhận là PASS | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `FP-03` SelfFix chỉ sửa phạm vi được phép, kiểm lại độc lập; kế hoạch cũ / trái phép không gây hiệu ứng | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `FP-03` SelfFix chỉ sửa phạm vi được phép, kiểm lại độc lập; kế hoạch cũ / trái phép không gây hiệu ứng | M0 | M0 | UNKNOWN | chưa | REUSE | 0/PASS → 0/UNKNOWN | verifier positive chưa PASS trên đích |
 
 ## Verifier đã chạy
 
@@ -162,10 +162,10 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | FP-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | FP-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | FP-02 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| FP-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| FP-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| FP-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| FP-03 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| FP-03 | positive | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| FP-03 | systematic | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| FP-03 | negative | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| FP-03 | limit | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
 
 ## Lượt trong sổ bằng chứng
 
@@ -243,7 +243,6 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng ch�
 - `FP-01` Chưa chạy đối chứng đỏ/xanh (đưa lỗi trở lại) cho dòng sổ — dùng fl-doi-chung.json đã có
 - `FP-01` Nguyên nhân gốc xác nhận bởi người duyệt, không kiểm được bằng máy
 - `FP-02` Sổ cục bộ không ký: sửa manifest rồi ghi lại băm ở history.jsonl không bị phát hiện (ca known-limit). Ảnh chụp công khai cần chữ ký / CI độc lập trước khi tính mức evidence cao hơn LOCAL_REPORTED
-- `FP-03` Kế hoạch không dùng-một-lần: chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (known-gap, bàn giao lõi)
 - `FP-03` Chưa có recipe F1 thật thứ hai; recipe thử thay recipe lõi
 
 ## Thay đổi catalog

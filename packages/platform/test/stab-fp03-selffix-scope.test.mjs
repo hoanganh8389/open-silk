@@ -120,11 +120,13 @@ test('STAB FP-03 negative: đột biến "áp lỏng" (bỏ băm, bỏ chạy l�
 
 // Phát hiện (seed 7, ca 31): kế hoạch KHÔNG dùng-một-lần. Áp xong, nếu đúng chỗ lệch cũ quay lại trong hạn 15 phút, áp lại cùng kế hoạch ⇒ recipe chạy lần hai.
 // Với F1 (chỉ làm mới dữ liệu sinh ra, có kiểm lại độc lập) hậu quả thấp, nhưng trái câu "kế hoạch cũ không gây hiệu ứng". Ghi lại, không sửa ở lane I (repair thuộc lõi).
-test('STAB FP-03 known-gap: kế hoạch đã dùng, chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (kế hoạch không dùng-một-lần)', { skip }, async () => {
+// [2026-12-26 03:17 PM Johnny Chu - Chu Hoàng Anh] FP-03-GAP — lõi đã sửa (kế hoạch dùng một lần) ⇒ ca known-gap đổi thành ca giới hạn.
+test('STAB FP-03 limit: kế hoạch đã dùng, chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại bị chặn STALE, recipe không chạy lần hai', { skip }, async () => {
   W.calls.length = 0; W.derived.set('9101', new Set(['m-x'])); W.protectedRows.set('9101', [1]);
   const plan = R.planRepair({ finding: (await D.runDiagnostics({ tenantId: '9101' }, { layer: 'L1', codes: [CHECK] })).checks[0], tenantId: '9101' }).plan;
   assert.equal((await R.applyRepair(plan, { can: ok })).state, 'VERIFIED');
   W.derived.get('9101').add('m-x');
   const again = await R.applyRepair(plan, { can: ok });
-  assert.deepEqual([again.state, W.calls.length], ['VERIFIED', 2], 'hiện trạng: áp lại chạy lần hai — khi lõi đánh dấu kế hoạch đã dùng, ca này đổi thành STALE và test phải sửa theo');
+  assert.deepEqual([again.state, again.applied, W.calls.length], ['STALE', false, 1], 'kế hoạch dùng một lần: recipe chỉ chạy một lần');
+  assert.match(again.reason, /đã được áp/);
 });
