@@ -25,6 +25,8 @@
  */
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
+// [2026-12-26 06:17 PM Johnny Chu - Chu Hoàng Anh] LANES 132/134 (ADR-0008 G1) — mã site dùng ULID chung của contracts (ulidFrom + ULID_RE), không tự viết lần hai.
+import { ULID_RE, ulidFrom } from '@bizcity/contracts';
 import { env } from '../config/env.js';
 import { registerSitePool, unregisterSitePool, withSite, guardClient } from './site.js';
 import { controlPool, encryptSiteSecret, ensureControlSchema, invalidateSiteCache } from './site-registry.js';
@@ -140,14 +142,8 @@ export function siteDbNames(slug: string): { dbName: string; appRole: string } {
  * @bizcity-role FND
  */
 export function newSiteId(now = Date.now()): string {
-  const A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  let t = now;
-  let time = '';
-  for (let i = 0; i < 10; i++) { time = A[t % 32] + time; t = Math.floor(t / 32); }
-  const r = randomBytes(16);
-  let rand = '';
-  for (let i = 0; i < 16; i++) rand += A[r[i]! % 32];
-  return time + rand;
+  // [2026-12-26 06:17 PM Johnny Chu - Chu Hoàng Anh] LANES 132/134 (ADR-0008 G1) — 80 bit ngẫu nhiên đúng đặc tả (bản cũ lấy byte % 32, bỏ 3 bit mỗi byte).
+  return ulidFrom(now, randomBytes(10));
 }
 
 /** Chạy một câu DDL có tên định danh / giá trị: PostgreSQL trích dẫn bằng format(%I tên, %L giá trị); mẫu câu là hằng số trong mã. */
@@ -175,7 +171,8 @@ export async function createSite<T = undefined>(input: CreateSiteInput, initiali
   if (!DOMAIN_RE.test(domain)) throw new SiteProvisionError('SITE_DOMAIN_INVALID', 'Tên miền không hợp lệ');
   const { dbName, appRole } = siteDbNames(slug);
   // [2026-11-22 10:48 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5a: nhận mã site cấp trước (ULID 26 ký tự)
-  if (input.siteId !== undefined && !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(input.siteId)) throw new SiteProvisionError('SITE_PROVISION_FAILED', 'Mã site không đúng khuôn');
+  // [2026-12-26 06:17 PM Johnny Chu - Chu Hoàng Anh] LANES 132/134 (ADR-0008 G1) — khuôn mã site cấp trước = ULID_RE (ký tự đầu 0–7, như mọi ULID).
+  if (input.siteId !== undefined && !ULID_RE.test(input.siteId)) throw new SiteProvisionError('SITE_PROVISION_FAILED', 'Mã site không đúng khuôn');
   const siteId = input.siteId ?? newSiteId();
   const base = new URL(env.DATABASE_URL);
 

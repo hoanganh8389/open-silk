@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 06:19 PM Johnny Chu - Chu Hoàng Anh] LANES 132/134 -->
+- **Site ids use the shared ULID from `@bizcity/contracts` (ADR-0008 G1).** `newSiteId` now calls `ulidFrom(now, randomBytes(10))` (80 random bits per the ULID spec; the old copy took each byte modulo 32). A pre-issued `siteId` passed to `createSite` is checked with `ULID_RE`, so the first character must be 0–7 like every ULID; a value outside that is refused with `SITE_PROVISION_FAILED` before any database work. Ids already stored are not touched.
+
 <!-- [2026-12-26 05:31 PM Johnny Chu - Chu Hoàng Anh] LANES 970(1) -->
 - **New core permission `devtools:write` (high risk) for the one write action of the inspector.** `core.inspect.sample` (arm / disarm trace sampling) now requires `devtools:write` instead of `devtools:read`; the reading actions (`core.inspect.traces`, `trace`, `caches`, `links`, `pack`, the devtools desk, `core.meta.registry`) keep `devtools:read`. The tenant owner gets the new permission automatically (owner holds every core permission). **Upgrade note:** an app whose `developer` role lists `devtools:read` and should still arm sampling must add `devtools:write` to that role. No API key scope maps to it. `PERMISSIONS` now has 13 keys.
 
