@@ -55,6 +55,9 @@ export const TRACE_ATTRIBUTES: ReadonlySet<string> = new Set([
   // của Bizcity
   'bizcity.module', 'bizcity.layer', 'bizcity.kernel.op', 'bizcity.outcome', 'bizcity.error.code', 'bizcity.doc_type',
   'bizcity.action.id', 'bizcity.action.effect', 'bizcity.dry_run', 'bizcity.idempotency', 'bizcity.step',
+  // [2026-12-26 02:02 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 (LANES §6 I → R) — quyền action đòi (vd 'documents:write', hoặc 'public'): tên quyền khai ở mã, không phải dữ liệu khách.
+  //   Bàn soi hiện "cần quyền gì" khi action bị từ chối, thay vì chỉ "bị từ chối".
+  'bizcity.action.permission',
   'bizcity.event.type', 'bizcity.consumer', 'bizcity.delivery.result', 'bizcity.delivery.attempt',
   'bizcity.mcp.tool', 'bizcity.mcp.via', 'bizcity.mcp.phase', 'bizcity.tenant', 'bizcity.request_id',
 ]);

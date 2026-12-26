@@ -575,6 +575,7 @@ export function runAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: Ac
   return withSpan(`action ${def.id}`, {
     attributes: {
       'bizcity.action.id': def.id, 'bizcity.module': def.id.split('.')[0]!, 'bizcity.action.effect': def.effect, 'bizcity.dry_run': dryRun,
+      'bizcity.action.permission': def.permission, // [2026-12-26 02:02 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 — quyền action đòi, cho Bàn soi
       ...(call.auth ? { 'bizcity.tenant': call.auth.tenantId } : {}),
       ...(call.via ? { 'bizcity.mcp.via': call.via } : {}),
     },

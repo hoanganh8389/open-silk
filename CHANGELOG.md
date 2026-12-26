@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 02:05 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 -->
+- **Action spans carry the permission the action requires (`bizcity.action.permission`).** Set on every `action <id>` span, also when the call is refused, and added to `TRACE_ATTRIBUTES`, so it leaves the process and reaches the Inspector. The value is the permission name declared in code (e.g. `documents:write`, or `public`), never customer data. Apps that keep their own copy of the attribute table (open-ketoan OBSERVABILITY §1.1) should add the key.
+
 <!-- [2026-12-26 12:30 PM Johnny Chu - Chu Hoàng Anh] GROW-DOCTOR -->
 - **`bizcity doctor` prints a one-time support line after a clean report (opensilk-growth ADR-001).** Only when there is no `fail` and no `warn`, and stdout is a terminal: one line inviting a star or an issue on open-silk, then `(hide: OPENSILK_NO_SUPPORT=1)`. Silent with `--json`, without a TTY, under `CI`, or with `OPENSILK_NO_SUPPORT=1`; shown once per user (mark in `<user config>/opensilk/support-seen.json`, shared with other OpenSilk tools, one key each). Report, exit code and JSON are unchanged; no network, no sign-in, no star check. `main()` takes `io.isTTY`; a custom `io` without it counts as not a terminal.
 
