@@ -1742,7 +1742,7 @@
       "reuse": "REUSE",
       "mandatory": false,
       "review": null,
-      "scope": "đường YÊU CẦU (HTTP / MCP qua máy chủ: ngữ cảnh yêu cầu mang tenantId), vai oc_app; chứng từ golden",
+      "scope": "đường YÊU CẦU (HTTP / MCP qua máy chủ: ngữ cảnh yêu cầu mang tenantId) và gọi runAction ngoài yêu cầu có auth (lõi tự gắn đơn vị, SI-01-GAP), vai oc_app; chứng từ golden",
       "oracle": "ảnh chụp (tenant_id, doc_ref) bằng kết nối quản trị: trạng thái, số hoạt động; đơn vị của phiếu lén",
       "methods": [
         "generated",
@@ -1780,7 +1780,7 @@
           "role": "limit",
           "file": "packages/platform/test/stab-si01-tenant-isolation.test.mjs",
           "names": [
-            "STAB SI-01 known-gap"
+            "STAB SI-01 limit"
           ]
         }
       ],
@@ -1797,7 +1797,6 @@
       ],
       "plan": "PILOT P1: ca chéo đơn vị thật (doc_ref đánh số theo đơn vị), vai oc_app, đường yêu cầu; đột biến tắt RLS",
       "known_gaps": [
-        "runAction ngoài ngữ cảnh yêu cầu (việc nền, CLI) không gắn bizcity.tenant_id từ auth ⇒ RLS mở; cô lập chỉ còn ở repo (ca known-gap khoá hiện trạng; yêu cầu LANES §9.4)",
         "action-negative.test.mjs chạy bằng superuser (không DB_SET_ROLE) ⇒ ca \"vượt đơn vị\" ở đó chỉ chứng minh lớp repo, không chứng minh RLS"
       ],
       "silk": {
