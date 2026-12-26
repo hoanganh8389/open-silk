@@ -214,8 +214,9 @@ async function opsGate(ctx: ActionContext): Promise<void> {
  * Action `core.inspect.sample` (`POST /api/v1/system/inspect/sample`) arming or disarming time-limited trace sampling; requires the inspector in `sampled` mode.
  * @bizcity-role TRS
  */
+// [2026-12-26 05:26 PM Johnny Chu - Chu Hoàng Anh] LANES 970(1) — action ghi dùng quyền ghi devtools:write (trước đây mượn devtools:read).
 export const inspectSampleAction = defineAction({
-  id: 'core.inspect.sample', title: 'Bàn soi: đặt / gỡ cờ lấy mẫu', permission: 'devtools:read', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
+  id: 'core.inspect.sample', title: 'Bàn soi: đặt / gỡ cờ lấy mẫu', permission: 'devtools:write', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
   input: z.object({
     off: z.boolean().optional(),
     rate: z.number().gt(0).max(SAMPLE_MAX_RATE).optional(),

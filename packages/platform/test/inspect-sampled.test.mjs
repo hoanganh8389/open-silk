@@ -28,6 +28,8 @@ const LAP = defineAction({
 const chay = () => runAction(LAP, {}, { auth: nguoi(t1, 1, 'documents:read'), requestId: 'r-smp-0001' });
 const tyLe = (traceId) => parseInt(traceId.slice(0, 8), 16) / 0x1_0000_0000;
 const chu = (perm = 'devtools:read') => ({ ...nguoi(t1, 7, perm), role: 'owner' });
+// [2026-12-26 05:26 PM Johnny Chu - Chu Hoàng Anh] LANES 970(1) — đặt cờ cần devtools:write; đọc danh sách vẫn là devtools:read.
+const viet = () => chu('devtools:write');
 const datCo = (input, auth, key) => runAction(inspectSampleAction, input, { auth, requestId: 'r-smp-co01', idempotencyKey: key });
 
 test('chế độ sampled không có cờ ⇒ không thu gì; action chạy y hệt', { skip }, async () => {
@@ -63,19 +65,20 @@ test('trần: tỷ lệ ≤ 20 %, 1 … 60 phút; chế độ dev không đặt 
 
 test('core.inspect.sample: cổng Vận hành (DEVTOOLS_OPS, chủ đơn vị, một đơn vị); bật / tắt có bằng chứng; danh sách báo cờ', { skip }, async () => {
   env.DEVTOOLS_OPS = '';
-  assert.equal(await ma(datCo({ rate: 0.05, minutes: 10 }, chu(), 'khoa-smp-0001')), 'FORBIDDEN', 'chưa bật chế độ Vận hành');
+  assert.equal(await ma(datCo({ rate: 0.05, minutes: 10 }, viet(), 'khoa-smp-0001')), 'FORBIDDEN', 'chưa bật chế độ Vận hành');
   env.DEVTOOLS_OPS = 'true';
-  assert.equal(await ma(datCo({ rate: 0.05, minutes: 10 }, { ...chu(), role: 'admin' }, 'khoa-smp-0002')), 'FORBIDDEN', 'không phải chủ đơn vị');
-  assert.equal(await ma(datCo({ rate: 0.05, minutes: 10 }, nguoi(t1, 8, 'documents:read'), 'khoa-smp-0003')), 'FORBIDDEN', 'thiếu devtools:read');
-  const r = (await datCo({ rate: 0.05, minutes: 10 }, chu(), 'khoa-smp-0004')).data;
+  assert.equal(await ma(datCo({ rate: 0.05, minutes: 10 }, { ...viet(), role: 'admin' }, 'khoa-smp-0002')), 'FORBIDDEN', 'không phải chủ đơn vị');
+  assert.equal(await ma(datCo({ rate: 0.05, minutes: 10 }, nguoi(t1, 8, 'documents:read'), 'khoa-smp-0003')), 'FORBIDDEN', 'thiếu devtools:write');
+  assert.equal(await ma(datCo({ rate: 0.05, minutes: 10 }, chu('devtools:read'), 'khoa-smp-0003b')), 'FORBIDDEN', 'chỉ có quyền đọc devtools:read ⇒ không đặt được cờ');
+  const r = (await datCo({ rate: 0.05, minutes: 10 }, viet(), 'khoa-smp-0004')).data;
   assert.equal(r.mode, 'sampled');
   assert.equal(r.sampling.rate, 0.05);
   assert.ok(r.sampling.until > Date.now() + 9 * 60_000);
   const ds = (await runAction(inspectTracesAction, {}, { auth: chu(), requestId: 'r-smp-ds01' })).data;
   assert.deepEqual([ds.mode, ds.sampling?.rate], ['sampled', 0.05]);
-  assert.equal((await datCo({ off: true }, chu(), 'khoa-smp-0005')).data.sampling, null);
+  assert.equal((await datCo({ off: true }, viet(), 'khoa-smp-0005')).data.sampling, null);
   const n = await sql`SELECT count(*)::int AS n FROM audit_logs WHERE action = 'core.inspect.sample' AND result_ok`.execute(db);
   assert.equal(n.rows[0].n, 2, 'mỗi lần bật / tắt một dòng bằng chứng');
   await themDonVi(url, 'smp-2');
-  assert.equal(await ma(datCo({ rate: 0.05, minutes: 10 }, chu(), 'khoa-smp-0006')), 'FORBIDDEN', 'bản cài nhiều đơn vị ⇒ chặn');
+  assert.equal(await ma(datCo({ rate: 0.05, minutes: 10 }, viet(), 'khoa-smp-0006')), 'FORBIDDEN', 'bản cài nhiều đơn vị ⇒ chặn');
 });
