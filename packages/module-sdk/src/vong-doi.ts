@@ -32,8 +32,9 @@ export interface ModuleExtension {
   settings?: readonly string[];
   /** Quyền của module: `<khoá module>:<việc>`. */
   permissions?: readonly string[];
-  /** Thư mục migration riêng của module (một nguồn migration, R-CORE-3). */
-  migrations?: URL | string;
+  // [2026-12-26 10:35 PM Johnny Chu - Chu Hoàng Anh] LANES 142 — nhận nhiều thư mục (vd gói có nhiều phần), vẫn MỘT dãy: tên tệp không trùng, áp theo tên.
+  /** Thư mục migration riêng của module — một thư mục, hoặc nhiều thư mục gộp thành một dãy theo tên tệp (R-CORE-3: mỗi module một dãy). */
+  migrations?: URL | string | readonly (URL | string)[];
   lifecycle?: ModuleLifecycle;
   // [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — danh mục chữ của module (đóng góp)
   /** Chữ giao diện của module: `vi` là nguồn (bắt buộc), `en` dịch; vùng tên = khoá module (`t('<khoá>:<khoá chữ>')`, `labelKey`). */

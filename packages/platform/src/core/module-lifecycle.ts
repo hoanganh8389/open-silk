@@ -25,7 +25,8 @@ import { disabledModules, forgetTenantModules, gateModule, hashModuleDir, module
 export interface LifecycleModule {
   manifest: { key: string; version: string; label?: string };
   requires?: ModuleRequires;
-  migrations?: URL | string;
+  // [2026-12-26 10:35 PM Johnny Chu - Chu Hoàng Anh] LANES 142 — một hay nhiều thư mục migration (một dãy).
+  migrations?: URL | string | readonly (URL | string)[];
   /** Khung nhìn bizcity_read.* module được đọc (cấp cho mod_<khoá>_rw). */
   reads?: string[];
   lifecycle?: ModuleLifecycle;
@@ -139,7 +140,7 @@ export async function installModules(mods: readonly LifecycleModule[], opts: Ins
       // [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (G-3, PHASE-004 · 40) — đi ĐƯỜNG CÓ SẴN của lõi (db/module-db.ts, ADR-0011 D4): schema mod_<khoá>,
       //   vai trò mod_<khoá>_owner / _rw, mọi bảng phải có tenant_id + RLS + FORCE + chính sách (thiếu ⇒ quay lui cả tệp), sổ `<khoá>/<tệp>`.
       //   Trước đây chạy vào public bằng runMigrations — bỏ qua lớp cách ly, khác cách ghi sổ module của open-ketoan.
-      try { await runModuleMigrations(key, dirOf(m.migrations), { log, connectionString: opts.connectionString, reads: m.reads }); }
+      try { await runModuleMigrations(key, (Array.isArray(m.migrations) ? m.migrations : [m.migrations]).map(dirOf), { log, connectionString: opts.connectionString, reads: m.reads }); }
       catch (e) { fail(key, msgOf(e)); continue; }
     }
     const at = new Date().toISOString();

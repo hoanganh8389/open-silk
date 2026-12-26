@@ -139,7 +139,7 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 | Ngày | Từ → tới | Yêu cầu | Trạng thái |
 |---|---|---|---|
 | 2026-11-29 | T → R | <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> `tools/kiem-ranh-gioi.mjs` R-VAI: miễn `'catalog:read'` / `'catalog:write'` cho `packages/catalog/src/` như R-BANG đã miễn bảng trung lập (hiện hai dòng dùng `ranh-gioi: bỏ qua R-VAI`). | **xong** (R <!-- [2026-12-26 09:07 PM Johnny Chu - Chu Hoàng Anh] LANES 141 -->: R-VAI miễn `catalog:read` / `catalog:write` trong `packages/catalog/src/`; hai dòng bỏ qua trong `khung.ts` đã gỡ (PR này)) |
-| 2026-11-29 | T → R | `module-sdk` ModuleDef.migrations nhận **nhiều nguồn** (`MigrationSource[]`): gói catalog có một nguồn mỗi module con; nay app tự nối `catalog.sources`. Cần khi làm ML-2 (runtime cài). | chờ R |
+| 2026-11-29 | T → R | `module-sdk` ModuleDef.migrations nhận **nhiều nguồn** (`MigrationSource[]`): gói catalog có một nguồn mỗi module con; nay app tự nối `catalog.sources`. Cần khi làm ML-2 (runtime cài). | **xong** (R <!-- [2026-12-26 10:40 PM Johnny Chu - Chu Hoàng Anh] LANES 142 -->: `migrations` nhận một hay nhiều thư mục, gộp thành một dãy theo tên tệp, trùng tên ⇒ `MODULE_MIGRATION_DUPLICATE` (PR này). Gói catalog có thể khai `migrations: [...]` thay cho app tự nối `catalog.sources` khi tên tệp các phần không trùng) |
 
 ### Yêu cầu bổ sung 2026-11-29 (S005-CC-3)
 

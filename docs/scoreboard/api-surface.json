@@ -4,7 +4,7 @@
  "coreVersion": "0.9.15",
  "consumers": {
   "open-ketoan": {
-   "ref": "origin/dev@79226dc83",
+   "ref": "origin/dev@fa6b30a05",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -743,8 +743,8 @@
    "ManualJournalDocument": {"kind":"type","sig":"c200b208f882b1ed"},
    "manualJournalDocumentSchema": {"kind":"const","sig":"a7188d8675719478"},
    "messageErrors": {"kind":"function","sig":"e9604b69fa94e728","params":["!473287f8298dba71","!debdbd3420c0e34a"]},
-   "ModuleDef": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"actions":"!36aa756affa2f08b","entities":"!91ec6f7986df7caf","hooks":"!96277ae13bd34d0c","lifecycle":"!d378eefc22cdc389","manifest":"!0e2d5f2a5b35a130","messages":"?76c2215ad3469137","migrations":"?6e880298301da72e","permissions":"!95fd5e34e312d864","requires":"!a076ffbc93b2ff72","screens":"!91ec6f7986df7caf","settings":"!95fd5e34e312d864","subscribers":"!251a0fa3b46783d5"}},
-   "ModuleExtension": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"entities":"?91ec6f7986df7caf","lifecycle":"?d378eefc22cdc389","messages":"?76c2215ad3469137","migrations":"?6e880298301da72e","permissions":"?95fd5e34e312d864","requires":"?a076ffbc93b2ff72","screens":"?91ec6f7986df7caf","settings":"?95fd5e34e312d864"}},
+   "ModuleDef": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"actions":"!36aa756affa2f08b","entities":"!91ec6f7986df7caf","hooks":"!96277ae13bd34d0c","lifecycle":"!d378eefc22cdc389","manifest":"!0e2d5f2a5b35a130","messages":"?76c2215ad3469137","migrations":"?b69c322e6ae3c153","permissions":"!95fd5e34e312d864","requires":"!a076ffbc93b2ff72","screens":"!91ec6f7986df7caf","settings":"!95fd5e34e312d864","subscribers":"!251a0fa3b46783d5"}},
+   "ModuleExtension": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"entities":"?91ec6f7986df7caf","lifecycle":"?d378eefc22cdc389","messages":"?76c2215ad3469137","migrations":"?b69c322e6ae3c153","permissions":"?95fd5e34e312d864","requires":"?a076ffbc93b2ff72","screens":"?91ec6f7986df7caf","settings":"?95fd5e34e312d864"}},
    "ModuleLifecycle": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"health":"?3447c88269593c15","onDisable":"?f4bc62dab36c4263","onEnable":"?f4bc62dab36c4263","onInstall":"?db96fd2f94dbba45","onUninstall":"?db96fd2f94dbba45","onUpgrade":"?68a8a5bf5767091a"}},
    "ModuleManifestLike": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"[string]":"!b23a6a8439c0dde5","actions":"?5444db1618399858","contract":"!473287f8298dba71","id":"!473287f8298dba71","key":"!473287f8298dba71","kind":"!473287f8298dba71","label":"!473287f8298dba71","requires":"!34f44c16d79db49c","secrets":"?8548e0484308ceab","version":"!473287f8298dba71","waivers":"?d3ef631e5aa6d3cb"}},
    "ModuleMessages": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"en":"?da57c00e8bb8f29d","vi":"!da57c00e8bb8f29d"}},
@@ -2025,9 +2025,10 @@
   "@bizcity/platform/db/module-db": {
    "asModuleRole": {"kind":"function","sig":"7584562e5bf9f2e3","params":["!0a276e36c919a771","!473287f8298dba71","!afd8b6204159a531"]},
    "ensureModuleDb": {"kind":"function","sig":"5aa8fec59bbad43f","params":["!4ae81572f06e1b88","!473287f8298dba71","?5444db1618399858"]},
+   "moduleMigrationFiles": {"kind":"function","sig":"713fda687d41bf94","params":["!473287f8298dba71","!95fd5e34e312d864"]},
    "moduleRoles": {"kind":"function","sig":"5feee355675a1e45","params":["!473287f8298dba71"]},
    "moduleTableProblems": {"kind":"function","sig":"1f663336d58924b2","params":["!4ae81572f06e1b88","!473287f8298dba71"]},
-   "runModuleMigrations": {"kind":"function","sig":"8614c57a1d80d47e","params":["!473287f8298dba71","!473287f8298dba71","?f54c6e61e4816bf6"]},
+   "runModuleMigrations": {"kind":"function","sig":"8614c57a1d80d47e","params":["!473287f8298dba71","!b282c076b9e53fcd","?f54c6e61e4816bf6"]},
    "TableProblem": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"problem":"!473287f8298dba71","table":"!473287f8298dba71"}}
   },
   "@bizcity/platform/db/paths": {
