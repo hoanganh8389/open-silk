@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 03:27 PM Johnny Chu - Chu Hoàng Anh] BC-02-GAP -->
+- **The sync inbox picks the handler by type and version (STAB BC-02 known gap).** `registerInboxHandler` takes `versions` (positive integers, default `[1]`). An incoming event whose `version` is not in the list is quarantined `SYNC_SCHEMA_UNSUPPORTED`, like a type with no handler; before, a version-2 event ran the handler written for version 1. An empty or non-integer list is refused at registration. All core events are version 1, so core handlers are unchanged; **an app handler that must read version 2 events now has to say `versions: [1, 2]`.**
+
 <!-- [2026-12-26 03:20 PM Johnny Chu - Chu Hoàng Anh] FP-03-GAP -->
 - **A SelfFix repair plan applies once (STAB FP-03 known gap).** Before, if the same drift came back within the plan's 15-minute lifetime, applying the old plan ran the recipe a second time. Now a plan that reached the recipe is spent: `applyRepair` remembers it in the process until it expires, and `core.repair.apply` also checks the tenant's evidence (a real apply of that `planId`), so a restart or another app instance cannot reuse it either. Re-applying returns `STALE` with "kế hoạch đã được áp"; make a new plan. `applyRepair` takes an optional `usedBefore(planId)` for callers outside the action.
 

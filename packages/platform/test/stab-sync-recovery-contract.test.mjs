@@ -28,7 +28,7 @@ const { db } = await import('../dist/db/client.js');
 const { sql } = await import('kysely');
 
 const K = 'khoa-cap-stab-01';
-const TYPES = ['stab.rc03.da-tao', 'stab.bc02.da-tao', 'stab.bc02-khong.da-tao'];
+const TYPES = ['stab.rc03.da-tao', 'stab.bc02.da-tao', 'stab.bc02-khong.da-tao', 'stab.bc02-v12.da-tao']; // [2026-12-26 03:25 PM Johnny Chu - Chu Hoàng Anh] BC-02-GAP: thêm loại có handler khai versions [1, 2]
 S.registerPeerSource({ instance: 'oc-gui', on: TYPES, keys: async () => ({ active: { k: K } }) });
 
 const failOnce = new Set(); let MUTANT_RC = false; let CATCH_ALL = false;
@@ -38,6 +38,12 @@ X.registerInboxHandler({ type: 'stab.rc03.da-tao', module: 'stab', async handle(
   return { outcome: 'processed' };
 } });
 X.registerInboxHandler({ type: 'stab.bc02.da-tao', module: 'stab', async handle(ctx, e) {
+  await sql`INSERT INTO stab_sync_eff (goi, subject, hang) VALUES (${e.id}::uuid, ${e.subject}, ${String(e.data.hang)})`.execute(ctx.tx);
+  return { outcome: 'processed' };
+} });
+
+// [2026-12-26 03:25 PM Johnny Chu - Chu Hoàng Anh] BC-02-GAP — handler khai đọc được v1 và v2 (ca limit: gói v2 vào được handler này, không vào handler chỉ v1)
+X.registerInboxHandler({ type: 'stab.bc02-v12.da-tao', module: 'stab', versions: [1, 2], async handle(ctx, e) {
   await sql`INSERT INTO stab_sync_eff (goi, subject, hang) VALUES (${e.id}::uuid, ${e.subject}, ${String(e.data.hang)})`.execute(ctx.tx);
   return { outcome: 'processed' };
 } });
@@ -159,9 +165,17 @@ test('STAB BC-02 negative: đột biến handler "bắt tất" nhận loại kh�
   assert.ok(res.counterexample?.kind === 'unsupportedType', `phải bắt đúng lý do (loại không hỗ trợ không bị cách ly): ${JSON.stringify(res.counterexample)}`);
 });
 
-test('STAB BC-02 known-gap: sự kiện version 2 của loại đã biết vào handler version 1 (sổ nhận không chọn theo phiên bản)', { skip }, async () => {
+// [2026-12-26 03:25 PM Johnny Chu - Chu Hoàng Anh] BC-02-GAP — lõi đã sửa (sổ nhận chọn handler theo loại + phiên bản) ⇒ ca known-gap đổi thành ca giới hạn.
+test('STAB BC-02 limit: gói version 2 của loại có handler chỉ v1 ⇒ cách ly SYNC_SCHEMA_UNSUPPORTED, handler không chạy; handler khai [1, 2] thì xử lý', { skip }, async () => {
   const e = ev('stab.bc02.da-tao', { version: 2, data: { hang: 'v2' } });
   assert.equal((await deliver(envelope(e))).status, 202);
   await drain();
-  assert.equal((await inbox(e.id))[0].state, 'processed', 'hiện trạng: handler v1 chạy cho gói v2 — đổi hành vi thì xem lại catalog BC-02');
+  assert.deepEqual(await inbox(e.id), [{ state: 'quarantined', reason: 'SYNC_SCHEMA_UNSUPPORTED' }], 'handler v1 không nhận gói v2');
+  assert.equal((await c.query('SELECT count(*)::int n FROM stab_sync_eff WHERE goi = $1::uuid', [e.id])).rows[0].n, 0, 'handler không chạy');
+  const v2 = ev('stab.bc02-v12.da-tao', { version: 2, data: { hang: 'v2-ok' } });
+  assert.equal((await deliver(envelope(v2))).status, 202);
+  await drain();
+  assert.equal((await inbox(v2.id))[0].state, 'processed', 'handler khai versions [1, 2] nhận gói v2');
+  assert.throws(() => X.registerInboxHandler({ type: 'stab.bc02-sai.da-tao', module: 'stab', versions: [], async handle() { return { outcome: 'processed' }; } }), /versions/);
+  assert.throws(() => X.registerInboxHandler({ type: 'stab.bc02-sai.da-tao', module: 'stab', versions: [0], async handle() { return { outcome: 'processed' }; } }), /versions/);
 });

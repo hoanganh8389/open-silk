@@ -1088,7 +1088,7 @@
           "role": "limit",
           "file": "packages/platform/test/stab-sync-recovery-contract.test.mjs",
           "names": [
-            "STAB BC-02 known-gap"
+            "STAB BC-02 limit"
           ]
         }
       ],
@@ -1102,7 +1102,6 @@
       ],
       "plan": "P2 lát 2: đột biến handler bắt tất",
       "known_gaps": [
-        "Sổ nhận chọn handler theo type, KHÔNG theo version: gói version 2 của loại đã biết vào handler version 1 (ca known-gap; yêu cầu LANES §9.4)"
       ],
       "silk": {
         "id": "trust.event-compatibility",

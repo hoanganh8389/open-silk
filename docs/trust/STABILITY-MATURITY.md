@@ -13,9 +13,9 @@ Lượt bổ sung (`--only`): **PS-01** · deep · linux / linux-ref · node v22
 Lượt bổ sung (`--only`): **PS-01** · deep · linux / linux-ref · node v22.23.5 · `2c0334c062` · 2026-12-19T10:18Z.
 Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.
 
-**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 28 / 30 · cổng NOT_CONFIGURED**
+**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 26 / 30 · cổng NOT_CONFIGURED**
 
-Health: PASS 27 · FAIL 1 · UNKNOWN 2 · BLOCKED 0 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), BC-03 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3)
+Health: PASS 25 · FAIL 1 · UNKNOWN 4 · BLOCKED 0 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-03 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3)
 
 ## 10 nhóm
 
@@ -24,9 +24,9 @@ Health: PASS 27 · FAIL 1 · UNKNOWN 2 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | DI Data Integrity | T02 | 0.0 | 0.0 | 3 / 3 | DI-01 M0 PASS · DI-02 M0 PASS · DI-03 M0 PASS |
 | TS Transaction Safety | T02, T06 | 0.0 | 0.0 | 3 / 3 | TS-01 M0 PASS · TS-02 M0 PASS · TS-03 M0 PASS |
 | RS Runtime Stability | T07 | 0.0 | 0.0 | 3 / 3 | RS-01 M0 PASS · RS-02 M0 PASS · RS-03 M0 PASS |
-| BC Backward Compatibility | T01, T04 | 0.0 | 0.0 | 3 / 3 | BC-01 M0 PASS · BC-02 M0 PASS · BC-03 M0 PASS |
+| BC Backward Compatibility | T01, T04 | 0.0 | 0.0 | 2 / 3 | BC-01 M0 PASS · BC-02 M0 UNKNOWN · BC-03 M0 PASS |
 | SM Safe Migration | T05 | 0.0 | 0.0 | 3 / 3 | SM-01 M0 PASS · SM-02 M0 PASS · SM-03 M0 PASS |
-| RC Recovery | T05, T06 | 0.0 | 0.0 | 3 / 3 | RC-01 M0 PASS · RC-02 M0 PASS · RC-03 M0 PASS |
+| RC Recovery | T05, T06 | 0.0 | 0.0 | 2 / 3 | RC-01 M0 PASS · RC-02 M0 PASS · RC-03 M0 UNKNOWN |
 | SI Security & Isolation | T03 | 0.0 | 0.0 | 2 / 3 | SI-01 M0 UNKNOWN · SI-02 M0 PASS · SI-03 M0 PASS |
 | PS Performance Stability | T02, T07 | 0.0 | 0.0 | 3 / 3 | PS-01 M0 FAIL · PS-02 M0 PASS · PS-03 M0 PASS |
 | RL Release Stability | T04, T09 | 0.0 | 0.0 | 3 / 3 | RL-01 M0 PASS · RL-02 M0 PASS · RL-03 M0 PASS |
@@ -46,14 +46,14 @@ Health: PASS 27 · FAIL 1 · UNKNOWN 2 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | `RS-02` Kết nối / cursor / handle trở về mức đã định sau khi lặng; không cạn pool | M0 | M3 | PASS | chưa | NEW | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RS-03` Worker sập được cô lập; việc bền vững xử lý theo chính sách sau khởi động lại | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `BC-01` Hành vi API công khai tương thích với cặp phiên bản đã tuyên bố, trừ thay đổi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `BC-02` Payload sự kiện phiên bản được hỗ trợ cho kết quả đúng; phiên bản không hỗ trợ bị từ chối rõ | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `BC-02` Payload sự kiện phiên bản được hỗ trợ cho kết quả đúng; phiên bản không hỗ trợ bị từ chối rõ | M0 | M0 | UNKNOWN | chưa | EXTEND | 0/PASS → 0/UNKNOWN | verifier positive chưa PASS trên đích |
 | `BC-03` App đã chứng nhận qua smoke runtime / nghiệp vụ khi dùng artifact lõi tương thích | M0 | M3 | PASS | chưa | EXTEND | 0/BLOCKED → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SM-01` Migration chỉ đổi phần được duyệt, giữ nguyên dữ liệu cần bảo toàn | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SM-02` Chạy lại migration đã áp không lặp hiệu ứng và không đổi checksum trái phép | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SM-03` Migration lỗi dừng an toàn và có đường khôi phục / tiến tiếp đã kiểm chứng | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RC-01` Khôi phục giữ bất biến tại điểm khôi phục | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RC-02` Khởi động lại không mất việc bền vững trong failure model đã khai | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `RC-03` Đồng bộ sau phục hồi hội tụ đúng hợp đồng, không nhân đôi hiệu ứng | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `RC-03` Đồng bộ sau phục hồi hội tụ đúng hợp đồng, không nhân đôi hiệu ứng | M0 | M0 | UNKNOWN | chưa | EXTEND | 0/PASS → 0/UNKNOWN | verifier positive chưa PASS trên đích |
 | `SI-01` Đơn vị không đọc / ghi được đối tượng của đơn vị khác ngoài quyền chia sẻ tường minh | M0 | M0 | UNKNOWN | chưa | REUSE | 0/PASS → 0/UNKNOWN | verifier positive chưa PASS trên đích |
 | `SI-02` Action không được cấp quyền bị từ chối và không có hiệu ứng | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SI-03` Quyền bị thu hồi không dùng được sau hạn thu hồi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
@@ -101,10 +101,10 @@ Health: PASS 27 · FAIL 1 · UNKNOWN 2 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | BC-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| BC-02 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| BC-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| BC-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| BC-02 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| BC-02 | positive | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| BC-02 | systematic | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| BC-02 | negative | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| BC-02 | limit | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
 | BC-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -123,9 +123,9 @@ Health: PASS 27 · FAIL 1 · UNKNOWN 2 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | RC-02 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RC-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RC-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| RC-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| RC-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| RC-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RC-03 | positive | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| RC-03 | systematic | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| RC-03 | negative | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
 | SI-01 | positive | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
 | SI-01 | systematic | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
 | SI-01 | negative | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
@@ -211,7 +211,6 @@ Health: PASS 27 · FAIL 1 · UNKNOWN 2 · BLOCKED 0 · N/A 0 · mức bằng ch�
 - `RS-03` Tiến trình API là tiến trình cha cùng máy, không phải máy chủ HTTP thật dưới tải
 - `RS-03` Chưa giết B / cả hai cùng lúc (đã có ở RC-02: một dispatcher bị giết lặp)
 - `BC-01` Chỉ mức CHỮ KÝ; hành vi khác nhau giữa hai bản cùng chữ ký cần chạy song song hai bản (tools/dien-tap/do-api.mjs) — chưa chạy
-- `BC-02` Sổ nhận chọn handler theo type, KHÔNG theo version: gói version 2 của loại đã biết vào handler version 1 (ca known-gap; yêu cầu LANES §9.4)
 - `BC-03` Chỉ personal-assets; open-cake chờ UAR-05A, open-ketoan chờ UAR-05B
 - `BC-03` Không phụ thuộc seed: 5 seed DEEP lặp cùng một phép thử
 - `BC-03` Smoke chạy qua app.inject, chưa qua HTTP thật; app trong repo, chưa phải repo ngoài

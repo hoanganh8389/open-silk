@@ -9,8 +9,8 @@ keywords: [BC-02, sự kiện, phiên bản sự kiện, đồng bộ, event ver
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 733a47fc2108976669779555da7121a5461e6ea2
-updated: 2026-12-24
+commit: 3ca8d85300b7d2e574f3862b52e2374e31a0d568
+updated: 2026-12-26
 origin: retrospective
 spec: proposed
 implementation: partial
@@ -47,7 +47,7 @@ event phiên bản hỗ trợ xử lý đúng, phiên bản không hỗ trợ b�
 
 ## Cảnh báo
 
-- Sổ nhận chọn handler theo type, KHÔNG theo version: gói version 2 của loại đã biết vào handler version 1 (ca known-gap; yêu cầu LANES §9.4)
+- Không có giới hạn đã khai trong catalog.
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
