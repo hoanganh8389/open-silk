@@ -4,11 +4,12 @@
 //   Mỗi app: (1) KHỚP TÊN — mọi import tới @bizcity/platform/<đường>, @bizcity/contracts, @ketoan/contracts có đúng tệp + tên export ở open-core;
 //            (2) KHỚP KIỂU — tsc của app trên mã lõi đang sửa; báo lỗi MỚI so với mốc (cùng app trên bản lõi nó đang dùng).
 //   Không sửa repo app: chép bản git vào thư mục tạm (--work), cài phụ thuộc ở đó, nối gói lõi bằng junction / symlink.
-// Dùng: node tools/ma-tran-app.mjs [--cake ../open-cake] [--cake-ref HEAD] [--work <tạm>] [--strict]
+// Dùng: node tools/ma-tran-app.mjs [--cake ../open-cake] [--cake-ref HEAD] [--work <tạm>, mặc định theo worktree] [--strict] [--in-work: chỉ in thư mục tạm]
 //        [--chay-that]  (open-cake: cài lõi bằng tgz, chạy đủ test — cần CAKE_TEST_DATABASE_URL)
 // [2026-12-05 05:16 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 (0.8.0-beta.3) — phần open-ketoan của ma trận (làn nền riêng, làn tgz, bắt trôi, codemod đổi nguồn) đã gỡ: open-ketoan đã đổi nguồn xong (open-ketoan #915, lõi 0.8.0-beta.2)
 //   và không còn nền riêng để so; kiểm open-ketoan nay là build + typecheck + test của chính repo đó trên gói tgz của lõi (xem docs/phases/PHASE-004-CORE-DOC-LAP/50-KE-HOACH-0-8.md §3). Còn lại: open-cake.
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -16,7 +17,10 @@ import { fileURLToPath } from 'node:url';
 
 const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-const WORK = path.resolve(arg('work', path.join(tmpdir(), 'open-core-ma-tran')));
+// [2026-12-26 09:09 PM Johnny Chu - Chu Hoàng Anh] LANES 964(2) — thư mục tạm mặc định theo worktree (băm đường dẫn lõi, như hậu tố CSDL thử #69): hai worktree chạy ma trận cùng lúc không còn EPERM.
+const defaultWork = (core = CORE) => path.join(tmpdir(), `open-core-ma-tran-${createHash('sha256').update(core.toLowerCase()).digest('hex').slice(0, 6)}`);
+const WORK = path.resolve(arg('work', defaultWork()));
+if (process.argv.includes('--in-work')) { console.log(WORK); process.exit(0); } // chỉ in thư mục tạm sẽ dùng (kiểm / script), không làm gì khác
 const ONLY = arg('only', '');
 const RUN = process.argv.includes('--chay-that');
 const sh = (cmd, cwd, ok = false) => { try { return execSync(cmd, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 << 20 }); } catch (e) { if (ok) return `${e.stdout ?? ''}${e.stderr ?? ''}`; throw new Error(`${cmd}\n${e.stdout ?? ''}${e.stderr ?? ''}`.slice(0, 4000)); } };

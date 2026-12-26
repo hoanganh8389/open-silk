@@ -21,7 +21,9 @@ const kiem = async () => (await D.runDiagnostics({ tenantId: t }, { layer: 'L1',
 const tatNgoai = (key) => c.query("INSERT INTO tenant_modules (tenant_id, module_key, enabled, changed_by, reason) VALUES ($1, $2, false, 'sql-tay', 'giả lập đổi ngoài setModuleEnabled')", [t, key]);
 const co = () => true;
 
-test('vòng F1 trọn: đổi CSDL ngoài đường chính ⇒ phát hiện đúng ⇒ kế hoạch ⇒ áp ⇒ kiểm lại độc lập VERIFIED; đệm đọc lại đúng CSDL', { skip }, async () => {
+// [2026-12-26 09:57 PM Johnny Chu - Chu Hoàng Anh] LANES 964 — pnpm test:cache-off: ca dựa vào chính lớp đệm tự bỏ qua có lý do (như cache-dong-bo).
+const coDem = process.env.CACHE === 'off' ? 'CACHE=off: phép kiểm MODULES_CACHE_FRESH so đệm với CSDL ⇒ NOT_APPLICABLE khi tắt đệm' : skip;
+test('vòng F1 trọn: đổi CSDL ngoài đường chính ⇒ phát hiện đúng ⇒ kế hoạch ⇒ áp ⇒ kiểm lại độc lập VERIFIED; đệm đọc lại đúng CSDL', { skip: coDem }, async () => {
   M.forgetTenantModules(t);
   assert.deepEqual([...(await M.disabledModules(t))], [], 'đệm ấm: chưa phân hệ nào tắt');
   assert.equal((await kiem()).status, 'PASS', 'đệm khớp CSDL');
@@ -43,7 +45,7 @@ test('vòng F1 trọn: đổi CSDL ngoài đường chính ⇒ phát hiện đú
   assert.deepEqual([lai.state, lai.applied], ['STALE', false], 'áp lại kế hoạch cũ khi lỗi đã hết ⇒ không áp gì');
 });
 
-test('chặn trước khi áp: kế hoạch bị sửa · hết hạn · thiếu quyền · lỗi đã đổi · áp chồng cùng lúc (TE-AT-16, TE-AT-17)', { skip }, async () => {
+test('chặn trước khi áp: kế hoạch bị sửa · hết hạn · thiếu quyền · lỗi đã đổi · áp chồng cùng lúc (TE-AT-16, TE-AT-17)', { skip: coDem }, async () => {
   M.forgetTenantModules(t); await M.disabledModules(t);
   await tatNgoai('ban-hang');
   const p = R.planRepair({ finding: await kiem(), tenantId: t }).plan;
