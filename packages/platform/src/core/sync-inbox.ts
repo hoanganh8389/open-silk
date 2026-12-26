@@ -6,7 +6,7 @@
  * MỘT giao dịch. Handler lỗi ⇒ huỷ cả giao dịch (không hiệu ứng nửa vời), ghi lần thử ở giao dịch riêng, hẹn lại; quá số lần ⇒ `failed`
  * (vận hành — khác `quarantined` là nghiệp vụ).
  *
- *   registerInboxHandler({ type, module, axis?, handle })
+ *   registerInboxHandler({ type, module, axis?, versions?, handle })   versions mặc định [1]; phiên bản khác ⇒ SYNC_SCHEMA_UNSUPPORTED (BC-02-GAP)
  *       một handler / loại sự kiện. `axis` khai ⇒ trước handler kiểm `decideIncomingChange` (bản cài gửi phải là chủ trục, đúng epoch);
  *       sai ⇒ cách ly, handler KHÔNG chạy. Handler trả kết quả nghiệp vụ:
  *         processed · pending_approval · posted · rejected (+ reason)  ⇒ state `processed`
@@ -64,6 +64,11 @@ export interface InboxHandlerDef {
   module: string;
   /** Trục danh mục mà loại sự kiện này đổi: khai ⇒ kiểm chủ dữ liệu + epoch trước handler. */
   axis?: string;
+  /**
+   * [2026-12-26 03:24 PM Johnny Chu - Chu Hoàng Anh] BC-02-GAP (LANES §6 I → R, STAB BC-02) — phiên bản sự kiện handler đọc được (số nguyên dương). Bỏ trống = [1].
+   * Gói có `version` ngoài danh sách bị cách ly SYNC_SCHEMA_UNSUPPORTED như loại chưa có handler — handler viết cho v1 không nhận gói v2.
+   */
+  versions?: readonly number[];
   maxAttempts?: number;
   handle(ctx: InboxHandlerContext, event: SyncEvent): Promise<InboxOutcome>;
 }
@@ -82,6 +87,8 @@ export function registerInboxHandler(def: InboxHandlerDef): void {
   if (!TYPE_RE.test(def.type)) throw new Error(`Handler sổ nhận: loại "${def.type}" sai khuôn`);
   const cur = handlers.get(def.type);
   if (cur && cur !== def) throw new Error(`Handler sổ nhận cho ${def.type} khai hai lần`);
+  // [2026-12-26 03:24 PM Johnny Chu - Chu Hoàng Anh] BC-02-GAP — danh sách phiên bản phải có ít nhất một số nguyên dương
+  if (def.versions !== undefined && (!def.versions.length || !def.versions.every((v) => Number.isInteger(v) && v > 0))) throw new Error(`Handler sổ nhận cho ${def.type}: versions phải là danh sách số nguyên dương`);
   handlers.set(def.type, def);
 }
 
@@ -119,7 +126,8 @@ async function processOne(id: string, tenantId: string, out: InboxResult): Promi
       attempts = row.attempts;
       def = handlers.get(row.event.type);
       let o: InboxOutcome;
-      if (!def) o = { outcome: 'quarantined', reason: 'SYNC_SCHEMA_UNSUPPORTED' };
+      // [2026-12-26 03:24 PM Johnny Chu - Chu Hoàng Anh] BC-02-GAP — chọn handler theo (loại, phiên bản): phiên bản ngoài danh sách khai ⇒ cách ly như loại chưa có handler
+      if (!def || !(def.versions ?? [1]).includes(row.event.version)) o = { outcome: 'quarantined', reason: 'SYNC_SCHEMA_UNSUPPORTED' };
       else {
         let gate: InboxOutcome | null = null;
         if (def.axis) {
