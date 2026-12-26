@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 09:07 PM Johnny Chu - Chu Hoàng Anh] LANES 141 -->
+- **`kiem-ranh-gioi` R-VAI exempts the shared catalog permissions inside `@bizcity/catalog`.** `'catalog:read'` and `'catalog:write'` in `packages/catalog/src/` are no longer counted (same treatment R-BANG already gives the neutral catalog tables), so the two per-line skip comments in `khung.ts` are gone. Accounting permissions (`ledger:*`, `payments:*`, …), other `catalog:<action>` keys, accounting role names, and `catalog:*` outside the catalog package are still counted.
+
 <!-- [2026-12-26 06:19 PM Johnny Chu - Chu Hoàng Anh] LANES 132/134 -->
 - **Site ids use the shared ULID from `@bizcity/contracts` (ADR-0008 G1).** `newSiteId` now calls `ulidFrom(now, randomBytes(10))` (80 random bits per the ULID spec; the old copy took each byte modulo 32). A pre-issued `siteId` passed to `createSite` is checked with `ULID_RE`, so the first character must be 0–7 like every ULID; a value outside that is refused with `SITE_PROVISION_FAILED` before any database work. Ids already stored are not touched.
 

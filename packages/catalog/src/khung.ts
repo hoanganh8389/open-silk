@@ -19,8 +19,9 @@ import type { MigrationSource } from '@bizcity/platform/db/migrate';
 /** Khoá module của gói (trùng phần trước dấu chấm của khoá thực thể). */
 export const CATALOG_KEY = 'catalog';
 /** Quyền danh mục chung — trung lập ngành, không phải quyền / vai kế toán (kế toán không cài gói này). */
-export const CATALOG_READ: Permission = 'catalog:read'; // ranh-gioi: bỏ qua R-VAI — quyền danh mục chung của gói tuỳ chọn @bizcity/catalog (ADR-0002), không phải vai kế toán
-export const CATALOG_WRITE: Permission = 'catalog:write'; // ranh-gioi: bỏ qua R-VAI — quyền danh mục chung của gói tuỳ chọn @bizcity/catalog (ADR-0002), không phải vai kế toán
+// [2026-12-26 09:06 PM Johnny Chu - Chu Hoàng Anh] LANES 141 — kiem-ranh-gioi R-VAI miễn hai quyền này trong gói catalog; bỏ chú thích bỏ qua theo dòng.
+export const CATALOG_READ: Permission = 'catalog:read';
+export const CATALOG_WRITE: Permission = 'catalog:write';
 
 /** Bảy module con theo PHASE-005 · 35 §4 và phụ thuộc giữa chúng. `built` = đã có trong gói. */
 export const CATALOG_PLAN: Readonly<Record<string, { label: string; requires: readonly string[] }>> = {
