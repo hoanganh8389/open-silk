@@ -12,6 +12,7 @@
 |---|---|
 | [10-CAPABILITY-MAP](10-CAPABILITY-MAP.md) | behaviour-level parity of each shared UI capability: open-ketoan vs pinned Silk 0.8.2, with file:line, verdict and gaps |
 | [20-BASELINE](20-BASELINE.md) | measured numbers at fixed commits (adoption, duplication proxy, i18n debt, lint, CI) and the commands that rerun them |
+| [30-SUC-06B-SHELL-SEAMS](30-SUC-06B-SHELL-SEAMS.md) | SUC-06b: the seams Silk `TabWorkspace` / `WindowDock` need so the app can drop its own copy; proposed, owner questions Q06b-1…3 <!-- [2026-12-26 03:30 PM Johnny Chu - Chu Hoàng Anh] SUC-06b --> |
 
 ## 1. Outcome and non-goals
 
@@ -66,7 +67,7 @@ Order: SUC-00 → SUC-01…06 in small slices → candidate package → parity a
 | SUC-03 | FILTER and SCOPE: filter bar, period, branch / warehouse via `filter-kit` / `scope-selector` | 00, with 01 / 02 | apply / cancel / reset / restore; scope never widens on its own; tenant-deny tests | ☐ S047-47 |
 | SUC-04 | DIALOG and LOCALE inputs; close i18n regressions in the shared frame | 00 | vi / en switch at runtime; number and date parsing vectors; dirty-confirm and focus tests; no new UI text outside approved exceptions | ☐ S047-48 |
 | SUC-05 | DOCUMENT UI and `LineGrid` | 01–04 as needed | one purchase / sale / voucher pilot with totals, posting and permissions unchanged; view and edit modes; row validation; keyboard | ☐ S047-49 |
-| SUC-06 | SHELL: `@ketoan/ui-kit` and `uiKitHost` become thin adapters | 01–05 | modules keep their public imports; generic code lives in Silk; reusable views run without accounting dependencies | ☐ S047-50 |
+| SUC-06 | SHELL: `@ketoan/ui-kit` and `uiKitHost` become thin adapters | 01–05 | modules keep their public imports; generic code lives in Silk; reusable views run without accounting dependencies; the tab workspace and window dock part is SUC-06b ([30](30-SUC-06B-SHELL-SEAMS.md)) | ☐ S047-50 |
 | SUC-07 | staged consumer migration; cross-app proof in open-cake | each released slice | open-ketoan pins the released tarball; open-cake reuses ≥ 1 extracted capability; rollback tried on a copy / test database | ☐ S047-51 |
 | SUC-08 | Framework Adoption measurement and anti-regression in OpenSilk Lint, on the existing Evidence Ledger | after 00; runs alongside | rule proposed in bizcity-platform (R-LINT-9), shadow first, fixtures for false positives, baseline with no new debt | ☐ S047-52 |
 | SUC-09 | remove proven duplicates, full regression, release, close-out | 01–08 | the gates in §5 | ☐ S047-53 |
