@@ -8,18 +8,18 @@
     3,
     20270101
   ],
-  "catalog": "0.6-draft",
+  "catalog": "0.10-draft",
   "rubric": "M0-M5 0.1-draft",
-  "commit": "c6e58984ec2ab528a7ab552f12b285f7df590ccf",
+  "commit": "c1818382974d4a7161c71fb6dabe916d5920db13",
   "dirty": false,
   "node": "v24.15.0",
   "db": true,
-  "at": "2026-12-18T13:07:15.213Z",
+  "at": "2026-12-26T08:43:32.534Z",
   "files": {
     "packages/cli/test/stab-rl01-rl02-release.test.mjs": {
       "sha": "fed359d28107cb9c2233dda16cd23037a3aa8f42a4af1f443273e3405fea3cd9",
       "exit": 0,
-      "run_id": "20261218T130715270Z-8a90cb5b07db8276",
+      "run_id": "20261226T084332584Z-7cfdd8c9a6eb22b9",
       "run_status": "PASS",
       "tests": [
         {
@@ -50,27 +50,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T130715270Z-8a90cb5b07db8276",
+          "run_id": "20261226T084332584Z-7cfdd8c9a6eb22b9",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T130725640Z-7012135e9ce9032f",
+          "run_id": "20261226T084340267Z-36239d14da2596e7",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T130735755Z-6cf432edc6a59b59",
+          "run_id": "20261226T084349289Z-9258cdcce46a69ba",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T130746034Z-6f7f5a7c6153bb77",
+          "run_id": "20261226T084357490Z-518de5471be16284",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T130757274Z-0886522ff9b4bcaf",
+          "run_id": "20261226T084405938Z-0ef5cd926f60ea54",
           "run_status": "PASS"
         }
       ]
@@ -78,7 +78,7 @@
     "packages/platform/test/stab-bc01-public-surface.test.mjs": {
       "sha": "255e32af4bf899c8d09dc109b21d9015ef71a625154c70fde9ce54e817c1af1b",
       "exit": 0,
-      "run_id": "20261218T130809457Z-52d05531022e65a1",
+      "run_id": "20261226T084414683Z-ba2de0448679882d",
       "run_status": "PASS",
       "tests": [
         {
@@ -97,27 +97,74 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T130809457Z-52d05531022e65a1",
+          "run_id": "20261226T084414683Z-ba2de0448679882d",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T130815070Z-9356c2137ff01625",
+          "run_id": "20261226T084420094Z-7fd79cb3a5011353",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T130820861Z-2d5df3afa61df568",
+          "run_id": "20261226T084426127Z-6b29f08fdd395009",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T130826191Z-a98e0f898e297b66",
+          "run_id": "20261226T084432578Z-5781852fab7bd043",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T130832104Z-03088a8fa39fd927",
+          "run_id": "20261226T084438811Z-0adf62f5f2f59c34",
+          "run_status": "PASS"
+        }
+      ]
+    },
+    "packages/platform/test/stab-bc03-app-smoke.test.mjs": {
+      "sha": "7a3e97759897eeb3595574cf023dc4816f78056beb1bb3d786f50e5599a55ffc",
+      "exit": 0,
+      "run_id": "20261226T084443761Z-0661a49c2563f9de",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB BC-03 positive: app được duyệt (personal-assets) qua bộ test + smoke khôi phục trên bản phát hành mới nhất",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-03 systematic: cùng chứng nhận trên bản phát hành liền trước (ma trận 2 bản lõi)",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-03 negative: lõi trỏ vào thư mục rỗng ⇒ smoke không đạt; một dòng mất sau khôi phục ⇒ đối soát báo lệch",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261226T084443761Z-0661a49c2563f9de",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261226T084959855Z-51d6489d2bb8b15f",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261226T085557276Z-eed38e238273a338",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261226T090230237Z-1ad7bcc720feb2ad",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261226T090822424Z-3c0f13bae8109bd3",
           "run_status": "PASS"
         }
       ]
@@ -125,7 +172,7 @@
     "packages/platform/test/stab-crash-durability.test.mjs": {
       "sha": "0aaf9308b78ea5bc52d48fc55894d22dbd7ec4857bab8a8f4f35fe23ae85edbf",
       "exit": 0,
-      "run_id": "20261218T130838294Z-00445cab3a1c91b1",
+      "run_id": "20261226T091432711Z-20d02d1ccdbbfacc",
       "run_status": "PASS",
       "tests": [
         {
@@ -156,27 +203,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T130838294Z-00445cab3a1c91b1",
+          "run_id": "20261226T091432711Z-20d02d1ccdbbfacc",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T130918896Z-be8abf226b9d5779",
+          "run_id": "20261226T091515838Z-78adf282b1989c94",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T130951363Z-0caec9fe265f0c04",
+          "run_id": "20261226T091601054Z-c803c8d2aa38198e",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T131027830Z-962b34db8365512e",
+          "run_id": "20261226T091643225Z-36ec340b27da4056",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T131102082Z-d748857263095409",
+          "run_id": "20261226T091722845Z-74114936a0573922",
           "run_status": "PASS"
         }
       ]
@@ -184,7 +231,7 @@
     "packages/platform/test/stab-di02-idempotency.test.mjs": {
       "sha": "bfb8cc4ff3bed53eaf83c18e674eada5b0f501f7d06afd4faf888d892680a779",
       "exit": 0,
-      "run_id": "20261218T131134876Z-6a50292ff9d2f421",
+      "run_id": "20261226T091800628Z-7d7e85e4855ed418",
       "run_status": "PASS",
       "tests": [
         {
@@ -203,27 +250,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T131134876Z-6a50292ff9d2f421",
+          "run_id": "20261226T091800628Z-7d7e85e4855ed418",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T131139582Z-f89f8bb4ecd62df8",
+          "run_id": "20261226T091808107Z-4d4c0e0e8a7f538e",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T131144740Z-90c23f09956f56d2",
+          "run_id": "20261226T091817542Z-0d586d870940dfbd",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T131148998Z-ea535b4905742040",
+          "run_id": "20261226T091826868Z-ab9a7df5850afaba",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T131153201Z-895a01f608439707",
+          "run_id": "20261226T091836558Z-97a1440151700d79",
           "run_status": "PASS"
         }
       ]
@@ -231,7 +278,7 @@
     "packages/platform/test/stab-di03-data-invariants.test.mjs": {
       "sha": "15c03eaf115288c036d2e000487eefffbbe042e7b4261bf9105de27791cd8bb4",
       "exit": 0,
-      "run_id": "20261218T131157705Z-b585bba524187670",
+      "run_id": "20261226T091845727Z-999654d5bce98cf1",
       "run_status": "PASS",
       "tests": [
         {
@@ -250,27 +297,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T131157705Z-b585bba524187670",
+          "run_id": "20261226T091845727Z-999654d5bce98cf1",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T131201583Z-8b29f5126e4e5873",
+          "run_id": "20261226T091853489Z-639bc251ee03103b",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T131205314Z-d1bde06206d12e98",
+          "run_id": "20261226T091901200Z-f318198868af7a39",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T131209064Z-846b63b5cfa1df76",
+          "run_id": "20261226T092141102Z-26b95930b4f9b580",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T131213263Z-d34c263667dcb018",
+          "run_id": "20261226T092147878Z-c79887ad9176ed05",
           "run_status": "PASS"
         }
       ]
@@ -278,7 +325,7 @@
     "packages/platform/test/stab-fp01-failure-ledger.test.mjs": {
       "sha": "d628947b3af358a1df8520335149b57c92a05125b11b982465130bab49da1191",
       "exit": 0,
-      "run_id": "20261218T131217316Z-2d54357eeb99d830",
+      "run_id": "20261226T092155557Z-6719e325116f7103",
       "run_status": "PASS",
       "tests": [
         {
@@ -297,35 +344,35 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T131217316Z-2d54357eeb99d830",
+          "run_id": "20261226T092155557Z-6719e325116f7103",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T131217856Z-a2f0abab4f48e2c9",
+          "run_id": "20261226T092156892Z-f26da4154b2ffa88",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T131218406Z-7ab9d466e85a0279",
+          "run_id": "20261226T092158537Z-77c025d30ea2aceb",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T131218919Z-2349f2bb58ca2cb9",
+          "run_id": "20261226T092200103Z-36b69c9db929b441",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T131219418Z-378a45efca5bdeee",
+          "run_id": "20261226T092201506Z-e76ab16780c7d6cc",
           "run_status": "PASS"
         }
       ]
     },
     "packages/platform/test/stab-fp03-selffix-scope.test.mjs": {
-      "sha": "8d4c420af41297b4b0b0688aa545e14b573ef4e77eaee4b8c7f78dadd4e9befd",
+      "sha": "1db14249c421d5cc345fdd855df379c2c2d79acb103f10895aad9feccaa750dc",
       "exit": 0,
-      "run_id": "20261218T131219922Z-7f8531ae6649a63d",
+      "run_id": "20261226T092202893Z-1ba1d067263a221d",
       "run_status": "PASS",
       "tests": [
         {
@@ -341,34 +388,81 @@
           "status": "pass"
         },
         {
-          "name": "STAB FP-03 known-gap: kế hoạch đã dùng, chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (kế hoạch không dùng-một-lần)",
+          "name": "STAB FP-03 limit: kế hoạch đã dùng, chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại bị chặn STALE, recipe không chạy lần hai",
           "status": "pass"
         }
       ],
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T131219922Z-7f8531ae6649a63d",
+          "run_id": "20261226T092202893Z-1ba1d067263a221d",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T131222820Z-92cd6558a5e1f860",
+          "run_id": "20261226T092209176Z-d0b39bf36312b515",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T131226151Z-8638189857843c10",
+          "run_id": "20261226T092215061Z-17a4137cc20b4c79",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T131229460Z-536161e77386203d",
+          "run_id": "20261226T092220871Z-7afb4e458765a29f",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T131232884Z-f1a09f81dec49513",
+          "run_id": "20261226T092226794Z-4427cba65192096f",
+          "run_status": "PASS"
+        }
+      ]
+    },
+    "packages/platform/test/stab-ps01-latency-slo.test.mjs": {
+      "sha": "a3b65d61e948d7ccc683e9e0e77e0f9930cc0650533714b078dd83444486c171",
+      "exit": 0,
+      "run_id": "20261226T092232868Z-49e2625f4b9e5f02",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB PS-01 positive: hồ sơ tải đã duyệt (số lượt, số luồng, cỡ dữ liệu) nằm trong SLO p95 / p99 / tỉ lệ lỗi",
+          "status": "skip"
+        },
+        {
+          "name": "STAB PS-01 systematic: 3 biến thể tải sinh từ seed <seed> (song song 1–4, tỉ lệ đọc / danh sách) giữ SLO",
+          "status": "skip"
+        },
+        {
+          "name": "STAB PS-01 negative: đột biến chậm 10 % lượt và đột biến một lượt hỏng đều bị oracle bắt",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261226T092232868Z-49e2625f4b9e5f02",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261226T092301193Z-18c5d49a21bade64",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261226T092328827Z-a13b73bb66b142a3",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261226T092356245Z-14b1e260d8e31484",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261226T092423734Z-20bea600bd26081a",
           "run_status": "PASS"
         }
       ]
@@ -376,7 +470,7 @@
     "packages/platform/test/stab-ps02-query-budget.test.mjs": {
       "sha": "1bcfb8dc43ad49145036255a768ab5ba2f31c2fec37163628096d6a7f878d12f",
       "exit": 0,
-      "run_id": "20261218T131236005Z-8bcf6fcdc706a28e",
+      "run_id": "20261226T092452168Z-ece2a2b9fcb88b4e",
       "run_status": "PASS",
       "tests": [
         {
@@ -395,27 +489,74 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T131236005Z-8bcf6fcdc706a28e",
+          "run_id": "20261226T092452168Z-ece2a2b9fcb88b4e",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T131241104Z-6fdd123721477020",
+          "run_id": "20261226T092459993Z-14752df457464089",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T131246765Z-d57dd404419cf280",
+          "run_id": "20261226T092511241Z-3c226f66bd06d0e8",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T131250741Z-73792fc2e1573bcd",
+          "run_id": "20261226T092522060Z-ede8ae2006da41fd",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T131254716Z-b72e88558392a2c7",
+          "run_id": "20261226T092532945Z-af879b22e3be1082",
+          "run_status": "PASS"
+        }
+      ]
+    },
+    "packages/platform/test/stab-ps03-queue-drain.test.mjs": {
+      "sha": "86c2246c5bc162bd1b31f52ca663083ae0d86b4ca4db8f4d68efce6caf0e70c5",
+      "exit": 0,
+      "run_id": "20261226T092544714Z-7865c4cf19a191b2",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB PS-03 positive: hồ sơ đã duyệt (phát hết, giết dispatcher, ngắt, khởi động lại) nằm trong ngân sách hàng đợi / thử lại / hạn xả",
+          "status": "skip"
+        },
+        {
+          "name": "STAB PS-03 systematic: 3 lần giết ở thời điểm sinh từ seed <seed> (5–60 % việc đã xong) giữ ngân sách",
+          "status": "skip"
+        },
+        {
+          "name": "STAB PS-03 negative: đột biến 3 % sự kiện hỏng lần đầu ⇒ tỉ lệ thử lại vượt; việc 200 ms / sự kiện ⇒ xả quá hạn — oracle bắt cả hai",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261226T092544714Z-7865c4cf19a191b2",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261226T092743284Z-80d9dfd9b0fc6036",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261226T092941572Z-e3c2d286a6efd276",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261226T093139710Z-5f22053cc188934d",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261226T093338823Z-058b90380b8d6455",
           "run_status": "PASS"
         }
       ]
@@ -423,7 +564,7 @@
     "packages/platform/test/stab-rc01-restore.test.mjs": {
       "sha": "0e83b448ed34865780ac49b89cb43545dc4c2cc41760a9fbade5860256f9d825",
       "exit": 0,
-      "run_id": "20261218T131302197Z-bef6fc781d716c73",
+      "run_id": "20261226T093537676Z-62d4a400609f0aff",
       "run_status": "PASS",
       "tests": [
         {
@@ -442,27 +583,74 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T131302197Z-bef6fc781d716c73",
+          "run_id": "20261226T093537676Z-62d4a400609f0aff",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T131331521Z-6d8f517b60928922",
+          "run_id": "20261226T093614953Z-8ff82996a773f68f",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T131401140Z-0e679bcd62f5f9ae",
+          "run_id": "20261226T093652102Z-dc90ff61c16642b1",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T131429212Z-a45cbc7e84f3ef57",
+          "run_id": "20261226T093728209Z-6eeeb6ca4abbedd8",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T131457060Z-f07c1bddfb61c07d",
+          "run_id": "20261226T093807094Z-f02258483397dca9",
+          "run_status": "PASS"
+        }
+      ]
+    },
+    "packages/platform/test/stab-rs01-memory-budget.test.mjs": {
+      "sha": "659b0489489204d8f1e28b3b10168aaff406e2c9fe88ef4885f25520c5791df9",
+      "exit": 0,
+      "run_id": "20261226T093847939Z-5a886e97439144ba",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB RS-01 positive: hồ sơ tải đã duyệt (tuần tự, đủ số lượt) nằm trong ngân sách heap / RSS",
+          "status": "skip"
+        },
+        {
+          "name": "STAB RS-01 systematic: 3 biến thể tải sinh từ seed <seed> (song song 1–4, tỉ lệ đọc / danh sách) giữ ngân sách heap / RSS",
+          "status": "skip"
+        },
+        {
+          "name": "STAB RS-01 negative: đột biến giữ ~4 KB mỗi lượt bị oracle bắt (heap tăng và độ dốc vượt ngân sách)",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261226T093847939Z-5a886e97439144ba",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261226T094012161Z-0717e33224c2818a",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261226T094135956Z-a5e20d77ff4445a7",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261226T100213822Z-4f373fbeafbed764",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261226T100304872Z-b3d724f05e2aa75b",
           "run_status": "PASS"
         }
       ]
@@ -470,7 +658,7 @@
     "packages/platform/test/stab-rs02-connection-hygiene.test.mjs": {
       "sha": "97220e0c9ebf3f89ff2fbe1eb1b7b5a46670bda0337edd02e9a6641b37662003",
       "exit": 0,
-      "run_id": "20261218T131530353Z-446c6b839723c7b1",
+      "run_id": "20261226T100354771Z-a0cb5fbb148cf94c",
       "run_status": "PASS",
       "tests": [
         {
@@ -489,27 +677,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T131530353Z-446c6b839723c7b1",
+          "run_id": "20261226T100354771Z-a0cb5fbb148cf94c",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T131545393Z-d71d9f0d3ca4023c",
+          "run_id": "20261226T100409698Z-9db1be755887ef3a",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T131554380Z-188ef114254a0b3b",
+          "run_id": "20261226T100416754Z-9ce9ab0975498ac4",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T131602287Z-faf3ccc63678653c",
+          "run_id": "20261226T100423995Z-8fc92e76dbdf42d2",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T131609498Z-029ea8697614051b",
+          "run_id": "20261226T100430873Z-a1c20ac67c0496e4",
           "run_status": "PASS"
         }
       ]
@@ -517,7 +705,7 @@
     "packages/platform/test/stab-rs03-worker-isolation.test.mjs": {
       "sha": "492841ff4a01d91beb89dd87f54ff5cfd02735a8d617d4eb88e237a28fdf59f3",
       "exit": 0,
-      "run_id": "20261218T131616938Z-5135dc64085d973e",
+      "run_id": "20261226T100437599Z-3ec65fd3c94f4905",
       "run_status": "PASS",
       "tests": [
         {
@@ -536,35 +724,35 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T131616938Z-5135dc64085d973e",
+          "run_id": "20261226T100437599Z-3ec65fd3c94f4905",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T131720155Z-142661ba1b5e1380",
+          "run_id": "20261226T100549204Z-04d8a774e48c4106",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T131838587Z-3b49284ade0cb5ef",
+          "run_id": "20261226T100712470Z-09bb504280c277d0",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T131948511Z-09d1e3ed256a17a2",
+          "run_id": "20261226T100825013Z-2cf16ba7568a23f8",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132050884Z-96201e1263705dd1",
+          "run_id": "20261226T100937132Z-35592a1172bb42c4",
           "run_status": "PASS"
         }
       ]
     },
     "packages/platform/test/stab-si01-tenant-isolation.test.mjs": {
-      "sha": "0d557ae38a612c5bf32dccd1da288c806fdebe63666b00e022b1e47946221109",
+      "sha": "4538aaa8e8c61b572413803e4440edb108150d8377707cef1d17c19b8b1ce50f",
       "exit": 0,
-      "run_id": "20261218T132155592Z-98f970304cbe5f3d",
+      "run_id": "20261226T101049330Z-7b7fbec7d01612ea",
       "run_status": "PASS",
       "tests": [
         {
@@ -580,34 +768,34 @@
           "status": "pass"
         },
         {
-          "name": "STAB SI-01 known-gap: gọi action NGOÀI yêu cầu (việc nền / CLI) ⇒ RLS không gắn đơn vị, đầu đọc quên lọc thấy chứng từ đơn vị khác",
+          "name": "STAB SI-01 limit: gọi action NGOÀI yêu cầu (việc nền / CLI) ⇒ runAction tự gắn đơn vị của auth, RLS chặn đầu đọc quên lọc như đường yêu cầu",
           "status": "pass"
         }
       ],
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132155592Z-98f970304cbe5f3d",
+          "run_id": "20261226T101049330Z-7b7fbec7d01612ea",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132201883Z-a0428d44e3089365",
+          "run_id": "20261226T101056574Z-5c42f438e1be07b6",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132208274Z-36b8261aa055a0c8",
+          "run_id": "20261226T101103442Z-09ddc26641cf0953",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132214161Z-8dc184e90ce385f2",
+          "run_id": "20261226T101109995Z-7314ee06679f9457",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132220032Z-7b33d97a5ac25fc2",
+          "run_id": "20261226T101117068Z-0f587cba5124c326",
           "run_status": "PASS"
         }
       ]
@@ -615,7 +803,7 @@
     "packages/platform/test/stab-si02-authorization.test.mjs": {
       "sha": "9e831b921f0cf05aa59b4d68c4023dbdbea73f8cb8ef64941f14149c2fadb8c3",
       "exit": 0,
-      "run_id": "20261218T132225807Z-322adf68f14de23e",
+      "run_id": "20261226T101124338Z-36d80b8136d2ae2a",
       "run_status": "PASS",
       "tests": [
         {
@@ -634,27 +822,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132225807Z-322adf68f14de23e",
+          "run_id": "20261226T101124338Z-36d80b8136d2ae2a",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132230620Z-dcf5a6141f7b565c",
+          "run_id": "20261226T101130466Z-7e43c79ab787dbb7",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132236256Z-d4017251f6a3f4ad",
+          "run_id": "20261226T101136859Z-3e017236696d2acc",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132241039Z-0b70793924b99760",
+          "run_id": "20261226T101142474Z-3b86963b7b62fb75",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132246356Z-ec6df935ed49f3d1",
+          "run_id": "20261226T101148179Z-ee83bce630d37905",
           "run_status": "PASS"
         }
       ]
@@ -662,7 +850,7 @@
     "packages/platform/test/stab-si03-revocation.test.mjs": {
       "sha": "de9412a9febc582d4b372b9aaa6c16866f064c625e42707222fed912e0d9c6a3",
       "exit": 0,
-      "run_id": "20261218T132251256Z-a5e8908464415a83",
+      "run_id": "20261226T101153514Z-cc747065c3979b46",
       "run_status": "PASS",
       "tests": [
         {
@@ -685,27 +873,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132251256Z-a5e8908464415a83",
+          "run_id": "20261226T101153514Z-cc747065c3979b46",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132254265Z-9a4a5380e1d9ad9a",
+          "run_id": "20261226T101156373Z-b8b04c0e848a6148",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132257321Z-3ca3a9417477d99e",
+          "run_id": "20261226T101159240Z-4981ce64a86cd18e",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132300180Z-4a2d31932a3f19e5",
+          "run_id": "20261226T101202241Z-47b2f042ee8351b5",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132303596Z-38470886f53d5dfa",
+          "run_id": "20261226T101205040Z-e85b9a44f3a93569",
           "run_status": "PASS"
         }
       ]
@@ -713,7 +901,7 @@
     "packages/platform/test/stab-sm01-migration-integrity.test.mjs": {
       "sha": "3a0fadb92a143787c11c805b2fc22c9b604b780cafb3674d0fab50a5119f488e",
       "exit": 0,
-      "run_id": "20261218T132306325Z-9fc9404aed71585e",
+      "run_id": "20261226T101207907Z-2d634c2a5e616bb9",
       "run_status": "PASS",
       "tests": [
         {
@@ -732,27 +920,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132306325Z-9fc9404aed71585e",
+          "run_id": "20261226T101207907Z-2d634c2a5e616bb9",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132310051Z-36e58aa3ac893b9e",
+          "run_id": "20261226T101211383Z-8fa8827b2dc298ed",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132314441Z-07b1c1bf1ce4c596",
+          "run_id": "20261226T101214767Z-7cebb531e55ae906",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132318516Z-c3c56a0d2fad14c9",
+          "run_id": "20261226T101218364Z-df99e590e87dc130",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132321970Z-7baf1fb255672597",
+          "run_id": "20261226T101221976Z-8b7c1fedcc638143",
           "run_status": "PASS"
         }
       ]
@@ -760,7 +948,7 @@
     "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs": {
       "sha": "031147d15a689ec66767d81b4ab13acdfcc08020ff7a1612f6911dbb7f3ef703",
       "exit": 0,
-      "run_id": "20261218T132325395Z-f7a8b1d3ed245b15",
+      "run_id": "20261226T101225859Z-621ed38334bb3953",
       "run_status": "PASS",
       "tests": [
         {
@@ -791,35 +979,35 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132325395Z-f7a8b1d3ed245b15",
+          "run_id": "20261226T101225859Z-621ed38334bb3953",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132336050Z-aab2366d8db8a21f",
+          "run_id": "20261226T101237932Z-04ccdde9bcfb0567",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132346875Z-8a373d9b3b1b2242",
+          "run_id": "20261226T101250789Z-90fb12ad0757990c",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132359330Z-499e646edefa120c",
+          "run_id": "20261226T101303568Z-44a1ebfbdf8511d2",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132411259Z-c6f56fece9bf514e",
+          "run_id": "20261226T101317367Z-a495ea3e69ef0d08",
           "run_status": "PASS"
         }
       ]
     },
     "packages/platform/test/stab-sync-recovery-contract.test.mjs": {
-      "sha": "148f49bbfe3d9864e48274271b0094e0a3181fc9363a62d5ee3bcd49c797e386",
+      "sha": "edab86bee684b63e8a86561ac42edbb98d06785eea896d1127b89b68c1156d9b",
       "exit": 0,
-      "run_id": "20261218T132424148Z-682bb2bf72abfcf1",
+      "run_id": "20261226T101331730Z-ce0b19fc97e76e3c",
       "run_status": "PASS",
       "tests": [
         {
@@ -847,34 +1035,34 @@
           "status": "pass"
         },
         {
-          "name": "STAB BC-02 known-gap: sự kiện version 2 của loại đã biết vào handler version 1 (sổ nhận không chọn theo phiên bản)",
+          "name": "STAB BC-02 limit: gói version 2 của loại có handler chỉ v1 ⇒ cách ly SYNC_SCHEMA_UNSUPPORTED, handler không chạy; handler khai [1, 2] thì xử lý",
           "status": "pass"
         }
       ],
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132424148Z-682bb2bf72abfcf1",
+          "run_id": "20261226T101331730Z-ce0b19fc97e76e3c",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132428456Z-16c755eccf1b1b70",
+          "run_id": "20261226T101337732Z-a6c829b6eda9de5b",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132432862Z-33b24495a3b6a473",
+          "run_id": "20261226T101343056Z-b41e8d0c12c925e4",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132437718Z-158dedb0c145e1c8",
+          "run_id": "20261226T101348395Z-dae96abe2379deb6",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132441522Z-641a0d5666feaf32",
+          "run_id": "20261226T101353650Z-4b45bb7dc744437e",
           "run_status": "PASS"
         }
       ]
@@ -882,7 +1070,7 @@
     "packages/platform/test/stab-ts-transaction.test.mjs": {
       "sha": "f26f43f29da99c7454971fce8024463d06180826197b03d811c0305cb4b3d3df",
       "exit": 0,
-      "run_id": "20261218T132445475Z-bc6b0302b1741434",
+      "run_id": "20261226T101359174Z-7fd7ccf04cd7e7f1",
       "run_status": "PASS",
       "tests": [
         {
@@ -913,27 +1101,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132445475Z-bc6b0302b1741434",
+          "run_id": "20261226T101359174Z-7fd7ccf04cd7e7f1",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132448974Z-0699544bb2345fa5",
+          "run_id": "20261226T101404092Z-f89d23133d8bc7ee",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132452910Z-818366c863cfb6bb",
+          "run_id": "20261226T101408920Z-51b8757c616dbf8f",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132456480Z-7c85a77dfeb89202",
+          "run_id": "20261226T101413592Z-b42666ba69f0fb3f",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132500034Z-ba806d1d2117d995",
+          "run_id": "20261226T101418236Z-43044b955289350e",
           "run_status": "PASS"
         }
       ]
@@ -941,7 +1129,7 @@
     "packages/platform/test/stab-ts02-concurrent-transition.test.mjs": {
       "sha": "de674143cf1d849c08f87d174ff5a30be1cc805f542599d5c2bacd6cc0e8643b",
       "exit": 0,
-      "run_id": "20261218T132503522Z-b1a90f8b7c4a1235",
+      "run_id": "20261226T101422947Z-49f82f670aee438d",
       "run_status": "PASS",
       "tests": [
         {
@@ -960,27 +1148,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132503522Z-b1a90f8b7c4a1235",
+          "run_id": "20261226T101422947Z-49f82f670aee438d",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132506409Z-a8dcfe5b7fe39604",
+          "run_id": "20261226T101427038Z-0af5293641b04083",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132509418Z-315ca57671f1f09b",
+          "run_id": "20261226T101431145Z-659aa57a128b386c",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132512234Z-94e4d5a7f7ffb6da",
+          "run_id": "20261226T101435121Z-88551d5e8f3865dd",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132515011Z-64d90d318dc4a0d2",
+          "run_id": "20261226T101438943Z-b5419692da9b2032",
           "run_status": "PASS"
         }
       ]
@@ -988,7 +1176,7 @@
     "packages/testing/test/stab-fp02-evidence-integrity.test.mjs": {
       "sha": "436e65b3af59704f6d50890a31812ef575ddc133716343e2831d23a1b2f56171",
       "exit": 0,
-      "run_id": "20261218T132517865Z-fbb3823858be3c44",
+      "run_id": "20261226T101442783Z-49b23a6949dcb338",
       "run_status": "PASS",
       "tests": [
         {
@@ -1011,27 +1199,27 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132517865Z-fbb3823858be3c44",
+          "run_id": "20261226T101442783Z-49b23a6949dcb338",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132519987Z-0a89fc0404b52ebe",
+          "run_id": "20261226T101445936Z-b2b7380ea9f2cdda",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132521924Z-05adfc5338da23c0",
+          "run_id": "20261226T101449190Z-ddaffedf1065a05e",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132523816Z-bb8df3031a68ed08",
+          "run_id": "20261226T101452278Z-5c39fd125478e44d",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132525781Z-173ca1c93f17d8f2",
+          "run_id": "20261226T101455506Z-056fdf6b4f40fa68",
           "run_status": "PASS"
         }
       ]
@@ -1039,7 +1227,7 @@
     "packages/testing/test/stab-rl03-regression-gate.test.mjs": {
       "sha": "10f6d46aeb5318673e59cb5606a66efcdd015a782dd382bf44793e6a3c4902f4",
       "exit": 0,
-      "run_id": "20261218T132527716Z-f15f0bf7c2932850",
+      "run_id": "20261226T101458791Z-4f9ea666e6da83e2",
       "run_status": "PASS",
       "tests": [
         {
@@ -1058,247 +1246,35 @@
       "seed_runs": [
         {
           "seed": null,
-          "run_id": "20261218T132527716Z-f15f0bf7c2932850",
+          "run_id": "20261226T101458791Z-4f9ea666e6da83e2",
           "run_status": "PASS"
         },
         {
           "seed": 7,
-          "run_id": "20261218T132540435Z-5183892fcc205c4c",
+          "run_id": "20261226T101518685Z-aff9efc8aa1709b4",
           "run_status": "PASS"
         },
         {
           "seed": 99,
-          "run_id": "20261218T132553371Z-e45b7d11c0eefb4d",
+          "run_id": "20261226T101538749Z-b3bcb733d9b9c6f6",
           "run_status": "PASS"
         },
         {
           "seed": 3,
-          "run_id": "20261218T132605873Z-5692a0d5b784656f",
+          "run_id": "20261226T101557873Z-e0c26894a58aa6a6",
           "run_status": "PASS"
         },
         {
           "seed": 20270101,
-          "run_id": "20261218T132618531Z-e3468f331b2b2d4d",
-          "run_status": "PASS"
-        }
-      ]
-    },
-    "packages/platform/test/stab-ps01-latency-slo.test.mjs": {
-      "at": "2026-12-19T10:21:15.518Z",
-      "commit": "2c0334c0622066682a8e80f32c50629c69d33e6d",
-      "dirty": false,
-      "node": "v22.23.5",
-      "platform": "linux",
-      "machine": "linux-ref",
-      "sha": "a3b65d61e948d7ccc683e9e0e77e0f9930cc0650533714b078dd83444486c171",
-      "exit": 1,
-      "run_id": "20261219T101926194Z-6e81c21c23a2afae",
-      "run_status": "FAIL",
-      "tests": [
-        {
-          "name": "STAB PS-01 positive: hồ sơ tải đã duyệt (số lượt, số luồng, cỡ dữ liệu) nằm trong SLO p95 / p99 / tỉ lệ lỗi",
-          "status": "fail"
-        },
-        {
-          "name": "STAB PS-01 systematic: 3 biến thể tải sinh từ seed <seed> (song song 1–4, tỉ lệ đọc / danh sách) giữ SLO",
-          "status": "fail"
-        },
-        {
-          "name": "STAB PS-01 negative: đột biến chậm 10 % lượt và đột biến một lượt hỏng đều bị oracle bắt",
-          "status": "pass"
-        }
-      ],
-      "seed_runs": [
-        {
-          "seed": null,
-          "run_id": "20261219T101821547Z-108df744119a3000",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 7,
-          "run_id": "20261219T101854406Z-8c5ffd1ed764174d",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 99,
-          "run_id": "20261219T101926194Z-6e81c21c23a2afae",
-          "run_status": "FAIL"
-        },
-        {
-          "seed": 3,
-          "run_id": "20261219T101956288Z-3eba70b046f828ce",
-          "run_status": "FAIL"
-        },
-        {
-          "seed": 20270101,
-          "run_id": "20261219T102033191Z-fc04b69138bddb79",
-          "run_status": "FAIL"
-        }
-      ]
-    },
-    "packages/platform/test/stab-ps03-queue-drain.test.mjs": {
-      "at": "2026-12-18T14:50:33.847Z",
-      "commit": "8fb2d5d12e8150ddfc3a437b29ba3c563d030bb8",
-      "dirty": false,
-      "node": "v22.23.5",
-      "platform": "linux",
-      "machine": "linux-ref",
-      "sha": "86c2246c5bc162bd1b31f52ca663083ae0d86b4ca4db8f4d68efce6caf0e70c5",
-      "exit": 0,
-      "run_id": "20261218T142947467Z-5e7a5ef5698462fa",
-      "run_status": "PASS",
-      "tests": [
-        {
-          "name": "STAB PS-03 positive: hồ sơ đã duyệt (phát hết, giết dispatcher, ngắt, khởi động lại) nằm trong ngân sách hàng đợi / thử lại / hạn xả",
-          "status": "pass"
-        },
-        {
-          "name": "STAB PS-03 systematic: 3 lần giết ở thời điểm sinh từ seed <seed> (5–60 % việc đã xong) giữ ngân sách",
-          "status": "pass"
-        },
-        {
-          "name": "STAB PS-03 negative: đột biến 3 % sự kiện hỏng lần đầu ⇒ tỉ lệ thử lại vượt; việc 200 ms / sự kiện ⇒ xả quá hạn — oracle bắt cả hai",
-          "status": "pass"
-        }
-      ],
-      "seed_runs": [
-        {
-          "seed": null,
-          "run_id": "20261218T142947467Z-5e7a5ef5698462fa",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 7,
-          "run_id": "20261218T143357958Z-d229cf651441e178",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 99,
-          "run_id": "20261218T143804080Z-ff2059cf2bd681e9",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 3,
-          "run_id": "20261218T144211089Z-25e17ebadfab2ae2",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 20270101,
-          "run_id": "20261218T144628764Z-5c2fbb37d360b72c",
-          "run_status": "PASS"
-        }
-      ]
-    },
-    "packages/platform/test/stab-rs01-memory-budget.test.mjs": {
-      "at": "2026-12-18T15:05:36.528Z",
-      "commit": "8fb2d5d12e8150ddfc3a437b29ba3c563d030bb8",
-      "dirty": false,
-      "node": "v22.23.5",
-      "platform": "linux",
-      "machine": "linux-ref",
-      "sha": "659b0489489204d8f1e28b3b10168aaff406e2c9fe88ef4885f25520c5791df9",
-      "exit": 0,
-      "run_id": "20261218T145033852Z-f54045f3e1b5e55d",
-      "run_status": "PASS",
-      "tests": [
-        {
-          "name": "STAB RS-01 positive: hồ sơ tải đã duyệt (tuần tự, đủ số lượt) nằm trong ngân sách heap / RSS",
-          "status": "pass"
-        },
-        {
-          "name": "STAB RS-01 systematic: 3 biến thể tải sinh từ seed <seed> (song song 1–4, tỉ lệ đọc / danh sách) giữ ngân sách heap / RSS",
-          "status": "pass"
-        },
-        {
-          "name": "STAB RS-01 negative: đột biến giữ ~4 KB mỗi lượt bị oracle bắt (heap tăng và độ dốc vượt ngân sách)",
-          "status": "pass"
-        }
-      ],
-      "seed_runs": [
-        {
-          "seed": null,
-          "run_id": "20261218T145033852Z-f54045f3e1b5e55d",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 7,
-          "run_id": "20261218T145241889Z-ed204a2d86bc1a53",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 99,
-          "run_id": "20261218T145440303Z-f72cae2ebd55fb7f",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 3,
-          "run_id": "20261218T145810478Z-efd62bb4cc22dd03",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 20270101,
-          "run_id": "20261218T150232178Z-0ccfcc8de98c06a7",
-          "run_status": "PASS"
-        }
-      ]
-    },
-    "packages/platform/test/stab-bc03-app-smoke.test.mjs": {
-      "at": "2026-12-18T15:30:23.496Z",
-      "commit": "6f3ca2dbb71f7b0ac6f40d08718ea3264e104b01",
-      "dirty": false,
-      "node": "v24.15.0",
-      "platform": "win32",
-      "machine": null,
-      "sha": "7a3e97759897eeb3595574cf023dc4816f78056beb1bb3d786f50e5599a55ffc",
-      "exit": 0,
-      "run_id": "20261218T151713137Z-13c444f2271107a5",
-      "run_status": "PASS",
-      "tests": [
-        {
-          "name": "STAB BC-03 positive: app được duyệt (personal-assets) qua bộ test + smoke khôi phục trên bản phát hành mới nhất",
-          "status": "pass"
-        },
-        {
-          "name": "STAB BC-03 systematic: cùng chứng nhận trên bản phát hành liền trước (ma trận 2 bản lõi)",
-          "status": "pass"
-        },
-        {
-          "name": "STAB BC-03 negative: lõi trỏ vào thư mục rỗng ⇒ smoke không đạt; một dòng mất sau khôi phục ⇒ đối soát báo lệch",
-          "status": "pass"
-        }
-      ],
-      "seed_runs": [
-        {
-          "seed": null,
-          "run_id": "20261218T151713137Z-13c444f2271107a5",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 7,
-          "run_id": "20261218T151949377Z-c9485ca501988339",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 99,
-          "run_id": "20261218T152237232Z-44393135c59890a0",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 3,
-          "run_id": "20261218T152513901Z-0baa059515e64a98",
-          "run_status": "PASS"
-        },
-        {
-          "seed": 20270101,
-          "run_id": "20261218T152751752Z-9d1fe522431d0e0d",
+          "run_id": "20261226T101618009Z-6198b6c8083a7970",
           "run_status": "PASS"
         }
       ]
     }
   },
   "previous": {
-    "at": "2026-12-17T05:29:49.137Z",
-    "commit": "44a07aca43d6fff925200b9f39908c5a9dff7314",
+    "at": "2026-12-18T13:07:15.213Z",
+    "commit": "c6e58984ec2ab528a7ab552f12b285f7df590ccf",
     "levels": {
       "DI-01": {
         "level": 0,
@@ -1310,7 +1286,7 @@
       },
       "DI-03": {
         "level": 0,
-        "health": "BLOCKED"
+        "health": "PASS"
       },
       "TS-01": {
         "level": 0,
@@ -1326,7 +1302,7 @@
       },
       "RS-01": {
         "level": 0,
-        "health": "BLOCKED"
+        "health": "PASS"
       },
       "RS-02": {
         "level": 0,
@@ -1342,11 +1318,11 @@
       },
       "BC-02": {
         "level": 0,
-        "health": "PASS"
+        "health": "UNKNOWN"
       },
       "BC-03": {
         "level": 0,
-        "health": "BLOCKED"
+        "health": "PASS"
       },
       "SM-01": {
         "level": 0,
@@ -1370,11 +1346,11 @@
       },
       "RC-03": {
         "level": 0,
-        "health": "PASS"
+        "health": "UNKNOWN"
       },
       "SI-01": {
         "level": 0,
-        "health": "PASS"
+        "health": "UNKNOWN"
       },
       "SI-02": {
         "level": 0,
@@ -1386,7 +1362,7 @@
       },
       "PS-01": {
         "level": 0,
-        "health": "BLOCKED"
+        "health": "FAIL"
       },
       "PS-02": {
         "level": 0,
@@ -1394,15 +1370,15 @@
       },
       "PS-03": {
         "level": 0,
-        "health": "BLOCKED"
+        "health": "PASS"
       },
       "RL-01": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "RL-02": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "RL-03": {
         "level": 0,
@@ -1418,74 +1394,8 @@
       },
       "FP-03": {
         "level": 0,
-        "health": "PASS"
+        "health": "UNKNOWN"
       }
     }
-  },
-  "partial": [
-    {
-      "at": "2026-12-18T14:27:39.803Z",
-      "commit": "8fb2d5d12e8150ddfc3a437b29ba3c563d030bb8",
-      "dirty": false,
-      "budget": "deep",
-      "only": [
-        "RS-01",
-        "PS-01",
-        "PS-03"
-      ],
-      "node": "v22.23.5",
-      "platform": "linux",
-      "machine": "linux-ref",
-      "files": [
-        "packages/platform/test/stab-ps01-latency-slo.test.mjs",
-        "packages/platform/test/stab-ps03-queue-drain.test.mjs",
-        "packages/platform/test/stab-rs01-memory-budget.test.mjs"
-      ]
-    },
-    {
-      "at": "2026-12-18T15:17:13.090Z",
-      "commit": "6f3ca2dbb71f7b0ac6f40d08718ea3264e104b01",
-      "dirty": false,
-      "budget": "deep",
-      "only": [
-        "BC-03"
-      ],
-      "node": "v24.15.0",
-      "platform": "win32",
-      "machine": null,
-      "files": [
-        "packages/platform/test/stab-bc03-app-smoke.test.mjs"
-      ]
-    },
-    {
-      "at": "2026-12-19T08:33:04.829Z",
-      "commit": "fb777c88a2396b3d11400e4afe691b8c5ac7c695",
-      "dirty": false,
-      "budget": "deep",
-      "only": [
-        "PS-01"
-      ],
-      "node": "v22.23.5",
-      "platform": "linux",
-      "machine": "linux-ref",
-      "files": [
-        "packages/platform/test/stab-ps01-latency-slo.test.mjs"
-      ]
-    },
-    {
-      "at": "2026-12-19T10:18:21.540Z",
-      "commit": "2c0334c0622066682a8e80f32c50629c69d33e6d",
-      "dirty": false,
-      "budget": "deep",
-      "only": [
-        "PS-01"
-      ],
-      "node": "v22.23.5",
-      "platform": "linux",
-      "machine": "linux-ref",
-      "files": [
-        "packages/platform/test/stab-ps01-latency-slo.test.mjs"
-      ]
-    }
-  ]
+  }
 }
