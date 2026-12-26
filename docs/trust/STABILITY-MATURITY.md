@@ -13,9 +13,9 @@ Lượt bổ sung (`--only`): **PS-01** · deep · linux / linux-ref · node v22
 Lượt bổ sung (`--only`): **PS-01** · deep · linux / linux-ref · node v22.23.5 · `2c0334c062` · 2026-12-19T10:18Z.
 Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.
 
-**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 30 / 30 · cổng NOT_CONFIGURED**
+**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 29 / 30 · cổng NOT_CONFIGURED**
 
-Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), BC-03 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
+Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), BC-03 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
 
 ## 10 nhóm
 
@@ -27,7 +27,7 @@ Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | BC Backward Compatibility | T01, T04 | 0.0 | 0.0 | 3 / 3 | BC-01 M0 PASS · BC-02 M0 PASS · BC-03 M0 PASS |
 | SM Safe Migration | T05 | 0.0 | 0.0 | 3 / 3 | SM-01 M0 PASS · SM-02 M0 PASS · SM-03 M0 PASS |
 | RC Recovery | T05, T06 | 0.0 | 0.0 | 3 / 3 | RC-01 M0 PASS · RC-02 M0 PASS · RC-03 M0 PASS |
-| SI Security & Isolation | T03 | 0.0 | 0.0 | 3 / 3 | SI-01 M0 PASS · SI-02 M0 PASS · SI-03 M0 PASS |
+| SI Security & Isolation | T03 | 0.0 | 0.0 | 2 / 3 | SI-01 M0 UNKNOWN · SI-02 M0 PASS · SI-03 M0 PASS |
 | PS Performance Stability | T02, T07 | 0.0 | 0.0 | 3 / 3 | PS-01 M0 FAIL · PS-02 M0 PASS · PS-03 M0 PASS |
 | RL Release Stability | T04, T09 | 0.0 | 0.0 | 3 / 3 | RL-01 M0 PASS · RL-02 M0 PASS · RL-03 M0 PASS |
 | FP Failure Prevention | T07, T08, T09 | 0.0 | 0.0 | 3 / 3 | FP-01 M0 PASS · FP-02 M0 PASS · FP-03 M0 PASS |
@@ -54,7 +54,7 @@ Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | `RC-01` Khôi phục giữ bất biến tại điểm khôi phục | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RC-02` Khởi động lại không mất việc bền vững trong failure model đã khai | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RC-03` Đồng bộ sau phục hồi hội tụ đúng hợp đồng, không nhân đôi hiệu ứng | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `SI-01` Đơn vị không đọc / ghi được đối tượng của đơn vị khác ngoài quyền chia sẻ tường minh | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `SI-01` Đơn vị không đọc / ghi được đối tượng của đơn vị khác ngoài quyền chia sẻ tường minh | M0 | M0 | UNKNOWN | chưa | REUSE | 0/PASS → 0/UNKNOWN | verifier positive chưa PASS trên đích |
 | `SI-02` Action không được cấp quyền bị từ chối và không có hiệu ứng | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SI-03` Quyền bị thu hồi không dùng được sau hạn thu hồi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `PS-01` Độ trễ / tỉ lệ lỗi trong SLO cho tải, máy và cỡ dữ liệu đã khai | M0 | M0 | FAIL | chưa | NEW | 0/BLOCKED → 0/FAIL | verifier positive chưa PASS trên đích |
@@ -126,10 +126,10 @@ Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | RC-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RC-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RC-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| SI-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| SI-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| SI-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| SI-01 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| SI-01 | positive | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| SI-01 | systematic | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| SI-01 | negative | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
+| SI-01 | limit | UNKNOWN | bằng chứng cũ: tệp test đã đổi sau lần đo |
 | SI-02 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SI-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SI-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -222,7 +222,6 @@ Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng ch�
 - `RC-02` Hiệu ứng ngoài CSDL (HTTP, tin nhắn) vẫn là ít nhất một lần — ngoài phạm vi (docs/uar/50)
 - `RC-03` Chưa có chủ dữ liệu / epoch trong lịch sinh (đã có ở sync-inbox T12)
 - `RC-03` Chưa phía GỬI bị ngắt (peer-delivery) — chỉ phía nhận
-- `SI-01` runAction ngoài ngữ cảnh yêu cầu (việc nền, CLI) không gắn bizcity.tenant_id từ auth ⇒ RLS mở; cô lập chỉ còn ở repo (ca known-gap khoá hiện trạng; yêu cầu LANES §9.4)
 - `SI-01` action-negative.test.mjs chạy bằng superuser (không DB_SET_ROLE) ⇒ ca "vượt đơn vị" ở đó chỉ chứng minh lớp repo, không chứng minh RLS
 - `SI-03` Đường không phiên bản (extraAuthz không truyền version) giữ vai cũ tới 15 giây — hạn chưa được chủ duyệt (ca known-limit)
 - `SI-03` Chưa kiểm phiên SSO mang perms trong vé (thu hồi có hiệu lực khi vé hết hạn)

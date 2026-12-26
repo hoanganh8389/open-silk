@@ -9,8 +9,8 @@ keywords: [SI-01, đơn vị, tenant, cô lập, rls, truy cập chéo, multi te
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 733a47fc2108976669779555da7121a5461e6ea2
-updated: 2026-12-24
+commit: 8d28cab98cd16dd5b1a71d67e0104069d3e51240
+updated: 2026-12-26
 origin: retrospective
 spec: proposed
 implementation: partial
@@ -41,13 +41,12 @@ không truy cập chéo đơn vị trái quyền. Trust Silk gốc cho thuộc t
 
 ## Phạm vi áp dụng
 
-- Phạm vi đã kiểm: đường YÊU CẦU (HTTP / MCP qua máy chủ: ngữ cảnh yêu cầu mang tenantId), vai oc_app; chứng từ golden
+- Phạm vi đã kiểm: đường YÊU CẦU (HTTP / MCP qua máy chủ: ngữ cảnh yêu cầu mang tenantId) và gọi runAction ngoài yêu cầu có auth (lõi tự gắn đơn vị, SI-01-GAP), vai oc_app; chứng từ golden
 - Oracle độc lập: ảnh chụp (tenant_id, doc_ref) bằng kết nối quản trị: trạng thái, số hoạt động; đơn vị của phiếu lén
 - Bắt buộc ở cổng phát hành: chưa (chờ chủ duyệt) · phạm vi / oracle đã duyệt: chưa
 
 ## Cảnh báo
 
-- runAction ngoài ngữ cảnh yêu cầu (việc nền, CLI) không gắn bizcity.tenant_id từ auth ⇒ RLS mở; cô lập chỉ còn ở repo (ca known-gap khoá hiện trạng; yêu cầu LANES §9.4)
 - action-negative.test.mjs chạy bằng superuser (không DB_SET_ROLE) ⇒ ca "vượt đơn vị" ở đó chỉ chứng minh lớp repo, không chứng minh RLS
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 

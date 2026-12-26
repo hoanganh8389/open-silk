@@ -42,7 +42,7 @@ import { emitEvent } from './events.js';
 import { AppError, Errors } from './errors.js';
 import { ok, queryBool } from './http.js';
 import { metrics } from './metrics.js';
-import { currentRequest } from './request-context.js';
+import { currentRequest, withRequestContext } from './request-context.js';
 import { withSpan } from './tracing.js';
 import { documents } from './documents.js';
 import { requireDocument } from './authz/scope.js';
@@ -571,6 +571,18 @@ export interface ActionResult<T = unknown> {
  * @bizcity-role RNT
  */
 export function runAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
+  // [2026-12-26 02:12 PM Johnny Chu - Chu Hoàng Anh] SI-01-GAP (LANES §6 I · T → R, STAB SI-01) — gọi NGOÀI ngữ cảnh yêu cầu (việc nền, CLI, test) mà có auth: mở ngữ cảnh mang đơn vị của auth,
+  //   để pool đặt bizcity.tenant_id và RLS đứng chặn như ở đường HTTP / MCP. Trước đây bizcity_tenant_visible() trả true cho mọi đơn vị ở đường này.
+  //   Ngữ cảnh đã có đơn vị (yêu cầu đã xác thực, dispatcher) thì giữ nguyên; không auth thì không đổi gì.
+  const rc = currentRequest();
+  if (call.auth && !rc?.tenantId) {
+    const base = rc ?? { requestId: call.requestId, correlationId: call.requestId };
+    return withRequestContext({ ...base, tenantId: String(call.auth.tenantId) }, () => runActionTraced(def, rawInput, call));
+  }
+  return runActionTraced(def, rawInput, call);
+}
+
+function runActionTraced<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
   const dryRun = call.dryRun === true;
   return withSpan(`action ${def.id}`, {
     attributes: {

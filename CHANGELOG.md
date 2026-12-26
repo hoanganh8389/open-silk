@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-26 03:12 PM Johnny Chu - Chu Hoàng Anh] SI-01-GAP -->
+- **`runAction` outside a request now binds the caller's tenant for row-level security (STAB SI-01 known gap).** A call with `auth` but no request context (background job, CLI, test) used to leave `bizcity.tenant_id` empty, so `bizcity_tenant_visible()` let every tenant through and isolation rested on the repo layer alone. `runAction` now opens a request context carrying `auth.tenantId` when none is set; a context that already has a tenant is kept, and calls without `auth` are unchanged. **App code that called `runAction` from a job with one tenant's `auth` while reading another tenant's rows now sees 0 rows** — pass the right tenant's `auth`, or run that read outside `runAction`.
+
 <!-- [2026-12-26 02:05 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 -->
 - **Action spans carry the permission the action requires (`bizcity.action.permission`).** Set on every `action <id>` span, also when the call is refused, and added to `TRACE_ATTRIBUTES`, so it leaves the process and reaches the Inspector. The value is the permission name declared in code (e.g. `documents:write`, or `public`), never customer data. Apps that keep their own copy of the attribute table (open-ketoan OBSERVABILITY §1.1) should add the key.
 

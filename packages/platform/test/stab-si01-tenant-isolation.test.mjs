@@ -123,10 +123,12 @@ test('STAB SI-01 negative: tắt RLS của business_documents (CSDL thử) ⇒ �
 //   runAction gọi NGOÀI ngữ cảnh yêu cầu (việc nền, CLI, test) không gắn bizcity.tenant_id từ auth.tenantId ⇒ bizcity_tenant_visible() trả true cho mọi đơn vị
 //   (COALESCE(..., true)) ⇒ lớp RLS không đứng chặn; cô lập lúc đó chỉ còn ở tầng repo / handler. Ca này KHOÁ hiện trạng để không ai tưởng RLS phủ mọi đường:
 //   khi lõi sửa (runAction tự gắn đơn vị của auth), ca này đổi thành "rows === 0" và catalog SI-01 bỏ known_gap.
-test('STAB SI-01 known-gap: gọi action NGOÀI yêu cầu (việc nền / CLI) ⇒ RLS không gắn đơn vị, đầu đọc quên lọc thấy chứng từ đơn vị khác', { skip }, async () => {
+// [2026-12-26 02:12 PM Johnny Chu - Chu Hoàng Anh] SI-01-GAP — lõi đã sửa (runAction tự gắn đơn vị của auth khi chưa có ngữ cảnh) ⇒ ca known-gap đổi thành ca giới hạn: ngoài yêu cầu cũng 0 dòng.
+test('STAB SI-01 limit: gọi action NGOÀI yêu cầu (việc nền / CLI) ⇒ runAction tự gắn đơn vị của auth, RLS chặn đầu đọc quên lọc như đường yêu cầu', { skip }, async () => {
   const ref = (await goi(py.createPhieu, phieu('SI gap đích'), ghi(T[2]))).data.docRef;
   const own = (await c.query('SELECT count(*)::int n FROM business_documents WHERE tenant_id = $1::bigint AND doc_ref = $2', [T[0], ref])).rows[0].n;
   assert.equal(own, 0, "đơn vị đích nhiều phiếu nhất ⇒ số mới không có ở đơn vị người gọi (ca chéo thật)");
   assert.equal((await goi(docuongLoc, { docRef: ref }, ghi(T[0]))).data.rows, 0, 'đường yêu cầu: RLS chặn');
-  assert.equal((await goiNgoaiYeuCau(docuongLoc, { docRef: ref }, ghi(T[0]))).data.rows, 1, 'ngoài yêu cầu: RLS không gắn đơn vị (hiện trạng đã biết)');
+  assert.equal((await goiNgoaiYeuCau(docuongLoc, { docRef: ref }, ghi(T[2]))).data.rows, 1, 'ngoài yêu cầu, đúng đơn vị: vẫn đọc được (không chặn nhầm)');
+  assert.equal((await goiNgoaiYeuCau(docuongLoc, { docRef: ref }, ghi(T[0]))).data.rows, 0, 'ngoài yêu cầu, đơn vị khác: RLS chặn');
 });
