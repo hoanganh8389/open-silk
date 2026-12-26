@@ -9,8 +9,8 @@ keywords: [FP-03, tự sửa, selffix, kế hoạch sửa, repair, self repair]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 733a47fc2108976669779555da7121a5461e6ea2
-updated: 2026-12-24
+commit: 4ccdabf4e9fc734712ebb252ad11d3d8873c1ae6
+updated: 2026-12-26
 origin: retrospective
 spec: proposed
 implementation: partial
@@ -47,7 +47,6 @@ SelfFix chỉ sửa phạm vi được phép và kiểm lại độc lập. Trus
 
 ## Cảnh báo
 
-- Kế hoạch không dùng-một-lần: chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (known-gap, bàn giao lõi)
 - Chưa có recipe F1 thật thứ hai; recipe thử thay recipe lõi
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
