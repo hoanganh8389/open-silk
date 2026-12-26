@@ -1,3 +1,5 @@
 # [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — workspace pnpm (NC-002 Q-OC-6)
+# [2026-12-26 10:45 PM Johnny Chu - Chu Hoàng Anh] LANES 977 — app mẫu nằm trong workspace: thư mục examples/<tên> có package.json là gói workspace, import @bizcity/* như app thật (thư mục chưa có package.json thì pnpm bỏ qua)
 packages:
   - 'packages/*'
+  - 'examples/*'
